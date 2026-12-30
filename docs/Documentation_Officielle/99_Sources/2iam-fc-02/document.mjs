@@ -1,0 +1,68 @@
+// 2IAM-FC-02 · Registre et Documentation des Identifiants 2IAM présents dans le Code (Forge Forecast V1 · v0.2 · 98_Travail).
+import { cover2iamIds } from './schemas.mjs';
+
+export default {
+  cle: '2iam-fc-02',
+  dossier: '98_Travail/2IAM',
+  fichier: '2IAM-FC-02_Registre-et-Documentation-IDs-Code-Forge_v0.2',
+  serie: 'RJS Méthodes & Technologies · Registre 2IAM du Code (98_Travail)',
+  reference: '2IAM-FC-02',
+  genre: 'Registre normatif & documentation des identifiants 2IAM du code',
+  titre: 'Registre des IDs 2IAM',
+  tailleTitre: 44,
+  sousTitre: 'Grammaire officielle Front & Back (N3 / N2), séquences continues par espace (EP_FID_seq_n3 / EP_FID_seq_n2), pont SSOT "2IAM"."2M_seq_mapping" (seqCode 1..94, Σ(seq) = 4 465, Anneau 1 pur), 5 Lignes N2 + 4 Transverses, validation VCI et inventaire exhaustif des 94 IDs de Forge Forecast V1.',
+  courant: '2IAM Forecast · Registre des IDs du Code (2IAM-FC-02 v0.2)',
+  version: '0.2',
+  etat: 'version de travail v0.2 (98_Travail · v2.0.0 · 94 IDs · Σ(seq) = 4 465)',
+  date: '30 décembre 2026',
+  couleurs: { a: '#0f766e', fonce: '#0b2b34', fond: '#edf7f5', trait: '#9bd3ca' },
+  schemas: ['../2iam-fc-02/schemas.mjs'],
+  identite: [
+    ['Référence', '2IAM-FC-02'],
+    ['Titre', 'Registre et Documentation des Identifiants 2IAM présents dans le Code (Forge Forecast V1)'],
+    ['Grammaire', '`<N3|N2><TRIGRAMME:3><SEQ_AUTO_DELIMITEE:2+><END|AND[ATTRIBUT]>` (`v1.0.0`)'],
+    ['Séquences PG 17', '2 tables dédiées **UNIQUEMENT au type d’objet** (`"Operations"."EP_FID_seq_n3"` pour `N3`, `"Operations"."EP_FID_seq_n2"` pour `N2`) — **0 colonne trigramme, 0 retour à 0** + triggers `TRIG_AFT_EP_FID_forger_id` & `TRIG_AFT_EP_FID_reinit_seq` sur `EP_FID_ids`'],
+    ['Pont SSOT `"2IAM"`', 'Table **`"2IAM"."2M_seq_mapping"`** (`seqCode` `1..94`, sentinelle `0`, **`Σ(seq) = 4 465`**, non recyclable) verrouillée dans `api/data/2iam/2iam-mapping.lock.json` · Vues Angular en **Anneau 1 pur** (`rjs2iam="<seqCode>"`)'],
+    ['Synchronisation & Logs', 'Pipeline Base (`synchroniseJson = 0`) → Pool JSON RAM (`1`) via `dev-fab-2iam-ids` (`N2FID81END`) · Journalisation `EP_IAM_action_logs` (`ops-2iam`)'],
+    ['MAJ Code & Cohérence', 'Ligne N2 #4 `dev-fab-maj-code-ids` (`N2FMI182END`) + Transverse N2 `dev-val-coherence-ids` (`N2VCI342END`) : mise à jour atomique du code depuis la base & certification 0 orphelin'],
+    ['Classeurs XLSX liés', '`01_REGLES-NOMMAGE-IDS-2IAM-FRONT-BACK.xlsx` & `02_CARTOGRAPHIE-IDS-2IAM-FORGE-FORECAST.xlsx`'],
+    ['Version', '0.2'],
+    ['Date', '30 décembre 2026'],
+    ['Responsable', 'Roosevelt JEAN-SIMON'],
+  ],
+  objet: 'Ce document constitue le **registre vivant et certifié de tous les identifiants 2IAM actuellement présents dans le code** (Front-Office Angular en Anneau 1 pur et Back-Office Node/ESM) de l’application pilote **`Forge Forecast V1`** (`N3FRG` et son bassin `N2` : **5 Lignes N2** `FAP`, `FCH`, `FID`, `FLG`, `FMI` + **4 Transverses** `GEN`, `IAM`, `INT`, `VCI`). La séquence est gérée **exclusivement sur le type d’objet (`N3` ou `N2`)** dans `EP_FID_seq_n3` / `EP_FID_seq_n2` et consolidée en indirection courte `seqCode` `1..94` (**`Σ(seq) = 4 465`**) dans le SSOT PostgreSQL 17 **`"2IAM"."2M_seq_mapping"`** (`2iam-mapping.lock.json`). Chaque tableau place en **première colonne la valeur exacte de l’identifiant**, immédiatement suivie de son `seqCode`.',
+  public: 'Aux agents IA qui naviguent et actionnent Forge Forecast via 2IAM, aux développeurs Front/Back et aux architectes vérifiant la conformité Base ↔ SSOT `"2IAM"` ↔ Code ↔ Pool JSON via `dev-val-coherence-ids`.',
+  perimetre: [
+    ['Grammaire v1.0.0', 'Espace `N3`/`N2`, trigramme 3 lettres majuscules, séquence auto-délimitante (`01..91`, `102..992`, `1003..9993`), marqueur `END` ou `AND` + valeur exacte de l’attribut nommé `attribut` dans le code'],
+    ['Séquences `EP_FID_*`', 'Un compteur continu unique par espace (`EP_FID_seq_n3` pour tout `N3`, `EP_FID_seq_n2` pour tout `N2`), sans jamais repartir à 0 d’un trigramme à l’autre — traçabilité chronologique immédiate'],
+    ['Pont SSOT `"2IAM"` & Anneau 1', 'Indirection `0..94` dans `"2IAM"."2M_seq_mapping"` (sentinelle `0`, `1..94` actifs, **`Σ(seq) = 4 465`**, `2iam-mapping.lock.json`) permettant aux vues Angular de ne porter que `rjs2iam="<seqCode>"`'],
+    ['Registre exhaustif (`94` IDs)', '**94 identifiants canoniques** (**52 `N3`** `01..512` · **42 `N2`** `01..412` · **35 Front**, **59 Back** · **13 `END`**, **81 `AND`**), 100 % synchronisés (`synchroniseJson = 1`) sur 16 fichiers sources porteurs d’IDs (0 orphelin)'],
+  ],
+  historique: [
+    ['0.1', '28 décembre 2026', 'Alignement séquences continues par espace seul (`N3`/`N2`), Ligne #4 (`FMI`), Transverse `VCI`, puis ajout de la Ligne #5 Console Paramètres CHUB (`FCH` · `/forge/chub`)'],
+    ['0.2', '30 décembre 2026', 'Alignement complet `v2.0.0` (0 % d’écart Lots 1–4) : objets SQL live `EP_FID_*` & `EP_IAM_action_logs`, pont SSOT `"2IAM"."2M_seq_mapping"` (`seqCode 1..94`, sentinelle `0`, `Σ(seq) = 4 465`, lockfile), Anneau 1 pur, colonne `Seq` dans les 3 tableaux et détection exacte des lignes Angular'],
+  ],
+  lies: [
+    ['2IAM-01', '**Spécification Générale Autonome** — Modèle neutre de la technologie 2IAM (`98_Travail/2IAM/`)'],
+    ['2IAM-FC-01', '**Spécification Technique 2IAM Forecast** — Ancrage Angular, Zone Tampon, `ops-2iam` et `CHUB.2IAM.*` (`98_Travail/2IAM/`)'],
+    ['RJSF-ST-03', '**GIAM, 2IAM & Mapping Clé Pivot** — SSOT `"2IAM"` (`31` tables `v2.0.0`), pistons `2M_EXT_{1..6}_*` et codage par exception (racine)'],
+    ['RJSF-DEV-01', '**Spécification Forge Forecast N3** — Bassin N2 (5 Lignes + 4 Transverses) et Console CHUB (`98_Travail/Forge_Forecast/`)'],
+    ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-IF1-0001..PF-IF1-0051, PF-J2A-0001..PF-J2A-0907, PF-J2N-0001..PF-J2N-1006, PF-J2M-0001..PF-J2M-1999)'],
+  ],
+  couverture: () => cover2iamIds(),
+  parties: [
+    { hors: true, liminaire: true, chapitres: ['00-avant-de-commencer'] },
+    {
+      rang: 'I',
+      titre: 'Grammaire, Séquences & SSOT 2IAM',
+      texte: 'Les règles normatives des identifiants N3/N2, les tables EP_FID_* sans trigramme, le pont vers le SSOT "2IAM"."2M_seq_mapping" (seqCode 1..94, Σ(seq) = 4 465), l’Anneau 1 pur, la Ligne #4 FMI et le validateur VCI.',
+      chapitres: ['01-grammaire-sequences-pg17-et-synchro-json'],
+    },
+    {
+      rang: 'II',
+      titre: 'Registre Complet des 94 IDs du Code',
+      texte: 'Inventaire exhaustif des 94 identifiants actuellement présents dans Forge Forecast V1 (1re colonne = ID exact, 2e colonne = Seq 1..94, Σ(seq) = 4 465), certifiés à 100 % par dev-val-coherence-ids (0 orphelin).',
+      chapitres: ['02-registre-complet-ids-du-code'],
+    },
+  ],
+};

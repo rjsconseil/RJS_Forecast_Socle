@@ -5,14 +5,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  creerServiceMaintenanceV2,
-  DEMANDES_EXP_MAINTENANCE_V2,
-  routesMaintenanceV2,
+  ep_ins_creerServiceMaintenanceV2,
+  EP_INS_DEMANDES_V2,
+  ep_ins_routesMaintenanceV2,
 } from '../src/modules/exp/demandes-maintenance-v2.mjs';
 
-test('DEMANDES_EXP_MAINTENANCE_V2 expose CHUB.EXP.CORE.TOPOLOGIE.LIRE en lecture seule sécurisée', () => {
-  assert.equal(DEMANDES_EXP_MAINTENANCE_V2.length, 1);
-  assert.deepEqual(DEMANDES_EXP_MAINTENANCE_V2[0], {
+test('EP_INS_DEMANDES_V2 expose CHUB.EXP.CORE.TOPOLOGIE.LIRE en lecture seule sécurisée', () => {
+  assert.equal(EP_INS_DEMANDES_V2.length, 1);
+  assert.deepEqual(EP_INS_DEMANDES_V2[0], {
     demande: 'CHUB.EXP.CORE.TOPOLOGIE.LIRE',
     domaine: 'exp-core',
     methode: 'GET',
@@ -21,7 +21,7 @@ test('DEMANDES_EXP_MAINTENANCE_V2 expose CHUB.EXP.CORE.TOPOLOGIE.LIRE en lecture
   });
 });
 
-test('routesMaintenanceV2 câble GET /api/exp/core/topologie vers lireTopologie(ctx)', async () => {
+test('ep_ins_routesMaintenanceV2 câble GET /api/exp/core/topologie vers lireTopologie(ctx)', async () => {
   const appels = [];
   const serviceStub = {
     async lireTopologie(ctx) {
@@ -29,7 +29,7 @@ test('routesMaintenanceV2 câble GET /api/exp/core/topologie vers lireTopologie(
       return { pgVersion: 'PostgreSQL 17', ok: true };
     },
   };
-  const routes = routesMaintenanceV2(() => serviceStub);
+  const routes = ep_ins_routesMaintenanceV2(() => serviceStub);
   assert.equal(routes.length, 1);
   assert.equal(routes[0][0], 'GET');
   assert.equal(routes[0][1], '/api/exp/core/topologie');
@@ -40,8 +40,8 @@ test('routesMaintenanceV2 câble GET /api/exp/core/topologie vers lireTopologie(
   assert.deepEqual(appels, [ctx]);
 });
 
-test('creerServiceMaintenanceV2.lireTopologie exige un utilisateur autorisé', async () => {
-  const service = creerServiceMaintenanceV2({
+test('ep_ins_creerServiceMaintenanceV2.lireTopologie exige un utilisateur autorisé', async () => {
+  const service = ep_ins_creerServiceMaintenanceV2({
     om: { list: () => [] },
     stateOf: () => ({}),
     observabilite: null,
@@ -52,13 +52,13 @@ test('creerServiceMaintenanceV2.lireTopologie exige un utilisateur autorisé', a
   await assert.rejects(() => service.lireTopologie({}), /CONTEXT_REQUIRED/);
 });
 
-test('creerServiceMaintenanceV2.lireTopologie compte les tables SQL par schéma et détecte le SBOM sur disque', async () => {
+test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par schéma et détecte le SBOM sur disque', async () => {
   const dossierTmp = mkdtempSync(join(tmpdir(), 'rjs-exp-v2-mnt-'));
   try {
     mkdirSync(join(dossierTmp, '.livraison'), { recursive: true });
     writeFileSync(join(dossierTmp, '.livraison/sbom-cyclonedx-1.5.json'), '{"bomFormat":"CycloneDX"}', 'utf8');
 
-    const service = creerServiceMaintenanceV2({
+    const service = ep_ins_creerServiceMaintenanceV2({
       om: {
         list: () => [{ id: 'eci_1', isLocal: true, pgVersion: '17.2' }],
       },
@@ -72,9 +72,9 @@ test('creerServiceMaintenanceV2.lireTopologie compte les tables SQL par schéma 
               { schemaname: 'public', relname: 'MQ_operations' },
               { schemaname: 'Financement', relname: 'envelopes' },
               { schemaname: 'Program', relname: 'PRG_lots' },
-              { schemaname: 'Operations', relname: 'EXP_C_instances' },
-              { schemaname: 'Operations', relname: 'EXP_C_manifests' },
-              { schemaname: 'Operations', relname: 'EXP_M_nights' },
+              { schemaname: 'Operations', relname: 'EP_EXP_instances' },
+              { schemaname: 'Operations', relname: 'EP_EXP_manifests' },
+              { schemaname: 'Operations', relname: 'EP_MCO_nights' },
             ],
           };
         },
@@ -112,10 +112,10 @@ test('creerServiceMaintenanceV2.lireTopologie compte les tables SQL par schéma 
   }
 });
 
-test('creerServiceMaintenanceV2.lireTopologie supporte lireSanteSql avec schemas explicites et le repli sans observabilite', async () => {
+test('ep_ins_creerServiceMaintenanceV2.lireTopologie supporte lireSanteSql avec schemas explicites et le repli sans observabilite', async () => {
   const dossierVide = mkdtempSync(join(tmpdir(), 'rjs-exp-v2-mnt-empty-'));
   try {
-    const serviceAvecLireSante = creerServiceMaintenanceV2({
+    const serviceAvecLireSante = ep_ins_creerServiceMaintenanceV2({
       om: { list: () => [] },
       stateOf: () => ({}),
       observabilite: {
@@ -141,7 +141,7 @@ test('creerServiceMaintenanceV2.lireTopologie supporte lireSanteSql avec schemas
     assert.equal(topo1.schemas.find((s) => s.nom === 'Program')?.status, 'missing');
 
     // Repli sans erreur si observabilite jette une exception
-    const serviceRepli = creerServiceMaintenanceV2({
+    const serviceRepli = ep_ins_creerServiceMaintenanceV2({
       om: { list: () => [{ id: 'eci_1', isLocal: true, pgVersion: '17' }] },
       stateOf: () => ({}),
       observabilite: {

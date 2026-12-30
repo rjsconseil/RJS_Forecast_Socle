@@ -38,7 +38,7 @@ monitoring:
   alertChannels: ["local-notification"]
 `;
 
-export const EXP_INITIAL = Object.freeze({
+export const EP_EXP_INITIAL = Object.freeze({
   instanceLocale: Object.freeze({
     code: 'MAC-LOCAL',
     label: 'Poste Mac principal (local)',

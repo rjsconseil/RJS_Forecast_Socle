@@ -1,0 +1,1484 @@
+{
+ "cle": "rjsf-de-03",
+ "code": "DE-03",
+ "reference": "RJSF-DE-03",
+ "titre": "Échanges & Bassin N2",
+ "genre": "Spécification normative — Échanges Pilotage & Bassin N2 Jambe 2",
+ "version": "1.2",
+ "date": "30 décembre 2026",
+ "fichier": "RJSF-DE-03_Echanges-Pilotage-et-Middlewares-N2-Familles_Specification.pdf",
+ "pages": 57,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 6,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Modèle Maître / Fournisseurs et partitionnement du bassin N2",
+   "page": 10,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Partitionnement bipolaire du bassin N2 de la Jambe 2",
+     "page": 10
+    },
+    {
+     "num": "1.2",
+     "titre": "La règle stricte de l’unique module N2 transverse par famille",
+     "page": 11
+    },
+    {
+     "num": "1.3",
+     "titre": "Maîtrise mathématique de la complexité",
+     "page": 12
+    },
+    {
+     "num": "1.4",
+     "titre": "Conformité intégrale avec les principes P1–P6 du moteur `M_`",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Le Pool N2 #1 de l’Orchestrateur Pilotage Programme",
+   "page": 14,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Composition du Pool N2 #1 (`v1.1.0`) : 2 transverses + 3 métier",
+     "page": 14
+    },
+    {
+     "num": "2.2",
+     "titre": "Maillage bidirectionnel 360° autour de la table de communication",
+     "page": 15
+    },
+    {
+     "num": "2.3",
+     "titre": "Garantie mathématique contre les boucles infinies",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Anatomie de la table de communication pivot et du modèle SQL 360°",
+   "page": 20,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Trois tables dédiées dans le schéma `\"Operations\"`",
+     "page": 20
+    },
+    {
+     "num": "3.2",
+     "titre": "Les sept blocs fonctionnels de `\"Operations\".\"EP_OUT_tool_states\"`",
+     "page": 21
+    },
+    {
+     "num": "3.3",
+     "titre": "Cycle de vie verrouillé en base (`M_transitions` · `SQLSTATE 23514`)",
+     "page": 22
+    },
+    {
+     "num": "3.4",
+     "titre": "Moteur de consolidation 100 % PostgreSQL 17 (zéro calcul JS)",
+     "page": 23
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Flux bidirectionnels, RBAC, mode simulation et bascule vers le réel",
+   "page": 25,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Cinématique des flux montants et descendants",
+     "page": 25
+    },
+    {
+     "num": "4.2",
+     "titre": "Matrice RBAC sur la zone d’échange (`5` rôles)",
+     "page": 27
+    },
+    {
+     "num": "4.3",
+     "titre": "Mode Conception / Simulation et bascule transparente `simule → reel`",
+     "page": 27
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "III",
+   "titre": "Gabarit normatif du module N2 transverse unique par famille",
+   "page": 30,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Statut obligatoire et conventions de nommage",
+     "page": 30
+    },
+    {
+     "num": "5.2",
+     "titre": "Les quatre étages obligatoires de `<famille>-sync`",
+     "page": 31
+    },
+    {
+     "num": "5.3",
+     "titre": "Résilience en mode dégradé et autonomie de famille",
+     "page": 33
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "III",
+   "titre": "Contrats détaillés des Familles 0, 1 et 2 (Pilotage, Maintenance, MCO)",
+   "page": 34,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Famille 0 · `pilotage_programme` (l’Orchestrateur lui-même)",
+     "page": 34
+    },
+    {
+     "num": "6.2",
+     "titre": "Famille 1 · `maintenance` (Maintenance & Déploiement)",
+     "page": 35
+    },
+    {
+     "num": "6.3",
+     "titre": "Famille 2 · `mco` (Maintien en Condition Opérationnelle)",
+     "page": 37
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "III",
+   "titre": "Contrats détaillés des Familles 3 et 4 (Supervision et Métier Forecast)",
+   "page": 39,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "Famille 3 · `supervision` (Supervision, Disponibilité & Performances)",
+     "page": 39
+    },
+    {
+     "num": "7.2",
+     "titre": "Famille 4 · `metier` (Applications Métier Forecast)",
+     "page": 40
+    },
+    {
+     "num": "7.3",
+     "titre": "Tableau de synthèse des 5 familles et des 48 champs `familyMetrics`",
+     "page": 42
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "IV",
+   "titre": "Cadre de construction, branchement et certification des futurs N2",
+   "page": 44,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "Ordre recommandé de construction du bassin N2 fournisseurs",
+     "page": 44
+    },
+    {
+     "num": "8.2",
+     "titre": "Protocole de branchement d’une famille en six étapes",
+     "page": 45
+    },
+    {
+     "num": "8.3",
+     "titre": "Porte de certification obligatoire avant passage en `dataOrigin = 'reel'`",
+     "page": 46
+    },
+    {
+     "num": "8.4",
+     "titre": "Gouvernance d’évolution du contrat `RJSF-TOOL-EXCHANGE`",
+     "page": 46
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Dictionnaire normatif des 48 champs familyMetrics",
+   "page": 49,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Catalogue des 16 demandes CHUB, réglages et hooks P6 du Pivot",
+   "page": 52,
+   "sections": []
+  },
+  {
+   "n": "C",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 56,
+   "sections": []
+  },
+  {
+   "n": "D",
+   "partie": null,
+   "titre": "Index des pièces",
+   "page": 57,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Topologie bipolaire du bassin N2 de la Jambe 2 et règle stricte de l’entonnoir unique par famille.",
+   "chapitre": 1,
+   "page": 11
+  },
+  {
+   "n": 2,
+   "titre": "Maillage bidirectionnel 360° des cinq middlewares N2 du Pool #1 autour du pivot ops-etats-outils.",
+   "chapitre": 2,
+   "page": 16
+  },
+  {
+   "n": 3,
+   "titre": "Anatomie en sept blocs de la table de communication pivot EP_OUT_tool_states et de ses deux tables satellites.",
+   "chapitre": 3,
+   "page": 22
+  },
+  {
+   "n": 4,
+   "titre": "Flux bidirectionnels montant/descendant, simulation de conception et bascule automatique simulé → réel.",
+   "chapitre": 4,
+   "page": 25
+  },
+  {
+   "n": 5,
+   "titre": "Anatomie interne normative d’un module N2 transverse unique de famille (`<famille>-sync`).",
+   "chapitre": 5,
+   "page": 31
+  },
+  {
+   "n": 6,
+   "titre": "Chaîne d’alimentation des Familles 1 (Maintenance) et 2 (MCO) via leurs uniques modules N2 transverses mnt-sync et mco-sync.",
+   "chapitre": 6,
+   "page": 36
+  },
+  {
+   "n": 7,
+   "titre": "Chaîne d’alimentation des Familles 3 (Supervision) et 4 (Métier Forecast) via sup-sync et metier-sync.",
+   "chapitre": 7,
+   "page": 41
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "CHUB.OPS.EMETTRE": [
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 40
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.COMMUNIQUER": [
+   {
+    "num": "1.4",
+    "page": 13
+   },
+   {
+    "num": "4",
+    "page": 25
+   },
+   {
+    "num": "4.1",
+    "page": 26
+   },
+   {
+    "num": "4.3",
+    "page": 28
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.2",
+    "page": 32
+   },
+   {
+    "num": "8",
+    "page": 44
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.CONTRAT.LIRE": [
+   {
+    "num": "8",
+    "page": 44
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.DETAIL_360": [
+   {
+    "num": "3.4",
+    "page": 23
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE": [
+   {
+    "num": "1.2",
+    "page": 12
+   },
+   {
+    "num": "4",
+    "page": 25
+   },
+   {
+    "num": "4.1",
+    "page": 26
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.2",
+    "page": 33
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER": [
+   {
+    "num": "4.1",
+    "page": 26
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.PILOTER": [
+   {
+    "num": "4",
+    "page": 25
+   },
+   {
+    "num": "4.1",
+    "page": 26
+   }
+  ],
+  "CHUB.OPS.ETATS_OUTILS.SIMULER": [
+   {
+    "num": "4",
+    "page": 25
+   },
+   {
+    "num": "4.3",
+    "page": 27
+   }
+  ],
+  "CHUB.OPS.POOL.CAPACITES.LIRE": [
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 15
+   }
+  ],
+  "F_VIEW_integrity": [
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.2",
+    "page": 42
+   }
+  ],
+  "M_app_groups": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.2",
+    "page": 12
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 35
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   },
+   {
+    "num": "7.1",
+    "page": 39
+   },
+   {
+    "num": "7.2",
+    "page": 41
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.3",
+    "page": 46
+   },
+   {
+    "num": "8.4",
+    "page": 47
+   }
+  ],
+  "M_app_module_params": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.4",
+    "page": 13
+   },
+   {
+    "num": "5.2",
+    "page": 32
+   }
+  ],
+  "M_app_signatures": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.4",
+    "page": 13
+   }
+  ],
+  "M_etats": [
+   {
+    "num": "3",
+    "page": 20
+   },
+   {
+    "num": "3.3",
+    "page": 22
+   }
+  ],
+  "m_prometheus": [
+   {
+    "num": "7.2",
+    "page": 41
+   }
+  ],
+  "m_registre.mjs": [
+   {
+    "num": "1.4",
+    "page": 13
+   }
+  ],
+  "m_services_apps.mjs": [
+   {
+    "num": "1.2",
+    "page": 12
+   },
+   {
+    "num": "8.3",
+    "page": 46
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "2.1",
+    "page": 15
+   },
+   {
+    "num": "3",
+    "page": 20
+   },
+   {
+    "num": "3.3",
+    "page": 22
+   }
+  ],
+  "M_TRIG_transition_lifecyclePhase": [
+   {
+    "num": "3.3",
+    "page": 22
+   }
+  ],
+  "mco-incidents-runbooks": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mco-sauvegardes-rituels": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "4.1",
+    "page": 26
+   },
+   {
+    "num": "5.2",
+    "page": 33
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mco-sync": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "4.1",
+    "page": 26
+   },
+   {
+    "num": "4.3",
+    "page": 28
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.1",
+    "page": 30
+   },
+   {
+    "num": "5.3",
+    "page": 33
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "metier-sync": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.1",
+    "page": 30
+   },
+   {
+    "num": "5.3",
+    "page": 33
+   },
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 41
+   },
+   {
+    "num": "7.2",
+    "page": 40
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mnt-admin-socle": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "5.2",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 35
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mnt-deploiement": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "5.2",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 35
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mnt-distribution-n3": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "5.2",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 35
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "mnt-sync": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.1",
+    "page": 30
+   },
+   {
+    "num": "5.3",
+    "page": 33
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 35
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "ops-2iam": [
+   {
+    "num": "2.1",
+    "page": 15
+   }
+  ],
+  "ops-etats-outils": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 10
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "1.3",
+    "page": 12
+   },
+   {
+    "num": "1.4",
+    "page": 13
+   },
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "2.2",
+    "page": 15
+   },
+   {
+    "num": "3.1",
+    "page": 20
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "4",
+    "page": 25
+   },
+   {
+    "num": "4.1",
+    "page": 25
+   },
+   {
+    "num": "4.3",
+    "page": 27
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.1",
+    "page": 30
+   },
+   {
+    "num": "5.2",
+    "page": 32
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   }
+  ],
+  "ops-gouvernance": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 10
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "2.2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   },
+   {
+    "num": "4.3",
+    "page": 28
+   },
+   {
+    "num": "5.1",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   },
+   {
+    "num": "8.4",
+    "page": 47
+   }
+  ],
+  "ops-mco": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 10
+   },
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 15
+   },
+   {
+    "num": "2.2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   },
+   {
+    "num": "5.1",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   },
+   {
+    "num": "6.3",
+    "page": 37
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   }
+  ],
+  "ops-n2-moteur2.sql": [
+   {
+    "num": "3.4",
+    "page": 24
+   }
+  ],
+  "ops-savoir": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 10
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "1.4",
+    "page": 13
+   },
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "2.2",
+    "page": 16
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   },
+   {
+    "num": "4.3",
+    "page": 28
+   },
+   {
+    "num": "5.1",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   }
+  ],
+  "ops-tickets": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 10
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 15
+   },
+   {
+    "num": "2.2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   },
+   {
+    "num": "4.3",
+    "page": 28
+   },
+   {
+    "num": "5.1",
+    "page": 31
+   },
+   {
+    "num": "6",
+    "page": 34
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   },
+   {
+    "num": "6.3",
+    "page": 38
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   },
+   {
+    "num": "8.2",
+    "page": 45
+   }
+  ],
+  "PRG_attachments": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   }
+  ],
+  "PRG_decisions": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "6.1",
+    "page": 35
+   }
+  ],
+  "PRG_deliverables": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   }
+  ],
+  "PRG_evidences": [
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_gaps": [
+   {
+    "num": "2",
+    "page": 14
+   },
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "2.2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   },
+   {
+    "num": "3.2",
+    "page": 21
+   },
+   {
+    "num": "6.2",
+    "page": 36
+   }
+  ],
+  "PRG_kb_articles": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "3.4",
+    "page": 23
+   },
+   {
+    "num": "6.1",
+    "page": 35
+   }
+  ],
+  "PRG_kb_revisions": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_programs": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   }
+  ],
+  "PRG_project_tasks": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_projects": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   }
+  ],
+  "PRG_promotion_checks": [
+   {
+    "num": "2.1",
+    "page": 14
+   },
+   {
+    "num": "6.1",
+    "page": 34
+   }
+  ],
+  "PRG_risks": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_role_assignments": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_sections": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "PRG_streams": [
+   {
+    "num": "2.1",
+    "page": 14
+   }
+  ],
+  "sup-metriques-prometheus": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 39
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "sup-perf-capacite": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 39
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "sup-sondes-slo": [
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 39
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ],
+  "sup-sync": [
+   {
+    "num": "1",
+    "page": 10
+   },
+   {
+    "num": "1.1",
+    "page": 11
+   },
+   {
+    "num": "1.2",
+    "page": 11
+   },
+   {
+    "num": "5",
+    "page": 30
+   },
+   {
+    "num": "5.1",
+    "page": 30
+   },
+   {
+    "num": "5.3",
+    "page": 33
+   },
+   {
+    "num": "7",
+    "page": 39
+   },
+   {
+    "num": "7.1",
+    "page": 39
+   },
+   {
+    "num": "7.2",
+    "page": 40
+   },
+   {
+    "num": "7.3",
+    "page": 42
+   },
+   {
+    "num": "8",
+    "page": 44
+   },
+   {
+    "num": "8.1",
+    "page": 44
+   }
+  ]
+ }
+}

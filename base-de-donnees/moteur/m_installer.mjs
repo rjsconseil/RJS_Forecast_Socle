@@ -40,6 +40,7 @@ import { TYPES_DE_PARAMETRE } from '../../api/src/moteur/m_services/m_applicatio
 const COMMENTAIRE = 'RJS Forecast payload: ';
 const RESERVES = new Set(['data', 'ctid', 'tableoid', 'xmin', 'cmin', 'xmax', 'cmax']);
 const litteral = (s) => "'" + String(s).replaceAll("'", "''") + "'";
+const refSql = (table, schema = null) => (schema ? `${q(schema)}.${q(table)}` : q(table));
 
 function nomDeColonne(champ, pris) {
   if (champ && Buffer.byteLength(champ) <= 63 && !pris.has(champ) && !RESERVES.has(champ)) return champ;
@@ -86,11 +87,12 @@ function colonnesDe(table, declarees, techniques, { kind = null, entite = true }
   return champs;
 }
 
-export async function planDInstallation({ modules, collections } = {}) {
+export async function planDInstallation({ modules, collections, schemasCollections = {}, inclureFksKind = false } = {}) {
   let liste = collections;
   let espaceDe = () => null;
   const desModules = new Map();
   const schemasModules = new Map();
+  const tablesModules = new Map();
   const kindDe = new Map();
   const kindDefDe = new Map();
   const kindToCollection = new Map();
@@ -101,8 +103,10 @@ export async function planDInstallation({ modules, collections } = {}) {
     registre.register(m);
     for (const [colName, schemaDsl] of Object.entries(m.M_EXT_C_schema ?? {})) {
       schemasModules.set(colName, schemaDsl);
+      if (schemaDsl?.table) tablesModules.set(colName, schemaDsl.table);
     }
   }
+  const resolveTable = (collection) => tablesModules.get(collection) ?? tableOf(collection);
   for (const [k, def] of registre.kinds) {
     kindToCollection.set(k, def.collection);
     if (!kindDe.has(def.collection)) {
@@ -120,58 +124,85 @@ export async function planDInstallation({ modules, collections } = {}) {
     }
   }
   const plan = [...new Set([...SYSTEM_COLLECTIONS, ...liste])].map((collection) => {
-    const table = tableOf(collection);
+    const table = resolveTable(collection);
     const kind = kindDe.get(collection) ?? null;
     const kindDef = kindDefDe.get(collection) ?? null;
+    const isSys = SYSTEM_COLLECTIONS.includes(collection);
     const requiredReferences = kindDef
       ? new Set(Object.entries(kindDef.references ?? {}).filter(([, ref]) => ref?.required).map(([f]) => f))
       : null;
     const declarees = declaredColumnsOf(collection);
     const dsl = schemasModules.get(collection)
-      ? m_compilerSchemaSql(table, schemasModules.get(collection), { tableOf })
+      ? m_compilerSchemaSql(table, schemasModules.get(collection), { tableOf: resolveTable })
       : null;
     if (dsl) {
+      if (!isSys) {
+        for (const [champ, type] of Object.entries(OM_BASE)) if (!declarees.has(champ)) declarees.set(champ, type);
+      }
       for (const [champ, type] of dsl.colonnes) if (!declarees.has(champ)) declarees.set(champ, type);
     }
     for (const [champ, type] of Object.entries(desModules.get(collection) ?? {})) if (!declarees.has(champ)) declarees.set(champ, type);
     const index = [...declaredIndexesOf(collection), ...(dsl?.index ?? [])];
     for (const idx of index) if (!declarees.has(idx.field)) declarees.set(idx.field, idx.type ?? 'text');
     const champs = colonnesDe(table, declarees, M_COLONNES_TECHNIQUES, { kind, entite: true });
+    const schemaName = isSys ? null : (schemasCollections?.[collection] ?? dsl?.schema ?? null);
+    const fksDeclarees = declaredForeignKeysOf(collection, table, champs, kindDef, kindToCollection);
+    const fksKind = [];
+    if (inclureFksKind && dsl && !fksDeclarees.length && !isSystemOnlyCollection(collection)) {
+      for (const [field, ref] of Object.entries(kindDef?.references ?? {})) {
+        const targetKind = Array.isArray(ref?.kind) ? null : ref?.kind;
+        const targetCollection = targetKind ? kindToCollection.get(targetKind) : null;
+        if (!targetCollection || !champs.has(field)) continue;
+        fksKind.push({
+          name: `fk_${table}_${field}`,
+          field,
+          column: champs.get(field).col,
+          targetCollection,
+          targetTable: resolveTable(targetCollection),
+        });
+      }
+    }
+    const fksDedups = [];
+    const champsFkVus = new Set();
+    for (const fk of [...fksDeclarees, ...fksKind, ...(dsl?.foreignKeys ?? [])]) {
+      if (champsFkVus.has(fk.field)) continue;
+      champsFkVus.add(fk.field);
+      fksDedups.push(fk);
+    }
     return {
-      collection, table, kind, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection) || Boolean(dsl?.systeme),
+      collection, table, schemaName, kind, espace: espaceDe(collection), systeme: isSystemOnlyCollection(collection) || Boolean(dsl?.systeme),
       champs, index, requiredReferences,
       dslChecks: dsl?.checks ?? [],
       businessIndexes: [...declaredBusinessIndexesOf(collection), ...(dsl?.businessIndexes ?? [])],
-      foreignKeys: [
-        ...declaredForeignKeysOf(collection, table, champs, kindDef, kindToCollection),
-        ...(dsl?.foreignKeys ?? []),
-      ],
+      foreignKeys: fksDedups,
     };
   });
   return decrireEntites(plan);
 }
 
-export function scriptDesTables(plan) {
+export function scriptDesTables(plan, { extraEtats = [], extraTransitions = [] } = {}) {
   const lignes = [];
   const catalogue = [];
+  const schemaParTable = new Map(plan.map((t) => [t.table, t.schemaName ?? null]));
   for (const t of plan) {
+    const refT = refSql(t.table, t.schemaName);
     const physiques = [...t.champs.values()].filter((c) => c.stockage === 'colonne');
     const colonnes = physiques.map(({ col, type }) => `, ${q(col)} ${type}`).join('');
-    lignes.push(`CREATE TABLE ${q(t.table)} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
-    lignes.push(`CREATE INDEX ${q(t.table + '_user')} ON ${q(t.table)} (user_id, ord);`);
+    lignes.push(`CREATE TABLE ${refT} (id text PRIMARY KEY, user_id text, revision bigint, ord bigserial${colonnes});`);
+    lignes.push(`CREATE INDEX ${q(t.table + '_user')} ON ${refT} (user_id, ord);`);
     if (t.uniqueTenant) {
-      lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
+      lignes.push(`ALTER TABLE ${refT} ADD CONSTRAINT ${q(`u_${t.table}_user_id`)} UNIQUE (user_id, id);`);
     }
     for (const idx of t.index) {
       const col = t.champs.get(idx.field);
-      lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${q(t.table)} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
+      lignes.push(`CREATE ${idx.unique ? 'UNIQUE ' : ''}INDEX ${q(`${t.table}_${idx.field}`)} ON ${refT} (${idx.parUtilisateur ? 'user_id, ' : ''}${lookupExpression(col)})${idx.where ? ` WHERE ${idx.where}` : ''};`);
     }
     for (const bidx of t.businessIndexes ?? []) {
       const cols = bidx.columns.map((c) => q(t.champs.get(c)?.col ?? c)).join(', ');
       if (bidx.deferrable) {
-        lignes.push(`ALTER TABLE ${q(t.table)} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
+        lignes.push(`ALTER TABLE ${refT} ADD CONSTRAINT ${q(bidx.name)} UNIQUE (${cols}) DEFERRABLE INITIALLY DEFERRED;`);
       } else {
-        lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${q(t.table)} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
+        lignes.push(`CREATE ${bidx.unique ? 'UNIQUE ' : ''}INDEX ${q(bidx.name)} ON ${refT} (${cols})${bidx.where ? ` WHERE ${bidx.where}` : ''};`);
       }
     }
     lignes.push(`INSERT INTO "M_tables" (collection, table_name, section, space, systeme, kind, schema_name) VALUES (${litteral(t.collection)}, ${litteral(t.table)}, ${litteral(sectionPrefixOfTable(t.table))}, ${t.espace ? litteral(t.espace) : 'NULL'}, ${t.systeme}, ${t.kind ? litteral(t.kind) : 'NULL'}, ${t.schemaName ? litteral(t.schemaName) : 'NULL'});`);
@@ -191,24 +222,47 @@ export function scriptDesTables(plan) {
     catalogue.push(['M_journal', champ, col, type, 'colonne']);
   }
   for (const [table, champ, col, , stockage] of catalogue) {
-    if (stockage === 'colonne') lignes.push(`COMMENT ON COLUMN ${q(table)}.${q(col)} IS ${litteral(COMMENTAIRE + champ)};`);
+    if (stockage === 'colonne') lignes.push(`COMMENT ON COLUMN ${refSql(table, schemaParTable.get(table) ?? null)}.${q(col)} IS ${litteral(COMMENTAIRE + champ)};`);
   }
   if (catalogue.length) {
     lignes.push(`INSERT INTO "M_colonnes" (table_name, field_key, column_name, column_type, stockage) VALUES\n${catalogue
       .map((c) => `(${c.map(litteral).join(', ')})`).join(',\n')};`);
   }
-  const etats = lignesParamEtats();
+  const etats = [
+    ...lignesParamEtats(),
+    ...extraEtats.map((e, idx) => ({
+      entite: e.entite,
+      table: e.table,
+      champ: e.champ,
+      code: e.code,
+      cleListe: e.cleListe ?? `${e.entite}.${e.champ}`,
+      libelle: e.libelle ?? e.code,
+      groupes: Array.isArray(e.groupes) ? e.groupes : [],
+      ordre: e.ordre ?? idx + 1,
+      initial: Boolean(e.initial),
+      terminal: Boolean(e.terminal),
+    })),
+  ];
   if (etats.length) {
     const tableauSql = (xs) => (xs.length ? `ARRAY[${xs.map(litteral).join(', ')}]::text[]` : `'{}'::text[]`);
     lignes.push(`INSERT INTO "M_etats" (entite, "table", champ, code, "cleListe", libelle, groupes, ordre, initial, terminal) VALUES\n${etats
       .map((e) => `(${litteral(e.entite)}, ${litteral(e.table)}, ${litteral(e.champ)}, ${litteral(e.code)}, ${litteral(e.cleListe)}, ${litteral(e.libelle)}, ${tableauSql(e.groupes)}, ${e.ordre}, ${e.initial}, ${e.terminal})`)
-      .join(',\n')};`);
+      .join(',\n')}\nON CONFLICT ("table", champ, code) DO NOTHING;`);
   }
-  const transitions = lignesParamTransitions();
+  const transitions = [
+    ...lignesParamTransitions(),
+    ...extraTransitions.map((t) => ({
+      table: t.table,
+      champ: t.champ,
+      depuis: t.depuis,
+      vers: t.vers,
+      condition: t.condition ?? null,
+    })),
+  ];
   if (transitions.length) {
     lignes.push(`INSERT INTO "M_transitions" ("table", champ, depuis, vers, condition) VALUES\n${transitions
       .map((t) => `(${litteral(t.table)}, ${litteral(t.champ)}, ${litteral(t.depuis)}, ${litteral(t.vers)}, ${t.condition ? litteral(t.condition) : 'NULL'})`)
-      .join(',\n')};`);
+      .join(',\n')}\nON CONFLICT ("table", champ, depuis, vers) DO NOTHING;`);
   }
   const diagnostics = lignesParamDiagnostics();
   if (diagnostics.length) {
@@ -219,11 +273,11 @@ export function scriptDesTables(plan) {
   return lignes.join('\n');
 }
 
-async function validerContrainte(client, table, nom, sqlAjout, codeIgnore) {
-  await client.query(`ALTER TABLE ${q(table)} ADD CONSTRAINT ${q(nom)} ${sqlAjout} NOT VALID`);
+async function validerContrainte(client, refTable, nom, sqlAjout, codeIgnore) {
+  await client.query(`ALTER TABLE ${refTable} ADD CONSTRAINT ${q(nom)} ${sqlAjout} NOT VALID`);
   await client.query('SAVEPOINT garantie');
   try {
-    await client.query(`ALTER TABLE ${q(table)} VALIDATE CONSTRAINT ${q(nom)}`);
+    await client.query(`ALTER TABLE ${refTable} VALIDATE CONSTRAINT ${q(nom)}`);
     await client.query('RELEASE SAVEPOINT garantie');
     return 0;
   } catch (err) {
@@ -235,17 +289,19 @@ async function validerContrainte(client, table, nom, sqlAjout, codeIgnore) {
 
 export async function poserGaranties(client, plan) {
   let nonValidees = 0;
-  const tablesDuPlan = new Set(plan.map((t) => t.table));
+  const parTable = new Map(plan.map((t) => [t.table, t]));
   for (const t of plan) {
+    const refT = refSql(t.table, t.schemaName);
     for (const col of t.obligatoires) nonValidees += await imposerPresence(client, t, col);
     for (const g of [...declaredChecksOf(t.collection, t.table, t.champs), ...(t.dslChecks ?? [])]) {
-      nonValidees += await validerContrainte(client, t.table, g.name, `CHECK (${g.condition})`, '23514');
+      nonValidees += await validerContrainte(client, refT, g.name, `CHECK (${g.condition})`, '23514');
     }
     for (const fk of t.foreignKeys ?? []) {
-      if (!tablesDuPlan.has(fk.targetTable)) continue;
+      const cible = parTable.get(fk.targetTable);
+      if (!cible) continue;
       nonValidees += await validerContrainte(
-        client, t.table, fk.name,
-        `FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${q(fk.targetTable)} (user_id, id) DEFERRABLE INITIALLY DEFERRED`,
+        client, refT, fk.name,
+        `FOREIGN KEY (user_id, ${q(fk.column)}) REFERENCES ${refSql(fk.targetTable, cible.schemaName)} (user_id, id) DEFERRABLE INITIALLY DEFERRED`,
         '23503',
       );
     }
@@ -372,7 +428,7 @@ export function fichiersInstallables(tables) {
   return { fichiers: retenus, disponibles };
 }
 
-async function installerCataloguesSocle(client, plan, { modules } = {}) {
+export async function installerCataloguesSocle(client, plan, { modules } = {}) {
   const installes = modules ?? (await import('../../api/src/modules/index.mjs')).SOCLE_MODULES;
   const [{ Parameters }, { MetricEngine }, { calculsDeclares }, { requetesDesFormulesDOrigine }, { createRuntimeContext, runIsolated }, { CHUB_INTERFACES }, { applicationsDeclarees }] = await Promise.all([
     import('../../api/src/moteur/m_reglages/m_parametres.mjs'),

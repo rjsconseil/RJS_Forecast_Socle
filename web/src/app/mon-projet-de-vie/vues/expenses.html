@@ -8,22 +8,22 @@
       (periodChange)="ctx.setQuery({ period: $event })"
     >
       @if (ctrl.nextLine(); as line) {
-        <button primary type="button" class="app-hero-action" (click)="ctrl.reviewNext()">{{ line.status === 'late' ? 'Régler le retard' : line.status === 'due' ? 'Vérifier l’échéance du jour' : ctrl.direction() === 'income' ? 'Ouvrir la prochaine entrée' : ctrl.direction() === 'all' ? 'Ouvrir la prochaine échéance' : 'Ouvrir la prochaine dépense' }} · {{ line.label }}</button>
+        <button primary type="button" class="app-hero-action" rjs2iam="62" attribut="ACT_MPV_SAISIR_OPERATION" (click)="ctrl.reviewNext()">{{ line.status === 'late' ? 'Régler le retard' : line.status === 'due' ? 'Vérifier l’échéance du jour' : ctrl.direction() === 'income' ? 'Ouvrir la prochaine entrée' : ctrl.direction() === 'all' ? 'Ouvrir la prochaine échéance' : 'Ouvrir la prochaine dépense' }} · {{ line.label }}</button>
       } @else {
-        <button primary type="button" class="app-hero-action" (click)="ctrl.openCreate()" [disabled]="!ctrl.budgets().length">＋ {{ ctrl.direction() === 'income' ? 'Saisir une entrée' : ctrl.direction() === 'all' ? 'Saisir une entrée ou une dépense' : 'Saisir une dépense' }}</button>
+        <button primary type="button" class="app-hero-action" rjs2iam="62" attribut="ACT_MPV_SAISIR_OPERATION" (click)="ctrl.openCreate()" [disabled]="!ctrl.budgets().length">＋ {{ ctrl.direction() === 'income' ? 'Saisir une entrée' : ctrl.direction() === 'all' ? 'Saisir une entrée ou une dépense' : 'Saisir une dépense' }}</button>
       }
       @if (ctrl.nextLine()) {
         <button actions type="button" class="btn btn-secondary" (click)="ctrl.openCreate()" [disabled]="!ctrl.budgets().length">＋ {{ ctrl.direction() === 'income' ? 'Saisir une entrée' : ctrl.direction() === 'all' ? 'Saisir une entrée ou une dépense' : 'Saisir une dépense' }}</button>
       }
-      <button actions type="button" class="btn btn-secondary" (click)="bankImport.open()" [disabled]="!ctrl.budgets().length">{{ 'libelle.mpv.import.ouvrir' | texte }}</button>
+      <button actions type="button" class="btn btn-secondary" rjs2iam="63" attribut="NAV_MPV_IMPORT_BANCAIRE" (click)="bankImport.open()" [disabled]="!ctrl.budgets().length">{{ 'libelle.mpv.import.ouvrir' | texte }}</button>
       @if (ctrl.activeRefine().length || ctrl.search()) {
-        <button actions type="button" class="btn btn-secondary" (click)="ctrl.clearAll()">{{ ctrl.showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
+        <button actions type="button" class="btn btn-secondary" rjs2iam="64" attribut="ACT_MPV_REINIT_FILTRES_MOUV" (click)="ctrl.clearAll()">{{ ctrl.showsLifeProjects ? 'Réinitialiser la sélection' : 'Effacer les filtres et la recherche' }}</button>
       }
       @if (ctrl.overCaps().length) {
         @if (capsQuery(); as q) {
-          <a actions class="bpm-link" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: ctrl.overCaps().length } }}</a>
+          <a actions class="bpm-link" rjs2iam="65" attribut="NAV_MPV_REVOIR_PLAFONDS" rjs2iamTarget="53" [routerLink]="[]" [queryParams]="q" queryParamsHandling="merge">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: ctrl.overCaps().length } }}</a>
         } @else {
-          <a actions class="bpm-link" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: ctrl.overCaps().length } }}</a>
+          <a actions class="bpm-link" rjs2iam="65" attribut="NAV_MPV_REVOIR_PLAFONDS" rjs2iamTarget="53" routerLink="/plafonds" [queryParams]="ctx.carry()">{{ 'libelle.budget.mouvements.revoir' | texte }} {{ 'libelle.budget.mouvements.plafond-s-depasse-s' | texte: { nombre: ctrl.overCaps().length } }}</a>
         }
       }
 

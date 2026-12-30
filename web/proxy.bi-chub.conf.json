@@ -1,0 +1,11 @@
+{
+  "/api": {
+    "target": "http://127.0.0.1:3400",
+    "secure": false,
+    "ws": false
+  },
+  "/healthz": {
+    "target": "http://127.0.0.1:3400",
+    "secure": false
+  }
+}

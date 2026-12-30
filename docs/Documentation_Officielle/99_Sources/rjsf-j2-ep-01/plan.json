@@ -1,0 +1,237 @@
+{
+ "cle": "rjsf-j2-ep-01",
+ "code": "EP-01",
+ "reference": "RJSF-J2-EP-01",
+ "titre": "Suite Outils d’Exploitation",
+ "genre": "Dossier d’Architecture d’Ensemble — Suite d’Outils d’Exploitation",
+ "version": "0.1",
+ "date": "29 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/2_Suite_Outils_Exploitation/1_Vue_Ensemble_Suite/RJSF-J2-EP-01_Suite-Outils-Exploitation_Architecture-Ensemble_v0.1.pdf",
+ "pages": 26,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Symétrie parfaite Jambe 1 vs Jambe 2",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Le principe fondateur de l’architecture Bi-Jambe",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Tableau de symétrie stricte Jambe 1 ↔ Jambe 2",
+     "page": 7
+    },
+    {
+     "num": "1.3",
+     "titre": "La seule différence : les trois richesses propres à la Jambe 2",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Standard de nommage EP_‹TRIGRAMME›_* et inventaire des 37 tables",
+   "page": 9,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "La grammaire unifiée `EP_<TRIGRAMME>_*` (SQL) et `ep_<trig>_*` (JS/TS)",
+     "page": 9
+    },
+    {
+     "num": "2.2",
+     "titre": "Table complète des 12 trigrammes N3 et des 37 tables `\"Operations\"`",
+     "page": 9
+    },
+    {
+     "num": "2.3",
+     "titre": "Inventaire des 12 tables résultats `EP_res_<TRIG>_*` et des 12 lectures `ep<Trig>*`",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Découpage en 1 N3 par outil regroupés par famille",
+   "page": 13,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Principe structurant : `1` application N3 par outil d’exploitation",
+     "page": 13
+    },
+    {
+     "num": "3.2",
+     "titre": "Regroupement fonctionnel par famille sur la Jambe 2",
+     "page": 14
+    },
+    {
+     "num": "3.3",
+     "titre": "Cohabitation maîtrisée pendant la transition V2 → V3",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Règles structurelles N2 — Lignes de Service et *-sync unique",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Règle d’or #1 : `1` Ligne de Service = `1` module N2 (`P6` strict)",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Règle d’or #2 : `1` seul N2 transverse `*-sync` par famille vers `EP_OUT_tool_states`",
+     "page": 17
+    },
+    {
+     "num": "4.3",
+     "titre": "Garde-fous industriels Forge Forecast et CI",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "III",
+   "titre": "Matrice des flux inter-outils et boucles à 360°",
+   "page": 20,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Principes d’échange sans couplage direct",
+     "page": 20
+    },
+    {
+     "num": "5.2",
+     "titre": "Matrice détaillée des flux inter-outils",
+     "page": 20
+    },
+    {
+     "num": "5.3",
+     "titre": "Trois scénarios bout-en-bout qui prouvent la boucle 360°",
+     "page": 22
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "III",
+   "titre": "Table de renvoi aux 9 fiches individuelles et Clés Pivots PF-*",
+   "page": 23,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Table officielle de renvoi vers les 9 fiches individuelles (`RJSF-J2-EP-02` à `EP-10`)",
+     "page": 23
+    },
+    {
+     "num": "6.2",
+     "titre": "Articulation avec la feuille de route V2 → V3 (`RJSF-ST-02`)",
+     "page": 25
+    },
+    {
+     "num": "6.3",
+     "titre": "Référentiel global des Clés Pivots `PF-*` de la Suite d’Outils",
+     "page": 25
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Symétrie du socle entre Jambe 1 et Jambe 2 au sein de la topologie Bi-CHUB 4/4",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Cartographie d’ensemble de la Suite d’Outils d’Exploitation sur la Jambe 2",
+   "chapitre": 3,
+   "page": null
+  },
+  {
+   "n": 3,
+   "titre": "Matrice complète des 5 boucles de flux inter-outils sur la Jambe 2",
+   "chapitre": 5,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_EXT_C_schema": [
+   {
+    "num": "2.2",
+    "page": null
+   }
+  ],
+  "M_lectures": [
+   {
+    "num": "2.1",
+    "page": null
+   },
+   {
+    "num": "2.3",
+    "page": null
+   }
+  ],
+  "m_noyau": [
+   {
+    "num": "1.2",
+    "page": null
+   }
+  ],
+  "m_shell": [
+   {
+    "num": "1",
+    "page": null
+   },
+   {
+    "num": "1.1",
+    "page": null
+   },
+   {
+    "num": "1.2",
+    "page": null
+   },
+   {
+    "num": "4.3",
+    "page": null
+   },
+   {
+    "num": "6.3",
+    "page": null
+   }
+  ],
+  "M_store": [
+   {
+    "num": "1",
+    "page": null
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "3.1",
+    "page": null
+   }
+  ]
+ }
+}

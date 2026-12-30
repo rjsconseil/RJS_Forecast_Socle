@@ -1,18 +1,18 @@
-// Sous-module EXP_I_ : Journal des déploiements & Contrôles de réception sûrs en lecture seule.
+// Sous-module EP_INS_ : Journal des déploiements & Contrôles de réception sûrs en lecture seule.
 import { text } from '../../../moteur/m_validation.mjs';
-import { STATUTS_EXP } from '../etats.mjs';
-import { COLLECTIONS_EXP_OPERATIONS } from '../schemas.mjs';
+import { EP_EXP_STATUTS } from '../etats.mjs';
+import { EP_EXP_COLLECTIONS_OPERATIONS } from '../schemas.mjs';
 import { executerVerificationsLocalesSures } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
 
-export function creerServiceInstall({ om, stateOf, exige }) {
+export function ep_ins_creerServiceInstall({ om, stateOf, exige }) {
   return {
     listerDeploiements(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expDeployment')
+      const items = om.list(state, 'ep_ins_deployment')
         .filter((d) => (!query.instanceId || d.instanceId === query.instanceId)
           && (!query.status || d.status === query.status))
         .sort((a, b) => String(b.startedAt ?? '').localeCompare(String(a.startedAt ?? '')));
@@ -22,13 +22,13 @@ export function creerServiceInstall({ om, stateOf, exige }) {
     enregistrerDeploiement(ctx, input) {
       exige(ctx);
       return om.command('exp.install.deploiement.enregistrer', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId);
-        const status = input.status ?? STATUTS_EXP.deploiement.reussi;
-        const termine = status === STATUTS_EXP.deploiement.reussi
-          || status === STATUTS_EXP.deploiement.echec
-          || status === STATUTS_EXP.deploiement.rollback
-          || status === STATUTS_EXP.deploiement.annule;
-        const deployment = om.create(tx, 'expDeployment', {
+        const instance = om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId);
+        const status = input.status ?? EP_EXP_STATUTS.deploiement.reussi;
+        const termine = status === EP_EXP_STATUTS.deploiement.reussi
+          || status === EP_EXP_STATUTS.deploiement.echec
+          || status === EP_EXP_STATUTS.deploiement.rollback
+          || status === EP_EXP_STATUTS.deploiement.annule;
+        const deployment = om.create(tx, 'ep_ins_deployment', {
           instanceId: instance.id,
           source: input.source ?? 'github',
           targetRef: text('targetRef', input.targetRef, { required: true }),
@@ -48,7 +48,7 @@ export function creerServiceInstall({ om, stateOf, exige }) {
     listerControles(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expCheck')
+      const items = om.list(state, 'ep_ins_check')
         .filter((c) => (!query.instanceId || c.instanceId === query.instanceId)
           && (!query.checkType || c.checkType === query.checkType))
         .sort((a, b) => String(b.checkedAt ?? '').localeCompare(String(a.checkedAt ?? '')));
@@ -57,22 +57,22 @@ export function creerServiceInstall({ om, stateOf, exige }) {
 
     /**
      * Exécute des vérifications locales sûres en lecture seule (aucune commande shell arbitraire)
-     * et archive le rapport horodaté dans EXP_I_checks.
+     * et archive le rapport horodaté dans EP_INS_checks.
      */
     executerControleLocal(ctx, input = {}) {
       exige(ctx);
       return om.command('exp.install.controle.executer_local', ctx, input, (tx) => {
-        const instances = om.list(tx.draft, 'expInstance');
+        const instances = om.list(tx.draft, 'ep_exp_instance');
         const cible = input.instanceId
-          ? om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId)
+          ? om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId)
           : (instances.find((i) => i.isLocal) ?? instances[0]);
-        const instance = om.owned(tx.draft, 'expInstance', cible?.id, tx.userId);
+        const instance = om.owned(tx.draft, 'ep_exp_instance', cible?.id, tx.userId);
 
         const bilan = executerVerificationsLocalesSures({
-          tablesOperations: COLLECTIONS_EXP_OPERATIONS.length,
+          tablesOperations: EP_EXP_COLLECTIONS_OPERATIONS.length,
           anomaliesDb: 0,
         });
-        const check = om.create(tx, 'expCheck', {
+        const check = om.create(tx, 'ep_ins_check', {
           instanceId: instance.id,
           checkType: input.checkType ?? 'controle_local',
           status: bilan.status,

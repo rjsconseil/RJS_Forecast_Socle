@@ -3,13 +3,14 @@
 > **Document maître unique (v2.0 — fusion complète)** : ce document unifie et remplace définitivement les anciens documents séparés (`ARCHITECTURE-COUCHES-ET-CHUB.md` et `CONTRAT-INTERFACE-CHUB.md`). Il constitue **l'unique source de vérité** couvrant :
 > 1. La **stratification officielle des 6 strates** de RJS Forecast et la convention de nommage `M_` / `FN_` / `<SEC>_`.
 > 2. La **raison d'être, l'architecture interne et le protocole exact** de **`CHUB` (Central HUB)** (`protocole: "1.0.0"`, table SQL statique `M_interfaces`, coquille neutre `/forecast` & `/forecast/**`, bus `POST /api/chub/demande` + `GET /api/chub/flux` + `POST /api/chub/telecharger`, 4 classes de flux, 41 codes d'erreur, client `ChubClient`, garde-fou `controle:chub`).
-> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **82 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
-> 4. **L'Annexe 1** (tableau normatif complet des 94 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2`) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
+> 3. **10 chapitres fleuves (Domaines 0 à 9)** couvrant l'intégralité des **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + bijection 100 % sur les **91 routes de l'application back-office `BPM` N3**) : pour chaque domaine, tous les tenants et aboutissants fonctionnels, tout le contexte technique SQL/JS/OM, une fiche détaillée appel par appel (entrées, sorties, validations, erreurs exactes, effets de bord) et un guide de diagnostic terrain pour les incidents réels.
+> 4. **L'Annexe 1** (tableau normatif complet des 94 appels du cœur `BPM` avec exemples concrets sur chaque ligne), **l'Annexe 2** (appels transverses Socle `N0`–`N2` et extensions Bi-Jambe) et **l'Annexe 3** (les 16 capacités `BPM` prêtes non encore exposées dans « Mon projet de vie »).
 >
-> **Bible complète `CHUB` (`1 socle + 9 tomes` — Symétrie `3 × 3`)** :
+> **Bible complète `CHUB` (`1 socle + 9 tomes + Tomes 10 & 11`)** :
 > - **Série A (Ossature Utilisateur → Interface → CHUB)** : [Tome 1 · Interfaces & Émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) · [Tome 2 · Données & Formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · [Tome 3 · Canal & Services Socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)
 > - **Série B (Traversée Système CHUB → Cœur `M_`)** : [Tome 4 · Propagation verticale](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) · [Tome 5 · Moteur & 5 Sections](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 6 · Diagnostics bout-en-bout](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)
 > - **Série C (Construire, Étendre & Gouverner)** : [Tome 7 · Fabrique fonctionnelle](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 8 · Applications & Évolutions](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) · [Tome 9 · Gouvernance de la Bible](./Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md)
+> - **Tomes transverses & Moteur autonome** : [Tome 10 · Synthèse transversale](./Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 11 · Moteur Autonome de Financement `F_`](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)
 >
 > **Documents techniques complémentaires du dépôt** :
 > - [Architecture générale du dépôt](../ARCHITECTURE.md)
@@ -46,8 +47,8 @@
 - [Chapitre 10 — Domaine 7 : Clôture de cycle & Bilans historiques `BPM` (9 appels)](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels)
 - [Chapitre 11 — Domaine 8 : Patrimoine, Vision, Projection & Objectifs datés `BPM` (15 appels)](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels)
 - [Chapitre 12 — Domaine 9 : Projets de la vie, Tâches & Financement `BPM` (20 appels)](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels)
-- [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-85-appels-cœur-bpm--exemples-concrets)
-- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (343 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-133-demandes-complémentaires)
+- [Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (94 appels cœur BPM & exemples concrets)](#annexe-1--tableau-synthétique-complet-du-contrat-dinterface-chub-94-appels-cœur-bpm--exemples-concrets)
+- [Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (469 demandes complémentaires)](#annexe-2--services-transverses-socle-n0n2-intégrés-dans-chub-469-demandes-complémentaires)
 - [Annexe 3 — Les 16 capacités Back-Office `BPM` prêtes mais non encore exposées dans « Mon projet de vie »](#annexe-3--les-16-capacités-back-office-bpm-prêtes-mais-non-encore-exposées-dans--mon-projet-de-vie-)
 
 ---
@@ -64,7 +65,7 @@ Côté fonctionnel, l'application back-office **`BPM` (Budget / Patrimoine Manag
 2. **Fil conducteur unique — l'argent des projets** : une enveloppe attribuée à un projet devient des parts de tâches, puis des dépenses réglées (via le formulaire unique des flux) qui pèsent sur le cycle (ou directement sur le patrimoine), sur les postes budgétaires et leurs plafonds, sur les bilans de clôture et in fine sur la trajectoire patrimoniale.
 3. **Séparation stricte entre propriétés des données et présentation** :
    - Les **5 sections autonomes** possèdent chacune leurs données (`MQ_` Mon quotidien, `MB_` Mon budget, `CL_` Cycles, `PT_` Patrimoine, `MP_` + `AA_MP_` Mes projets PRINCE2).
-   - Une **interface** (« Mon projet de vie », « BPM-Astra », ou toute future interface `id = 3..N`) **combine et met en scène** ces données librement selon la règle **« Retirer pour préciser, au niveau de l'interface seulement »** : le back-office n'est jamais dupliqué ; les écrans restent épurés tandis que toute la finesse (formules, seuils, textes RJSF TM, listes, calendrier) se règle dans la zone transverse **Réglages**.
+   - Une **interface** (« Mon projet de vie » `id = 2`, « Budget Famille » `id = 3`, « Financement » `id = 4`, « Pilotage Programme » `id = 5`, « Suite Exploitation » `id = 6`, « Forge Forecast » `id = 7`, ou toute future interface `id = 8..N`) **combine et met en scène** ces données librement selon la règle **« Retirer pour préciser, au niveau de l'interface seulement »** : le back-office n'est jamais dupliqué ; les écrans restent épurés tandis que toute la finesse (formules, seuils, textes RJSF TM, listes, calendrier) se règle dans la zone transverse **Réglages**.
    - **Double ordre de « Mon projet de vie »** (`mpv-parcours.ts`) : `MPV_ETAPES` porte la progression logique du cycle en 5 étapes (*Préparer → Vivre → Projets → Clôturer → Patrimoine*), tandis que `MPV_RUBRIQUES` porte l'ordre visuel du menu et des onglets. Le **calendrier** ne décide jamais : il reflète à leur date les échéances, fins de cycle, tâches et objectifs.
 
 ---
@@ -76,9 +77,9 @@ Pour lever définitivement toute confusion entre base de données, moteur techni
 ```mermaid
 flowchart TB
   subgraph S6["Strate 6 — Interfaces actives (Habitacle & Design extérieur)"]
-    IF2["id = 2 · Mon projet de vie (/mon-projet-de-vie · active sur Mac)"]
-    IF1["id = 1 · BPM-Astra (/bpm-astra · standard de repli)"]
-    IFX["id = 3..N · Futures interfaces spécialisées"]
+    IF2["id = 2 · Mon projet de vie (/mon-projet-de-vie · standard)"]
+    IF3["id = 3..7 · Famille, Financement, Programme, Exploitation, Forge"]
+    IFX["id = 8..N · Futures interfaces spécialisées"]
   end
 
   subgraph S5["Strate 5 — Coquille neutre (/forecast & /forecast/**)"]
@@ -119,10 +120,10 @@ flowchart TB
 | :---: | --- | --- | --- |
 | **1 (`M`)** | **Cœur SQL** (la base du **Moteur**, préfixée `M_`, et les objets métier) | PostgreSQL installé (`base-de-donnees/moteur/*.sql`, `base-de-donnees/schema/`, `base-de-donnees/objets/*.sql`) | Stockage partitionné par `user_id`, contraintes natives (`CHECK`, 76 FK composites `DEFERRABLE`, index uniques partiels), majorité des calculs back-office (`PROC_*`, pré-compilateur `@formule`, DAG `M_EXT_{0..2}_*`, instantanés `M_snapshots`, invalidation O(1) `M_versions`), et table statique **`M_interfaces`**. |
 | **2 (`N-1`)** | **m_shell** (la couche JavaScript du Moteur, voir le [vocabulaire](./MOTEUR-M-EXT.md#vocabulaire--le-moteur-ses-deux-parties-et-le-m_shell)) | `base-de-donnees/moteur/*.mjs`, `shared/moteur/*.mjs`, `api/src/moteur/*.mjs` | Enrobe le Cœur SQL : installation/rechargement sans perte, gestionnaire de partitions/LRU, Object Management (`m_om.mjs`), pistons JS (`M_EXT_{C\|G\|H\|T\|L}_*`), couche HTTP/SSE (`m_http.mjs`), registre `m_chub.mjs` et bus générique `m_chub_bus.mjs`. **100 % agnostique des noms d'interfaces et du métier produit** (contrôlé par `controle:moteur`). Forme le **Socle Moteur `M_`** avec le Cœur SQL. |
-| **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (14 modules assemblés dans l'ordre `N0 → N1 → N2 → N3`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
-| **4 (Frontière)** | **`CHUB` (Central HUB)** | `api/src/produit/chub-catalogue.mjs`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `shared/moteur/m_flux.mjs` | **Goulet d'étranglement bidirectionnel** reliant le back-office (`BPM` N3 + administration `CHUB`) à l'unique interface active branchée via le protocole normalisé en 4 classes. |
+| **3 (`N0`–`N3`)** | **Modules Back-Office** | `api/src/modules/` (14 modules assemblés sur la Jambe 1 dans l'ordre `N0 → N1 → N2 → N3`, complétés en V2.0 par 17 modules Jambe 2 derrière le dispatcheur Bi-CHUB `:3400` et 4 instances HTTP `:3410..:3440`) | Couche métier pure. **`BPM` (`N3`) est 100 % back-office (jamais de l'interface)** : compose `budget`, `patrimoine`, `financement`, `core`, `calendar` et `users`. Respecte strictement les principes P1–P6 (`m_portee.mjs` isole chaque module). |
+| **4 (Frontière)** | **`CHUB` (Central HUB)** | `api/src/produit/chub-catalogue.mjs`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `shared/moteur/m_flux.mjs` | **Goulet d'étranglement bidirectionnel** reliant le back-office (`BPM` N3 + administration `CHUB` + modules Bi-Jambe) à l'unique interface active branchée via le protocole normalisé en 4 classes. |
 | **5 (Coquille)** | **Coquille neutre (`/forecast`)** | `web/src/app/chub/`, `web/src/app/core/chub-interface.ts` | Porte d'entrée unique de l'application Forecast (`/forecast` et `/forecast/**`), client typé `ChubClient`, gardes de débranchement `chubInterfaceGuard` et `chubMiddlewareGuard`. **Zéro nom d'interface en dur** (contrôlé par `controle:chub`). |
-| **6 (Habitacle)** | **Interfaces actives** | `web/src/app/mon-projet-de-vie/` (`id = 2`), `web/src/app/astra/` + `bpm/` (`id = 1`, standard) | Expériences utilisateur complètes, indépendantes de BPM, dotées chacune de son fork de textes RJSF TM et de son adaptateur de cibles sémantiques `resolveTarget`. |
+| **6 (Habitacle)** | **Interfaces actives** | `web/src/app/mon-projet-de-vie/` (`id = 2`, standard), `web/src/app/{famille,financement,programme,exploitation,forge}/` (`id = 3..7`) | Expériences utilisateur complètes, indépendantes de BPM, dotées chacune de son fork de textes RJSF TM et de son adaptateur de cibles sémantiques `resolveTarget` *(l'ancienne interface `BPM-Astra` `id = 1` a été supprimée)*. |
 
 ---
 
@@ -137,9 +138,9 @@ flowchart TB
   - **Interdiction absolue** : aucun objet ou variable custom produit/métier ne peut commencer par `M_` ou `m_` (vérifié mécaniquement par `npm run controle:moteur -- --verifier`).
 - **Préfixe `FN_` (Middleware transverse N2 `financement`)** :
   - **`FN_envelope_rules`** : table détail 1-à-1 relationnelle (`ON DELETE CASCADE` sur `M_envelopes`) portant les 4 règles métier liées aux tâches/projets (`taskFundingRequired`, `taskCostMode`, `hourlyRateCents`, `essential`).
-  - **`FN_res_enveloppes`**, **`FN_res_ventilations`**, **`FN_res_abandon`**, **`FN_res_reglements`** : tables de cache de résultats des procédures `PROC_FN_*` / `FUNC_FN_*` du middleware `N2`. Leur préfixe `FN_` est intentionnel et normatif : elles vivent au niveau middleware N2 au-dessus des entités moteur `M_envelopes*`.
+  - **`FN_res_enveloppes`**, **`FN_res_ventilations`**, **`FN_res_abandon`**, **`FN_res_reglements`**, **`FN_res_sources`** : tables de cache de résultats des **5 procédures de la zone** `PROC_FN_*` / `FUNC_FN_*` du middleware `N2`. Leur préfixe `FN_` est intentionnel et normatif : elles vivent au niveau middleware N2 au-dessus des entités moteur `M_envelopes*` *(en complément du Moteur Autonome de Financement `F_` sur schéma `"Financement"`, `:3440`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md))*.
 - **Préfixes de sections métier (`<SORTE>_<SEC>_<nom>`)** :
-  - `SY_` (utilisateurs, comptes, reçus d'idempotence `SY_creation_requests`), `REG_` (paramètres `REG_parameters`, préférences profil `REG_profile_parameters`, journal/points/droits réglages), `MP_` (noyau `MP_core_projects`, `MP_tasks`), `MB_` (`MB_budgets`, `MB_recurrences`, `MB_cost_centers`, `MB_charge_categories`), `MQ_` (`MQ_operations`), `PT_` (`PT_patrimoines`, `PT_corrections`, `PT_capitalizations`, `PT_life_goals`), `CL_` (`CL_bpm_compositions`), `AA_MP_*` (18 tables de l'application autonome Mes projets PRINCE2).
+  - `SY_` (utilisateurs, comptes, reçus d'idempotence `SY_creation_requests`), `REG_` (paramètres `REG_parameters`, préférences profil `REG_profile_parameters`, journal/points/droits réglages), `MP_` (noyau `MP_core_projects`, `MP_tasks`), `MB_` (`MB_budgets`, `MB_recurrences`, `MB_cost_centers`, `MB_charge_categories`), `MQ_` (`MQ_operations`), `PT_` (`PT_patrimoines`, `PT_corrections`, `PT_capitalizations`, `PT_life_goals`, `PT_assets`, `PT_asset_valuations`), `CL_` (`CL_bpm_compositions`), `FB_*` (11 tables de Budget Famille), `AA_MP_*` (18 tables de l'application autonome Mes projets PRINCE2). En topologie V2.0 Bi-Jambe PostgreSQL 17, quatre autres schémas isolés coexistent à côté de `public` : `"Program"`, `"Operations"`, `"Financement"` et `"2IAM"`.
   - Les identifiants SQL comportant des majuscules s'écrivent **toujours entre guillemets doubles** (`"M_interfaces"`, `"PROC_CL_periodes"`).
 
 ---
@@ -178,7 +179,7 @@ L'application **`BPM` (`N3`)** est un module **100 % back-office** qui orchestre
 2. **Absence de point d'entrée neutre et débranchable** : impossible de basculer d'une interface à l'autre par un simple identifiant en base ni de verrouiller les interfaces inactives et vues middleware sans modifier le code du site.
 
 **`CHUB` (Central HUB)** instaure une **architecture en sablier / entonnoir** :
-- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 82 routes), et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, applications autonomes. Au total, **437 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
+- **Côté ouvert (Back-Office)** : `CHUB` traduit chaque demande normalisée (`CHUB.<DOMAINE>.<ACTION>`) vers l'acteur compétent — l'application `N3` (**`BPM`**, 91 routes), les autres applications `N3` (`famille`, `financer`, `programme`, `exp`, `forge`) et tous les modules `N0` à `N2` : session, réglages, administration, noyau, calendrier, financement, exploitation `ops-*`, applications autonomes. Au total, **563 demandes au catalogue**. D'autres applications `N3` peuvent s'y ajouter sans casser le protocole des interfaces.
 - **Côté resserré (Goulet d'étranglement)** : `CHUB` ne sert **qu'une seule interface active** désignée par la table SQL `M_interfaces`, chargée par la **coquille neutre `/forecast`**, et impose un **langage normalisé en 4 classes** dans les deux sens.
 
 ---
@@ -244,7 +245,7 @@ CREATE UNIQUE INDEX "M_interfaces_un_seul_actif_uniq"
 ```
 
 ### Garanties natives & objets SQL associés
-- **Identifiant entier positif simple (`1..2 147 483 647`)** : `1 = bpm-astra` (`role = 'standard'`, `basePath = '/bpm-astra'`), `2 = mon-projet-de-vie` (`role = 'specifique'`, `basePath = '/mon-projet-de-vie'`).
+- **Identifiant entier positif simple (`2..7` aujourd'hui, `1..2 147 483 647`)** : `2 = mon-projet-de-vie` (`role = 'standard'`, `basePath = '/mon-projet-de-vie'`), `3 = famille` (`/famille`), `4 = financement` (`/financement`), `5 = programme` (`/programme`), `6 = exploitation` (`/exploitation`), `7 = forge` (`/forge`, tous `role = 'specifique'`). *(L'ancien `id = 1` `bpm-astra` a été supprimé.)*
 - **Champ booléen `actif` à `false` (`0`) par défaut** + **index unique partiel `"M_interfaces_un_seul_actif_uniq"`** : PostgreSQL garantit physiquement qu'**au plus une ligne** du jeu de données porte `actif = true`.
 - **Colonne `parametres jsonb`** : réservée aux paramètres propres à chaque interface (défaut `'{}'`).
 - **Trigger de versionnement** : `M_TRIG_ver_global` attaché automatiquement par `M_PROC_attacher_triggers_versions()` incrémente `M_versions('*', 'M_interfaces')`.
@@ -253,7 +254,7 @@ CREATE UNIQUE INDEX "M_interfaces_un_seul_actif_uniq"
   - `m_recharger.mjs` inclut `'M_interfaces'` dans `aReprendre` : le choix actif et les paramètres survivent à toutes les mises à jour de base (`npm run base:mettre-a-jour` / `livrer:deployer`).
   - `m_base_essai.mjs` remet `actif = false, parametres = '{}'` lors de `reinitialiserSchema` entre tests.
 - **Fonction et procédure SQL (`m_noyau.sql:1203-1226`)** :
-  - `"M_FUNC_interface_active"()` (`STABLE`) : `SELECT ... FROM "M_interfaces" ORDER BY actif DESC, (role = 'standard') DESC, id ASC LIMIT 1` → renvoie la ligne active, sinon l'interface standard (`id = 1`).
+  - `"M_FUNC_interface_active"()` (`STABLE`) : `SELECT ... FROM "M_interfaces" ORDER BY actif DESC, (role = 'standard') DESC, id ASC LIMIT 1` → renvoie la ligne active, sinon l'interface standard (`id = 2`, `mon-projet-de-vie`).
   - `"M_PROC_activer_interface"(p_id integer)` (`plpgsql`) : si `p_id IS NULL`, remet toutes les lignes à `actif = false` ; si `p_id` n'existe pas, lève `RAISE EXCEPTION 'M_interfaces : identifiant d''interface inconnu (%).'`; sinon désactive `WHERE actif AND id <> p_id` puis active `WHERE id = p_id` (respecte l'index unique partiel en 1 appel atomique).
 
 ### Arbre de résolution exact (`chubInterfaceOf()` + `readChubInterfaces()`)
@@ -262,7 +263,7 @@ CREATE UNIQUE INDEX "M_interfaces_un_seul_actif_uniq"
 
 1. **Priorité 1 — Ligne `M_interfaces.actif = true`** : choisie immédiatement. `origin` vaut `'administration'` si `REG_parameters['chub.interfaceActive']` est administré sur le même `id`, sinon **`'base'`** (cas d'une bascule directe en SQL).
 2. **Priorité 2 — Paramètre `REG_parameters['chub.interfaceActive']`** (si toutes les lignes `M_interfaces` sont à `false`) : résolu par `resoudreInterfaceId` (accepte entier `>= 1`, chaîne numérique ou code historique).
-3. **Priorité 3 — Repli back-office garanti** : interface de `role = 'standard'` (`id = 1`, `bpm-astra`), `origin = 'défaut du code'`.
+3. **Priorité 3 — Repli back-office garanti** : interface de `role = 'standard'` (`id = 2`, `mon-projet-de-vie`), `origin = 'défaut du code'`.
 
 ### Synchronisation transactionnelle Administration → `M_interfaces`
 
@@ -270,13 +271,13 @@ Lorsque l'administrateur modifie ou réinitialise `chub.interfaceActive` depuis 
 
 ### Recettes SQL d'exploitation directe
 ```sql
--- Activer « Mon projet de vie » (id = 2) — effet immédiat, 0 redémarrage :
+-- Activer « Mon projet de vie » (id = 2, standard) — effet immédiat, 0 redémarrage :
 CALL "M_PROC_activer_interface"(2);
 
--- Basculer sur l'interface standard « BPM-Astra » (id = 1) :
-CALL "M_PROC_activer_interface"(1);
+-- Basculer sur « Budget Famille » (id = 3) ou toute autre interface enregistrée (2..7) :
+CALL "M_PROC_activer_interface"(3);
 
--- Remettre toutes les lignes à actif = false (repli garanti sur le standard id = 1) :
+-- Remettre toutes les lignes à actif = false (repli garanti sur le standard id = 2) :
 CALL "M_PROC_activer_interface"(NULL);
 
 -- Vérifier l'état courant et l'interface résolue :
@@ -487,14 +488,14 @@ Exécuté dans `npm run check` et `npm run livrer:certifier` (sans ouvrir Postgr
 
 Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branchée à un instant donné sur la **coquille neutre `/forecast`**, ainsi que la politique d'isolation des autres interfaces et des écrans middleware :
 
-1. **Sélection ultra-simple par entier positif (`id = 1..N`)** :
-   - `1` = `bpm-astra` (**BPM-Astra** — interface standard de repli intégrée au back-office).
-   - `2` = `mon-projet-de-vie` (**Mon projet de vie** — interface dédiée active sur le poste de production).
-   - `3..N` = futures interfaces spécialisées, déclarables en une entrée de `CHUB_INTERFACES` + une ligne SQL `M_interfaces`.
+1. **Sélection ultra-simple par entier positif (`id = 2..7` aujourd'hui, extensible à `8..N`)** :
+   - `2` = `mon-projet-de-vie` (**Mon projet de vie** — interface standard par défaut et repli garanti).
+   - `3..7` = `famille` (`3`), `financement` (`4`), `programme` (`5`), `exploitation` (`6`), `forge` (`7`) — interfaces spécifiques des applications `N3` inscrites via `shared/applications/<app>.json`. *(L'ancienne vitrine `bpm-astra` `id = 1` a été supprimée.)*
+   - `8..N` = futures interfaces spécialisées, déclarables via leur fiche `shared/applications/<app>.json` + une ligne SQL `M_interfaces`.
 2. **Hiérarchie de résolution en 3 niveaux (`origin`)** :
    - Si une ligne de `M_interfaces` a `actif = true` ET que `REG_parameters` (`key = 'chub.interfaceActive'`) porte une valeur administrée (`isDefault = false`) concordante → `origin = 'administration'`.
    - Si une ligne de `M_interfaces` a été activée directement en base (`CALL "M_PROC_activer_interface"(2)` ou `UPDATE "M_interfaces"`) alors que `REG_parameters` n'est pas surchargé → `origin = 'base'` (la base fait foi immédiatement, sans redémarrage).
-   - Si aucune ligne n'a `actif = true` dans `M_interfaces` → repli automatique garanti sur `CHUB_STANDARD_INTERFACE_ID = 1` (`bpm-astra`) avec `origin = 'défaut du code'`.
+   - Si aucune ligne n'a `actif = true` dans `M_interfaces` → repli automatique garanti sur `CHUB_STANDARD_INTERFACE_ID = 2` (`mon-projet-de-vie`) avec `origin = 'défaut du code'`.
 3. **Débranchement administrable sans redéploiement** :
    - Deux paramètres booléens compagnons dans `REG_parameters` (`chub.verrouillerInterfacesInactives` et `chub.exposerVuesMiddleware`) sont toujours renvoyés dans la réponse de `CHUB.INTERFACE.RESOUDRE` afin que les gardes Angular (`chubInterfaceGuard`, `chubMiddlewareGuard`) et le menu latéral appliquent instantanément le verrouillage dès le premier chargement ou dès un événement SSE global (`userId: null`).
 
@@ -519,11 +520,10 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 - **Entrées (Classe 2) & Variations** :
   - *Variation 1 (unique)* : `{}` (aucun paramètre accepté).
 - **Sortie (`donnees`) & Projection CHUB** :
-  - Structure : `{ activeId: number, active: string, defaultId: 1, default: 'bpm-astra', origin: 'défaut du code' | 'administration' | 'base', verrouillerInterfacesInactives: boolean, exposerVuesMiddleware: boolean, interfaces: Array<{ id, code, label, role, description, basePath, actif, parametres }> }`.
+  - Structure : `{ activeId: number, active: string, defaultId: 2, default: 'mon-projet-de-vie', origin: 'défaut du code' | 'administration' | 'base', verrouillerInterfacesInactives: boolean, exposerVuesMiddleware: boolean, interfaces: Array<{ id, code, label, role, description, basePath, actif, parametres }> }`.
   - **Répartition Flux CHUB** :
     - `pilotage['4a']` : `activeId`, `defaultId`, `interfaces[i].id`.
-    - `pilotage['4f']` : `interfaces[i].code` (car la clé `code` est classée `4f` dans `m_flux.mjs` — ne jamais lire `vueUtilisateur.interfaces[i].code`, lire `donnees.interfaces[i].code` !).
-    - `vueUtilisateur` : `active`, `default`, `origin`, `verrouillerInterfacesInactives`, `exposerVuesMiddleware`, `interfaces[i].{label, role, description, basePath, actif, parametres}`.
+    - `vueUtilisateur` : `active`, `default`, `origin`, `verrouillerInterfacesInactives`, `exposerVuesMiddleware`, `interfaces[i].{code, label, role, description, basePath, actif, parametres}` *(grâce à l'uniformisation `U2` en place via `projection.conserverClasse1: ["interfaces[].code"]`, le champ affichable `interfaces[i].code` est conservé en Classe 1)*.
 - **Erreurs exactes** : `415 UNSUPPORTED_MEDIA_TYPE` / `403 FORBIDDEN` (si appelé via `POST /api/chub/demande` sans JSON ou cross-site), `503 DATA_ENGINE_UNAVAILABLE` / `BASE_NON_INSTALLEE` si PostgreSQL ou `M_interfaces` absent.
 - **Exemple concret** :
 ```json
@@ -534,14 +534,14 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 {
   "activeId": 2,
   "active": "mon-projet-de-vie",
-  "defaultId": 1,
-  "default": "bpm-astra",
+  "defaultId": 2,
+  "default": "mon-projet-de-vie",
   "origin": "administration",
   "verrouillerInterfacesInactives": false,
   "exposerVuesMiddleware": true,
   "interfaces": [
-    { "id": 1, "code": "bpm-astra", "label": "BPM-Astra", "role": "standard", "basePath": "/bpm-astra", "actif": false, "parametres": {} },
-    { "id": 2, "code": "mon-projet-de-vie", "label": "Mon projet de vie", "role": "dedicated", "basePath": "/mon-projet-de-vie", "actif": true, "parametres": {} }
+    { "id": 2, "code": "mon-projet-de-vie", "label": "Mon projet de vie", "role": "standard", "basePath": "/mon-projet-de-vie", "actif": true, "parametres": {} },
+    { "id": 3, "code": "famille", "label": "Budget Famille", "role": "specifique", "basePath": "/famille", "actif": false, "parametres": {} }
   ]
 }
 ```
@@ -550,15 +550,15 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 - **Cible Back-Office** : `PUT /api/admin/parameters/:key` avec `parametresFixes: { key: 'chub.interfaceActive' }` · Handler : `administration.setParameter()` · **Exposition** : `chub` (Administration › Réglages › Paramètres).
 - **Classe 3 requise** : `expectedRevision` entier **`>= 0`** (`parameterRevisionOf` — vaut `0` tant que le paramètre n'a jamais été surchargé dans `REG_parameters`).
 - **Entrées (Classe 2) & Variations** :
-  - *Variation 1 (activer BPM-Astra)* : `{ value: 1 }`
-  - *Variation 2 (activer Mon projet de vie)* : `{ value: 2 }`
-  - *Règle stricte* : `value` doit être un entier présent dans les `choices` déclarés de `chub.interfaceActive` (`1..N`). Une chaîne (`"2"` ou `"mon-projet-de-vie"`), `0`, `null` ou un entier hors registre renvoie `400 VALIDATION`.
+  - *Variation 1 (activer Mon projet de vie — standard)* : `{ value: 2 }`
+  - *Variation 2 (activer une interface spécifique `3..7`, ex. Budget Famille)* : `{ value: 3 }`
+  - *Règle stricte* : `value` doit être un entier présent dans les `choices` déclarés de `chub.interfaceActive` (`2..7`). Une chaîne (`"2"` ou `"mon-projet-de-vie"`), `0`, `1`, `null` ou un entier hors registre renvoie `400 VALIDATION`.
 - **Effets de bord SQL / SSE** :
   1. Écrit ou met à jour `"REG_parameters"` (`key = 'chub.interfaceActive'`, incrémente `revision`).
   2. Exécute `CALL "M_PROC_activer_interface"($1)` dans la même transaction.
   3. Journalise dans `"REG_settings_journal"` et `"M_journal"`.
   4. Diffuse un événement SSE global (`userId: null`, `module: 'administration'`).
-- **Sortie (`donnees`)** : `{ parameter: { key: 'chub.interfaceActive', value, defaultValue: 1, origin, revision, history[], updatedAt, ... }, written: boolean }`.
+- **Sortie (`donnees`)** : `{ parameter: { key: 'chub.interfaceActive', value, defaultValue: 2, origin, revision, history[], updatedAt, ... }, written: boolean }`.
 - **Erreurs exactes** :
   - `400 VALIDATION` (`field: 'value'` si non entier ou hors choix ; `field: 'expectedRevision'` si absent ou `< 0`).
   - `401 AUTH_REQUIRED` / `403 FORBIDDEN` (`details: { famille: 'parametres', niveau: 'regler' }`).
@@ -578,8 +578,8 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 - **Classe 3 requise** : `expectedRevision` entier **`>= 0`**.
 - **Entrées (Classe 2) & Variations** :
   - *Variation 1 (unique)* : `{}` (aucun champ métier).
-- **Sortie (`donnees`)** : HTTP **`200 OK`** (jamais `201`) · `{ parameter: { key: 'chub.interfaceActive', value: 1, origin, revision, ... }, written: true | false }`.
-- **Piège subtil vérifié dans le code (`administration/index.mjs`)** : si `M_interfaces.actif = true` a été forcé **directement en SQL** sur `id = 2` sans que `REG_parameters` ait jamais été administré (`isDefault === true`), `resetParameter` détecte qu'il n'y a aucune surcharge dans `REG_parameters`, positionne `tx.unchanged = true` et retourne `{ written: false }` **sans appeler `M_PROC_activer_interface(NULL)`** !
+- **Sortie (`donnees`)** : HTTP **`200 OK`** (jamais `201`) · `{ parameter: { key: 'chub.interfaceActive', value: 2, origin, revision, ... }, written: true | false }`.
+- **Uniformisation `U6` (`[En place]`)** : même si `M_interfaces.actif = true` a été forcé directement en SQL (`origin === 'base'`) sans surcharge préalable dans `REG_parameters`, `resetParameter` appelle atomiquement `M_PROC_activer_interface(NULL)` afin de garantir le retour immédiat à l'interface standard (`id = 2`, `mon-projet-de-vie`).
 - **Erreurs exactes** : `400 VALIDATION`, `401 AUTH_REQUIRED`, `403 FORBIDDEN`, `409 STALE_VERSION`.
 - **Exemple concret** :
 ```json
@@ -595,9 +595,9 @@ Le Domaine 0 gouverne **quelle interface visuelle** (« habitacle ») est branch
 
 | Symptôme réel | Cause exacte | Contrôle SQL / Résolution |
 | --- | --- | --- |
-| `CHUB.INTERFACE.REINITIALISER` renvoie `{ written: false }` et `/forecast` ouvre toujours `mon-projet-de-vie` | `M_interfaces` avait `actif = true` posé directement en SQL alors que `REG_parameters` était encore à sa valeur par défaut (`origin = 'base'`). | Vérifier `SELECT id, code, actif FROM "M_interfaces";` et `SELECT key, value, "isDefault" FROM "REG_parameters" WHERE key = 'chub.interfaceActive';`. Exécuter `CALL "M_PROC_activer_interface"(NULL);` en SQL ou appeler `CONFIGURER` puis `REINITIALISER`. |
-| `CHUB.INTERFACE.CONFIGURER` retourne `400 VALIDATION` avec `{ value: "mon-projet-de-vie" }` | Le paramètre `chub.interfaceActive` attend un **entier positif (`1` ou `2`)**, pas le code chaîne. | Passer `{ value: 2 }` (entier JSON). |
-| L'accès direct à `/bpm-astra` redirige en boucle ou renvoie vers `/mon-projet-de-vie` | `chub.verrouillerInterfacesInactives` est à `true` et `activeId = 2`. | Comportement nominal du verrou de débranchement (`chubInterfaceGuard`). Désactiver le paramètre dans Réglages › Paramètres si l'accès simultané est voulu. |
+| `/forecast` ouvre une autre interface (`id = 3..7`) au lieu de `mon-projet-de-vie` (`id = 2`) | Une ligne `id ∈ {3..7}` de `M_interfaces` porte `actif = true` (`origin = 'base'` ou `'administration'`). | Vérifier `SELECT id, code, actif FROM "M_interfaces" ORDER BY id;`. Exécuter `CALL "M_PROC_activer_interface"(2);` ou appeler `CHUB.INTERFACE.REINITIALISER` (`U6` lève `REG_parameters` et `M_interfaces` ensemble). |
+| `CHUB.INTERFACE.CONFIGURER` retourne `400 VALIDATION` avec `{ value: "mon-projet-de-vie" }` ou `{ value: 1 }` | Le paramètre `chub.interfaceActive` attend un **entier présent dans `M_interfaces` (`2..7`)**, pas le code chaîne ni l'ancien `id = 1` supprimé. | Passer `{ value: 2 }` (entier JSON). |
+| L'accès direct à `/famille` ou `/financement` redirige vers `/mon-projet-de-vie` | `chub.verrouillerInterfacesInactives` est à `true` et `activeId = 2`. | Comportement nominal du verrou de débranchement (`chubInterfaceGuard`). Désactiver le paramètre dans Réglages › Paramètres si l'accès simultané est voulu. |
 | `POST /api/chub/demande` sur `CHUB.INTERFACE.RESOUDRE` renvoie `415` ou `403` depuis un script `curl` | `POST /api/chub/demande` exige `Content-Type: application/json` et un `Host` autorisé (loopback ou `SOCLE_ALLOWED_HOSTS`). | Utiliser `GET /api/chub/interface` pour un contrôle rapide en lecture, ou ajouter `-H 'Content-Type: application/json'` sur le `POST`. |
 
 ---
@@ -2372,9 +2372,9 @@ flowchart LR
 
 ---
 
-> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **437 demandes au catalogue** (100 % des **304 routes modules `N0`–`N3`** + **14 cibles HTTP spéciales** + **2 alias à clé fixe**) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **85 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **131 demandes `N0`–`N2` & transverses** complètes sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
+> **Périmètre** : le catalogue exécutable `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`) couvre **563 demandes au catalogue** (100 % des **304 routes modules** `N0`–`N3` Jambe 1 — 547 routes applicatives Bi-Jambe avec la Jambe 2 — + **14 cibles HTTP** spéciales + **2 alias** à clé fixe) sur 3 transports (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`), avec **fermeture complète des routes HTTP directes en exploitation (`404 horsChub: true`)**. Les **94 fiches ci-dessous** conservent l'inventaire détaillé du cœur `BPM` (`N3`) et de la sélection d'interface (`Domaine 0`). Les **469 demandes transverses** (`N0`–`N2`, autres apps `N3` et Jambe 2) sont générées mécaniquement dans `web/src/app/chub/chub-contrats.gen.ts` (`npm run chub:contrats`) et vérifiées par la porte CI bloquante `npm run controle:chub -- --verifier`.
 
-# Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (85 appels cœur BPM & exemples concrets)
+# Annexe 1 — Tableau Synthétique Complet du Contrat d'Interface `CHUB` (94 appels cœur BPM & exemples concrets)
 
 > **Règle de lecture** : cette annexe absorbe et enrichit l'ancien document `CONTRAT-INTERFACE-CHUB.md`. Elle présente en un seul endroit les **94 demandes du cœur `BPM`** (`3 CHUB.INTERFACE.*` + **91 routes `BPM` N3**) réparties par domaine. Pour chaque ligne, la **colonne 2** donne à la fois l'**appel générique** (`CHUB → Back-Office`) **et un ou plusieurs exemples concrets significatifs** d'invocation via `POST /api/chub/demande`. Pour le détail intégral des entrées/sorties, validations, effets de bord et diagnostics d'incident, se reporter au chapitre correspondant (Chapitres 3 à 12).
 
@@ -2392,7 +2392,7 @@ flowchart LR
 | 7. Clôture de cycle & Bilans historiques (`BPM`) | [Ch. 10](#chapitre-10--domaine-7--clôture-de-cycle--bilans-historiques-bpm-9-appels) | **9** | 0 | 7 | 0 | 2 |
 | 8. Patrimoine, Vision, Projection & Objectifs datés (`BPM`) | [Ch. 11](#chapitre-11--domaine-8--patrimoine-vision-projection--objectifs-datés-bpm-15-appels) | **15** | 0 | 14 | 0 | 1 |
 | 9. Projets de la vie, Tâches & Financement (`BPM`) | [Ch. 12](#chapitre-12--domaine-9--projets-de-la-vie-tâches--financement-bpm-20-appels) | **20** | 0 | 18 | 0 | 2 |
-| **Total du cœur `BPM`** | — | **85** | **3** | **60** | **5** | **17** |
+| **Total du cœur `BPM`** | — | **94** | **3** | **75** | **0** | **16** |
 
 ---
 
@@ -2400,9 +2400,9 @@ flowchart LR
 
 | Demande unique `CHUB` & Entrée `Interface → CHUB` (variations) | Appel générique `CHUB → Back-Office` & Exemple(s) concret(s) | Description purement technique | Description purement fonctionnelle |
 | --- | --- | --- | --- |
-| **`CHUB.INTERFACE.RESOUDRE`**<br>• **Var. 1** : `{}` *(public sans session)* | **Générique** : `GET /api/chub/interface` (`chub`)<br>**Ex.** : `{ "demande": "CHUB.INTERFACE.RESOUDRE", "entree": {} }` | Lecture SQL directe (`readChubInterfaces`, < 1 ms, `withinSystem`, `PUBLIC_PATHS`). Retourne `{ activeId, active, defaultId: 1, default: 'bpm-astra', origin, verrouillerInterfacesInactives, exposerVuesMiddleware, interfaces[] }`. | Indique à la coquille neutre `/forecast` quelle interface active charger (avec repli garanti sur Astra `id = 1`). |
-| **`CHUB.INTERFACE.CONFIGURER`**<br>• **Var. 1 (Astra)** : `{ value: 1 }`<br>• **Var. 2 (MPV)** : `{ value: 2 }` *(+ Classe 3 `expectedRevision >= 0`)* | **Générique** : `PUT /api/admin/parameters/:key` (`key = 'chub.interfaceActive'`, `chub`)<br>**Ex. 1 (MPV)** : `{ "demande": "CHUB.INTERFACE.CONFIGURER", "entree": { "value": 2 }, "contexte": { "expectedRevision": 0 } }`<br>**Ex. 2 (Astra)** : `{ "demande": "CHUB.INTERFACE.CONFIGURER", "entree": { "value": 1 }, "contexte": { "expectedRevision": 1 } }` | Mutateur OM sur `REG_parameters` (droit `parametres`/`regler`) + sync atomique `CALL "M_PROC_activer_interface"($1)` sur `M_interfaces` + journal + SSE global (`userId: null`). | Permet à l'administrateur de basculer l'interface active chargée par `/forecast` en choisissant son `id` entier (`1`, `2`, …). |
-| **`CHUB.INTERFACE.REINITIALISER`**<br>• **Var. 1** : `{}` *(+ Classe 3 `expectedRevision >= 0`)* | **Générique** : `POST /api/admin/parameters/:key/reset` (`key = 'chub.interfaceActive'`, `chub`)<br>**Ex.** : `{ "demande": "CHUB.INTERFACE.REINITIALISER", "entree": {}, "contexte": { "expectedRevision": 2 } }` | Supprime la surcharge dans `REG_parameters` et exécute `M_PROC_activer_interface(NULL)` si une surcharge existait (`written: true|false`). | Réinitialise le choix administré pour revenir à l'interface standard par défaut (`1 = bpm-astra`). |
+| **`CHUB.INTERFACE.RESOUDRE`**<br>• **Var. 1** : `{}` *(public sans session)* | **Générique** : `GET /api/chub/interface` (`chub`)<br>**Ex.** : `{ "demande": "CHUB.INTERFACE.RESOUDRE", "entree": {} }` | Lecture SQL directe (`readChubInterfaces`, < 1 ms, `withinSystem`, `PUBLIC_PATHS`). Retourne `{ activeId, active, defaultId: 2, default: 'mon-projet-de-vie', origin, verrouillerInterfacesInactives, exposerVuesMiddleware, interfaces[] }`. | Indique à la coquille neutre `/forecast` quelle interface active charger parmi les 6 interfaces `id = 2..7` (repli garanti sur `mon-projet-de-vie` `id = 2`). |
+| **`CHUB.INTERFACE.CONFIGURER`**<br>• **Var. 1 (MPV)** : `{ value: 2 }`<br>• **Var. 2 (Autre interface `3..7`, ex. Famille)** : `{ value: 3 }` *(+ Classe 3 `expectedRevision >= 0`)* | **Générique** : `PUT /api/admin/parameters/:key` (`key = 'chub.interfaceActive'`, `chub`)<br>**Ex. 1 (MPV)** : `{ "demande": "CHUB.INTERFACE.CONFIGURER", "entree": { "value": 2 }, "contexte": { "expectedRevision": 0 } }`<br>**Ex. 2 (Famille)** : `{ "demande": "CHUB.INTERFACE.CONFIGURER", "entree": { "value": 3 }, "contexte": { "expectedRevision": 1 } }` | Mutateur OM sur `REG_parameters` (droit `parametres`/`regler`) + sync atomique `CALL "M_PROC_activer_interface"($1)` sur `M_interfaces` + journal + SSE global (`userId: null`). | Permet à l'administrateur de basculer l'interface active chargée par `/forecast` en choisissant son `id` entier (`2..7`). |
+| **`CHUB.INTERFACE.REINITIALISER`**<br>• **Var. 1** : `{}` *(+ Classe 3 `expectedRevision >= 0`)* | **Générique** : `POST /api/admin/parameters/:key/reset` (`key = 'chub.interfaceActive'`, `chub`)<br>**Ex.** : `{ "demande": "CHUB.INTERFACE.REINITIALISER", "entree": {}, "contexte": { "expectedRevision": 2 } }` | Supprime la surcharge dans `REG_parameters` et exécute `M_PROC_activer_interface(NULL)` même en `origin = 'base'` (`U6` en place). | Réinitialise le choix administré pour revenir à l'interface standard par défaut (`2 = mon-projet-de-vie`). |
 
 ---
 
@@ -2561,7 +2561,7 @@ flowchart LR
 
 ---
 
-# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (343 demandes complémentaires)
+# Annexe 2 — Services transverses Socle (`N0`–`N2`) intégrés dans `CHUB` (469 demandes complémentaires)
 
 En complément des **94 demandes du cœur `BPM`**, toutes les familles de services transverses du socle (`N0` à `N2`, `AA_*`, OM binaires et SSE `N-1`) passent **exclusivement par `CHUB`** (les routes internes ci-dessous sont fermées en accès HTTP direct en exploitation, `404 horsChub: true`) :
 
@@ -2572,6 +2572,8 @@ En complément des **94 demandes du cœur `BPM`**, toutes les familles de servic
 | **Noyau Projets & Tâches (`core`)** | `N1` | `GET/PUT /api/projects/:id`, `GET/PUT /api/tasks/:id`, `POST /api/tasks/:id/attach`, `POST /api/tasks/:id/detach` | Édition des attributs transverses noyau (titre, dates, priorité, statut `done` déclenchant `M_EXT_H_RetourTacheTerminee`, heures prévues/passées, rattachement protégé par `M_EXT_G_DeplacementTacheFinancee`). |
 | **Calendrier (`calendar`)** | `N2` | `GET /api/calendar`, `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences`, `POST /api/calendar/preview` | Projection lecture seule unifiée (semaine/mois/année) des échéances budgétaires, fins de cycle, tâches et objectifs datés (`M_calendar_preferences`). |
 | **Navigation, Exports OM & Temps réel (`navigation`, `object-management`, `N-1`)** | `N0`–`N2` / `N-1` | `GET /api/navigation/settings`, `GET /api/om/csv/:file` & `GET /api/om/export.zip` (via `POST /api/chub/telecharger`), `GET /api/changes` (via `GET /api/chub/flux`) | Personnalisation des libellés/ordres de menu, exports binaires CSV/ZIP authentifiés par CHUB et flux temps réel multi-onglets / multi-instances (`LISTEN/NOTIFY`, `revision`, `buildId`, `resync`). |
+| **Autres applications `N3` inscrites (Jambe 1 & Jambe 2)** | `N3` | `famille` (72 demandes), `financer` (12), `programme` (63), `exp` (58), `forge` (24) | Applications complètes inscrites via `shared/applications/<app>.json` derrière le même catalogue CHUB. |
+| **Exploitation & Forge Jambe 2 (`ops-*` · `:3420`) et Moteurs autonomes (`:3430`, `:3440`)** | `N2` / Hors-Jambe | 6 middlewares transverses `ops-savoir` (31), `ops-etats-outils` (16), `ops-gouvernance` (16), `ops-tickets` (12), `ops-mco` (10), `ops-2iam` (13) ; moteurs autonomes **2IAM** (`:3430`) et **Financement `F_`** (`:3440`, Option 3A, 6 demandes dédiées au [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) | Routage Bi-CHUB `:3400` (`x-rjs-jambe`), schémas dédiés `"Program"`, `"Operations"`, `"2IAM"`, `"Financement"`. |
 
 ---
 

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TextePipe } from '../../../core/textes';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 import { BpmPageFrame, BpmRouterLink } from '../../contrats/vivre';
 import { MpvPostesController } from './mpv-postes.controller';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'mpv-postes',
-  imports: [TextePipe, BpmRouterLink, BpmPageFrame],
+  imports: [TextePipe, BpmRouterLink, BpmPageFrame, Rjs2iamDirective],
   templateUrl: './mpv-postes.page.html',
   styles: `
     :host { display: block; }

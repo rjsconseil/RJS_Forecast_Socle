@@ -13,8 +13,8 @@ Les fonctions des sections prennent ces deux paramètres : `SELECT … FROM "FUN
 Une jointure métier inclut toujours user_id en plus de la clé de l'objet.
 Le rôle SQL de consultation doit être autorisé à lire les profils consultés.
 Le [dictionnaire](FORECAST-CHAMPS.csv) recense l'intégralité du schéma installé par
-`base-de-donnees/` (collections, tables techniques `PARAM_`, tables d'entrées/résultats des
-procédures et vues du moteur), sans valeurs utilisateur. Il est régénéré automatiquement depuis
+`base-de-donnees/` (collections, tables moteur `M_*`, tables de résultats `<SEC>_res_*` des
+procédures et vues techniques/d'admission du moteur), sans valeurs utilisateur. Il est régénéré automatiquement depuis
 une base vierge par `npm run base:champs` et vérifié à chaque exécution de la CI
 (`npm run base:champs -- --verifier` et `api/test/champs-base.test.mjs`). La clé de stockage
 historique peut différer du nom physique quand le champ technique `id` est déjà occupé et que
@@ -33,7 +33,7 @@ le métier utilise `data_id`.
 ## Standard d'accès dans les modules
 
 Un module lit une collection par Object Management (`om.get`, `om.owned`, `om.list`, `om.by`), par les index
-mémorisés du socle (`objectsWith`, `indexBy`, `tous` de `socle/indexes.mjs`, recalculés seulement quand la partition change)
+mémorisés du socle (`objectsWith`, `indexBy`, `tous` de `api/src/moteur/m_stockage/m_index_memoire.mjs`, recalculés seulement quand la partition change)
 ou par une lecture nommée (`socle.lecture`). `npm run controle:acces` compte les accès directs restants
 (`Object.values(state.<collection>)`, `tx.draft.<collection>[id]`) ; la CI refuse tout dépassement du plafond
 (`scripts/controle-acces-plafond.json`), qu'on abaisse avec `-- --abaisser` à chaque migration.
@@ -68,33 +68,37 @@ déclarées, même inutilisées.
 ## Filtres standard
 
 Chaque condition métier qui choisit des lignes est écrite une seule fois, sous un nom, dans
-[00-filtres.sql](../base-de-donnees/objets/00-filtres.sql). Les vues, les lectures nommées et
-les fonctions l'appellent par ce nom : changer un filtre à cet endroit change toutes les requêtes.
+[00-filtres.sql](../base-de-donnees/objets/00-filtres.sql) (13 filtres métier `FUNC_*`) ; la primitive moteur
+`"M_FUNC_dans_periode"` est quant à elle définie dans [m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql) (les objets
+`M_*` sont interdits dans `objets/` par `controle:moteur`). Les fonctions et procédures de section ainsi que les lectures
+nommées les appellent par leur nom : changer un filtre à cet endroit change toutes les requêtes.
 
-| Filtre | Vrai quand |
-| --- | --- |
-| `"FUNC_MQ_mouvement_compte"(statut)` | le mouvement n'est pas annulé |
-| `"FUNC_MQ_mouvement_regle"(statut)` | le mouvement est réglé |
-| `"FUNC_MB_budget_de_projet"(role)` | le budget est celui d'un projet de la vie |
-| `"M_FUNC_dans_periode"(jour, debut, fin)` | le jour est dans la période, bornes incluses |
-| `"FUNC_MB_recurrence_annulee"(annulee)` | la récurrence est annulée |
-| `"FUNC_MB_recurrence_active"(annulee, fin, jour)` | la récurrence n'est ni annulée ni terminée au jour donné |
-| `"FUNC_MB_echeance_depassee"(echeance, jour)` | l'échéance est passée au jour donné |
-| `"FUNC_MP_mouvement_valide"(…)` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
-| `"FUNC_MP_tache_terminee"(statut)` | la tâche est terminée |
-| `"FUNC_PT_objectif_visible"(retire)` | l'objectif n'est pas retiré |
-| `"FUNC_FN_enveloppe_active"(statut)` | l'enveloppe de financement (`FN_`) est active |
-| `"FUNC_FN_enveloppe_en_regime"(montant, attribution)` | l'enveloppe est attribuée (montant et date présents) |
-| `"FUNC_FN_demande_ouverte"(statut)` | la demande de ventilation est en attente (`pending` ou `awaiting-life`) |
-| `"FUNC_FN_depassement_en_attente" / _accorde / _facture(statut)` | le dépassement d'enveloppe est à cet état |
+| Filtre | Source | Vrai quand |
+| --- | --- | --- |
+| `"FUNC_MQ_mouvement_compte"(statut)` | `00-filtres.sql` | le mouvement n'est pas annulé |
+| `"FUNC_MQ_mouvement_regle"(statut)` | `00-filtres.sql` | le mouvement est réglé |
+| `"FUNC_MB_budget_de_projet"(role)` | `00-filtres.sql` | le budget est celui d'un projet de la vie |
+| `"M_FUNC_dans_periode"(jour, debut, fin)` | `m_noyau.sql` *(moteur `M_`)* | le jour est dans la période, bornes incluses |
+| `"FUNC_MB_recurrence_annulee"(annulee)` | `00-filtres.sql` | la récurrence est annulée |
+| `"FUNC_MB_recurrence_active"(annulee, fin, jour)` | `00-filtres.sql` | la récurrence n'est ni annulée ni terminée au jour donné |
+| `"FUNC_MB_echeance_depassee"(echeance, jour)` | `00-filtres.sql` | l'échéance est passée au jour donné |
+| `"FUNC_MP_mouvement_valide"(…)` | `00-filtres.sql` | le mouvement est validé pour son projet de la vie (réglé, après l'attribution de l'enveloppe, ou gain indépendant) |
+| `"FUNC_MP_tache_terminee"(statut)` | `00-filtres.sql` | la tâche est terminée |
+| `"FUNC_PT_objectif_visible"(retire)` | `00-filtres.sql` | l'objectif n'est pas retiré |
+| `"FUNC_FN_enveloppe_active"(statut)` | `00-filtres.sql` | l'enveloppe de financement (`FN_`) est active |
+| `"FUNC_FN_enveloppe_en_regime"(montant, attribution)` | `00-filtres.sql` | l'enveloppe est attribuée (montant et date présents) |
+| `"FUNC_FN_demande_ouverte"(statut)` | `00-filtres.sql` | la demande de ventilation est en attente (`pending` ou `awaiting-life`) |
+| `"FUNC_FN_depassement_en_attente" / _accorde / _facture(statut)` | `00-filtres.sql` | le dépassement d'enveloppe est à cet état |
 
 Un filtre répond toujours vrai ou faux (une valeur absente ne passe pas). PostgreSQL recopie ces
 fonctions dans la requête : les index restent utilisés. Ils n'existent qu'ici : aucun filtre jumeau
 en JavaScript.
 
-Chaque vue et chaque lecture commence par un bloc de commentaire qui dit, au niveau fonctionnel,
-pourquoi ces données sont reliées. Jointure ouverte (`LEFT JOIN`) quand la ligne de départ doit rester
-même sans correspondance ; jointure interne quand la ligne n'a de sens qu'avec les deux côtés. Une vue lit
+Depuis la V1.1, il n'existe plus aucune vue métier dans `base-de-donnees/objets/` (plafond `0` vérifié par
+`controle:procedures`) : seules subsistent les `7` vues d'admission `M_EXT_0_*` et les `3` vues techniques `M_VIEW_*`.
+Chaque fonction ou procédure de section et chaque lecture commence par un bloc de commentaire qui dit, au niveau
+fonctionnel, pourquoi ces données sont reliées. Jointure ouverte (`LEFT JOIN`) quand la ligne de départ doit rester
+même sans correspondance ; jointure interne quand la ligne n'a de sens qu'avec les deux côtés. Une fonction lit
 directement les tables quand elle n'a besoin d'aucun libellé (flux du jour, calendrier).
 
 ## Échéances en base
@@ -131,7 +135,7 @@ d'un mois et finit la veille du même jour le mois suivant.
   (AAAA-MM) ;
 - `"FUNC_CL_id_cycle"(rang, premier_rang)` : identifiant MMMAA_NNNNN (NOV26_00001) ;
 - `"FUNC_CL_periodes"(profil, jour)` : une ligne par période de chaque cycle actif, de la première à celle du jour,
-  avec son identifiant (celui enregistré dans `CL_cycles`, sinon celui qu'elle recevra) et si elle est ouverte.
+  avec son identifiant (celui enregistré dans `M_cycles`, sinon celui qu'elle recevra) et si elle est ouverte.
 
 ```sql
 SELECT "periodKey", "periodStart", "periodEnd", "idCycle", opened, "current"
@@ -141,18 +145,19 @@ FROM "FUNC_CL_periodes"('usr_…', current_date) ORDER BY rank;
 Les écrans du cycle (tableau de bord, historique des périodes, horloge du cycle, clôture, bilans, règlements)
 lisent l'identifiant et l'ouverture des périodes par la lecture nommée `periodes`.
 
-## Domaine M_ : le moteur technique unifié
+## Domaine M_ : le moteur technique unifié (`42` tables `M_*` dans `public`)
 
 Toutes les tables, fonctions, vues, procédures et pistons du moteur portent le préfixe absolu **`M_`** sur le schéma
 courant (zéro schéma `outils`, zéro table `PARAM_*`) :
-- **Catalogues et infrastructure (`M1`–`M5`)** : `M_tables`, `M_entites`, `M_relations`, `M_colonnes`, `M_details`,
-  `M_objet_meta`, `M_store`, `M_partitions`, `M_journal`, `M_limites`, `M_objets_sql`, `M_lectures`, `M_formules`,
-  `M_reglages`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_listes`, `M_versions`, `M_traitements`, `M_procedures`,
-  `M_empreintes`, `M_lancements` ;
-- **Organes métier-agnostiques (`M6`–`M9`)** : `M_calendar_preferences` (M6), `M_cycle_links`, `M_cycles`, `M_closures`,
-  `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` (M7), `M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`,
-  `M_envelope_returns` (M8), `M_budget_caps` (M9) ;
-- **Transmission SQL (`M_EXT_*`)** : bus d'admission `M_EXT_0_*`, projections `M_EXT_1_*` et agrégations `M_EXT_2_*`.
+- **Catalogues, infrastructure et applications (`M1`–`M5`, `28` tables)** : `M_tables`, `M_entites`, `M_relations`,
+  `M_colonnes`, `M_details`, `M_objet_meta`, `M_store`, `M_partitions`, `M_journal`, `M_limites`, `M_objets_sql`,
+  `M_lectures`, `M_formules`, `M_reglages`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_listes`, `M_versions`,
+  `M_traitements`, `M_procedures`, `M_empreintes`, `M_lancements`, `M_interfaces`, `M_app_signatures`,
+  `M_app_module_params`, `M_app_groups`, `M_app_group_members` ;
+- **Organes métier-agnostiques (`M6`–`M9`, `14` tables)** : `M_calendar_preferences` (M6), `M_cycle_links`, `M_cycles`,
+  `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` (M7), `M_envelopes`, `M_envelope_requests`,
+  `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`, `M_envelope_sources` (M8), `M_budget_caps` (M9) ;
+- **Transmission SQL (`M_EXT_*`)** : bus d'admission `M_EXT_0_*` (`7` vues), projections `M_EXT_1_*` et agrégations `M_EXT_2_*`.
 
 Voir le guide complet dans [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
 
@@ -160,15 +165,28 @@ Voir le guide complet dans [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
 SELECT sorte, nom, fichier FROM "M_objets_sql" ORDER BY fichier, sorte, nom;
 ```
 
+## Architecture multi-schémas PostgreSQL 17 (V2.0 — `5` schémas actifs)
+
+La base live PostgreSQL 17 `rjs_forecast` héberge **`5` schémas actifs** cloisonnés :
+
+| Schéma PG 17 | Rôle / Rattachement | Tables | Vues | Fonctions | Procédures | Sections / Préfixes |
+| --- | --- | :-: | :-: | :-: | :-: | --- |
+| **`public`** | Jambe 1 · Plateforme Forecast (`:3410`) | `128` | `10` | `268` | `122` | `M_*`, `SY_`, `MQ_`, `MB_`, `MP_`, `PT_`, `CL_`, `FN_`, `FB_`, `REG_`, `AA_MP_` |
+| **`Program`** | Jambe 2 · Moteur 2 Programme & Pilotage (`:3420`) | `98` | `10` | `102` | `52` | `M_*`, `PRG_`, `EP_res_*`, `MP_`, `AA_MP_`, `REG_`, `SY_` |
+| **`Operations`** | Jambe 2 · Suite Exploitation (`:3420`) | `37` | `0` | `0` | `0` | `EP_<TRIG>_*` (`EP_OUT_`, `EP_FID_`, `EP_IAM_`, `EP_MCO_`, `EP_SUP_`, `EP_TCK_`, …) |
+| **`Financement`** | Moteur Autonome `F_` hors-jambe (`:3440`, Option 3A, détaché J2, `0` dép. externe) | `31` | `8` | `32` | `13` | `F_*`, `F_EXT_*`, `F_FUNC_*`, `F_PROC_*`, `F_res_*` |
+| **`2IAM`** | Moteur Autonome `2M_` hors-jambe (`:3430`, SSOT unique, `0` dép. externe) | `31` | `14` | `27` | `12` | `2M_*`, `2M_EXT_*`, `2M_FUNC_*`, `2M_PROC_*`, `2M_res_*` |
+
 ## Procédures de calcul
 
-Tout calcul en base est une procédure de section (`CL_periodes`, `CL_lot`…) au mécanisme commun : récupération des
-entrées, empreinte, résultat enregistré réutilisé tant que les entrées ne changent pas, enregistrement en
-arrière-plan sinon. Boîte à outils commune : schéma `outils`. Traces : `PARAM_empreintes`, `PARAM_lancements`.
+Tout calcul en base est une procédure de section (`PROC_CL_periodes`, `PROC_CL_lot`…) au mécanisme commun : invalidation
+O(1) via `M_versions`, empreinte, résultat enregistré dans `<SEC>_res_*` réutilisé tant que les entrées ne changent pas,
+enregistrement en arrière-plan sinon. Boîte à outils commune : fonctions et procédures moteur `M_FUNC_*` / `M_PROC_*` sur
+`current_schema()` (zéro schéma `outils`). Traces : `M_empreintes`, `M_lancements`.
 Détail et marche à suivre : [PROCEDURES.md](PROCEDURES.md).
 
 ```sql
-SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "PARAM_lancements" ORDER BY id DESC LIMIT 20;
+SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "M_lancements" ORDER BY id DESC LIMIT 20;
 ```
 
 ## Règles en base
@@ -253,7 +271,7 @@ virtuelles et les révisions incompatibles. Les règles configurables restent da
 
 La base est installée de bout en bout par `base-de-donnees/` (voir
 [base-de-donnees/README.md](../base-de-donnees/README.md)) ; le site ne fait aucune DDL au démarrage et vérifie
-simplement la version d'installation (`@installation` dans `PARAM_store`). Toutes les fonctions
+simplement la version d'installation (`@installation` dans `M_store`). Toutes les fonctions
 (`FUNC_*`) et procédures (`PROC_*`) sont installées dans la même transaction.
 
 Pour faire évoluer le schéma sur une base existante : arrêter le site, lancer `npm run base:mettre-a-jour`

@@ -96,12 +96,13 @@ function obtenirEtatPool(pool) {
  * sont lus dans le même état. Exécuté en 1 seul aller-retour via `M_PROC_ouvrir_lots(..., p_fermer => true)` dans
  * l'ordre alphabétique canonique anti-deadlock.
  */
-async function enregistrerLot(pool, userId, day, aEnregistrer) {
+async function enregistrerLot(pool, userId, day, aEnregistrer, avantLectures = []) {
   const client = await pool.connect();
   const parProc = new Map(aEnregistrer.map((l) => [l.procedure, l]));
   const procs = [...parProc.keys()].sort((a, b) => a.localeCompare(b));
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    for (const preparer of avantLectures) await preparer(client, userId, day);
     const { rows: [lot] } = await client.query(
       'CALL "M_PROC_ouvrir_lots"($1::text, $2::date, $3::text[], $4::text, true, NULL, NULL, NULL, NULL, NULL)',
       [userId, day, procs, 'enregistrer'],
@@ -140,11 +141,12 @@ async function viderJournal(pool, entrees) {
   }
 }
 
-export function apresLecture(pool, userId, day, lancements) {
+export function apresLecture(pool, userId, day, lancements, avantLectures = []) {
   // Lecture simple (`direct`) : ni résultat à garder, ni décision de cache à tracer.
   const aSuivre = lancements.filter((l) => l.issue !== 'direct');
   if (!aSuivre.length) return;
   const etat = obtenirEtatPool(pool);
+  if (avantLectures?.length) etat.avantLectures = avantLectures;
   for (const l of aSuivre) {
     etat.journal.push({
       procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
@@ -172,11 +174,11 @@ export function apresLecture(pool, userId, day, lancements) {
           if (!liste.length) continue;
           let traces = [];
           try {
-            traces = await enregistrerLot(pool, lot.userId, lot.day, liste);
+            traces = await enregistrerLot(pool, lot.userId, lot.day, liste, etat.avantLectures ?? []);
           } catch (error) {
             for (const l of liste) {
               try {
-                traces.push(...await enregistrerLot(pool, lot.userId, lot.day, [l]));
+                traces.push(...await enregistrerLot(pool, lot.userId, lot.day, [l], etat.avantLectures ?? []));
               } catch (err) {
                 // Un autre serveur garde le même résultat au même instant : le sien suffit.
                 if (err.code === '40001') continue;
@@ -205,14 +207,14 @@ export function apresLecture(pool, userId, day, lancements) {
 }
 
 /** `lectures` : les lectures nommées installées, `[nom, texte SQL]`. */
-export async function readScreens(pool, lectures, userId, revision, day, names) {
+export async function readScreens(pool, lectures, userId, revision, day, names, avantLectures = []) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const same = await client.query('SELECT 1 FROM "M_partitions" WHERE user_id=$1 AND revision=$2', [userId, revision]);
     const lu = same.rowCount ? await lireLots(client, lectures, userId, day, names, { mode: 'total' }) : null;
     await client.query('COMMIT');
-    if (lu) apresLecture(pool, userId, day, lu.lancements);
+    if (lu) apresLecture(pool, userId, day, lu.lancements, avantLectures);
     return lu ? lu.lots : null;
   } catch (error) {
     await client.query('ROLLBACK');

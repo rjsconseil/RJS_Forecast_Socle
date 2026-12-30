@@ -19,7 +19,7 @@ export function nombreOuNullSaisi(val) {
   return nombreOuNull(nombreSaisi(val));
 }
 
-/** Assemble les métriques live, MCO, santé PG et surcharges éventuelles en un payload `EXP_S_snapshots`. */
+/** Assemble les métriques live, MCO, santé PG et surcharges éventuelles en un payload `EP_SUP_snapshots`. */
 export function construirePayloadSnapshot({ live = null, mco = null, pgHealth = null, overrides = {} } = {}) {
   const o = overrides && typeof overrides === 'object' ? overrides : {};
   const mcoMet = mco?.metriques ?? {};
@@ -100,7 +100,7 @@ export function construireSondesControlees(baseUrl, resultats = null) {
   });
 }
 
-/** Normalise la sortie de `executerSondesSynthetiques` vers la structure `EXP_S_probes`. */
+/** Normalise la sortie de `executerSondesSynthetiques` vers la structure `EP_SUP_probes`. */
 export function normaliserSondesReelles(rapport) {
   const liste = Array.isArray(rapport?.sondes) ? rapport.sondes : [];
   return liste.map((s) => ({

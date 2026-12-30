@@ -1,10 +1,10 @@
 // Jeu de données initial idempotent de la Suite Exploitation Lot C (`exp`, EXP-P2) :
 //   - Catalogue complet des 23+ métriques Prometheus natives + PG 17 + MCO (29 séries, 12 alertes RJSF-PE-02 §4.3,
-//     runbooks I-01 à I-12) dans Operations."EXP_S_metric_catalog" ;
-//   - Cible SLO par défaut (`9990` = 99,90 %, 100 ms / 250 ms / 26 h) dans Operations."EXP_S_slo_targets" ;
-//   - 5 baselines officielles de référence (`RJSF-ME-03 §2`) dans Operations."EXP_P_baselines".
+//     runbooks I-01 à I-12) dans Operations."EP_SUP_metric_catalog" ;
+//   - Cible SLO par défaut (`9990` = 99,90 %, 100 ms / 250 ms / 26 h) dans Operations."EP_SUP_slo_targets" ;
+//   - 5 baselines officielles de référence (`RJSF-ME-03 §2`) dans Operations."EP_PRF_baselines".
 
-export const EXP_P2_INITIAL = Object.freeze({
+export const EP_SUP_INITIAL = Object.freeze({
   sloDefaut: Object.freeze({
     availabilityPctX100: 9990,
     readP95Ms: 100,
@@ -96,32 +96,32 @@ export const EXP_P2_INITIAL = Object.freeze({
  * Peuple de façon strictement idempotente les référentiels EXP-P2 (catalogue 29 métriques,
  * objectif SLO par défaut et 5 baselines officielles) dans la transaction courante.
  */
-export function seederExpP2(tx, om, instanceId) {
-  const existantesMetriques = new Set(om.list(tx.draft, 'expMetricDef').map((m) => m.metricName));
+export function ep_sup_seederInitial(tx, om, instanceId) {
+  const existantesMetriques = new Set(om.list(tx.draft, 'ep_sup_metric_def').map((m) => m.metricName));
   const metricsCreees = [];
-  for (const m of EXP_P2_INITIAL.catalogueMetriques) {
+  for (const m of EP_SUP_INITIAL.catalogueMetriques) {
     if (existantesMetriques.has(m.metricName)) continue;
-    om.create(tx, 'expMetricDef', { ...m });
+    om.create(tx, 'ep_sup_metric_def', { ...m });
     metricsCreees.push(m.metricName);
   }
 
   const sloCrees = [];
   if (instanceId) {
-    const sloExistant = om.list(tx.draft, 'expSloTarget').find((s) => s.instanceId === instanceId);
+    const sloExistant = om.list(tx.draft, 'epSupSlo_target').find((s) => s.instanceId === instanceId);
     if (!sloExistant) {
-      om.create(tx, 'expSloTarget', {
+      om.create(tx, 'epSupSlo_target', {
         instanceId,
-        ...EXP_P2_INITIAL.sloDefaut,
+        ...EP_SUP_INITIAL.sloDefaut,
       });
       sloCrees.push(instanceId);
     }
   }
 
-  const existantesBaselines = new Set(om.list(tx.draft, 'expBaseline').map((b) => b.benchKind));
+  const existantesBaselines = new Set(om.list(tx.draft, 'ep_prf_baseline').map((b) => b.benchKind));
   const baselinesCreees = [];
-  for (const b of EXP_P2_INITIAL.baselinesOfficielles) {
+  for (const b of EP_SUP_INITIAL.baselinesOfficielles) {
     if (existantesBaselines.has(b.benchKind)) continue;
-    om.create(tx, 'expBaseline', { ...b });
+    om.create(tx, 'ep_prf_baseline', { ...b });
     baselinesCreees.push(b.benchKind);
   }
 

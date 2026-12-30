@@ -1,14 +1,14 @@
 -- ===================================================================================================================
 -- MOTEUR 2 ("Program" + "Operations") — Procédures SQL EXP-P3 : Catalogue & Distribution d'Applications N3 (Lot D).
---   1. FUNC_EXP_D_compatibilite(profil, p_instance_id, p_release_id) + PROC_EXP_D_compatibilite (lecture expCompatibilite) :
+--   1. FUNC_EP_DST_compatibilite(profil, p_instance_id, p_release_id) + PROC_EP_DST_compatibilite (lecture epDstCompatibilite) :
 --      vérifie 100 % en SQL les collisions de sqlPrefix, chubPrefix et basePath contre toutes les applications
 --      actuellement au statut `installe` sur p_instance_id, ainsi que les prérequis de versions socle/moteurs/N2 du manifeste.
---   2. FUNC_EXP_D_matrice_flotte(profil, jour) + PROC_EXP_D_matrice_flotte (lecture expMatriceFlotte) :
+--   2. FUNC_EP_DST_matrice_flotte(profil, jour) + PROC_EP_DST_matrice_flotte (lecture epDstMatriceFlotte) :
 --      calcule la matrice complète Instances × Applications N3 avec détection automatique de mise à jour disponible.
 -- ===================================================================================================================
 
 -- 1a. Vérification unitaire 100 % SQL de compatibilité d'une release N3 sur une instance cible.
-CREATE OR REPLACE FUNCTION "FUNC_EXP_D_compatibilite"(
+CREATE OR REPLACE FUNCTION "FUNC_EP_DST_compatibilite"(
   profil text,
   p_instance_id text,
   p_release_id text
@@ -36,11 +36,11 @@ RETURNS TABLE (
       NULLIF(trim(coalesce(NULLIF(trim(pkg."basePath"), ''), rel.manifest ->> 'basePath', '')), '') AS eff_base_path,
       coalesce(pkg."servicesN2", '{}'::text[]) AS pkg_services_n2
     FROM (SELECT 1) AS one
-    LEFT JOIN "Operations"."EXP_C_instances" inst
+    LEFT JOIN "Operations"."EP_EXP_instances" inst
       ON inst.user_id = profil AND inst.id = p_instance_id
-    LEFT JOIN "Operations"."EXP_D_releases" rel
+    LEFT JOIN "Operations"."EP_DST_releases" rel
       ON rel.user_id = profil AND rel.id = p_release_id
-    LEFT JOIN "Operations"."EXP_D_packages" pkg
+    LEFT JOIN "Operations"."EP_DST_packages" pkg
       ON pkg.user_id = profil AND pkg.id = rel."packageId"
   ),
   -- État effectif le plus récent de chaque application sur l'instance cible (ne garde que les applications au statut 'installe').
@@ -57,13 +57,13 @@ RETURNS TABLE (
         ins."packageId",
         ins."releaseId",
         ins.status
-      FROM "Operations"."EXP_D_installations" ins
+      FROM "Operations"."EP_DST_installations" ins
       WHERE ins.user_id = profil AND ins."instanceId" = p_instance_id
       ORDER BY ins."packageId", ins."installedAt" DESC NULLS LAST, ins.ord DESC
     ) dern
-    JOIN "Operations"."EXP_D_packages" opkg
+    JOIN "Operations"."EP_DST_packages" opkg
       ON opkg.user_id = profil AND opkg.id = dern."packageId"
-    LEFT JOIN "Operations"."EXP_D_releases" orel
+    LEFT JOIN "Operations"."EP_DST_releases" orel
       ON orel.user_id = profil AND orel.id = dern."releaseId"
     WHERE dern.status = 'installe'
   ),
@@ -139,7 +139,7 @@ RETURNS TABLE (
 
     UNION ALL
 
-    -- Compatibilité version socle (requires.socle vs EXP_C_instances.appVersion)
+    -- Compatibilité version socle (requires.socle vs EP_EXP_instances.appVersion)
     SELECT jsonb_build_object(
       'type', 'socleVersion',
       'required', v.req_socle,
@@ -248,7 +248,12 @@ RETURNS TABLE (
       WHERE trim(x) <> ''
     ) svc
     WHERE c.inst_id IS NOT NULL AND c.rel_id IS NOT NULL AND c.pkg_id IS NOT NULL
-      AND NOT (svc.nom = ANY(ARRAY['budget', 'patrimoine', 'financement', 'cycle', 'core', 'calendar']))
+      AND NOT (svc.nom = ANY(ARRAY[
+        'budget', 'patrimoine', 'financement', 'cycle', 'core', 'calendar',
+        'ops-savoir', 'ops-etats-outils', 'ops-2iam', 'ops-gouvernance', 'ops-tickets', 'ops-mco',
+        'dev-introspection', 'dev-generateur', 'dev-val-coherence-ids',
+        'dev-fab-applications', 'dev-fab-lignes-n2', 'dev-fab-2iam-ids', 'dev-fab-maj-code-ids', 'dev-fab-chub'
+      ]))
 
     UNION ALL
 
@@ -298,8 +303,8 @@ RETURNS TABLE (
   FROM agg a
 $$;
 
--- 1b. Procédure de section PROC_EXP_D_compatibilite (lecture nommée `expCompatibilite`, invalidation O(1) multi-schémas).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_D_compatibilite"(profil text, jour date)
+-- 1b. Procédure de section PROC_EP_DST_compatibilite (lecture nommée `epDstCompatibilite`, invalidation O(1) multi-schémas).
+CREATE OR REPLACE FUNCTION "FUNC_EP_DST_compatibilite"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "instanceId" text,
@@ -317,16 +322,16 @@ RETURNS TABLE (
     c.conflicts::text AS "conflictsJson",
     c."missingDeps"::text AS "missingDepsJson",
     c.resume
-  FROM "Operations"."EXP_C_instances" inst
-  JOIN "Operations"."EXP_D_releases" rel ON rel.user_id = profil
-  CROSS JOIN LATERAL "FUNC_EXP_D_compatibilite"(profil, inst.id, rel.id) c
+  FROM "Operations"."EP_EXP_instances" inst
+  JOIN "Operations"."EP_DST_releases" rel ON rel.user_id = profil
+  CROSS JOIN LATERAL "FUNC_EP_DST_compatibilite"(profil, inst.id, rel.id) c
   WHERE inst.user_id = profil
   ORDER BY inst.id, rel.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'D_compatibilite', 20, 'exp-p3-moteur2.sql', 'expCompatibilite');
+CALL "M_PROC_declarer_procedure"('EP', 'DST_compatibilite', 20, 'exp-p3-moteur2.sql', 'epDstCompatibilite');
 
--- 2. Matrice Flotte complète Instances × Applications N3 (PROC_EXP_D_matrice_flotte, lecture `expMatriceFlotte`).
-CREATE OR REPLACE FUNCTION "FUNC_EXP_D_matrice_flotte"(profil text, jour date)
+-- 2. Matrice Flotte complète Instances × Applications N3 (PROC_EP_DST_matrice_flotte, lecture `epDstMatriceFlotte`).
+CREATE OR REPLACE FUNCTION "FUNC_EP_DST_matrice_flotte"(profil text, jour date)
 RETURNS TABLE (
   id text,
   "instanceId" text,
@@ -344,7 +349,7 @@ RETURNS TABLE (
     SELECT DISTINCT ON (r."packageId")
       r."packageId",
       r.version
-    FROM "Operations"."EXP_D_releases" r
+    FROM "Operations"."EP_DST_releases" r
     WHERE r.user_id = profil
     ORDER BY r."packageId", r."publishedAt" DESC NULLS LAST, r.ord DESC
   ),
@@ -354,8 +359,8 @@ RETURNS TABLE (
       ins."packageId",
       ins.status,
       r.version AS installed_version
-    FROM "Operations"."EXP_D_installations" ins
-    LEFT JOIN "Operations"."EXP_D_releases" r
+    FROM "Operations"."EP_DST_installations" ins
+    LEFT JOIN "Operations"."EP_DST_releases" r
       ON r.user_id = profil AND r.id = ins."releaseId"
     WHERE ins.user_id = profil
     ORDER BY ins."instanceId", ins."packageId", ins."installedAt" DESC NULLS LAST, ins.ord DESC
@@ -386,11 +391,11 @@ RETURNS TABLE (
       AND coalesce(NULLIF(trim(pkg."latestVersion"), ''), lr.version, '') <> ''
       AND di.installed_version IS DISTINCT FROM coalesce(NULLIF(trim(pkg."latestVersion"), ''), lr.version, '')
     ) AS "aMettreAJour"
-  FROM "Operations"."EXP_C_instances" inst
-  CROSS JOIN "Operations"."EXP_D_packages" pkg
+  FROM "Operations"."EP_EXP_instances" inst
+  CROSS JOIN "Operations"."EP_DST_packages" pkg
   LEFT JOIN latest_rel lr ON lr."packageId" = pkg.id
   LEFT JOIN dern_inst di ON di."instanceId" = inst.id AND di."packageId" = pkg.id
   WHERE inst.user_id = profil AND pkg.user_id = profil
   ORDER BY coalesce(inst."isLocal", false) DESC, inst.code, pkg."appId", inst.id, pkg.id
 $$;
-CALL "M_PROC_declarer_procedure"('EXP', 'D_matrice_flotte', 21, 'exp-p3-moteur2.sql', 'expMatriceFlotte');
+CALL "M_PROC_declarer_procedure"('EP', 'DST_matrice_flotte', 21, 'exp-p3-moteur2.sql', 'epDstMatriceFlotte');

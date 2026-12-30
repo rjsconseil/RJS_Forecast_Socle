@@ -21,7 +21,7 @@ flowchart TD
   Q3 -->|Non| Q4{"4. Code HTTP 409 / 422 (refus métier) ?"}
   Q4 -->|Oui| S3["STRATE 3 · Règle métier N3 / N2 / N1\nLire error.code + error.details :\nverrou cycle, STALE_VERSION, FROZEN_FIELD, OVERRUN, task-share"]
   Q4 -->|Non| Q5{"5. Données périmées entre onglets ou 500/503 ?"}
-  Q5 -->|Oui| S2["STRATE 2 · Moteur N-1 / Cache RAM / SSE\nContrôler /api/changes, buildId, x-client-id,\nM_partitions.revision, LOTS_ABSENTS, connexion PG"]
+  Q5 -->|Oui| S2["STRATE 2 · Moteur N-1 / Cache RAM / SSE\nContrôler /api/chub/flux (CHUB.TEMPS_REEL.ABONNER), buildId, x-client-id,\nM_partitions.revision, LOTS_ABSENTS, connexion PG"]
   Q5 -->|Non| S1["STRATE 1 · Cœur SQL M_\nContrôler M_versions, M_empreintes, M_snapshots (Live-or-Frozen),\nM_interfaces, M_VIEW_garanties & M_VIEW_orphelins"]
 ```
 
@@ -39,16 +39,15 @@ Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un
 ### 2.1 Coquille `/forecast`, bascule d'interface et textes `RJSF TM` (`S6` / `S5` / `N0`)
 
 #### 2.1.1 Mauvaise interface chargée ou redirection inattendue
-- **Symptôme** : ouvrir `/forecast` charge *BPM-Astra* au lieu de *Mon projet de vie*.
-  - **Analyse** : la table statique `M_interfaces` a toutes ses lignes à `actif = false` (repli automatique garanti vers `id = 1`) ou `chub.interfaceActive` vaut `1`.
-  - **Résolution** : contrôler `M_interfaces` et activer `id = 2` via Administration › Paramètres ou en SQL direct (`CALL "M_PROC_activer_interface"(2)` — effet immédiat, zéro redémarrage).
-- **Symptôme** : accéder directement à `/bpm-astra` ou `/socle/budget` renvoie immédiatement sur `/forecast`.
+- **Symptôme** : ouvrir `/forecast` charge une autre interface (`id = 3..7`) au lieu de *Mon projet de vie* (`id = 2`, `role: 'standard'`, repli garanti par le moteur si aucune ligne `M_interfaces.actif` n'est activée ; l'ancienne interface `BPM-Astra` `id = 1` a été supprimée).
+  - **Analyse** : une autre ligne de la table statique `M_interfaces` (`id ∈ {3..7}`) porte `actif = true` ou `chub.interfaceActive` pointe vers un autre identifiant.
+  - **Résolution** : contrôler `M_interfaces` et activer `id = 2` via Administration › Paramètres ou en SQL direct (`CALL "M_PROC_activer_interface"(2)` — effet immédiat, zéro redémarrage ; `CALL "M_PROC_activer_interface"(NULL)` ramène également au repli standard `id = 2`).
+- **Symptôme** : accéder directement à une interface inactive (ex. `/famille`, `/financement`) ou à `/socle/budget` renvoie immédiatement sur `/forecast`.
   - **Analyse** : c'est le comportement nominal des gardes `chubInterfaceGuard` et `chubMiddlewareGuard` lorsque `chub.verrouillerInterfacesInactives = true` ou `chub.exposerVuesMiddleware = false`.
 
-#### 2.1.2 Clés de texte brutes, anciens libellés ou boucle de rechargement `ChubClient`
-- **Clé brute (`libelle.mpv.*`) ou marque héritée (« BPM-Astra »)** : une clé est absente de `textes-du-site.site.json` (comme les 3 clés MPV repérées à l'audit), un composant du fork pointe encore vers une clé Astra (`profile-picker`), ou un écran emploie un texte que son interface ne reçoit pas : relancer `npm run textes:site`, qui relit le code du site. Activer `?reperes=textes` (mode admin) et lancer `npm run controle:textes`.
-- **Boucle de rechargement après bascule vers `ChubClient.lire()`** : cause directe du point d'uniformisation `U1` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)) — `dataChangesInterceptor` traite `POST /api/chub/demande` comme une écriture.
-- **Champ `interfaces[i].code` absent de `vueUtilisateur`** : effet du comportement en bloc de `separerFluxReponse()` (`U2`), qui range toute clé `code` dans `pilotage['4f']`. Lire `donnees` ou appliquer `U2`.
+#### 2.1.2 Clés de texte brutes ou régression d'enveloppe `ChubClient`
+- **Clé brute (`libelle.mpv.*`) affichée sur un nouvel écran** : une clé introduite dans le code manque dans `textes-du-site.site.json` ou le fork de l'interface active ne la reçoit pas. Relancer `npm run textes:site`, activer `?reperes=textes` (mode admin) et vérifier `npm run controle:textes` (verrouillé à `0 / 0` en CI).
+- **Contrôle des uniformisations `U1`/`U2` (`[En place]`)** : si une nouvelle demande ajoutée au catalogue provoque une boucle de rechargement (`U1`) ou masque une clé affichable en `4f` (`U2`, ex. `interfaces[i].code`), vérifier sa déclaration `effet` (`lecture` / `apercu`) et sa règle `projection.conserverClasse1` dans `api/src/produit/chub-catalogue.mjs` ([Tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md)).
 
 ### 2.2 Saisies quotidiennes, pointages et pièges des récurrences (`S5` / `N2` / `M3`)
 
@@ -97,17 +96,17 @@ Lorsqu'une dépense de projet est réglée dans une période mais imputée à un
 Lorsqu'une valeur affichée semble ne pas refléter une écriture récente, il faut toujours inspecter les **trois étages de mémoire du plus permanent au plus volatile** :
 1. **Étage 3 — Instantané figé (`M7` `M_snapshots`)** : vérifier si `recorded: true`. Sur un cycle clos, l'instantané prime volontairement sur tout recalcul vivant (un changement de plafond aujourd'hui ne réécrit jamais un cycle passé).
 2. **Étage 2 — Cache SQL persisté (`M2` `<SEC>_res_*` + `M_versions` + `M_empreintes`)** : vérifier que les triggers `M_TRIG_ver_*` sont bien attachés à la table écrite (une modification manuelle SQL qui contourne les triggers ne bump pas `M_versions`) et que le lot est bien déclaré pour la route dans `lectures.mjs`.
-3. **Étage 1 — Cache RAM serveur et signaux Angular (`S2` / `S5`)** : comparer `M_partitions.revision` en base avec `context.revision` retourné par l'API. Si un second onglet ne se met pas à jour, contrôler la connexion SSE `/api/changes` (plafond 10 flux/utilisateur ou 1 000 global → `503 TOO_MANY_STREAMS`, attente de `visibilitychange` sur onglet caché, ou événement `resync` après coupure `LISTEN`).
+3. **Étage 1 — Cache RAM serveur et signaux Angular (`S2` / `S5`)** : comparer `M_partitions.revision` en base avec `context.revision` retourné par l'API. Si un second onglet ne se met pas à jour, contrôler la connexion SSE `/api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`, plafond 10 flux/utilisateur ou 1 000 global → `503 TOO_MANY_STREAMS`, attente de `visibilitychange` sur onglet caché, ou événement `resync` après coupure `LISTEN`).
 
 ---
 
 ## 4. Rôle architectural des 20 garde-fous automatisés du socle
 
-La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **18 contrôles automatisés** répartis en quatre lignes de défense (inventaire détaillé en **Annexe C**) :
+La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **20 garde-fous automatisés** répartis en quatre lignes de défense (complétés en V2.0 Bi-Jambe par `controle:gel-jambe1` et `controle:moteur2iam` ; inventaire détaillé en **Annexe C**) :
 - **Ligne 1 — Cloisonnement des strates (`7` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`), empêche le code mort et les gros fichiers dans « Mon projet de vie » (`controle:mpv`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
 - **Ligne 2 — Vérité unique SQL et OM (`5` garde-fous)** : interdit tout calcul métier dupliqué en JS (`controle:calculs-js`) ou à l'écran (`controle:calculs`), impose le cadre unique de procédures sans DDL dans l'API (`controle:procedures`), interdit les accès hors OM et les comparaisons d'état en dur (`controle:acces`, `controle:etats`), et certifie octet pour octet le schéma PostgreSQL (`base:champs`, `garanties`).
 - **Ligne 3 — Gouvernance par Réglages (`4` garde-fous)** : ramène à zéro les textes en dur, phrases coupées, verbes écartés, formats, couleurs, listes, noms et seuils codés dans les écrans (`controle:textes`, `vocabulaire`, `controle:{formats,couleurs,listes,noms,seuils}`, `controle:pilotage`, `controle:carte`, `styles:audit`).
-- **Ligne 4 — Contrats additifs et livraison (`4` garde-fous)** : garantit la non-régression additive des 438 routes API et des 184 exports site (`contrat`), le typage strict du JavaScript du serveur (`api:check`, `seeds:check`), l'accord entre les chiffres de la Bible et le code (`bible:chiffres`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
+- **Ligne 4 — Contrats additifs et livraison (`4` garde-fous)** : garantit la non-régression additive des 564 routes API et des 184 exports site (`contrat`), le typage strict du JavaScript du serveur (`api:check`, `seeds:check`), l'accord entre les chiffres de la Bible et le code (`bible:chiffres`), et la propreté documentaire & sécurité (`livrer:certifier` : 0 lien Markdown cassé, 0 secret, clean-room CI).
 
 ---
 
@@ -117,8 +116,8 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 
 | Symptôme écran (`S6`) | Strate | Cause exacte | Contrôle / Résolution |
 | --- | :-: | --- | --- |
-| `/forecast` ouvre Astra au lieu de MPV | `S1`/`N0` | `M_interfaces.actif = false` partout ou `chub.interfaceActive = 1` | `CALL "M_PROC_activer_interface"(2);` ou Administration |
-| Redirection vers `/forecast` sur `/bpm-astra` ou `/socle/budget` | `S5` | `verrouillerInterfacesInactives = true` / `exposerVuesMiddleware = false` | Comportement nominal des gardes CHUB |
+| `/forecast` ouvre une autre interface (`id = 3..7`) au lieu de MPV (`id = 2`) | `S1`/`N0` | Une autre ligne de `M_interfaces` porte `actif = true` ou `chub.interfaceActive ≠ 2` | `CALL "M_PROC_activer_interface"(2);` (ou `NULL` → repli standard `id = 2`) |
+| Redirection vers `/forecast` sur une interface inactive (ex. `/famille`) ou `/socle/budget` | `S5` | `verrouillerInterfacesInactives = true` / `exposerVuesMiddleware = false` | Comportement nominal des gardes CHUB |
 | Pointage futur en `422 FUTURE_REALIZATION` | `S5`/`N2` | `realizedDate` omis alors que `o.date > today()` | Envoyer `realizedDate = today()` |
 | Montant payé inchangé après `OPERATION.MODIFIER` | `S5`/`N2` | `amount` modifie `amountCents` (prévu), jamais `realizedAmountCents` | Passer `realizedAmount` ou annuler règlement puis re-régler |
 | `RECURRENCE.MODIFIER` en `422` sans modif cadence/date | `S5`/`N2` | Présence de clé `cadence`/`firstDate` avec historique lié | Omettre ces 2 clés dès qu'une opération liée existe |
@@ -131,7 +130,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | Déplacement tâche en `422` | `M_EXT_G_` | `M_EXT_G_DeplacementTacheFinancee` actif | Retirer part / clore demande avant déplacement |
 | Saisie bloquée `409 CYCLE_AWAITING_CLOSURE` | `N3`/`M7` | Verrou `bpm.verrouCycleSuivant = true` | Clôturer `details.periodKey` |
 | Point de départ refusé `409 FROZEN_FIELD` | `M_EXT_G_` | `M_EXT_G_PointDepartFige` | Correction admin tracée (`PT_corrections`) |
-| 2e onglet non rafraîchi | `S2`/`S5` | SSE coupé (`503 TOO_MANY_STREAMS`) ou onglet caché | Contrôler `/api/changes` et `visibilitychange` |
+| 2e onglet non rafraîchi | `S2`/`S5` | SSE coupé (`503 TOO_MANY_STREAMS`) ou onglet caché | Contrôler `/api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`) et `visibilitychange` |
 
 ## Annexe B — Lecture rapide des 12 codes `DomainError` majeurs
 
@@ -155,13 +154,13 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | Ligne de défense | Contrôle / Commande | Garantie exacte |
 | --- | --- | --- |
 | Cloisonnement (`7`) | `controle:moteur -- --verifier` | Exclusivité `M_`/`m_`, DAG `M_EXT_`, 0 fuite produit, 0 piston mort |
-| | `controle:chub -- --verifier` | Intégrité `M_interfaces`, bijection 91 routes BPM, neutralité `/forecast` |
+| | `controle:chub -- --verifier` | Intégrité `M_interfaces` (6 interfaces `id = 2..7`), 563 demandes au catalogue (`304 routes modules` Jambe 1, 547 Bi-Jambe, `14 cibles HTTP`), neutralité `/forecast` et Porte #2 (0 fuite front) |
 | | `frontiere-presentation.test.mjs` | AST : 0 import réseau / types invisibles en Présentation pure |
 | | `principles` & `application-isolation` | Respect statique et runtime de `P1`–`P6` et des 3 étages |
 | | `moteur-autonome` & `moteur-extraction` | Preuve boîte noire d'exécution autonome hors dépôt |
 | | `controle:mpv -- --verifier` | « Mon projet de vie » : 0 fichier ou membre inutilisé, écrans de moins de 400 lignes |
-| | `scripts/mode-pr.mjs` (CI) | Séparation stricte PR `socle` vs `application autonome` |
-| Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 6 familles (1 toléré `cycle`), 0 contrôle type JS |
+| | `scripts/mode-pr.mjs` (CI) + `controle:gel-jambe1` & `controle:moteur2iam` | Séparation stricte PR `socle` vs `application autonome`, gel de la Jambe 1 et intégrité du moteur 2IAM (V2.0) |
+| Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 9 familles (`0 / 0` partout, aucun toléré), 0 contrôle type JS |
 | | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
 | | `controle:procedures` | Cadre `M_PROC_executer_traitement`, 0 DDL en `api/src`, plafonds vues/SELECT |
 | | `controle:acces` & `controle:etats` | 0 accès hors OM ; 0 comparaison d'état en dur |
@@ -170,7 +169,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | | `controle:{formats,couleurs,listes,noms,seuils}` | Plafonds à `0` sur toutes les constantes de présentation/seuils |
 | | `controle:pilotage` & `controle:carte` | Couverture complète de la carte des réglages et du pilotage |
 | | `styles:audit` & `styles:extract` | Zéro dérive CSS hors système de jetons |
-| Contrats & Livraison (`4`) | `npm run contrat` | Non-régression additive des 438 routes API et 184 exports site |
+| Contrats & Livraison (`4`) | `npm run contrat` | Non-régression additive des 564 routes API et 184 exports site |
 | | `api:check` & `seeds:check` | Typage strict du JavaScript du serveur + validité des jeux d'essai |
 | | `bible:chiffres -- --verifier` | Chiffres et inventaires de la Bible égaux à ceux du code ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)) |
 | | `livrer:certifier` | 0 lien Markdown cassé, 0 secret, 0 vulnérabilité high/critical, clean-room CI |

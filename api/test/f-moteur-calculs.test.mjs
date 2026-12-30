@@ -143,7 +143,7 @@ test('Une lecture garde ses résultats ; seul ce qui a changé se recalcule', as
       client.release();
     }
   };
-  const toutes = (etat) => ({ envelopes: etat, items: etat, abandonment: etat, settlements: 'computed', sources: etat });
+  const toutes = (etat) => ({ envelopes: etat, items: etat, balances: etat, abandonment: etat, settlements: 'computed', sources: etat });
   assert.deepEqual(await ouvrir(), toutes('computed'));
   await chiffres();
   assert.deepEqual(await ouvrir(), toutes('reused'), 'la lecture du moteur a gardé ses résultats, sauf celle qui se demande à part');

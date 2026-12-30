@@ -36,6 +36,9 @@ const INVENTAIRES = Object.freeze({
   'CHUB.ADMIN.RUNTIME.LIRE': /^chub\.parActeur\./,
   'CHUB.ADMIN.REGLAGES.CARTE.LIRE': /^composantsHorsPages\[\]$/,
   'CHUB.CATALOGUE.LIRE': /^par(?:Exposition|Domaine)\./,
+  // Détachement volontaire du moteur Financement hors Jambe 2 (Option 3A : service autonome :3440).
+  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^(?:allocationDate|envelope|figures|project|replayed|envelopeId|projectId)(?:\.|$)/,
+  'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:envelope|figures|target|envelopeId)(?:\.|$)/,
 });
 
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */

@@ -170,7 +170,7 @@ RETURNS TABLE (
       count(*) FILTER (WHERE status = 'clos')::integer AS clos,
       count(*) FILTER (WHERE "kbArticleId" IS NOT NULL)::integer AS cap_kb,
       coalesce(round(avg(EXTRACT(EPOCH FROM ("resolvedAt" - "openedAt")) / 60.0) FILTER (WHERE "resolvedAt" IS NOT NULL AND "openedAt" IS NOT NULL))::integer, 0) AS mttr_min
-    FROM "Operations"."EXP_tickets"
+    FROM "Operations"."EP_TCK_tickets"
     WHERE user_id = profil
   ),
   kb AS (
@@ -184,29 +184,29 @@ RETURNS TABLE (
     SELECT
       count(*) FILTER (WHERE status = 'active')::integer AS actives,
       count(*) FILTER (WHERE status = 'active' AND "nextDueAt" IS NOT NULL AND "nextDueAt" < jour)::integer AS retard
-    FROM "Operations"."EXP_mco_tasks"
+    FROM "Operations"."EP_MCO_tasks"
     WHERE user_id = profil
   ),
   mco_r AS (
     SELECT
       count(*)::integer AS total,
       count(*) FILTER (WHERE outcome = 'ok')::integer AS ok
-    FROM "Operations"."EXP_mco_runs"
+    FROM "Operations"."EP_MCO_runs"
     WHERE user_id = profil
   ),
   tol AS (
     SELECT
       count(*)::integer AS total,
       count(*) FILTER (WHERE status = 'operationnel')::integer AS op
-    FROM "Operations"."EXP_tools"
+    FROM "Operations"."EP_OUT_tools"
     WHERE user_id = profil
   ),
   sup AS (
     SELECT
       count(*)::integer AS total,
       count(*) FILTER (WHERE status = 'ok')::integer AS ok,
-      (SELECT s2.status FROM "Operations"."EXP_supervision_checks" s2 WHERE s2.user_id = profil ORDER BY s2."capturedAt" DESC NULLS LAST, s2.ord DESC LIMIT 1) AS dernier
-    FROM "Operations"."EXP_supervision_checks"
+      (SELECT s2.status FROM "Operations"."EP_SUP_checks" s2 WHERE s2.user_id = profil ORDER BY s2."capturedAt" DESC NULLS LAST, s2.ord DESC LIMIT 1) AS dernier
+    FROM "Operations"."EP_SUP_checks"
     WHERE user_id = profil
   )
   SELECT

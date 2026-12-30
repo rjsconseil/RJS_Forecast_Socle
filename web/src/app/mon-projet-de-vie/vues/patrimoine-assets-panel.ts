@@ -3,6 +3,7 @@ import { CentsPipe, SignedCentsPipe, parseAmount } from '../../core/format';
 import { texteDuSite, TextePipe } from '../../core/textes';
 import { BpmAmount } from '../ui/amount';
 import { inputValue } from '../../shared/dom-events';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 export interface AssetRateOption {
   type: string;
@@ -80,7 +81,7 @@ const saisieEuros = (centimes: number) => (centimes ? String(centimes / 100).rep
 @Component({
   selector: 'bpm-patrimoine-assets-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, BpmAmount, CentsPipe, SignedCentsPipe],
+  imports: [TextePipe, BpmAmount, CentsPipe, SignedCentsPipe, Rjs2iamDirective],
   templateUrl: './patrimoine-assets-panel.html',
   styleUrl: './patrimoine-assets-panel.scss',
 })

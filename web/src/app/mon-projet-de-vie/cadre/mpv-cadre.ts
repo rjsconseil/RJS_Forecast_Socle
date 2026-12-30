@@ -9,11 +9,12 @@ import { PAGE_TOOLBAR_SLOT } from '../../shared/page-toolbar.component';
 import { MpvActions } from './mpv-actions';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
 import { MpvCadreController } from './mpv-cadre.controller';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 @Component({
   selector: 'mpv-cadre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost],
+  imports: [TextePipe, NgComponentOutlet, RouterLink, CentsPipe, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor, ForecastStylesHost, Rjs2iamDirective],
   providers: [
     TamponContextePage, MpvActions,
     { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(MpvCadre).slot },
@@ -27,7 +28,7 @@ import { MpvCadreController } from './mpv-cadre.controller';
     <rjs-forecast-styles />
     @let e = etape();
     <div class="astra-part-band mpv-parcours">
-      <a class="astra-part-id" [routerLink]="url('')" [queryParams]="ctx.carry()">
+      <a class="astra-part-id" rjs2iam="10" attribut="NAV_MPV_ACCUEIL" rjs2iamTarget="1" [routerLink]="url('')" [queryParams]="ctx.carry()">
         <span class="astra-part-mark" data-astra-icon="quotidien" aria-hidden="true"></span>
         <span><b>{{ accueil.label | texte }}</b><small>{{ e.role | texte }}</small></span>
       </a>
@@ -52,14 +53,14 @@ import { MpvCadreController } from './mpv-cadre.controller';
           <div class="astra-titlebar-commands">
           @if (nav().period && period(); as per) {
             <div class="astra-period" role="group" [attr.aria-label]="'libelle.navigation.cadre.periode-budgetaire' | texte">
-              <button type="button" class="astra-tool-icon" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.navigation.cadre.periode-precedente' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
+              <button type="button" class="astra-tool-icon" rjs2iam="11" attribut="ACT_MPV_PERIODE_PRECEDENTE" [disabled]="per.atFirst" (click)="shift(-1)" [title]="'libelle.navigation.cadre.periode-precedente' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-precedente-2' | texte"><span data-astra-icon="precedent" aria-hidden="true"></span></button>
               <span class="astra-period-label"><span data-astra-icon="cycle" aria-hidden="true"></span>{{ per.label }}@if (per.idCycle) { <small class="astra-period-id" [title]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }" [attr.aria-label]="'libelle.navigation.cadre.id-cycle' | texte: { idCycle: per.idCycle }">{{ per.idCycle }}</small> }</span>
-              <button type="button" class="astra-tool-icon" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.navigation.cadre.periode-suivante' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
-              @if (!per.atCurrent) { <button type="button" class="astra-tool-text" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
+              <button type="button" class="astra-tool-icon" rjs2iam="12" attribut="ACT_MPV_PERIODE_SUIVANTE" [disabled]="per.atCurrent" (click)="shift(1)" [title]="'libelle.navigation.cadre.periode-suivante' | texte" [attr.aria-label]="'libelle.navigation.cadre.periode-suivante-2' | texte"><span data-astra-icon="suivant" aria-hidden="true"></span></button>
+              @if (!per.atCurrent) { <button type="button" class="astra-tool-text" rjs2iam="13" attribut="ACT_MPV_PERIODE_AUJOURDHUI" (click)="today()">{{ 'libelle.commun.aujourdhui' | texte }}</button> }
             </div>
           }
           <div class="astra-new">
-            <button type="button" class="astra-new-button" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()">
+            <button type="button" class="astra-new-button" rjs2iam="14" attribut="NAV_MPV_MENU_NOUVEAU" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu()); $event.stopPropagation()">
               <span data-astra-icon="plus" aria-hidden="true"></span>{{ 'libelle.navigation.cadre.nouveau' | texte }}<kbd aria-hidden="true">+</kbd>
             </button>
             @if (menu()) {
@@ -72,20 +73,20 @@ import { MpvCadreController } from './mpv-cadre.controller';
               </ul>
             }
           </div>
-          <button type="button" class="astra-tools-jump" (click)="showTools()" aria-controls="mpv-workspace-tools" [attr.aria-label]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte">
+          <button type="button" class="astra-tools-jump" rjs2iam="15" attribut="NAV_MPV_OUTILS_RAIL" (click)="showTools()" aria-controls="mpv-workspace-tools" [attr.aria-label]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte" [title]="'libelle.navigation.cadre.filtres-et-outils-de-la-page' | texte">
             <span data-astra-icon="reglages" aria-hidden="true"></span><span>{{ 'libelle.navigation.cadre.outils' | texte }}</span>
           </button>
           </div>
         </div>
       </div>
       <nav class="astra-tabs" [attr.aria-label]="'libelle.mpv.cadre.pages-de-l-etape' | texte: { etape: nomDEtape(e) }">
-        <a class="astra-tab-step" [routerLink]="nav().prev.url" [queryParams]="ctx.carry()"
+        <a class="astra-tab-step" rjs2iam="16" attribut="NAV_MPV_PAGE_PRECEDENTE" [routerLink]="nav().prev.url" [queryParams]="ctx.carry()"
            [attr.aria-label]="'libelle.mpv.cadre.page-precedente' | texte: { page: nav().prev.label }" [attr.title]="nav().prev.label"><span data-astra-icon="precedent" aria-hidden="true"></span></a>
         @for (tab of nav().tabs; track tab.slug) {
           <a [routerLink]="tab.url" [queryParams]="ctx.carry()" [class.is-current]="tab.current" [attr.data-part]="e.teinte"
              [attr.aria-current]="tab.current ? 'page' : null">{{ tab.label }}</a>
         }
-        <a class="astra-tab-step" [routerLink]="nav().next.url" [queryParams]="ctx.carry()"
+        <a class="astra-tab-step" rjs2iam="17" attribut="NAV_MPV_PAGE_SUIVANTE" [routerLink]="nav().next.url" [queryParams]="ctx.carry()"
            [attr.aria-label]="'libelle.mpv.cadre.page-suivante' | texte: { page: nav().next.label }" [attr.title]="nav().next.label"><span data-astra-icon="suivant" aria-hidden="true"></span></a>
         <!-- L'indication de la page ouverte (avancement d'une fiche…), au bout droit de la barre d'onglets. -->
         @if (tabsNote.note(); as note) { <span class="astra-tabs-note" role="status">{{ note }}</span> }
@@ -97,7 +98,7 @@ import { MpvCadreController } from './mpv-cadre.controller';
       <div class="astra-closing-banner" role="status">
         <span data-astra-icon="cycle" aria-hidden="true"></span>
         <p><b>{{ cb.title }}</b> {{ cb.text }}</p>
-        <a [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.navigation.cadre.finaliser-la-cloture' | texte }}</a>
+        <a rjs2iam="18" attribut="NAV_MPV_FINALISER_CLOTURE" rjs2iamTarget="7" [routerLink]="url('cloture')" [queryParams]="ctx.carry()">{{ 'libelle.navigation.cadre.finaliser-la-cloture' | texte }}</a>
       </div>
     }
 
@@ -153,10 +154,10 @@ import { MpvCadreController } from './mpv-cadre.controller';
       <a class="mpv-mobile-quickbar-item" [routerLink]="url('')" [queryParams]="ctx.carry()" [class.is-active]="slug() === ''">
         <span data-astra-icon="quotidien" aria-hidden="true"></span><span>{{ 'libelle.mpv.menu.quotidien' | texte }}</span>
       </a>
-      <button type="button" class="mpv-mobile-quickbar-item mpv-mobile-quickbar-primary" (click)="create('charge')">
+      <button type="button" class="mpv-mobile-quickbar-item mpv-mobile-quickbar-primary" rjs2iam="19" attribut="ACT_MPV_CREER_DEPENSE_RAPIDE" rjs2iamKind="back_action" (click)="create('charge')">
         <span data-astra-icon="depense" aria-hidden="true"></span><span>{{ 'libelle.astra.listes-standard.depense' | texte }}</span>
       </button>
-      <button type="button" class="mpv-mobile-quickbar-item" (click)="create('income')">
+      <button type="button" class="mpv-mobile-quickbar-item" rjs2iam="20" attribut="ACT_MPV_CREER_ENTREE_RAPIDE" rjs2iamKind="back_action" (click)="create('income')">
         <span data-astra-icon="entree" aria-hidden="true"></span><span>{{ 'libelle.mpv.cadre.creer-entree' | texte }}</span>
       </button>
     </nav>

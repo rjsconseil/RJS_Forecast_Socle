@@ -4,15 +4,19 @@ import { filter } from 'rxjs';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
 import {
+  SuiteCommandPaletteComponent,
   SuiteDrawerComponent,
+  SuiteOpsReportButtonComponent,
   SuiteShellComponent,
   type SuiteBannerAlert,
   type SuiteBridgeItem,
   type SuiteCreateItem,
   type SuiteEngineStatus,
   type SuiteNavItem,
+  type SuiteOpsEventDraft,
   type SuitePartTone,
   type SuiteRailFocus,
+  type SuiteSearchResult,
   type SuiteStepItem,
 } from '../../suite-cadre';
 import { ProgrammeStore } from '../tampon/programme.store';
@@ -46,7 +50,14 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
   selector: 'programme-cadre',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ProgrammeStore],
-  imports: [RouterOutlet, TextePipe, SuiteShellComponent, SuiteDrawerComponent],
+  imports: [
+    RouterOutlet,
+    TextePipe,
+    SuiteShellComponent,
+    SuiteDrawerComponent,
+    SuiteCommandPaletteComponent,
+    SuiteOpsReportButtonComponent,
+  ],
   styleUrls: ['../programme-ui.scss'],
   template: `
     <rjs-suite-shell
@@ -95,6 +106,31 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
         shellActions
         type="button"
         class="prg-btn"
+        (click)="ouvrirCmdK()"
+      >
+        {{ 'libelle.programme.cmdk.bouton' | texte }}
+      </button>
+      <rjs-suite-ops-report-button
+        shellActions
+        [buttonLabel]="'libelle.programme.ops.signaler' | texte"
+        [drawerTitle]="'libelle.programme.ops.titre-tiroir' | texte"
+        [categoryLabel]="'libelle.programme.ops.categorie' | texte"
+        [severityLabel]="'libelle.programme.col.severite' | texte"
+        [titleLabel]="'libelle.programme.champ.titre' | texte"
+        [componentLabel]="'libelle.programme.champ.composant' | texte"
+        [descriptionLabel]="'libelle.programme.champ.description' | texte"
+        [dedupLabel]="'libelle.programme.ops.dedup' | texte"
+        [submitLabel]="'libelle.programme.ops.envoyer' | texte"
+        [cancelLabel]="'libelle.commun.annuler' | texte"
+        [closeLabel]="'libelle.commun.fermer' | texte"
+        defaultComponent="pilotage-programme"
+        [busy]="store.actionEnCours()"
+        (submitted)="soumettreEvenementOps($event)"
+      />
+      <button
+        shellActions
+        type="button"
+        class="prg-btn"
         [disabled]="store.actionEnCours()"
         (click)="synchroniserTout()"
       >
@@ -132,6 +168,22 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
 
       <router-outlet />
     </rjs-suite-shell>
+
+    <!-- Palette de recherche globale Cmd+K (FUNC_EP_SAV_recherche_globale sur Program + Operations) -->
+    <rjs-suite-command-palette
+      [open]="cmdKOpen()"
+      [title]="'libelle.programme.cmdk.titre' | texte"
+      [placeholder]="'libelle.programme.cmdk.placeholder' | texte"
+      [hintText]="'libelle.programme.cmdk.vide' | texte"
+      [emptyText]="'libelle.programme.cmdk.aucun' | texte"
+      [closeLabel]="'libelle.commun.fermer' | texte"
+      [loading]="store.rechercheGlobaleEnCours()"
+      [results]="store.rechercheGlobaleResultats()"
+      (openRequested)="ouvrirCmdK()"
+      (closed)="cmdKOpen.set(false)"
+      (queryChange)="store.rechercherGlobal($event)"
+      (selectItem)="naviguerDepuisCmdK($event)"
+    />
 
     <!-- Tiroir de création rapide global (+ Nouveau / Module 4 Créer du rail droit) -->
     <rjs-suite-drawer
@@ -289,6 +341,7 @@ export class ProgrammeCadrePage implements OnInit {
   private readonly currentUrl = signal(this.router.url || '/programme');
 
   protected readonly quickCreate = signal<QuickCreateKind | null>(null);
+  protected readonly cmdKOpen = signal(false);
   protected readonly qcStreamId = signal('');
   protected readonly qcProjectId = signal('');
   protected readonly qcCode = signal('');
@@ -595,6 +648,40 @@ export class ProgrammeCadrePage implements OnInit {
       this.store.synchroniserCorpus(),
       this.store.synchroniserManifesteOutils(),
     ]);
+  }
+
+  protected ouvrirCmdK(): void {
+    this.store.rechercheGlobaleResultats.set([]);
+    this.cmdKOpen.set(true);
+  }
+
+  protected naviguerDepuisCmdK(item: SuiteSearchResult): void {
+    this.cmdKOpen.set(false);
+    if (item.route) void this.router.navigateByUrl(item.route);
+  }
+
+  protected async soumettreEvenementOps(draft: SuiteOpsEventDraft): Promise<void> {
+    const res = await this.store.emettreEvenementOps({
+      sourceOutil: 'pilotage-programme',
+      famille: 'pilotage',
+      categorie: draft.categorie,
+      severite: draft.severite,
+      titre: draft.titre,
+      description: draft.description,
+      composant: draft.composant,
+      cleDeduplication: draft.cleDeduplication || undefined,
+      programId: this.store.programId(),
+      acteur: { type: 'humain' },
+      contexte: { route: this.currentUrl() },
+    });
+    if (res) {
+      const cle = res.deduplique ? 'libelle.programme.ops.emis-dedup' : 'libelle.programme.ops.emis-nouveau';
+      this.store.notifier({
+        text: texteDuSite(cle, { code: res.ticket.code }),
+        link: '/programme/tickets',
+        linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
+      });
+    }
   }
 
   protected ouvrirCreationRapide(kind: string): void {

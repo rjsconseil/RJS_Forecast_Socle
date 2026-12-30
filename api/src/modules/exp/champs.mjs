@@ -1,5 +1,5 @@
-// Suite Exploitation (`exp`, EXP-P1 + EXP-P2 + EXP-P3) : indicateurs calculés par PROC_EXP_* / FUNC_EXP_* (`champs`) et saisies opérateur (`saisies`).
-import { CHAMPS_EXP_P3, SAISIES_EXP_P3 } from './champs-p3.mjs';
+// Suite Exploitation (`exp`, EXP-P1 + EXP-P2 + EXP-P3) : indicateurs calculés par PROC_EP_* / FUNC_EP_* (`champs`) et saisies opérateur (`saisies`).
+import { EP_DST_CHAMPS, EP_DST_SAISIES } from './champs-p3.mjs';
 const n = (nom, nature = null) => ({ nom, nature });
 const s = (nom, description) => ({ nom, description });
 
@@ -20,7 +20,7 @@ export const champs = {
   ecartPct: n('Écart face à la baseline officielle', 'registre'),
   cacheHitPct: n('Taux de succès du cache PostgreSQL', 'registre'),
   regressionPctLimit: n('Tolérance de régression', 'saisi'),
-  ...CHAMPS_EXP_P3,
+  ...EP_DST_CHAMPS,
 };
 
 export const saisies = {
@@ -51,5 +51,5 @@ export const saisies = {
   deliverableCode: s('Code de livrable Programme', 'Le code du livrable ciblé dans Pilotage Programme pour rattacher une preuve terrain (ex. RJSF-ME-02).'),
   severity: s('Gravité d’incident', 'Le niveau de gravité attribué à un incident ou exercice d’exploitation (P1, P2 ou P3).'),
   users: s('Utilisateurs actifs simulés', 'Le nombre d’utilisateurs simultanés saisi dans le simulateur capacitaire T1–T4.'),
-  ...SAISIES_EXP_P3,
+  ...EP_DST_SAISIES,
 };

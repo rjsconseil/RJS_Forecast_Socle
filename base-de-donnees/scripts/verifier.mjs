@@ -2,7 +2,7 @@
 // par la mise à jour de la base et par le travail de la nuit.
 import { planDInstallation } from '../moteur/m_installer.mjs';
 import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
-import { schemaFinancementDe } from '../installation/financement.mjs';
+import { schemaFinancementDe, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { avecClient } from './sauvegarde.mjs';
 
@@ -24,16 +24,11 @@ export async function verifier(url) {
     const compte = async (sql) => (await c.query(sql)).rows[0].n;
     const { rows: [schRow] } = await c.query('SELECT current_schema() AS sch');
     const schemaFinancement = schemaFinancementDe(schRow?.sch || 'public');
-    let financement = { schema: schemaFinancement, installe: false, version: null, anomalies: 0 };
+    let financement = { schema: schemaFinancement, installe: false, version: null, anomalies: 0, dependancesExternesSql: 0, hermetique: false };
     if (tables.has('M_envelopes')) {
-      const fObjs = (await c.query('SELECT to_regclass($1) AS t', [`${q(schemaFinancement)}."F_objects"`])).rows[0]?.t;
-      if (fObjs) {
-        const fVer = (await c.query(`SELECT ${q(schemaFinancement)}."F_FUNC_version_code"() AS v`)).rows[0]?.v ?? null;
-        const fAnom = await compte(`SELECT count(*)::int AS n FROM ${q(schemaFinancement)}."F_VIEW_integrity"`);
-        financement = { schema: schemaFinancement, installe: true, version: fVer, anomalies: fAnom };
-      }
+      financement = await verifierIntegriteFinancement(c, schRow?.sch || 'public');
     }
-    const financementOk = !tables.has('M_envelopes') || (financement.installe && financement.anomalies === 0);
+    const financementOk = !tables.has('M_envelopes') || (financement.installe && financement.anomalies === 0 && financement.hermetique);
     const exploitation = await verifierMoteurExploitation(c, schRow?.sch || 'public');
     const exploitationOk = !exploitation.installe || exploitation.anomalies === 0;
     const { rows: [cacheStat] } = await c.query(`

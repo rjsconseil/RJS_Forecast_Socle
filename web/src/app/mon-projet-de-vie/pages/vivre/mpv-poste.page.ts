@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import type { ParamMap } from '@angular/router';
 import { texteDuSite } from '../../../core/textes';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 import { BPM_CORE_LINKS, BPM_PAGE_PATH, BpmCenterPage, type CenterBackLink } from '../../contrats/vivre';
 import { mpvPagePath, mpvUrl } from '../../mpv-parcours';
 import { VOLETS, vueMouvements } from './mpv-volets';
@@ -8,10 +9,11 @@ import { VOLETS, vueMouvements } from './mpv-volets';
 @Component({
   selector: 'mpv-poste',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BpmCenterPage],
+  imports: [BpmCenterPage, Rjs2iamDirective],
   providers: [{ provide: BPM_PAGE_PATH, useValue: mpvPagePath }, { provide: BPM_CORE_LINKS, useValue: false }],
   template: `
     <bpm-page-center
+      rjs2iam="55"
       [refFromQuery]="true"
       [clickableCap]="true"
       [plafondsQuery]="plafonds"

@@ -9,6 +9,7 @@ import { PageToolbar } from '../../shared/page-toolbar.component';
 import { TextePipe } from '../../core/textes';
 import { BpmPatrimoineOverviewRelais } from './patrimoine-overview.relais';
 import { BpmPatrimoineAssetsPanel, type CreateAssetDraft, type DisposeAssetDraft, type RevalueAssetDraft, type UpdateAssetDraft } from './patrimoine-assets-panel';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 /**
  * Patrimoine : Présentation pure. Toutes les lectures et projections transitent par
@@ -17,7 +18,7 @@ import { BpmPatrimoineAssetsPanel, type CreateAssetDraft, type DisposeAssetDraft
 @Component({
   selector: 'bpm-patrimoine-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, BpmAmount, BpmPatrimoineAssetsPanel, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, BpmAmount, BpmPatrimoineAssetsPanel, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe, Rjs2iamDirective],
   providers: [TamponContextePage, BpmPatrimoineOverviewRelais],
   templateUrl: './patrimoine-overview.page.html',
 })

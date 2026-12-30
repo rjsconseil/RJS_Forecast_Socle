@@ -1,11 +1,11 @@
-// Sous-module EXP_S_ : Supervision 23+ métriques Prometheus & MCO, Évaluation SQL des 12 alertes,
+// Sous-module EP_SUP_ : Supervision 23+ métriques Prometheus & MCO, Évaluation SQL des 12 alertes,
 // Export config OBS-01 (Prometheus/Alertmanager/Grafana), 5 Sondes synthétiques & SLO/Error Budget SQL.
 import { fail } from '../../../moteur/m_erreurs.mjs';
 import { booleen, integer, oneOf, text } from '../../../moteur/m_validation.mjs';
 import { collecterMetriquesMco } from '../../../../../scripts/exploitation/mco-metrics.mjs';
 import { executerSondesSynthetiques } from '../../../../../scripts/exploitation/rjs-probe-uptime.mjs';
-import { STATUTS_EXP } from '../etats.mjs';
-import { EXP_P2_INITIAL } from '../seed-exp-p2.mjs';
+import { EP_EXP_STATUTS } from '../etats.mjs';
+import { EP_SUP_INITIAL } from '../seed-exp-p2.mjs';
 import {
   construirePayloadSnapshot,
   construireSondesControlees,
@@ -17,8 +17,8 @@ import {
 const COMPARATEURS = ['gt', 'lt', 'eq'];
 
 const resoudreInstance = (om, draftOuState, instanceId, userId) => {
-  if (instanceId) return om.owned(draftOuState, 'expInstance', instanceId, userId);
-  const instances = om.list(draftOuState, 'expInstance')
+  if (instanceId) return om.owned(draftOuState, 'ep_exp_instance', instanceId, userId);
+  const instances = om.list(draftOuState, 'ep_exp_instance')
     .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
   const cible = instances[0];
   if (!cible) fail('NOT_FOUND', 'Aucune instance Forecast enregistrée : initialisez d’abord la Suite Exploitation.');
@@ -27,11 +27,11 @@ const resoudreInstance = (om, draftOuState, instanceId, userId) => {
 
 const sloDefaut = (instanceId) => ({
   id: instanceId ?? 'global',
-  availabilityPctX100: EXP_P2_INITIAL.sloDefaut.availabilityPctX100,
+  availabilityPctX100: EP_SUP_INITIAL.sloDefaut.availabilityPctX100,
   objectifDispoPct: 99.9,
-  readP95Ms: EXP_P2_INITIAL.sloDefaut.readP95Ms,
-  writeP95Ms: EXP_P2_INITIAL.sloDefaut.writeP95Ms,
-  maxNightAgeH: EXP_P2_INITIAL.sloDefaut.maxNightAgeH,
+  readP95Ms: EP_SUP_INITIAL.sloDefaut.readP95Ms,
+  writeP95Ms: EP_SUP_INITIAL.sloDefaut.writeP95Ms,
+  maxNightAgeH: EP_SUP_INITIAL.sloDefaut.maxNightAgeH,
   sondes1jTotal: 0,
   sondes1jOk: 0,
   disponibilite1jPct: 100,
@@ -52,21 +52,21 @@ const sloDefaut = (instanceId) => ({
   snapshotsP95Conformes: 0,
   tauxConformiteLatencePct: 100,
   derniereLatenceP95Ms: 0,
-  etatSlo: STATUTS_EXP.controle.ok,
+  etatSlo: EP_EXP_STATUTS.controle.ok,
 });
 
-export function creerServiceSupervision({ om, stateOf, lecture, observabilite, exige }) {
+export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabilite, exige }) {
   return {
     lireCatalogueMetriques(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const evals = instanceId ? lecture(state, 'expAlertesEval').par('instanceId', instanceId) : [];
+      const evals = instanceId ? lecture(state, 'epSupAlertesEval').par('instanceId', instanceId) : [];
       const evalParMetrique = new Map(evals.map((e) => [e.metricName, e]));
 
-      const items = om.list(state, 'expMetricDef')
+      const items = om.list(state, 'ep_sup_metric_def')
         .filter((m) => (!query.family || m.family === query.family)
           && (!query.axis || m.axis === query.axis)
           && (query.enabled === undefined || query.enabled === '' || String(Boolean(m.enabled)) === String(query.enabled)))
@@ -79,7 +79,7 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
     modifierSeuilsMetrique(ctx, id, input = {}) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.supervision.seuils.modifier', ctx, input, {
-        kind: 'expMetricDef',
+        kind: 'ep_sup_metric_def',
         mode: 'update',
         id,
         expectedRevision: true,
@@ -96,8 +96,8 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
 
     /**
      * Collecte live les métriques du processus + `collecterMetriquesMco` + santé PG 17,
-     * archive le snapshot, évalue les règles en SQL (`PROC_EXP_S_evaluer_alertes`) dans la même transaction
-     * et ouvre/résout les alertes `EXP_S_alerts` correspondantes.
+     * archive le snapshot, évalue les règles en SQL (`PROC_EP_SUP_evaluer_alertes`) dans la même transaction
+     * et ouvre/résout les alertes `EP_SUP_alerts` correspondantes.
      */
     async capturerMetriques(ctx, input = {}) {
       exige(ctx);
@@ -109,14 +109,14 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
 
       return om.command('exp.supervision.capturer', ctx, input, (tx) => {
         const instance = resoudreInstance(om, tx.draft, input.instanceId, tx.userId);
-        const snapshot = om.create(tx, 'expSnapshot', {
+        const snapshot = om.create(tx, 'ep_sup_snapshot', {
           instanceId: instance.id,
           capturedAt,
           ...payload,
         });
 
         if (pgHealth) {
-          om.create(tx, 'expSqlHealth', {
+          om.create(tx, 'ep_prf_sql_health', {
             instanceId: instance.id,
             capturedAt,
             cacheHitPctX100: pgHealth.cacheHitPctX100,
@@ -129,12 +129,12 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
           });
         }
 
-        // Relecture SQL transactionnelle (SAVEPOINT) via PROC_EXP_S_evaluer_alertes — 0 calcul JS !
-        const evaluations = lecture(tx.draft, 'expAlertesEval').par('instanceId', instance.id);
-        const alertesExistantes = om.list(tx.draft, 'expAlert').filter((a) => a.instanceId === instance.id);
+        // Relecture SQL transactionnelle (SAVEPOINT) via PROC_EP_SUP_evaluer_alertes — 0 calcul JS !
+        const evaluations = lecture(tx.draft, 'epSupAlertesEval').par('instanceId', instance.id);
+        const alertesExistantes = om.list(tx.draft, 'ep_sup_alert').filter((a) => a.instanceId === instance.id);
         const ouvertesParRegle = new Map(
           alertesExistantes
-            .filter((a) => a.status === STATUTS_EXP.alerte.active || a.status === STATUTS_EXP.alerte.acknowledged)
+            .filter((a) => a.status === EP_EXP_STATUTS.alerte.active || a.status === EP_EXP_STATUTS.alerte.acknowledged)
             .map((a) => [a.ruleCode, a]),
         );
 
@@ -144,19 +144,19 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
         for (const ev of evaluations) {
           const existante = ouvertesParRegle.get(ev.ruleCode) ?? null;
           if (ev.depassement) {
-            const severity = ev.etat === STATUTS_EXP.severiteAlerte.critical
-              ? STATUTS_EXP.severiteAlerte.critical
-              : STATUTS_EXP.severiteAlerte.warning;
+            const severity = ev.etat === EP_EXP_STATUTS.severiteAlerte.critical
+              ? EP_EXP_STATUTS.severiteAlerte.critical
+              : EP_EXP_STATUTS.severiteAlerte.warning;
             const summary = `${ev.ruleCode} : ${ev.metricName} = ${ev.metricValue} ${ev.unit} (seuil ${ev.seuilFranchi})`.trim();
             if (!existante) {
-              const created = om.create(tx, 'expAlert', {
+              const created = om.create(tx, 'ep_sup_alert', {
                 instanceId: instance.id,
                 ruleCode: ev.ruleCode,
                 axis: ev.axis,
                 severity,
                 metricValue: ev.metricValue,
                 threshold: ev.seuilFranchi,
-                status: STATUTS_EXP.alerte.active,
+                status: EP_EXP_STATUTS.alerte.active,
                 runbookCode: ev.runbookCode || null,
                 summary,
                 firedAt: capturedAt,
@@ -164,7 +164,7 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
                 linkedTicketId: null,
               });
               alertesDeclenchees.push(created);
-            } else if (existante.status === STATUTS_EXP.alerte.active && existante.severity !== severity) {
+            } else if (existante.status === EP_EXP_STATUTS.alerte.active && existante.severity !== severity) {
               const maj = om.update(tx, existante, {
                 severity,
                 metricValue: ev.metricValue,
@@ -173,9 +173,9 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
               });
               alertesDeclenchees.push(maj);
             }
-          } else if (existante && existante.status === STATUTS_EXP.alerte.active) {
+          } else if (existante && existante.status === EP_EXP_STATUTS.alerte.active) {
             const resolue = om.update(tx, existante, {
-              status: STATUTS_EXP.alerte.resolved,
+              status: EP_EXP_STATUTS.alerte.resolved,
               resolvedAt: capturedAt,
             });
             alertesResolues.push(resolue);
@@ -195,48 +195,48 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
     listerSnapshots(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const items = om.list(state, 'expSnapshot')
+      const items = om.list(state, 'ep_sup_snapshot')
         .filter((s) => !instanceId || s.instanceId === instanceId)
         .sort((a, b) => String(b.capturedAt ?? '').localeCompare(String(a.capturedAt ?? '')))
         .slice(0, 60);
-      const evaluations = instanceId ? lecture(state, 'expAlertesEval').par('instanceId', instanceId) : [];
+      const evaluations = instanceId ? lecture(state, 'epSupAlertesEval').par('instanceId', instanceId) : [];
       return { instanceId, items, evaluations };
     },
 
     listerAlertes(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const items = om.list(state, 'expAlert')
+      const items = om.list(state, 'ep_sup_alert')
         .filter((a) => (!instanceId || a.instanceId === instanceId)
           && (!query.status || a.status === query.status)
           && (!query.severity || a.severity === query.severity)
           && (!query.axis || a.axis === query.axis))
         .sort((a, b) => String(b.firedAt ?? '').localeCompare(String(a.firedAt ?? '')));
-      const evaluations = instanceId ? lecture(state, 'expAlertesEval').par('instanceId', instanceId) : [];
+      const evaluations = instanceId ? lecture(state, 'epSupAlertesEval').par('instanceId', instanceId) : [];
       return { instanceId, items, evaluations };
     },
 
     acquitterAlerte(ctx, id, input = {}) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.supervision.alerte.acquitter', ctx, input, {
-        kind: 'expAlert',
+        kind: 'ep_sup_alert',
         mode: 'update',
         id,
         expectedRevision: true,
         fields: (tx, cur) => {
-          const cible = input.status ?? STATUTS_EXP.alerte.acknowledged;
+          const cible = input.status ?? EP_EXP_STATUTS.alerte.acknowledged;
           if (input.linkedTicketId) {
-            om.owned(tx.draft, 'expIncident', input.linkedTicketId, tx.userId);
+            om.owned(tx.draft, 'ep_inc_ticket', input.linkedTicketId, tx.userId);
           }
           return {
             status: cible,
-            ...(cible === STATUTS_EXP.alerte.resolved ? { resolvedAt: cur.resolvedAt ?? tx.now } : {}),
+            ...(cible === EP_EXP_STATUTS.alerte.resolved ? { resolvedAt: cur.resolvedAt ?? tx.now } : {}),
             ...(input.linkedTicketId !== undefined ? { linkedTicketId: input.linkedTicketId || null } : {}),
           };
         },
@@ -248,7 +248,7 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
       exige(ctx);
       const state = stateOf(ctx);
       const instance = resoudreInstance(om, state, query.instanceId, ctx.userId);
-      const catalogue = om.list(state, 'expMetricDef');
+      const catalogue = om.list(state, 'ep_sup_metric_def');
       const configs = genererConfigsMonitoring(instance, catalogue);
       return {
         schema: 'rjs-forecast-monitoring-config/1.0',
@@ -281,8 +281,8 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
       }
 
       return om.command('exp.supervision.sondes.executer', ctx, input, (tx) => {
-        const inst = om.owned(tx.draft, 'expInstance', instance.id, tx.userId);
-        const probes = sondesPayload.map((s) => om.create(tx, 'expProbe', {
+        const inst = om.owned(tx.draft, 'ep_exp_instance', instance.id, tx.userId);
+        const probes = sondesPayload.map((s) => om.create(tx, 'ep_sup_probe', {
           instanceId: inst.id,
           probedAt,
           probeType: s.probeType,
@@ -306,10 +306,10 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
     listerSondes(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const items = om.list(state, 'expProbe')
+      const items = om.list(state, 'ep_sup_probe')
         .filter((p) => (!instanceId || p.instanceId === instanceId)
           && (!query.probeType || p.probeType === query.probeType))
         .sort((a, b) => String(b.probedAt ?? '').localeCompare(String(a.probedAt ?? '')))
@@ -327,13 +327,13 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
     lireSlo(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const sloMap = lecture(state, 'expSlo').toutes();
+      const sloMap = lecture(state, 'epSupSlo').toutes();
       const slo = instanceId ? (sloMap.get(instanceId) ?? sloDefaut(instanceId)) : sloDefaut(null);
       const target = instanceId
-        ? (om.list(state, 'expSloTarget').find((t) => t.instanceId === instanceId) ?? null)
+        ? (om.list(state, 'epSupSlo_target').find((t) => t.instanceId === instanceId) ?? null)
         : null;
       return { instanceId, target, slo };
     },
@@ -355,7 +355,7 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
 
       return om.command('exp.supervision.slo.modifier', ctx, input, (tx) => {
         const instance = resoudreInstance(om, tx.draft, input.instanceId, tx.userId);
-        const existant = om.list(tx.draft, 'expSloTarget').find((t) => t.instanceId === instance.id) ?? null;
+        const existant = om.list(tx.draft, 'epSupSlo_target').find((t) => t.instanceId === instance.id) ?? null;
         if (existant) {
           if (input.expectedRevision !== undefined) om.checkRevision(existant, input.expectedRevision);
           const updated = om.update(tx, existant, {
@@ -366,12 +366,12 @@ export function creerServiceSupervision({ om, stateOf, lecture, observabilite, e
           });
           return { target: updated };
         }
-        const created = om.create(tx, 'expSloTarget', {
+        const created = om.create(tx, 'epSupSlo_target', {
           instanceId: instance.id,
-          availabilityPctX100: availabilityPctX100 ?? EXP_P2_INITIAL.sloDefaut.availabilityPctX100,
-          readP95Ms: readP95Ms ?? EXP_P2_INITIAL.sloDefaut.readP95Ms,
-          writeP95Ms: writeP95Ms ?? EXP_P2_INITIAL.sloDefaut.writeP95Ms,
-          maxNightAgeH: maxNightAgeH ?? EXP_P2_INITIAL.sloDefaut.maxNightAgeH,
+          availabilityPctX100: availabilityPctX100 ?? EP_SUP_INITIAL.sloDefaut.availabilityPctX100,
+          readP95Ms: readP95Ms ?? EP_SUP_INITIAL.sloDefaut.readP95Ms,
+          writeP95Ms: writeP95Ms ?? EP_SUP_INITIAL.sloDefaut.writeP95Ms,
+          maxNightAgeH: maxNightAgeH ?? EP_SUP_INITIAL.sloDefaut.maxNightAgeH,
         });
         return { target: created };
       });

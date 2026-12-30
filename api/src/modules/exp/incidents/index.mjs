@@ -1,14 +1,14 @@
-// Sous-module EXP_INC_ : Catalogue des 12 runbooks I-01..I-12, Incidents, Exercices Game Day & Post-mortems.
+// Sous-module EP_INC_ : Catalogue des 12 runbooks I-01..I-12, Incidents, Exercices Game Day & Post-mortems.
 import { fail } from '../../../moteur/m_erreurs.mjs';
 import { text } from '../../../moteur/m_validation.mjs';
-import { STATUTS_EXP } from '../etats.mjs';
+import { EP_EXP_STATUTS } from '../etats.mjs';
 import { genererPostmortemMarkdown } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
 const codeIncident = (n) => `INC-${String(n).padStart(3, '0')}`;
 
-export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
+export function ep_inc_creerServiceIncidents({ om, stateOf, lecture, exige }) {
   const statsDefaut = () => ({
     id: 'global',
     ticketsTotal: 0,
@@ -30,7 +30,7 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
       exige(ctx);
       const state = stateOf(ctx);
       const q = String(query.q ?? '').trim().toLowerCase();
-      const items = om.list(state, 'expRunbook')
+      const items = om.list(state, 'ep_inc_runbook')
         .filter((r) => (!query.severity || r.severity === query.severity)
           && (!q || `${r.code} ${r.category} ${r.symptom} ${r.probableCause} ${r.diagnosticCmd}`.toLowerCase().includes(q)))
         .sort((a, b) => a.code.localeCompare(b.code));
@@ -40,8 +40,8 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
     listerTickets(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const statsMap = lecture(state, 'expIncStats').toutes();
-      const items = om.list(state, 'expIncident')
+      const statsMap = lecture(state, 'epIncStatistiques').toutes();
+      const items = om.list(state, 'ep_inc_ticket')
         .filter((t) => (!query.instanceId || t.instanceId === query.instanceId)
           && (!query.status || t.status === query.status)
           && (!query.severity || t.severity === query.severity))
@@ -53,13 +53,13 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
     creerTicket(ctx, input) {
       exige(ctx);
       return om.command('exp.incidents.ticket.creer', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId);
-        const existants = om.list(tx.draft, 'expIncident');
+        const instance = om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId);
+        const existants = om.list(tx.draft, 'ep_inc_ticket');
         const runbookCode = texteOptionnel(input.runbookCode);
         const runbook = runbookCode
-          ? om.list(tx.draft, 'expRunbook').find((r) => r.code === runbookCode) ?? null
+          ? om.list(tx.draft, 'ep_inc_runbook').find((r) => r.code === runbookCode) ?? null
           : null;
-        const incident = om.create(tx, 'expIncident', {
+        const incident = om.create(tx, 'ep_inc_ticket', {
           instanceId: instance.id,
           runbookCode: runbook?.code ?? (runbookCode || null),
           isDrill: booleenOptionnel(input.isDrill, false),
@@ -67,7 +67,7 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
           severity: input.severity ?? runbook?.severity ?? 'P2',
           title: text('title', input.title, { required: true }),
           symptom: texteOptionnel(input.symptom, runbook?.symptom ?? ''),
-          status: STATUTS_EXP.incident.ouvert,
+          status: EP_EXP_STATUTS.incident.ouvert,
           openedAt: tx.now,
           resolvedAt: null,
           closedAt: null,
@@ -81,12 +81,12 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
     avancerEtape(ctx, id, input) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.incidents.ticket.avancer_etape', ctx, input, {
-        kind: 'expIncident',
+        kind: 'ep_inc_ticket',
         mode: 'update',
         id,
         expectedRevision: true,
         fields: (tx, cur) => {
-          if (cur.status === STATUTS_EXP.incident.clos) {
+          if (cur.status === EP_EXP_STATUTS.incident.clos) {
             fail('FORBIDDEN_BY_RULE', 'Impossible d’avancer une étape sur un incident clos.');
           }
           const etapesExistantes = Array.isArray(cur.completedSteps) ? cur.completedSteps : [];
@@ -104,10 +104,10 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
             },
           ].sort((a, b) => a.stepIndex - b.stepIndex);
 
-          const nextStatus = cur.status === STATUTS_EXP.incident.ouvert
-            ? STATUTS_EXP.incident.diagnostic
-            : (cur.status === STATUTS_EXP.incident.diagnostic
-              ? STATUTS_EXP.incident.remediation
+          const nextStatus = cur.status === EP_EXP_STATUTS.incident.ouvert
+            ? EP_EXP_STATUTS.incident.diagnostic
+            : (cur.status === EP_EXP_STATUTS.incident.diagnostic
+              ? EP_EXP_STATUTS.incident.remediation
               : cur.status);
 
           return {
@@ -122,18 +122,18 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
     cloturerTicket(ctx, id, input = {}) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.incidents.ticket.cloturer', ctx, input, {
-        kind: 'expIncident',
+        kind: 'ep_inc_ticket',
         mode: 'update',
         id,
         expectedRevision: true,
         fields: (tx, cur) => {
-          const cible = input.status ?? (cur.status === STATUTS_EXP.incident.resolu
-            ? STATUTS_EXP.incident.clos
-            : STATUTS_EXP.incident.resolu);
+          const cible = input.status ?? (cur.status === EP_EXP_STATUTS.incident.resolu
+            ? EP_EXP_STATUTS.incident.clos
+            : EP_EXP_STATUTS.incident.resolu);
           return {
             status: cible,
-            ...(cible === STATUTS_EXP.incident.resolu ? { resolvedAt: cur.resolvedAt ?? tx.now } : {}),
-            ...(cible === STATUTS_EXP.incident.clos ? { resolvedAt: cur.resolvedAt ?? tx.now, closedAt: tx.now } : {}),
+            ...(cible === EP_EXP_STATUTS.incident.resolu ? { resolvedAt: cur.resolvedAt ?? tx.now } : {}),
+            ...(cible === EP_EXP_STATUTS.incident.clos ? { resolvedAt: cur.resolvedAt ?? tx.now, closedAt: tx.now } : {}),
             ...(input.postmortem !== undefined ? { postmortem: texteOptionnel(input.postmortem) } : {}),
           };
         },
@@ -144,10 +144,10 @@ export function creerServiceIncidents({ om, stateOf, lecture, exige }) {
     exporterPostmortem(ctx, id) {
       exige(ctx);
       const state = stateOf(ctx);
-      const ticket = om.owned(state, 'expIncident', id, ctx.userId);
-      const instance = om.get(state, 'expInstance', ticket.instanceId);
+      const ticket = om.owned(state, 'ep_inc_ticket', id, ctx.userId);
+      const instance = om.get(state, 'ep_exp_instance', ticket.instanceId);
       const runbook = ticket.runbookCode
-        ? om.list(state, 'expRunbook').find((r) => r.code === ticket.runbookCode) ?? null
+        ? om.list(state, 'ep_inc_runbook').find((r) => r.code === ticket.runbookCode) ?? null
         : null;
       const markdown = genererPostmortemMarkdown(ticket, runbook, instance);
       return {

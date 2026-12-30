@@ -151,6 +151,104 @@ export type ChubDemande =
   | 'CHUB.AA.COLLECTION.CREER'
   | 'CHUB.AA.COLLECTION.DETAIL.LIRE'
   | 'CHUB.AA.COLLECTION.MODIFIER'
+  | 'CHUB.OPS.POOL.CAPACITES.LIRE'
+  | 'CHUB.OPS.POOL.OUTIL.ENREGISTRER'
+  | 'CHUB.OPS.RECHERCHE.LIRE'
+  | 'CHUB.OPS.KB.SUGGERER'
+  | 'CHUB.OPS.KB.RECHERCHER'
+  | 'CHUB.OPS.KB.EXPORTER'
+  | 'CHUB.OPS.KB.LISTER'
+  | 'CHUB.OPS.KB.CREER'
+  | 'CHUB.OPS.KB.DETAIL.LIRE'
+  | 'CHUB.OPS.KB.MODIFIER'
+  | 'CHUB.OPS.KB.REVISIONS.LISTER'
+  | 'CHUB.OPS.KB.REVISIONS.DIFF'
+  | 'CHUB.OPS.KB.REVISIONS.RESTAURER'
+  | 'CHUB.OPS.PIECES_JOINTES.LISTER'
+  | 'CHUB.OPS.PIECES_JOINTES.AJOUTER'
+  | 'CHUB.OPS.PIECES_JOINTES.LIRE'
+  | 'CHUB.OPS.PIECES_JOINTES.SUPPRIMER'
+  | 'CHUB.OPS.DOCUMENTS.LIRE'
+  | 'CHUB.OPS.OUTILS.SANTE_LIVE.LIRE'
+  | 'CHUB.OPS.OUTILS.SANTE_LIVE.MAJ'
+  | 'CHUB.OPS.OUTILS.CATALOGUE_FAMILLES'
+  | 'CHUB.OPS.OUTILS.LISTER'
+  | 'CHUB.OPS.OUTILS.ENREGISTRER'
+  | 'CHUB.OPS.RBAC.MATRICE.LIRE'
+  | 'CHUB.OPS.RBAC.ATTRIBUTIONS.LISTER'
+  | 'CHUB.OPS.RBAC.ATTRIBUTIONS.DEFINIR'
+  | 'CHUB.OPS.NOTIFICATIONS.CANAUX.LISTER'
+  | 'CHUB.OPS.NOTIFICATIONS.CANAUX.CREER'
+  | 'CHUB.OPS.NOTIFICATIONS.CANAUX.MODIFIER'
+  | 'CHUB.OPS.NOTIFICATIONS.TESTER'
+  | 'CHUB.OPS.NOTIFICATIONS.HISTORIQUE.LIRE'
+  | 'CHUB.OPS.ETATS_OUTILS.CONTRAT.LIRE'
+  | 'CHUB.OPS.ETATS_OUTILS.VUE_360'
+  | 'CHUB.OPS.ETATS_OUTILS.FAMILLES.LIRE'
+  | 'CHUB.OPS.ETATS_OUTILS.HISTORIQUE.LIRE'
+  | 'CHUB.OPS.ETATS_OUTILS.CAPACITES.LISTER'
+  | 'CHUB.OPS.ETATS_OUTILS.CAPACITES.ENREGISTRER'
+  | 'CHUB.OPS.ETATS_OUTILS.COMMUNIQUER'
+  | 'CHUB.OPS.ETATS_OUTILS.PILOTER'
+  | 'CHUB.OPS.ETATS_OUTILS.SIMULER'
+  | 'CHUB.OPS.ETATS_OUTILS.SYNCHRONISER_CATALOGUE'
+  | 'CHUB.OPS.ETATS_OUTILS.LISTER'
+  | 'CHUB.OPS.ETATS_OUTILS.DETAIL_360'
+  | 'CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE'
+  | 'CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER'
+  | 'CHUB.OPS.ETATS_OUTILS.BATTEMENT'
+  | 'CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER'
+  | 'CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER'
+  | 'CHUB.OPS.GOUVERNANCE.PROGRAMMES.STATUT'
+  | 'CHUB.OPS.GOUVERNANCE.PROJETS.LISTER'
+  | 'CHUB.OPS.GOUVERNANCE.PROJETS.AUDIT.LIRE'
+  | 'CHUB.OPS.GOUVERNANCE.GANTT.LIRE'
+  | 'CHUB.OPS.GOUVERNANCE.GANTT.REPLANIFIER'
+  | 'CHUB.OPS.GOUVERNANCE.CHARGE.LIRE'
+  | 'CHUB.OPS.GOUVERNANCE.LIVRABLES.LISTER'
+  | 'CHUB.OPS.GOUVERNANCE.PREUVES.AJOUTER'
+  | 'CHUB.OPS.GOUVERNANCE.LACUNES.LISTER'
+  | 'CHUB.OPS.GOUVERNANCE.LACUNES.CREER'
+  | 'CHUB.OPS.GOUVERNANCE.RISQUES.ANALYSE.LIRE'
+  | 'CHUB.OPS.GOUVERNANCE.RISQUES.MODIFIER'
+  | 'CHUB.OPS.GOUVERNANCE.DECISIONS.LISTER'
+  | 'CHUB.OPS.GOUVERNANCE.DECISIONS.REMPLACER'
+  | 'CHUB.OPS.GOUVERNANCE.COMITE.EXPORTER'
+  | 'CHUB.OPS.EMETTRE'
+  | 'CHUB.OPS.TICKETS.SLA.LIRE'
+  | 'CHUB.OPS.TICKETS.UNIFIES.LIRE'
+  | 'CHUB.OPS.TICKETS.SYNCHRONISER_INCIDENTS'
+  | 'CHUB.OPS.TICKETS.LISTER'
+  | 'CHUB.OPS.TICKETS.CREER'
+  | 'CHUB.OPS.TICKETS.DETAIL.LIRE'
+  | 'CHUB.OPS.TICKETS.MODIFIER'
+  | 'CHUB.OPS.TICKETS.TRANSITIONNER'
+  | 'CHUB.OPS.TICKETS.COMMENTER'
+  | 'CHUB.OPS.TICKETS.CAPITALISER_KB'
+  | 'CHUB.OPS.TICKETS.LIER_INCIDENT'
+  | 'CHUB.OPS.MCO.ORDONNANCEUR.STATUT'
+  | 'CHUB.OPS.MCO.ORDONNANCEUR.TICK'
+  | 'CHUB.OPS.MCO.ORDONNANCEUR.PILOTER'
+  | 'CHUB.OPS.MCO.TACHES.LISTER'
+  | 'CHUB.OPS.MCO.TACHES.CREER'
+  | 'CHUB.OPS.MCO.TACHES.MODIFIER'
+  | 'CHUB.OPS.MCO.EXECUTER'
+  | 'CHUB.OPS.MCO.EXECUTER_REEL'
+  | 'CHUB.OPS.MCO.SUPERVISION.LIRE'
+  | 'CHUB.OPS.MCO.SUPERVISION.CAPTURER'
+  | 'CHUB.2IAM.MANUELS.LISTER'
+  | 'CHUB.2IAM.MANUEL.LIRE'
+  | 'CHUB.2IAM.IDS.POOL.LIRE'
+  | 'CHUB.2IAM.REGISTRE.VALIDER'
+  | 'CHUB.2IAM.LOGS.STATS'
+  | 'CHUB.2IAM.LOGS.DETAIL'
+  | 'CHUB.2IAM.LOGS.LIRE'
+  | 'CHUB.2IAM.PROJECTION.LIRE'
+  | 'CHUB.2IAM.SITEMAP.LIRE'
+  | 'CHUB.2IAM.ECRANS.LIRE'
+  | 'CHUB.2IAM.COUVERTURE_ISO.LIRE'
+  | 'CHUB.2IAM.COHERENCE.AUDITER'
+  | 'CHUB.2IAM.PROTOCOLE.EXECUTER'
   | 'CHUB.COMPOSITION.PREPARATION.LIRE'
   | 'CHUB.COMPOSITION.PREPARER'
   | 'CHUB.DEMARRAGE.PROFIL.LIRE'
@@ -336,6 +434,8 @@ export type ChubDemande =
   | 'CHUB.PRG.PROJETS.LISTER'
   | 'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE'
   | 'CHUB.PRG.PROJETS.DETAIL.LIRE'
+  | 'CHUB.PRG.PROJETS.BUDGET.LIRE'
+  | 'CHUB.PRG.PROJETS.ENVELOPPE.CREER'
   | 'CHUB.PRG.PROJETS.CREER'
   | 'CHUB.PRG.PROJETS.MODIFIER'
   | 'CHUB.PRG.TACHES.LISTER'
@@ -348,6 +448,7 @@ export type ChubDemande =
   | 'CHUB.PRG.RISQUES.CREER'
   | 'CHUB.PRG.RISQUES.MODIFIER'
   | 'CHUB.PRG.RISQUES.CLORE'
+  | 'CHUB.PRG.RISQUES.ESCALADER'
   | 'CHUB.PRG.LIVRABLES.LISTER'
   | 'CHUB.PRG.LIVRABLES.DETAIL.LIRE'
   | 'CHUB.PRG.LIVRABLES.CREER'
@@ -363,6 +464,7 @@ export type ChubDemande =
   | 'CHUB.PRG.DECISIONS.LISTER'
   | 'CHUB.PRG.DECISIONS.CREER'
   | 'CHUB.PRG.DECISIONS.ARBITRER'
+  | 'CHUB.PRG.DECISIONS.MARKDOWN'
   | 'CHUB.PRG.TICKETS.LISTER'
   | 'CHUB.PRG.TICKETS.DETAIL.LIRE'
   | 'CHUB.PRG.TICKETS.CREER'
@@ -442,7 +544,31 @@ export type ChubDemande =
   | 'CHUB.EXP.INCIDENTS.CAPITALISER_KB'
   | 'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME'
   | 'CHUB.EXP.SUPERVISION.ALERTES.ESCALADER'
-  | 'CHUB.EXP.SUPERVISION.SLO.PARC';
+  | 'CHUB.EXP.SUPERVISION.SLO.PARC'
+  | 'CHUB.DEV.VUE.LIRE'
+  | 'CHUB.DEV.APPS.LISTER'
+  | 'CHUB.DEV.APPS.SIMULER'
+  | 'CHUB.DEV.APPS.CREER'
+  | 'CHUB.DEV.APPS.DETAIL'
+  | 'CHUB.DEV.APPS.MODIFIER'
+  | 'CHUB.DEV.LIGNES.SIMULER'
+  | 'CHUB.DEV.LIGNES.APPLIQUER'
+  | 'CHUB.DEV.TRANSVERSES.LISTER'
+  | 'CHUB.DEV.CONFORMITE.VERIFIER'
+  | 'CHUB.DEV.MANUEL_2IAM.LIRE'
+  | 'CHUB.DEV.LOGS_2IAM.LIRE'
+  | 'CHUB.DEV.IDS.LISTER'
+  | 'CHUB.DEV.IDS.GENERER'
+  | 'CHUB.DEV.IDS.CATALOGUER_FORGE'
+  | 'CHUB.DEV.IDS.SYNCHRONISER_JSON'
+  | 'CHUB.DEV.IDS.STATUT'
+  | 'CHUB.DEV.MAJ_IDS.REINITIALISER_SEQUENCES'
+  | 'CHUB.DEV.MAJ_IDS.SIMULER'
+  | 'CHUB.DEV.MAJ_IDS.APPLIQUER'
+  | 'CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE'
+  | 'CHUB.DEV.CHUB.PARAMETRES.LIRE'
+  | 'CHUB.DEV.CHUB.PARAMETRES.SIMULER'
+  | 'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -607,6 +733,104 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.AA.COLLECTION.CREER': {"demande":"CHUB.AA.COLLECTION.CREER","domaine":"applications","acteur":"applications","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/aa/:app/:collection","paramsChemin":["app","collection"],"parametresFixes":null},
   'CHUB.AA.COLLECTION.DETAIL.LIRE': {"demande":"CHUB.AA.COLLECTION.DETAIL.LIRE","domaine":"applications","acteur":"applications","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"GET","route":"/api/aa/:app/:collection/:id","paramsChemin":["app","collection","id"],"parametresFixes":null},
   'CHUB.AA.COLLECTION.MODIFIER': {"demande":"CHUB.AA.COLLECTION.MODIFIER","domaine":"applications","acteur":"applications","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":false,"methode":"PUT","route":"/api/aa/:app/:collection/:id","paramsChemin":["app","collection","id"],"parametresFixes":null},
+  'CHUB.OPS.POOL.CAPACITES.LIRE': {"demande":"CHUB.OPS.POOL.CAPACITES.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/pool/capacites","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.POOL.OUTIL.ENREGISTRER': {"demande":"CHUB.OPS.POOL.OUTIL.ENREGISTRER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/pool/outils/enregistrer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.RECHERCHE.LIRE': {"demande":"CHUB.OPS.RECHERCHE.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/recherche","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.SUGGERER': {"demande":"CHUB.OPS.KB.SUGGERER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/suggerer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.RECHERCHER': {"demande":"CHUB.OPS.KB.RECHERCHER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/rechercher","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.EXPORTER': {"demande":"CHUB.OPS.KB.EXPORTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb-export","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.LISTER': {"demande":"CHUB.OPS.KB.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.CREER': {"demande":"CHUB.OPS.KB.CREER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/kb","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.KB.DETAIL.LIRE': {"demande":"CHUB.OPS.KB.DETAIL.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.KB.MODIFIER': {"demande":"CHUB.OPS.KB.MODIFIER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/savoir/kb/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.KB.REVISIONS.LISTER': {"demande":"CHUB.OPS.KB.REVISIONS.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/:id/revisions","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.KB.REVISIONS.DIFF': {"demande":"CHUB.OPS.KB.REVISIONS.DIFF","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/:id/diff","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.KB.REVISIONS.RESTAURER': {"demande":"CHUB.OPS.KB.REVISIONS.RESTAURER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/kb/:id/restaurer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.PIECES_JOINTES.LISTER': {"demande":"CHUB.OPS.PIECES_JOINTES.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/pieces-jointes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.PIECES_JOINTES.AJOUTER': {"demande":"CHUB.OPS.PIECES_JOINTES.AJOUTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/pieces-jointes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.PIECES_JOINTES.LIRE': {"demande":"CHUB.OPS.PIECES_JOINTES.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/pieces-jointes/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.PIECES_JOINTES.SUPPRIMER': {"demande":"CHUB.OPS.PIECES_JOINTES.SUPPRIMER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/pieces-jointes/:id/supprimer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.DOCUMENTS.LIRE': {"demande":"CHUB.OPS.DOCUMENTS.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/documents/lire","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.OUTILS.SANTE_LIVE.LIRE': {"demande":"CHUB.OPS.OUTILS.SANTE_LIVE.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/outils/sante-live","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.OUTILS.SANTE_LIVE.MAJ': {"demande":"CHUB.OPS.OUTILS.SANTE_LIVE.MAJ","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/outils/sante-live","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.OUTILS.CATALOGUE_FAMILLES': {"demande":"CHUB.OPS.OUTILS.CATALOGUE_FAMILLES","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/outils/catalogue-familles","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.OUTILS.LISTER': {"demande":"CHUB.OPS.OUTILS.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/outils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.OUTILS.ENREGISTRER': {"demande":"CHUB.OPS.OUTILS.ENREGISTRER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/outils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.RBAC.MATRICE.LIRE': {"demande":"CHUB.OPS.RBAC.MATRICE.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/rbac/matrice","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.RBAC.ATTRIBUTIONS.LISTER': {"demande":"CHUB.OPS.RBAC.ATTRIBUTIONS.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/rbac/attributions","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.RBAC.ATTRIBUTIONS.DEFINIR': {"demande":"CHUB.OPS.RBAC.ATTRIBUTIONS.DEFINIR","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/rbac/attributions","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.NOTIFICATIONS.CANAUX.LISTER': {"demande":"CHUB.OPS.NOTIFICATIONS.CANAUX.LISTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/notifications/canaux","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.NOTIFICATIONS.CANAUX.CREER': {"demande":"CHUB.OPS.NOTIFICATIONS.CANAUX.CREER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/notifications/canaux","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.NOTIFICATIONS.CANAUX.MODIFIER': {"demande":"CHUB.OPS.NOTIFICATIONS.CANAUX.MODIFIER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/savoir/notifications/canaux/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.NOTIFICATIONS.TESTER': {"demande":"CHUB.OPS.NOTIFICATIONS.TESTER","domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/notifications/tester","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.NOTIFICATIONS.HISTORIQUE.LIRE': {"demande":"CHUB.OPS.NOTIFICATIONS.HISTORIQUE.LIRE","domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/notifications/historique","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.CONTRAT.LIRE': {"demande":"CHUB.OPS.ETATS_OUTILS.CONTRAT.LIRE","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/contrat","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.VUE_360': {"demande":"CHUB.OPS.ETATS_OUTILS.VUE_360","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/vue-360","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.FAMILLES.LIRE': {"demande":"CHUB.OPS.ETATS_OUTILS.FAMILLES.LIRE","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/familles","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.HISTORIQUE.LIRE': {"demande":"CHUB.OPS.ETATS_OUTILS.HISTORIQUE.LIRE","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/historique","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.CAPACITES.LISTER': {"demande":"CHUB.OPS.ETATS_OUTILS.CAPACITES.LISTER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/capacites","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.CAPACITES.ENREGISTRER': {"demande":"CHUB.OPS.ETATS_OUTILS.CAPACITES.ENREGISTRER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/capacites","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.COMMUNIQUER': {"demande":"CHUB.OPS.ETATS_OUTILS.COMMUNIQUER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/communiquer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.PILOTER': {"demande":"CHUB.OPS.ETATS_OUTILS.PILOTER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/piloter","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.SIMULER': {"demande":"CHUB.OPS.ETATS_OUTILS.SIMULER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/simuler","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.SYNCHRONISER_CATALOGUE': {"demande":"CHUB.OPS.ETATS_OUTILS.SYNCHRONISER_CATALOGUE","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/synchroniser-catalogue","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.LISTER': {"demande":"CHUB.OPS.ETATS_OUTILS.LISTER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.DETAIL_360': {"demande":"CHUB.OPS.ETATS_OUTILS.DETAIL_360","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/:idOuCode","paramsChemin":["idOuCode"],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE': {"demande":"CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/etats-outils/:toolCode/directives","paramsChemin":["toolCode"],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER': {"demande":"CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:idOuCode/phase","paramsChemin":["idOuCode"],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.BATTEMENT': {"demande":"CHUB.OPS.ETATS_OUTILS.BATTEMENT","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:toolCode/battement","paramsChemin":["toolCode"],"parametresFixes":null},
+  'CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER': {"demande":"CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER","domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:toolCode/blocages","paramsChemin":["toolCode"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER': {"demande":"CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/programmes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.PROGRAMMES.STATUT': {"demande":"CHUB.OPS.GOUVERNANCE.PROGRAMMES.STATUT","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/gouvernance/programmes/:id/statut","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.PROJETS.LISTER': {"demande":"CHUB.OPS.GOUVERNANCE.PROJETS.LISTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/projets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.PROJETS.AUDIT.LIRE': {"demande":"CHUB.OPS.GOUVERNANCE.PROJETS.AUDIT.LIRE","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/projets/:id/audit","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.GANTT.LIRE': {"demande":"CHUB.OPS.GOUVERNANCE.GANTT.LIRE","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/gantt","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.GANTT.REPLANIFIER': {"demande":"CHUB.OPS.GOUVERNANCE.GANTT.REPLANIFIER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/gouvernance/gantt/taches/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.CHARGE.LIRE': {"demande":"CHUB.OPS.GOUVERNANCE.CHARGE.LIRE","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/charge","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.LIVRABLES.LISTER': {"demande":"CHUB.OPS.GOUVERNANCE.LIVRABLES.LISTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/livrables","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.PREUVES.AJOUTER': {"demande":"CHUB.OPS.GOUVERNANCE.PREUVES.AJOUTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/gouvernance/livrables/:id/preuves","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.LACUNES.LISTER': {"demande":"CHUB.OPS.GOUVERNANCE.LACUNES.LISTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/lacunes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.LACUNES.CREER': {"demande":"CHUB.OPS.GOUVERNANCE.LACUNES.CREER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/gouvernance/lacunes","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.RISQUES.ANALYSE.LIRE': {"demande":"CHUB.OPS.GOUVERNANCE.RISQUES.ANALYSE.LIRE","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/risques/analyse","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.RISQUES.MODIFIER': {"demande":"CHUB.OPS.GOUVERNANCE.RISQUES.MODIFIER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/gouvernance/risques/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.DECISIONS.LISTER': {"demande":"CHUB.OPS.GOUVERNANCE.DECISIONS.LISTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/decisions","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.DECISIONS.REMPLACER': {"demande":"CHUB.OPS.GOUVERNANCE.DECISIONS.REMPLACER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/gouvernance/decisions/:id/remplacer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.GOUVERNANCE.COMITE.EXPORTER': {"demande":"CHUB.OPS.GOUVERNANCE.COMITE.EXPORTER","domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/comite-export","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.EMETTRE': {"demande":"CHUB.OPS.EMETTRE","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/events","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.SLA.LIRE': {"demande":"CHUB.OPS.TICKETS.SLA.LIRE","domaine":"ops-tickets","acteur":"ops-tickets","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/tickets/sla","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.UNIFIES.LIRE': {"demande":"CHUB.OPS.TICKETS.UNIFIES.LIRE","domaine":"ops-tickets","acteur":"ops-tickets","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/tickets/unifies","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.SYNCHRONISER_INCIDENTS': {"demande":"CHUB.OPS.TICKETS.SYNCHRONISER_INCIDENTS","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets/synchroniser-incidents","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.LISTER': {"demande":"CHUB.OPS.TICKETS.LISTER","domaine":"ops-tickets","acteur":"ops-tickets","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/tickets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.CREER': {"demande":"CHUB.OPS.TICKETS.CREER","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.DETAIL.LIRE': {"demande":"CHUB.OPS.TICKETS.DETAIL.LIRE","domaine":"ops-tickets","acteur":"ops-tickets","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/tickets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.MODIFIER': {"demande":"CHUB.OPS.TICKETS.MODIFIER","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/tickets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.TRANSITIONNER': {"demande":"CHUB.OPS.TICKETS.TRANSITIONNER","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets/:id/statut","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.COMMENTER': {"demande":"CHUB.OPS.TICKETS.COMMENTER","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets/:id/commentaires","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.CAPITALISER_KB': {"demande":"CHUB.OPS.TICKETS.CAPITALISER_KB","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets/:id/capitaliser-kb","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.TICKETS.LIER_INCIDENT': {"demande":"CHUB.OPS.TICKETS.LIER_INCIDENT","domaine":"ops-tickets","acteur":"ops-tickets","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/tickets/:id/lier-incident","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.MCO.ORDONNANCEUR.STATUT': {"demande":"CHUB.OPS.MCO.ORDONNANCEUR.STATUT","domaine":"ops-mco","acteur":"ops-mco","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/mco/ordonnanceur/statut","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.ORDONNANCEUR.TICK': {"demande":"CHUB.OPS.MCO.ORDONNANCEUR.TICK","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/ordonnanceur/tick","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.ORDONNANCEUR.PILOTER': {"demande":"CHUB.OPS.MCO.ORDONNANCEUR.PILOTER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/ordonnanceur/piloter","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.TACHES.LISTER': {"demande":"CHUB.OPS.MCO.TACHES.LISTER","domaine":"ops-mco","acteur":"ops-mco","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/mco/taches","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.TACHES.CREER': {"demande":"CHUB.OPS.MCO.TACHES.CREER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/taches","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.TACHES.MODIFIER': {"demande":"CHUB.OPS.MCO.TACHES.MODIFIER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/mco/taches/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.MCO.EXECUTER': {"demande":"CHUB.OPS.MCO.EXECUTER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/taches/:id/executer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.MCO.EXECUTER_REEL': {"demande":"CHUB.OPS.MCO.EXECUTER_REEL","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/taches/:id/executer-reel","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.OPS.MCO.SUPERVISION.LIRE': {"demande":"CHUB.OPS.MCO.SUPERVISION.LIRE","domaine":"ops-mco","acteur":"ops-mco","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/mco/supervision","paramsChemin":[],"parametresFixes":null},
+  'CHUB.OPS.MCO.SUPERVISION.CAPTURER': {"demande":"CHUB.OPS.MCO.SUPERVISION.CAPTURER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/supervision/capturer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.MANUELS.LISTER': {"demande":"CHUB.2IAM.MANUELS.LISTER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/manuels","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.MANUEL.LIRE': {"demande":"CHUB.2IAM.MANUEL.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/manuel","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.IDS.POOL.LIRE': {"demande":"CHUB.2IAM.IDS.POOL.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/ids-pool","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.REGISTRE.VALIDER': {"demande":"CHUB.2IAM.REGISTRE.VALIDER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/2iam/registre/valider","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.LOGS.STATS': {"demande":"CHUB.2IAM.LOGS.STATS","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/logs/stats","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.LOGS.DETAIL': {"demande":"CHUB.2IAM.LOGS.DETAIL","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/logs/:runId","paramsChemin":["runId"],"parametresFixes":null},
+  'CHUB.2IAM.LOGS.LIRE': {"demande":"CHUB.2IAM.LOGS.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/logs","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.PROJECTION.LIRE': {"demande":"CHUB.2IAM.PROJECTION.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/moteur/projection","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.SITEMAP.LIRE': {"demande":"CHUB.2IAM.SITEMAP.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/moteur/sitemap","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.ECRANS.LIRE': {"demande":"CHUB.2IAM.ECRANS.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/moteur/ecrans","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.COUVERTURE_ISO.LIRE': {"demande":"CHUB.2IAM.COUVERTURE_ISO.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/moteur/couverture-iso","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.COHERENCE.AUDITER': {"demande":"CHUB.2IAM.COHERENCE.AUDITER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/moteur/coherence","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.PROTOCOLE.EXECUTER': {"demande":"CHUB.2IAM.PROTOCOLE.EXECUTER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/2iam/moteur/protocole/executer","paramsChemin":[],"parametresFixes":null},
   'CHUB.COMPOSITION.PREPARATION.LIRE': {"demande":"CHUB.COMPOSITION.PREPARATION.LIRE","domaine":"composition","acteur":"mon-projet-de-vie","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/mon-projet-de-vie/preparation","paramsChemin":[],"parametresFixes":null},
   'CHUB.COMPOSITION.PREPARER': {"demande":"CHUB.COMPOSITION.PREPARER","domaine":"composition","acteur":"mon-projet-de-vie","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":false,"methode":"POST","route":"/api/mon-projet-de-vie/prepare","paramsChemin":[],"parametresFixes":null},
   'CHUB.DEMARRAGE.PROFIL.LIRE': {"demande":"CHUB.DEMARRAGE.PROFIL.LIRE","domaine":"composition","acteur":"mon-projet-de-vie","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/mon-projet-de-vie/setup","paramsChemin":[],"parametresFixes":null},
@@ -792,6 +1016,8 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.PROJETS.LISTER': {"demande":"CHUB.PRG.PROJETS.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.PROJETS.CHEMIN_CRITIQUE': {"demande":"CHUB.PRG.PROJETS.CHEMIN_CRITIQUE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets/chemin-critique","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.PROJETS.DETAIL.LIRE': {"demande":"CHUB.PRG.PROJETS.DETAIL.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets/:id","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.PROJETS.BUDGET.LIRE': {"demande":"CHUB.PRG.PROJETS.BUDGET.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/projets/:id/budget","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': {"demande":"CHUB.PRG.PROJETS.ENVELOPPE.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/projets/:id/enveloppe","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.PROJETS.CREER': {"demande":"CHUB.PRG.PROJETS.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/projets","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.PROJETS.MODIFIER': {"demande":"CHUB.PRG.PROJETS.MODIFIER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/projets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.TACHES.LISTER': {"demande":"CHUB.PRG.TACHES.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/taches","paramsChemin":[],"parametresFixes":null},
@@ -804,6 +1030,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.RISQUES.CREER': {"demande":"CHUB.PRG.RISQUES.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/risques","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.RISQUES.MODIFIER': {"demande":"CHUB.PRG.RISQUES.MODIFIER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/programme/risques/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.RISQUES.CLORE': {"demande":"CHUB.PRG.RISQUES.CLORE","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/risques/:id/clore","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.RISQUES.ESCALADER': {"demande":"CHUB.PRG.RISQUES.ESCALADER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/risques/:id/escalader","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.LISTER': {"demande":"CHUB.PRG.LIVRABLES.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/livrables","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.DETAIL.LIRE': {"demande":"CHUB.PRG.LIVRABLES.DETAIL.LIRE","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/livrables/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.LIVRABLES.CREER': {"demande":"CHUB.PRG.LIVRABLES.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/livrables","paramsChemin":[],"parametresFixes":null},
@@ -819,6 +1046,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.PRG.DECISIONS.LISTER': {"demande":"CHUB.PRG.DECISIONS.LISTER","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/decisions","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.DECISIONS.CREER': {"demande":"CHUB.PRG.DECISIONS.CREER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/decisions","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.DECISIONS.ARBITRER': {"demande":"CHUB.PRG.DECISIONS.ARBITRER","domaine":"programme","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/decisions/:id/arbitrer","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.PRG.DECISIONS.MARKDOWN': {"demande":"CHUB.PRG.DECISIONS.MARKDOWN","domaine":"programme","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/decisions/:id/markdown","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.TICKETS.LISTER': {"demande":"CHUB.PRG.TICKETS.LISTER","domaine":"programme-tickets","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/tickets","paramsChemin":[],"parametresFixes":null},
   'CHUB.PRG.TICKETS.DETAIL.LIRE': {"demande":"CHUB.PRG.TICKETS.DETAIL.LIRE","domaine":"programme-tickets","acteur":"programme","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/programme/tickets/:id","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.PRG.TICKETS.CREER': {"demande":"CHUB.PRG.TICKETS.CREER","domaine":"programme-tickets","acteur":"programme","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/programme/tickets","paramsChemin":[],"parametresFixes":null},
@@ -899,6 +1127,30 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME': {"demande":"CHUB.EXP.INCIDENTS.PREUVE_PROGRAMME","domaine":"exp-incidents","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/incidents/tickets/:id/preuve-programme","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.SUPERVISION.ALERTES.ESCALADER': {"demande":"CHUB.EXP.SUPERVISION.ALERTES.ESCALADER","domaine":"exp-supervision","acteur":"exp","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/exp/supervision/alertes/:id/escalader","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.EXP.SUPERVISION.SLO.PARC': {"demande":"CHUB.EXP.SUPERVISION.SLO.PARC","domaine":"exp-supervision","acteur":"exp","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/exp/supervision/slo/parc","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.VUE.LIRE': {"demande":"CHUB.DEV.VUE.LIRE","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/vue","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.APPS.LISTER': {"demande":"CHUB.DEV.APPS.LISTER","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/apps","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.APPS.SIMULER': {"demande":"CHUB.DEV.APPS.SIMULER","domaine":"forge","acteur":"forge","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/apps/simuler","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.APPS.CREER': {"demande":"CHUB.DEV.APPS.CREER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/apps","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.APPS.DETAIL': {"demande":"CHUB.DEV.APPS.DETAIL","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/apps/:code","paramsChemin":["code"],"parametresFixes":null},
+  'CHUB.DEV.APPS.MODIFIER': {"demande":"CHUB.DEV.APPS.MODIFIER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"PUT","route":"/api/forge/apps/:code","paramsChemin":["code"],"parametresFixes":null},
+  'CHUB.DEV.LIGNES.SIMULER': {"demande":"CHUB.DEV.LIGNES.SIMULER","domaine":"forge","acteur":"forge","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/apps/:code/lignes/simuler","paramsChemin":["code"],"parametresFixes":null},
+  'CHUB.DEV.LIGNES.APPLIQUER': {"demande":"CHUB.DEV.LIGNES.APPLIQUER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/apps/:code/lignes","paramsChemin":["code"],"parametresFixes":null},
+  'CHUB.DEV.TRANSVERSES.LISTER': {"demande":"CHUB.DEV.TRANSVERSES.LISTER","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/transverses","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.CONFORMITE.VERIFIER': {"demande":"CHUB.DEV.CONFORMITE.VERIFIER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/conformite/verifier","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.MANUEL_2IAM.LIRE': {"demande":"CHUB.DEV.MANUEL_2IAM.LIRE","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/manuel-2iam","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.LOGS_2IAM.LIRE': {"demande":"CHUB.DEV.LOGS_2IAM.LIRE","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/logs-2iam","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.IDS.LISTER': {"demande":"CHUB.DEV.IDS.LISTER","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/ids-2iam","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.IDS.GENERER': {"demande":"CHUB.DEV.IDS.GENERER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/ids-2iam/generer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.IDS.CATALOGUER_FORGE': {"demande":"CHUB.DEV.IDS.CATALOGUER_FORGE","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/ids-2iam/cataloguer-forge","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.IDS.SYNCHRONISER_JSON': {"demande":"CHUB.DEV.IDS.SYNCHRONISER_JSON","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/ids-2iam/synchroniser","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.IDS.STATUT': {"demande":"CHUB.DEV.IDS.STATUT","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/ids-2iam/:id/statut","paramsChemin":["id"],"parametresFixes":null},
+  'CHUB.DEV.MAJ_IDS.REINITIALISER_SEQUENCES': {"demande":"CHUB.DEV.MAJ_IDS.REINITIALISER_SEQUENCES","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/maj-code-ids/reinitialiser-sequences","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.MAJ_IDS.SIMULER': {"demande":"CHUB.DEV.MAJ_IDS.SIMULER","domaine":"forge","acteur":"forge","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/maj-code-ids/simuler","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.MAJ_IDS.APPLIQUER': {"demande":"CHUB.DEV.MAJ_IDS.APPLIQUER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/maj-code-ids/appliquer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE': {"demande":"CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE","domaine":"forge","acteur":"forge","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/maj-code-ids/coherence","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.CHUB.PARAMETRES.LIRE': {"demande":"CHUB.DEV.CHUB.PARAMETRES.LIRE","domaine":"forge","acteur":"forge","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/forge/chub/parametres","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.CHUB.PARAMETRES.SIMULER': {"demande":"CHUB.DEV.CHUB.PARAMETRES.SIMULER","domaine":"forge","acteur":"forge","effet":"apercu","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/simuler","paramsChemin":[],"parametresFixes":null},
+  'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER': {"demande":"CHUB.DEV.CHUB.PARAMETRES.APPLIQUER","domaine":"forge","acteur":"forge","effet":"mutation","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/appliquer","paramsChemin":[],"parametresFixes":null},
 });
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */

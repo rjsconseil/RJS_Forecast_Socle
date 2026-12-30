@@ -17,6 +17,7 @@ import { BpmState } from '../ui/state';
 import { BpmExpenseFilters } from './expense-filters';
 import { BpmExpenseSynthesis } from './expense-synthesis';
 import { BpmExpensesController } from './expenses.controller';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 /**
  * Dépenses / Mouvements de la période : Présentation pure composée avec `BpmExpensesController` (Zone Tampon).
@@ -24,7 +25,7 @@ import { BpmExpensesController } from './expenses.controller';
 @Component({
   selector: 'bpm-page-expenses',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmBankImportDialog, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, BpmExpenseFilters, BpmExpenseSynthesis, SignedCentsPipe, CentsPipe, ShortDatePipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmBankImportDialog, BpmQuickSettle, FormsModule, BpmRouterLink, BpmPageFrame, BpmState, BpmLineDetail, BpmEntryFlow, BpmCapGauge, BpmCapDialog, BpmExpenseFilters, BpmExpenseSynthesis, SignedCentsPipe, CentsPipe, ShortDatePipe, Rjs2iamDirective],
   providers: [TamponContextePage, BpmExpensesController],
   styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss', '../ref-styles/bpm-expenses.page.scss', '../ref-styles/bpm-expenses-list.scss', './bpm-money-page.scss', './vision-workspace.scss'],
   templateUrl: './expenses.html',

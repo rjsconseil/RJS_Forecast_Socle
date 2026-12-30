@@ -23,11 +23,11 @@
           <textarea rows="4" [ngModel]="relais.contenu()" (ngModelChange)="relais.definirContenu($event)"></textarea>
         </label>
         <div class="bank-import-actions">
-          <button type="button" class="btn btn-secondary" [disabled]="relais.chargement() || !relais.contenu().trim()" (click)="relais.analyser()">
+          <button type="button" class="btn btn-secondary" rjs2iam="90" attribut="ACT_MPV_ANALYSER_IMPORT" [disabled]="relais.chargement() || !relais.contenu().trim()" (click)="relais.analyser()">
             {{ 'libelle.mpv.import.analyser' | texte }}
           </button>
           @if (relais.nombreSelectionnees()) {
-            <button type="button" class="btn btn-primary" [disabled]="relais.chargement()" (click)="confirmer()">
+            <button type="button" class="btn btn-primary" rjs2iam="91" attribut="ACT_MPV_EXECUTER_IMPORT" [disabled]="relais.chargement()" (click)="confirmer()">
               {{ 'libelle.mpv.import.executer' | texte: { nombre: relais.nombreSelectionnees() } }}
             </button>
           }

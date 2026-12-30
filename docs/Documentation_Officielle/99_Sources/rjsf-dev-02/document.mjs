@@ -1,0 +1,66 @@
+// RJSF-DEV-02 · Forge Forecast — Spécification & Cartographie de l'Interface V1, Gabarit MPV, Console CHUB & Parcours 2IAM (v0.1 · 98_Travail).
+import { coverForgeUi } from './schemas.mjs';
+
+export default {
+  cle: 'rjsf-dev-02',
+  dossier: '98_Travail/Forge_Forecast',
+  fichier: 'RJSF-DEV-02_Forge-Forecast_Specification-Interface-V1-et-Parcours-2IAM_v0.1',
+  serie: 'RJS Forecast V2.0 · Spécification Interface V1 Forge (98_Travail)',
+  reference: 'RJSF-DEV-02',
+  genre: 'Spécification fonctionnelle & cartographie d’interface V1 — Forge Forecast',
+  titre: 'Interface V1 Forge',
+  tailleTitre: 44,
+  sousTitre: 'Architecture de l’information sur le Cadre 1 style MPV, 6 écrans complets (dont Usine IDs 2IAM / Visualiseur découpé / Audit VCI et Console Paramètres CHUB Amont-Aval), 8 parcours Humain + IA et carte exhaustive des IDs 2IAM cibles.',
+  courant: 'Forge Forecast · Spécification Interface V1 (RJSF-DEV-02 v0.1)',
+  version: '0.1',
+  etat: 'version de travail v0.1 (98_Travail · Écran 5 /forge/chub + Ligne #5 FCH livrés & certifiés PG 17)',
+  date: '28 décembre 2026',
+  couleurs: { a: '#6d28d9', fonce: '#1e1038', fond: '#f5f3ff', trait: '#c4b5fd' },
+  schemas: ['../rjsf-dev-02/schemas.mjs'],
+  identite: [
+    ['Référence', 'RJSF-DEV-02 (Compagnon Front-End & UX de `RJSF-DEV-01` sur l’application N3 `forge`)'],
+    ['Titre', 'Forge Forecast — Spécification & Cartographie de l’Interface V1 et des Parcours 2IAM'],
+    ['Périmètre strict', 'Exclusivement l’interface de **`Forge Forecast` (`/forge`)** sur la Jambe 2 — zéro impact sur la Jambe 1 scellée'],
+    ['Cadre visuel', 'Style natif **Cadre 1 MPV (`<rjs-suite-shell>`)** : bandeau parcours, barre titre `+ Nouveau`, onglets badges, boîte à outils droite 5 modules `.astra-rail` et bandeau Inspecteur 2IAM'],
+    ['Écrans formalisés', '**6 écrans** (4 existants rehaussés + 2 nouveaux V1 : `/forge/transverses` et `/forge/chub` Console Paramètres CHUB)'],
+    ['Continuité 2IAM', '35 IDs Front certifiés (`N3FRG01END..482`, incluant `/forge/chub`) + 17 Back N3 (`..512`) · prochains IDs V1 dès `N3FRG522END` (`0` retour à 0, `attribut="..."` systématique)'],
+    ['Classeur XLSX lié', '`01_CARTOGRAPHIE-INTERFACE-V1-FORGE-FORECAST.xlsx` (dans le même dossier `98_Travail/Forge_Forecast/`)'],
+    ['Version', '0.1'],
+    ['Date', '28 décembre 2026'],
+    ['Responsable', 'Roosevelt JEAN-SIMON'],
+  ],
+  objet: 'Ce document formalise **avant toute nouvelle ligne de code Angular** l’intégralité de l’**Interface V1 de `Forge Forecast` (`/forge`)** afin de rendre 100 % actionnables à l’écran — par un humain comme par une IA via **`2IAM`** — toutes les capacités déjà construites sous CHUB (4 Lignes de Service `FAP`, `FLG`, `FID`, `FMI` + validation `VCI`) ainsi que la **Console Paramètres CHUB & Multi-Instances** (`FCH`).',
+  public: 'À Roosevelt JEAN-SIMON pour arbitrage avant codage, aux développeurs Front Angular (`web/src/app/forge/`) et aux agents IA qui opéreront Forge Forecast via son manuel vivant `2IAM`.',
+  perimetre: [
+    ['Gabarit Cadre 1 (MPV)', 'Exploitation à 100 % de `<rjs-suite-shell>` : navigation horizontale teintée, boîte à outils droite 5 modules (`.astra-rail`), bannières d’alerte synchro/VCI, ponts chiffrés et accès mobile `>= 44 px`'],
+    ['6 Écrans V1 complets', 'Catalogue N3 (`/forge`), Atelier N3+Lignes (`/forge/creer`), Transverses N2 & Perf (`/forge/transverses`), Usine IDs 2IAM & Visualiseur découpé (`/forge/manuel`), Console Paramètres CHUB (`/forge/chub`), Journal & KPIs P95 (`/forge/journal-2iam`)'],
+    ['Matrice UI ↔ CHUB ↔ 2IAM', 'Inventaire exhaustif de chaque écran, bouton Classe A/B, champ, filtre et zone résultat avec son `id2iam` exact, son `attribut="..."`, sa demande CHUB et sa clé `RJSF TM`'],
+    ['Parcours & Plan en 4 lots', '8 parcours Humain + IA de bout en bout, feuille de route incrémentale `UI-1 → UI-4` (3 premiers lots sans aucune dépendance Back supplémentaire) et points d’arbitrage'],
+  ],
+  historique: [
+    ['0.1', '28 décembre 2026', 'Formalisation initiale complète de l’Interface V1 de `Forge Forecast` dans `98_Travail/Forge_Forecast/`, synchronisée avec `01_CARTOGRAPHIE-INTERFACE-V1-FORGE-FORECAST.xlsx` et `2IAM-FC-02`'],
+  ],
+  lies: [
+    ['RJSF-DEV-01', '**Spécification Back Forge Forecast** — Bassin N2, 12 Fabriques et Console CHUB (`98_Travail/Forge_Forecast/`, v0.1)'],
+    ['2IAM-FC-01', '**Spécification Technique 2IAM Forecast** — Frontière #1, `[rjs2iam]` et Zone Tampon (`98_Travail/2IAM/`, v0.1)'],
+    ['2IAM-FC-02', '**Registre des 94 IDs du Code** — Séquences continues `N3`/`N2` seul, `FMI`, `VCI` et `FCH` (`98_Travail/2IAM/`, v0.1)'],
+    ['RJSF-DA-02', '**Bible Jambe 2** — Place de Forge Forecast dans la suite Exploitation (`02_Architecture/3_Plateforme_Forecast_Exploitation/`, v1.1)'],
+    ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-IF1-0001..PF-IF1-0051, PF-CHF-0001..PF-CHF-0037, PF-J2A-0001..PF-J2A-0907, PF-J2N-0001..PF-J2N-1006)'],
+  ],
+  couverture: () => coverForgeUi(),
+  parties: [
+    { hors: true, liminaire: true, chapitres: ['00-avant-de-commencer'] },
+    {
+      rang: 'I',
+      titre: 'Gabarit Cadre 1 (MPV) et Architecture des 6 Écrans V1',
+      texte: 'Comment l’interface V1 de Forge Forecast exploite 100 % du Cadre 1 MPV (navigation dédiée, boîte à outils droite 5 modules, bannières, visualiseur d’IDs découpé) tout en respectant strictement la Frontière #1.',
+      chapitres: ['01-gabarit-mpv-et-architecture-information', '02-specification-detaillee-des-6-ecrans-v1'],
+    },
+    {
+      rang: 'II',
+      titre: 'Console CHUB, Matrice 2IAM, Parcours et Plan de Codage',
+      texte: 'Le registre canonique Amont / Aval / Nom / Valeur de la Console Paramètres CHUB, la carte exhaustive des identifiants 2IAM Front V1, les 8 parcours Humain + IA et le plan incrémental en 4 lots.',
+      chapitres: ['03-console-parametres-chub-et-visualiseur-2iam', '04-matrice-exhaustive-ui-2iam-et-parcours', '05-plan-codage-4-lots-et-arbitrages'],
+    },
+  ],
+};

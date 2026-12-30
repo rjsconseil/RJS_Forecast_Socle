@@ -45,7 +45,7 @@ function listePropre(valeur) {
   return [...new Set(valeur.map((item) => String(item ?? '').trim()).filter(Boolean))];
 }
 
-/** Valide et normalise une carte d'outil autonome destinée au registre `Operations."EXP_tools"`. */
+/** Valide et normalise une carte d'outil autonome destinée au registre `Operations."EP_OUT_tools"`. */
 export function validerCarteOutil(brut) {
   const erreurs = [];
   if (!brut || typeof brut !== 'object' || Array.isArray(brut)) {

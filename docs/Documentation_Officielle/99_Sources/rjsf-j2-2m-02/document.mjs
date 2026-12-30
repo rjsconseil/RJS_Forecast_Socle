@@ -1,0 +1,65 @@
+// RJSF-J2-2M-02 · 2IAM — Modèle de Données 2M_ (SSOT "2IAM"), Contrats de facto, Codage par Exception & Boucle 360° (v0.3).
+import { coverModele2m } from './schemas.mjs';
+
+export default {
+  cle: 'rjsf-j2-2m-02',
+  dossier: '04_Forecast_Exploitation_v0.1/1_Technologie_2IAM/2_Specifications_2IAM',
+  fichier: 'RJSF-J2-2M-02_2IAM_Modele-Donnees-Contrats-et-Exceptions_v0.3',
+  serie: 'RJS Forecast d’Exploitation (Jambe 2) · Base v0.1 · Spécifications 2IAM',
+  reference: 'RJSF-J2-2M-02',
+  genre: 'Spécification Données & Gouvernance SQL — Moteur 2IAM (2M_)',
+  titre: 'Modèle de Données 2M_',
+  tailleTitre: 38,
+  sousTitre: 'Le schéma unique PostgreSQL 17 "2IAM" (SSOT · 31 tables, 0 doublon Operations), l’indirection 0..N tombstone, les 19 types canoniques, les 28 contrats actifs, le Codage par Exception et les 10 pistons SQL jusqu’à la projection O(1).',
+  courant: '2IAM · Modèle de Données 2M_ (SSOT) & Exceptions (RJSF-J2-2M-02 v0.3)',
+  version: '0.3',
+  etat: 'aligné code livré v2.0.0 (SSOT schéma "2IAM" · 31 tables · 19 types · 0 doublon Operations)',
+  date: '30 décembre 2026',
+  couleurs: { a: '#6d28d9', fonce: '#2e1065', fond: '#f5f3ff', trait: '#c4b5fd' },
+  schemas: ['../rjsf-j2-2m-02/schemas.mjs'],
+  identite: [
+    ['Référence', 'RJSF-J2-2M-02'],
+    ['Titre', '2IAM — Modèle de Données `2M_*` (SSOT `"2IAM"`), Contrats *de facto*, Codage par Exception & Boucle 360°'],
+    ['Position', 'Pilier 1 (`1_Technologie_2IAM/2_Specifications_2IAM/`) de la base intermédiaire **v0.1** Jambe 2'],
+    ['Sources live SQL (SSOT)', '`2m_moteur/base-de-donnees/` (`2m_registry.sql`, `2m_storage.sql`, `2m_calculations.sql`, `2m_core.sql`, `2m_mapping.sql`, `2m_mapping_fonctions.sql`, `2m_cartographie.sql`, `2m_protocole.sql`) et `pistons/2M_EXT_{1..6}_*.sql` (`"2IAM"` unique · `2iam-modele-moteur2.sql` supprimé)'],
+    ['Preuves automatisées', '`2iam-modele-2m.test.mjs`, `2m-moteur-l01..l11*.test.mjs`, `2m-moteur-stress-10-scenarios.test.mjs`, `2iam-lot4-bi-chub-live.test.mjs` (`0` anomalie)'],
+    ['Version', '0.3 (aligné code livré `2m_moteur/` v2.0.0 · Forecast Lot 1–4)'],
+    ['Date', '30 décembre 2026'],
+    ['Responsable', 'Roosevelt JEAN-SIMON'],
+  ],
+  objet: 'Cette spécification documente intégralement le modèle de données PostgreSQL 17 du **Moteur `2IAM` (`2M_*`, v2.0.0)** dans son **schéma unique de vérité (`SSOT "2IAM"`, exact miroir de `"Financement"` pour `F_*`)** après suppression définitive du doublon `"Operations"."2M_*"` et retrait acté de `2M_BAS_intentions` et `2M_MOD_catalogue`. Elle détaille l’inventaire exact des **`31` tables** (`19` tables Partie I Général `2M1–2M5` + **`12` tables métier Partie II** : `7` en `2M6`, `0` en `2M7`, `4` en `2M8`, `1` en `2M9`, `0` en `2M10`), la frontière nette avec `"Operations"` (`EP_FID_*` & `EP_IAM_action_logs`), la grammaire auto-délimitée des identifiants et l’indirection `0..N` *tombstone* (`Σ(seq)`), les **`19` types canoniques neutres** (bijection `19 ↔ 19` Forecast), les **`28` contrats actifs** (`19` `\'GLOBAL\' v0.1` + `9` spécialisés Forecast `v1.0`), le trigger natif de **Codage par Exception (`2M_TRIG_BEF_valider_detail`)**, ainsi que les **`10` pistons SQL natifs (`2M_EXT_{1..6}_*`)** jusqu’à l’audit `2M_EXT_6_audit_coherence` et la projection `O(1)` (`2M_EXT_6_projection_o1` & RAM `entries[0..N]`).',
+  public: 'Aux architectes données, développeurs SQL/N2 de la Jambe 2, mainteneurs de Forge Forecast et assistants IA exploitant la chaîne de traçabilité `PDF ↔ .md ↔ .xlsx ↔ 2IAM`.',
+  perimetre: [
+    ['SSOT `"2IAM"` (`31` tables)', '`19` tables Partie I (`2M1–2M5`, dont `5` caches 2-RTT `2M_res_*`) + `12` tables métier persistantes Partie II (`2M6` : `7`, `2M8` : `4`, `2M9` : `1`, `2M7`/`2M10` : `0`). Zéro table `2M_*` dans `"Operations"`.'],
+    ['Frontière `"Operations"`', 'Réservé aux tables d’exploitation Forecast : `EP_FID_ids`, `EP_FID_seq_n3`, `EP_FID_seq_n2` et `EP_IAM_action_logs` (`actorType IN (\'humain\',\'ia\',\'systeme\')`). Retrait définitif de `2M_BAS_intentions` et `2M_MOD_catalogue`.'],
+    ['Types, Contrats & Exceptions', '`19` types canoniques neutres (`table_stockage`, `routine_calcul`…), bijection `19 ↔ 19` Forecast, `19` contrats `\'GLOBAL\' v0.1` + `9` spécialisés Forecast `v1.0` (`28` actifs), trigger `2M_TRIG_BEF_valider_detail`'],
+    ['Pistons v2.0 & Live Forge', '`10` pistons SQL (`2M_EXT_{1..6}_*`, dont `2M_EXT_4_surface_execution` `O(1)` et `2M_EXT_5_couverture_iso` 2-RTT) ; live Forge : `1` projet, `16` pivots, `94` éléments, `94` séq. (`Σ=4 465`), `5` écrans, `25` contrôles, `16` captures, `0` anomalie'],
+  ],
+  historique: [
+    ['0.3', '30 décembre 2026', 'Refonte complète alignée code livré `2m_moteur/` **v2.0.0** & Forecast Lot 1–4 : SSOT unique `"2IAM"` (`31` tables = `19` Partie I + `12` Partie II), suppression définitive de `2iam-modele-moteur2.sql` et du doublon `"Operations"."2M_*"`, retrait acté de `2M_BAS_intentions` et `2M_MOD_catalogue`, `19` types canoniques & bijection `19 ↔ 19`, `28` contrats actifs (`19` GLOBAL `v0.1` + `9` Forecast `v1.0`), `10` pistons SQL (`+ 2M_EXT_4_surface_execution`, `2M_EXT_5_couverture_iso`, `CONTROLE_BACK_SANS_CONTRAT_AMONT`) et chiffres live Forge (`0` anomalie)'],
+    ['0.2', '30 décembre 2026', 'Alignement intermédiaire `L01–L12` sur `2m_moteur/` (`2M_projets_hotes`, `2M_seq_mapping` 0..N tombstone, `2M_DOC_sections_ia`, `2M_sitemap_*`, `2M_ihm_captures`, `2M_ecrans_elements`), projection RAM `entries[0..N]` `< 0,001 ms` et lecture 2-RTT `2M_EXT_6_projection_o1`'],
+    ['0.1', '29 décembre 2026', 'Spécification fondatrice initiale du modèle `2M_*` en PostgreSQL 17'],
+  ],
+  lies: [
+    ['RJSF-J2-2M-01', 'Architecture du Moteur `2IAM` (`2M_`), 10 Organes & Pistons `2M_EXT_{0-9}_` / `2M_EXT_{A-Z}_` (v0.3)'],
+    ['RJSF-J2-2M-03', 'Protocole `2IAM` — Deux Versants, Exécution `O(1)`, Parcours à la Volée & Preuve `100 % ISO` (v0.3)'],
+    ['RJSF-J2-2M-04', 'Intégration `2IAM Forecast` — Zone Tampon Angular, `CHUB.2IAM.*`, Relais N2 & Forge (v0.3)'],
+    ['RJSF-ST-03', 'Stratégie de traçabilité 360° `PF-* ↔ 2IAM` & Codage par Exception'],
+  ],
+  couverture: () => coverModele2m(),
+  parties: [
+    { hors: true, liminaire: true, chapitres: ['00-avant-de-commencer'] },
+    {
+      rang: 'I',
+      titre: 'Schéma "2IAM" et Grammaire 0..N',
+      texte: 'Inventaire complet du socle SSOT PostgreSQL 17 ("2IAM" : 19 tables Partie I + 12 tables Partie II, 0 doublon Operations), frontière avec EP_FID_*/EP_IAM_*, grammaire auto-délimitée et indirection 0..N tombstone.',
+      chapitres: ['01-modele-5-tables-2m-et-modules', '02-grammaire-id-autodelimite-et-sequences'],
+    },
+    {
+      rang: 'II',
+      titre: '19 Types, 28 Contrats et Boucle 360°',
+      texte: 'Référentiel des 19 types canoniques neutres (bijection 19 ↔ 19 Forecast), 19 contrats GLOBAL v0.1 + 9 contrats spécialisés Forecast, trigger Codage par Exception, 10 pistons SQL v2.0 et projection O(1).',
+      chapitres: ['03-contrats-defacto-et-codage-par-exception', '04-boucle-360-pivots-audit-et-projection-o1'],
+    },
+  ],
+};

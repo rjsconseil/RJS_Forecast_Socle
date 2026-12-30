@@ -90,9 +90,10 @@ export const F_ALLOCATION = {
       ],
     },
   },
-  pistons: ['F_EXT_3_balances', 'F_EXT_4_sources', 'F_EXT_5_items'],
+  pistons: ['F_EXT_3_balances', 'F_EXT_4_item_balances', 'F_EXT_4_sources', 'F_EXT_5_items'],
   readings: {
     items: { piston: 'F_EXT_5_items', position: 20 },
+    balances: { piston: 'F_EXT_4_item_balances', position: 25 },
     sources: { piston: 'F_EXT_4_sources', position: 50 },
   },
 };

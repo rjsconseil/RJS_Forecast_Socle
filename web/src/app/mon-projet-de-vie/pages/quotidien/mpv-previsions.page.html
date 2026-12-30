@@ -1,6 +1,6 @@
-<div class="astra-page mpv-previsions">
+<div class="astra-page mpv-previsions" rjs2iam="2">
   <!-- 1. La météo : ce qui demande attention aujourd'hui -->
-  <section class="astra-card" aria-labelledby="mpv-meteo-title">
+  <section class="astra-card" rjs2iam="23" attribut="ZONE_MPV_METEO" aria-labelledby="mpv-meteo-title">
     <bpm-state [loading]="meteo.loading() && !meteo.data()" [error]="meteo.error()" (retry)="meteo.reload()" />
     @if (meteo.data(); as m) {
       <header class="mpv-meteo" [attr.data-temps]="m.overall.key">
@@ -34,11 +34,11 @@
   </section>
 
   <!-- 2. La trésorerie des prochains cycles -->
-  <section class="astra-card" aria-labelledby="mpv-tresorerie-title">
+  <section class="astra-card" rjs2iam="25" attribut="ZONE_MPV_TRESORERIE" aria-labelledby="mpv-tresorerie-title">
     <div class="astra-card-head">
       <h2 id="mpv-tresorerie-title">{{ 'libelle.mpv.previsions.tresorerie' | texte }}</h2>
       <label>{{ 'libelle.commun.horizon' | texte }}
-        <select [value]="horizon()" (change)="horizon.set(+inputValue($event))">
+        <select rjs2iam="24" attribut="CHAMP_MPV_HORIZON_CYCLES" rjs2iamKind="ui_field" [value]="horizon()" (change)="horizon.set(+inputValue($event))">
           @for (n of [3, 6, 12]; track n) { <option [value]="n">{{ 'libelle.mpv.previsions.nombre-de-cycles' | texte: { nombre: n } }}</option> }
         </select>
       </label>
@@ -80,10 +80,10 @@
   </section>
 
   <!-- 3. Les directives d'épargne -->
-  <section class="astra-card" aria-labelledby="mpv-directives-title">
+  <section class="astra-card" rjs2iam="27" attribut="ZONE_MPV_DIRECTIVES" aria-labelledby="mpv-directives-title">
     <div class="astra-card-head">
       <h2 id="mpv-directives-title">{{ 'libelle.mpv.previsions.directives' | texte }}</h2>
-      <a class="astra-text-link" [routerLink]="url('objectif')">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
+      <a class="astra-text-link" rjs2iam="26" attribut="NAV_MPV_REGLER_OBJECTIF" rjs2iamTarget="6" [routerLink]="url('objectif')">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
     </div>
     <bpm-state [loading]="directives.loading() && !directives.data()" [error]="directives.error()" (retry)="directives.reload()" />
     @if (directives.data(); as d) {

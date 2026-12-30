@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompress, constants as zlibConstants, createBrotliCompress, createGzip, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import preview from '../shared/navigation-preview-csp.json' with { type: 'json' };
+import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
+import { createBiChubRouter } from './dispatcheur-bi-chub.mjs';
 
 const brotliAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
@@ -80,17 +82,19 @@ function preferredEncoding(req) {
 export function createSiteServer({
   dist = DEFAULT_DIST,
   upstreams = parseUpstreams(),
+  topologie = null,
   proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
   unhealthyCooldownMs = Number(process.env.SOCLE_UPSTREAM_COOLDOWN_MS) || 5000,
   healthPollMs = Number(process.env.SOCLE_HEALTH_POLL_MS ?? 2000),
 } = {}) {
+  const biChub = topologie ? createBiChubRouter(topologie, { proxyTimeoutMs }) : null;
   const pool = upstreams.map((u) => ({ ...u, unhealthyUntil: 0 }));
   let cursor = 0;
   let draining = false;
 
   // Sondage proactif /api/health en multi-instances : détecte 503 x-socle-draining avant toute coupure TCP.
   let pollTimer = null;
-  if (pool.length > 1 && healthPollMs > 0) {
+  if (!biChub && pool.length > 1 && healthPollMs > 0) {
     const probe = (target) => {
       const req = request({ host: target.host, port: target.port, path: '/api/health', method: 'GET', timeout: 1500 }, (res) => {
         res.resume();
@@ -200,6 +204,10 @@ export function createSiteServer({
 
   const server = createServer(async (req, res) => {
     if (req.url === '/healthz' && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (biChub) {
+        await biChub.gererHealthz(req, res);
+        return;
+      }
       const now = Date.now();
       const healthy = pool.filter((u) => u.unhealthyUntil <= now).length;
       const ok = !draining && healthy > 0;
@@ -209,6 +217,10 @@ export function createSiteServer({
       return;
     }
     if (req.url.startsWith('/api/')) {
+      if (biChub) {
+        await biChub.relayerApi(req, res);
+        return;
+      }
       proxyApi(req, res);
       return;
     }
@@ -268,21 +280,34 @@ export function createSiteServer({
   server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
   server.headersTimeout = Math.max(server.keepAliveTimeout + 1000, Number(process.env.SOCLE_HEADERS_TIMEOUT_MS) || 66000);
   server.requestTimeout = 0;
-  server.setDraining = (value = true) => { draining = Boolean(value); };
+  server.setDraining = (value = true) => {
+    draining = Boolean(value);
+    biChub?.setDraining(value);
+  };
   server.upstreams = pool;
-  server.on('close', () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } });
+  server.biChub = biChub;
+  server.on('close', () => {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    biChub?.close();
+  });
   return server;
 }
 
 const isMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (isMain) {
-  const port = Number(process.env.SOCLE_SITE_PORT ?? 4300);
+  const useLegacyUpstreams = Boolean(process.env.SOCLE_API_UPSTREAMS);
+  const topologie = useLegacyUpstreams ? null : chargerTopologie();
+  const port = Number(process.env.SOCLE_SITE_PORT ?? topologie?.facade.portSite ?? 4300);
   // Le poste seul par défaut ; derrière un proxy d'hébergement (TLS), l'adresse d'écoute se fixe avec SOCLE_SITE_HOST.
-  const host = process.env.SOCLE_SITE_HOST || '127.0.0.1';
+  const host = process.env.SOCLE_SITE_HOST || topologie?.facade.host || '127.0.0.1';
   const upstreams = parseUpstreams();
-  const server = createSiteServer({ upstreams });
+  const server = createSiteServer({ upstreams, topologie });
   server.listen(port, host, () => {
-    console.log(`Site de production : http://${host === '127.0.0.1' ? 'localhost' : host}:${port} (API : ${upstreams.map((u) => u.url).join(', ')})`);
+    if (topologie) {
+      console.log(`Site de production RJS Forecast V${topologie.versionPlateforme} (${topologie.mode}) : http://${host === '127.0.0.1' ? 'localhost' : host}:${port} (CHUB #1 : ${topologie.jambe1.actif ? topologie.jambe1.url : 'off'} · CHUB #2 : ${topologie.jambe2.actif ? topologie.jambe2.url : 'off'})`);
+    } else {
+      console.log(`Site de production : http://${host === '127.0.0.1' ? 'localhost' : host}:${port} (API : ${upstreams.map((u) => u.url).join(', ')})`);
+    }
   });
   const drainMs = Math.max(0, Number(process.env.SOCLE_DRAIN_MS ?? 0));
   for (const signal of ['SIGTERM', 'SIGINT']) {

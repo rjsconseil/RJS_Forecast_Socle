@@ -1,0 +1,37 @@
+{
+  "id": "forge",
+  "ordre": 6,
+  "libelle": "Forge Forecast",
+  "categorie": "exploitation",
+  "moteur": "exploitation",
+  "module": "api/src/modules/forge/index.mjs",
+  "interfaces": [
+    {
+      "id": 7,
+      "code": "forge",
+      "libelle": "Forge Forecast",
+      "role": "specifique",
+      "basePath": "/forge",
+      "description": "Atelier d’aide au développement Forecast sur la Jambe 2 : création et modification d’applications N3 et de leurs Lignes de Service (1:1 N2), choix contrôlé des N2 transverses avec impact performance, Manuel Utilisateur vivant et intégration native 2IAM Forecast.",
+      "site": "web/src/app/forge/forge.application.ts#FORGE_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/forge/demandes.mjs",
+  "champs": "api/src/modules/forge/champs.mjs",
+  "installation": [
+    "api/src/modules/forge/index.mjs",
+    "api/src/modules/exploitation/ops-2iam/index.mjs",
+    "api/src/modules/exploitation/ops-2iam/schemas.mjs",
+    "api/src/modules/exploitation/dev-introspection/index.mjs",
+    "api/src/modules/exploitation/dev-generateur/index.mjs",
+    "api/src/modules/exploitation/dev-fab-applications/index.mjs",
+    "api/src/modules/exploitation/dev-fab-lignes-n2/index.mjs",
+    "api/src/modules/exploitation/dev-fab-2iam-ids/index.mjs",
+    "api/src/modules/exploitation/dev-fab-2iam-ids/schemas.mjs",
+    "api/src/modules/exploitation/dev-fab-2iam-ids/catalogue-forge.mjs",
+    "base-de-donnees/installation/forge-moteur2.sql"
+  ],
+  "essais": {
+    "champs": "api/scripts/champs-chub-forge.mjs#scenarioForge"
+  }
+}

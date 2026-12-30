@@ -1,5 +1,6 @@
 <!-- Mon projet de vie : copie de la vue « cycle » de bpm/settings.html, phrases entières à trous (libelle.mpv.cloturer.reglages.…). -->
 <bpm-page
+  rjs2iam="58"
   pageClass="bc-page"
   [title]="'libelle.mpv.cloturer.reglages-du-cycle' | texte"
   [lead]="'libelle.mpv.cloturer.reglages-du-cycle.aide' | texte"
@@ -12,6 +13,8 @@
   <ng-container primary>
     <!-- Rien à enregistrer : l'action principale de la page reste à sa place, inactive, avec son nom. -->
     <button
+      rjs2iam="85"
+      attribut="ACT_MPV_ENREGISTRER_CYCLE"
       [attr.type]="cycleDirty() ? 'submit' : 'button'"
       [attr.form]="cycleDirty() ? 'mpv-cycle-reglages' : null"
       class="app-hero-action"
@@ -22,7 +25,7 @@
     </button>
   </ng-container>
   <ng-container actions>
-    <button type="button" class="btn btn-secondary" (click)="load(); summary.reload()" [disabled]="loading() || cycleSaving()">
+    <button type="button" class="btn btn-secondary" rjs2iam="86" attribut="ACT_MPV_ACTUALISER_CYCLE" (click)="load(); summary.reload()" [disabled]="loading() || cycleSaving()">
       {{ 'libelle.budget.parametres.actualiser-les-reglages' | texte }}
     </button>
   </ng-container>
@@ -32,7 +35,7 @@
         {{ 'libelle.budget.parametres.retablir-le-cycle-enregistre' | texte }}
       </button>
     }
-    <a class="btn btn-secondary" routerLink="/mon-projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.ouvrir-les-cycles-a-cloturer' | texte }}</a>
+    <a class="btn btn-secondary" rjs2iam="87" attribut="NAV_MPV_VERS_CLOTURE" rjs2iamTarget="7" routerLink="/mon-projet-de-vie/cloture" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.ouvrir-les-cycles-a-cloturer' | texte }}</a>
     @if (closures().length) {
       <a class="btn btn-secondary" [routerLink]="[]" fragment="bc-history-title" queryParamsHandling="preserve">{{ 'libelle.budget.parametres.cloture-s-enregistree-s' | texte: { nombre: closures().length } }}</a>
     }

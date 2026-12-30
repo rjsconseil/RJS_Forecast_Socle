@@ -49,7 +49,7 @@ export function controlesRelations(relations, litteral) {
 // Les lignes anciennes incomplètes restent consultables. Les nouvelles sont contrôlées immédiatement.
 // Le NOT NULL natif remplace le CHECK transitoire dès qu'aucune ancienne ligne ne le contredit.
 export async function imposerPresence(client, t, col) {
-  const table = q(t.table), champ = q(col), nom = q('g_' + t.table + '_' + col + '_requis');
+  const table = refSql(t.table, t.schemaName), champ = q(col), nom = q('g_' + t.table + '_' + col + '_requis');
   const { rows: [etat] } = await client.query(`SELECT EXISTS (SELECT 1 FROM ${table} WHERE ${champ} IS NULL) AS manque`);
   await client.query(etat.manque
     ? `ALTER TABLE ${table} ADD CONSTRAINT ${nom} CHECK (${champ} IS NOT NULL) NOT VALID`

@@ -10,6 +10,7 @@ import { BpmState } from '../ui/state';
 import { BpmAmount } from '../ui/amount';
 import { BpmRouterLink } from '../ui/bpm-router-link';
 import { BpmBilansController } from './bilans.controller';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 const MPV_SOURCE_HINT: Record<BilanSource, string> = {
   enregistré: 'libelle.cycles.lecture.bilan-fige-a-la-cloture',
@@ -21,7 +22,7 @@ const MPV_SOURCE_HINT: Record<BilanSource, string> = {
 @Component({
   selector: 'bpm-bilans-page',
   providers: [TamponContextePage, BpmBilansController],
-  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmAmount, BpmPageFrame, BpmState, BpmRouterLink, CentsPipe, SignedCentsPipe, ShortDatePipe, PercentPipe, Rjs2iamDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bilans.page.scss',
   templateUrl: './bilans.page.html',

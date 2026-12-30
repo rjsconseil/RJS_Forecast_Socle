@@ -1,0 +1,182 @@
+{
+ "cle": "rjsf-j2-ep-02",
+ "code": "EP-02",
+ "reference": "RJSF-J2-EP-02",
+ "titre": "Outil EP-EXP · Parc & Manifestes",
+ "genre": "Fiche d’explication d’outil — Trigramme EP_EXP_* / ep_exp_*",
+ "version": "0.1",
+ "date": "29 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/2_Suite_Outils_Exploitation/2_Fiches_Outils_Exploitation/RJSF-J2-EP-02_Outil-EP-EXP_Socle-Parc-Instances-et-Manifestes_v0.1.pdf",
+ "pages": 19,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Mission et ancrage Jambe 2 de l’outil EP-EXP",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Vocation opérationnelle dans la Suite Exploitation",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Ancrage architectural sur la Jambe 2",
+     "page": 7
+    },
+    {
+     "num": "1.3",
+     "titre": "Modes d’installation couverts (`M1` à `M6`) et amorçage 1-clic",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Modèle de données EP-EXP et objets JS Core",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Les deux tables `\"Operations\".\"EP_EXP_*\"`",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Verrouillage du cycle de vie par `M_transitions` (`SQLSTATE 23514`)",
+     "page": 11
+    },
+    {
+     "num": "2.3",
+     "titre": "Validation YAML pure et objets JavaScript `ep_exp_*`",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Contrats CHUB, calculs SQL et interface MPV",
+   "page": 14,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Catalogue des contrats CHUB (`CHUB.EXP.CORE.*` et amorçage)",
+     "page": 14
+    },
+    {
+     "num": "3.2",
+     "titre": "Formule 100 % SQL de `FUNC_EP_EXP_synthese` (`epExpSynthese`)",
+     "page": 15
+    },
+    {
+     "num": "3.3",
+     "titre": "Interface Cadre 1 MPV (`web/src/app/exp/`)",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Flux inter-outils, pivot EP_OUT_tool_states, 2IAM et clés pivots PF-*",
+   "page": 17,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Flux inter-outils et intégration recherche globale `Cmd+K`",
+     "page": 17
+    },
+    {
+     "num": "4.2",
+     "titre": "Remontée vers le pivot 360° `EP_OUT_tool_states` (`mnt-sync`)",
+     "page": 17
+    },
+    {
+     "num": "4.3",
+     "titre": "Pré-structuration `2IAM` (`2M_*`)",
+     "page": 18
+    },
+    {
+     "num": "4.4",
+     "titre": "Récapitulatif des Clés Pivots `PF-*` vérifiées",
+     "page": 18
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Architecture de l’outil EP-EXP et ancrage sur le schéma Operations",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Pipeline de calcul 100 % SQL dans FUNC_EP_EXP_synthese",
+   "chapitre": 3,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_etats": [
+   {
+    "num": "2.2",
+    "page": null
+   }
+  ],
+  "M_EXT_C_schema": [
+   {
+    "num": "2.1",
+    "page": null
+   }
+  ],
+  "M_EXT_L_muter": [
+   {
+    "num": "3.1",
+    "page": null
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "2.1",
+    "page": null
+   },
+   {
+    "num": "2.2",
+    "page": null
+   },
+   {
+    "num": "2.3",
+    "page": null
+   },
+   {
+    "num": "3.1",
+    "page": null
+   }
+  ],
+  "M_TRIG_transition_status": [
+   {
+    "num": "4.4",
+    "page": null
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "1.2",
+    "page": null
+   }
+  ]
+ }
+}

@@ -1,17 +1,36 @@
-// `npm start` : démarre ensemble l'API locale (http://localhost:3410) et le site (http://localhost:4300),
-// comme le site de référence. Aucune dépendance : Node lance les deux serveurs, préfixe leurs messages et les
-// arrête ensemble (Ctrl+C, ou dès que l'un s'arrête). La réinitialisation de recette n'est pas activée ici :
-// pour les jeux d'essai (`npm run seed`), lancer l'API avec `npm run api:recette`.
+// `npm start` : démarre la Plateforme RJS Forecast V2.0 selon `api/data/plateforme-topologie.json`
+// (configuration nominale `bi-jambe` par défaut : CHUB #1 Jambe 1 :3410 + CHUB #2 Jambe 2 :3420 + Façade Bi-CHUB + Site :4300).
+// Supporte également `--production`, `--mode=bi-jambe|jambe2-seule|jambe1-seule`, `--livraison=demo|nue`.
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadSiteConfig } from '../api/src/config.mjs';
+import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const apiPort = Number(process.env.J1_API_PORT ?? 3410);
-const webPort = Number(process.env.SOCLE_SITE_PORT ?? 4300);
-const production = process.argv.includes('--production');
+loadSiteConfig();
+
+const args = process.argv.slice(2);
+const production = args.includes('--production');
+const modeArg = args.find((a) => a.startsWith('--mode='))?.slice('--mode='.length);
+const livraisonArg = args.find((a) => a.startsWith('--livraison='))?.slice('--livraison='.length);
+
+const envEffectif = {
+  ...process.env,
+  ...(modeArg ? { SOCLE_TOPOLOGIE_MODE: modeArg } : {}),
+  ...(livraisonArg ? { SOCLE_JAMBE1_LIVRAISON: livraisonArg } : {}),
+};
+// Secret HMAC partagé entre CHUB #1 et CHUB #2 pour un SSO sans double connexion dès le premier lancement.
+if (!envEffectif.SOCLE_AUTH_SECRET) {
+  envEffectif.SOCLE_AUTH_SECRET = randomBytes(32).toString('hex');
+}
+
+const topo = chargerTopologie({ env: envEffectif });
+const webPort = topo.facade.portSite;
+const devDispPort = topo.facade.portDevDispatcheur;
 const ng = join(root, 'web', 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 
 function stop(message) {
@@ -24,7 +43,6 @@ if (major < 22 || (major === 22 && minor < 22)) stop(`Node ${process.versions.no
 if (!production && !existsSync(ng)) stop('Les dépendances du site manquent. Depuis ce dossier, lancez d’abord :\n\n    npm install --prefix web');
 if (production && !existsSync(join(root, 'web/dist/web/browser/index.html'))) stop('Le site de production manque. Lancez d’abord npm run build.');
 
-/** Un port déjà pris par un lancement précédent donne sinon une erreur peu lisible dans les serveurs. */
 const listens = (port, host) =>
   new Promise((resolve) => {
     const probe = createServer()
@@ -32,17 +50,24 @@ const listens = (port, host) =>
       .once('listening', () => probe.close(() => resolve(true)))
       .listen(port, host);
   });
-// Vérifié sur toutes les adresses et sur 127.0.0.1 : le site écoute en local seulement.
 const portFree = async (port) => (await listens(port)) && (await listens(port, '127.0.0.1'));
-for (const port of [apiPort, webPort]) {
+
+const portsRequis = [webPort];
+if (topo.jambe1.actif) portsRequis.push(topo.jambe1.port);
+if (topo.jambe2.actif) portsRequis.push(topo.jambe2.port);
+if (topo.moteursAutonomes?.['2iam']?.actif) portsRequis.push(topo.moteursAutonomes['2iam'].port);
+if (topo.moteursAutonomes?.financement?.actif) portsRequis.push(topo.moteursAutonomes.financement.port);
+if (!production) portsRequis.push(devDispPort);
+
+for (const port of [...new Set(portsRequis)]) {
   if (!(await portFree(port))) stop(`Le port ${port} est déjà utilisé : arrêtez le lancement précédent (Ctrl+C dans son terminal) puis relancez npm start.`);
 }
 
 const children = [];
 let stopping = false;
 
-function run(name, command, args, options) {
-  const child = spawn(command, args, { cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], ...options });
+function run(name, command, cmdArgs, options = {}) {
+  const child = spawn(command, cmdArgs, { cwd: root, env: envEffectif, stdio: ['ignore', 'pipe', 'pipe'], ...options });
   const prefix = (stream, out) => {
     let rest = '';
     stream.on('data', (chunk) => {
@@ -56,7 +81,7 @@ function run(name, command, args, options) {
   prefix(child.stderr, process.stderr);
   child.on('exit', (code, signal) => {
     if (stopping) return;
-    console.error(`\n[${name}] s’est arrêté (${signal ?? `code ${code}`}) : arrêt de l’autre serveur.`);
+    console.error(`\n[${name}] s’est arrêté (${signal ?? `code ${code}`}) : arrêt coordonné de la plateforme.`);
     shutdown(code ?? 1);
   });
   children.push(child);
@@ -67,16 +92,61 @@ function shutdown(code = 0) {
   if (stopping) return;
   stopping = true;
   for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');
-  setTimeout(() => process.exit(code), 400);
+  setTimeout(() => process.exit(code), 500);
 }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
-// En développement, l'API redémarre seule dès qu'un fichier de `api/src` change (les données, dans `api/data`,
-// ne déclenchent rien) : plus besoin de Ctrl+C pour voir une modification du serveur. Le site, lui, se recharge déjà seul.
-const apiArgs = production ? [] : ['--watch-path=' + join(root, 'api', 'src'), '--watch-preserve-output'];
-run('api', process.execPath, [...apiArgs, join(root, 'api', 'src', 'server.mjs')]);
-if (production) run('site', process.execPath, [join(root, 'scripts/site-server.mjs')]);
-else run('site', process.execPath, [ng, 'serve'], { cwd: join(root, 'web'), env: { ...process.env, NG_CLI_ANALYTICS: 'false' } });
+const watchJ2 = production ? [] : ['--watch-path=' + join(root, 'api', 'src', 'modules', 'exploitation'), '--watch-path=' + join(root, 'api', 'src', 'modules', 'programme'), '--watch-path=' + join(root, 'api', 'src', 'modules', 'exp'), '--watch-preserve-output'];
 
-console.log(`RJS Forecast démarre${production ? ' en production' : ''} : site http://localhost:${webPort} · API http://localhost:${apiPort} (Ctrl+C pour arrêter)`);
+if (topo.jambe1.actif) {
+  run('chub-j1', process.execPath, [join(root, 'scripts', 'serveur-jambe1.mjs')], {
+    env: { ...envEffectif, J1_API_PORT: String(topo.jambe1.port), SOCLE_JAMBE1_LIVRAISON: topo.jambe1.modeLivraison },
+  });
+}
+if (topo.jambe2.actif) {
+  run('chub-j2', process.execPath, [...watchJ2, join(root, 'scripts', 'serveur-jambe2.mjs')], {
+    env: { ...envEffectif, J2_API_PORT: String(topo.jambe2.port) },
+  });
+}
+if (topo.moteursAutonomes?.['2iam']?.actif) {
+  const m2 = topo.moteursAutonomes['2iam'];
+  const gwPort = production ? webPort : devDispPort;
+  run('moteur-2iam', process.execPath, [join(root, 'scripts', 'serveur-2iam.mjs')], {
+    env: {
+      ...envEffectif,
+      M2IAM_API_PORT: String(m2.port),
+      SOCLE_BI_CHUB_URL: `http://${topo.facade.host}:${gwPort}`,
+    },
+  });
+}
+
+if (topo.moteursAutonomes?.financement?.actif) {
+  const mf = topo.moteursAutonomes.financement;
+  run('moteur-financement', process.execPath, [join(root, 'scripts', 'serveur-financement.mjs')], {
+    env: {
+      ...envEffectif,
+      MFIN_API_PORT: String(mf.port),
+    },
+  });
+}
+
+if (production) {
+  run('site', process.execPath, [join(root, 'scripts', 'site-server.mjs')], {
+    env: { ...envEffectif, SOCLE_SITE_PORT: String(webPort) },
+  });
+} else {
+  run('bi-chub', process.execPath, [join(root, 'scripts', 'dispatcheur-bi-chub.mjs')], {
+    env: { ...envEffectif, SOCLE_DEV_DISPATCHEUR_PORT: String(devDispPort) },
+  });
+  run('site', process.execPath, [ng, 'serve', '--port', String(webPort), '--proxy-config', 'proxy.bi-chub.conf.json'], {
+    cwd: join(root, 'web'),
+    env: { ...envEffectif, NG_CLI_ANALYTICS: 'false' },
+  });
+}
+
+const resumeJ1 = topo.jambe1.actif ? `CHUB #1 (J1 · ${topo.jambe1.modeLivraison}) :${topo.jambe1.port}` : 'J1 off';
+const resumeJ2 = topo.jambe2.actif ? `CHUB #2 (J2 · Exploitation) :${topo.jambe2.port}` : 'J2 off';
+const resumeM2 = topo.moteursAutonomes?.['2iam']?.actif ? ` | Moteur 2IAM :${topo.moteursAutonomes['2iam'].port}` : '';
+const resumeMF = topo.moteursAutonomes?.financement?.actif ? ` | Moteur Financement :${topo.moteursAutonomes.financement.port}` : '';
+console.log(`RJS Forecast V${topo.versionPlateforme} (${topo.mode}${production ? ' · production' : ' · dev'}) : http://localhost:${webPort} | ${resumeJ1} | ${resumeJ2}${resumeM2}${resumeMF} (Ctrl+C pour arrêter)`);

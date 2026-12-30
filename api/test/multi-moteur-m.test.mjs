@@ -1,8 +1,8 @@
 // Essais PostgreSQL 17 bout-en-bout du Lot 0A (MOTEUR-02) :
 //   1. Support natif multi-schéma dans le moteur M_ (`M_tables.schema_name`) : un moteur M_ installé sur
-//      un schéma "Program" pilote à la fois "Program"."PRG_*" et "Operations"."EXP_*" (FK inter-schémas,
+//      un schéma "Program" pilote à la fois "Program"."PRG_*" et "Operations"."EP_*" (FK inter-schémas,
 //      M_objet_meta, triggers M_versions O(1), triggers SQL M_transitions, graphe SQL M_FUNC_graphe_sql,
-//      procédure de calcul PROC_EXP_synthese, vues M_VIEW_orphelins/M_VIEW_garanties et désinstallation 2 temps).
+//      procédure de calcul PROC_EP_INC_synthese, vues M_VIEW_orphelins/M_VIEW_garanties et désinstallation 2 temps).
 //   2. Architecture multi-moteur derrière l'unique goulet CHUB : Moteur 1 (auth/SSO unique + métier) et
 //      Moteur 2 (programme + exploitation, zéro SY_users) partagent 1 seul createHttpHandler, 1 seule session
 //      SSO HttpOnly, 1 seul flux SSE /api/chub/flux, 1 seul /api/health, /api/admin/runtime et /metrics.
@@ -131,7 +131,7 @@ function creerModulesSuiteExploitation(schemaOperations) {
     },
     M_EXT_C_schema: {
       incidents: {
-        table: 'EXP_incidents',
+        table: 'EP_INC_incidents',
         schema: schemaOperations,
         champs: {
           title: 'text!',
@@ -243,31 +243,31 @@ function creerModuleNotesTest() {
   };
 }
 
-test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PRG_*" et "Operations"."EXP_*" (FK, versions O(1), transitions, procédures, retrait 2 temps)', async () => {
+test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PRG_*" et "Operations"."EP_*" (FK, versions O(1), transitions, procédures, retrait 2 temps)', async () => {
   const schProgram = tagUnique('Program_t1');
   const schOperations = tagUnique('Operations_t1');
   const modules = creerModulesSuiteExploitation(schOperations);
   const etats = [
-    { entite: 'incident', table: 'EXP_incidents', champ: 'status', code: 'ouvert', groupes: ['actifs'], ordre: 1, initial: true },
-    { entite: 'incident', table: 'EXP_incidents', champ: 'status', code: 'en_cours', groupes: ['actifs'], ordre: 2 },
-    { entite: 'incident', table: 'EXP_incidents', champ: 'status', code: 'clos', groupes: ['termines'], ordre: 3, terminal: true },
+    { entite: 'incident', table: 'EP_INC_incidents', champ: 'status', code: 'ouvert', groupes: ['actifs'], ordre: 1, initial: true },
+    { entite: 'incident', table: 'EP_INC_incidents', champ: 'status', code: 'en_cours', groupes: ['actifs'], ordre: 2 },
+    { entite: 'incident', table: 'EP_INC_incidents', champ: 'status', code: 'clos', groupes: ['termines'], ordre: 3, terminal: true },
   ];
   const transitions = [
-    { table: 'EXP_incidents', champ: 'status', depuis: 'ouvert', vers: 'en_cours' },
-    { table: 'EXP_incidents', champ: 'status', depuis: 'en_cours', vers: 'clos' },
+    { table: 'EP_INC_incidents', champ: 'status', depuis: 'ouvert', vers: 'en_cours' },
+    { table: 'EP_INC_incidents', champ: 'status', depuis: 'en_cours', vers: 'clos' },
   ];
-  // Procédure de calcul installée dans schProgram qui lit la table secondaire schOperations."EXP_incidents".
+  // Procédure de calcul installée dans schProgram qui lit la table secondaire schOperations."EP_INC_incidents".
   const sqlSynthese = `
-    CREATE OR REPLACE FUNCTION "FUNC_EXP_synthese"(profil text, jour date)
+    CREATE OR REPLACE FUNCTION "FUNC_EP_INC_synthese"(profil text, jour date)
     RETURNS TABLE (id text, total integer, ouverts integer)
     LANGUAGE sql STABLE AS $$
       SELECT 'synthese'::text AS id,
              count(*)::integer AS total,
              count(*) FILTER (WHERE status = 'ouvert')::integer AS ouverts
-      FROM "${schOperations}"."EXP_incidents"
+      FROM "${schOperations}"."EP_INC_incidents"
       WHERE user_id = profil
     $$;
-    CALL "M_PROC_declarer_procedure"('EXP', 'synthese', 1, 'exp.sql', 'exp.synthese');
+    CALL "M_PROC_declarer_procedure"('EP', 'INC_synthese', 1, 'exp.sql', 'exp.synthese');
   `;
 
   try {
@@ -285,16 +285,16 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
 
     // Vérification physique des tables et de M_tables.schema_name.
     const urlProg = m_urlAvecSchema(PG_URL, schProgram);
-    const { rows: mtRows } = await execSql(urlProg, `SELECT table_name, schema_name FROM "M_tables" WHERE table_name IN ('PRG_deliverables', 'EXP_incidents') ORDER BY table_name`);
+    const { rows: mtRows } = await execSql(urlProg, `SELECT table_name, schema_name FROM "M_tables" WHERE table_name IN ('PRG_deliverables', 'EP_INC_incidents') ORDER BY table_name`);
     assert.deepEqual(mtRows, [
-      { table_name: 'EXP_incidents', schema_name: schOperations },
+      { table_name: 'EP_INC_incidents', schema_name: schOperations },
       { table_name: 'PRG_deliverables', schema_name: null },
     ]);
 
-    // Le graphe SQL M_FUNC_graphe_sql a découvert la table secondaire EXP_incidents dans tablesVersionnees !
-    const { rows: [procRow] } = await execSql(urlProg, `SELECT "tablesLues", "tablesVersionnees" FROM "M_procedures" WHERE nom = 'PROC_EXP_synthese'`);
-    assert.ok(procRow.tablesLues.includes('EXP_incidents'), `tablesLues doit inclure EXP_incidents : ${JSON.stringify(procRow.tablesLues)}`);
-    assert.ok(procRow.tablesVersionnees.includes('EXP_incidents'), `tablesVersionnees doit inclure EXP_incidents`);
+    // Le graphe SQL M_FUNC_graphe_sql a découvert la table secondaire EP_INC_incidents dans tablesVersionnees !
+    const { rows: [procRow] } = await execSql(urlProg, `SELECT "tablesLues", "tablesVersionnees" FROM "M_procedures" WHERE nom = 'PROC_EP_INC_synthese'`);
+    assert.ok(procRow.tablesLues.includes('EP_INC_incidents'), `tablesLues doit inclure EP_INC_incidents : ${JSON.stringify(procRow.tablesLues)}`);
+    assert.ok(procRow.tablesVersionnees.includes('EP_INC_incidents'), `tablesVersionnees doit inclure EP_INC_incidents`);
 
     // 2. Ouverture via m_shell (`createSocle({ pgUrl, schema })`) et opérations CRUD inter-schémas.
     const socle = await createSocle({ pgUrl: PG_URL, schema: schProgram, modules });
@@ -313,7 +313,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       });
       assert.ok(liv.deliverableId.startsWith('prg_'));
 
-      // Incident stocké dans schOperations."EXP_incidents" avec FK composite vers schProgram."PRG_deliverables" !
+      // Incident stocké dans schOperations."EP_INC_incidents" avec FK composite vers schProgram."PRG_deliverables" !
       const inc = await socle.modules.exploitation.create(ctx, {
         requestKey: 'rk_incident_0001',
         title: 'Pic latence pool PG',
@@ -326,7 +326,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
 
       // Vérifie le stockage physique dans les deux schémas + M_objet_meta (champ explicitement null préservé).
       const { rows: [physLiv] } = await execSql(PG_URL, `SELECT id, code FROM "${schProgram}"."PRG_deliverables" WHERE id = $1`, [liv.deliverableId]);
-      const { rows: [physInc] } = await execSql(PG_URL, `SELECT id, title, "deliverableId" FROM "${schOperations}"."EXP_incidents" WHERE id = $1`, [inc.incidentId]);
+      const { rows: [physInc] } = await execSql(PG_URL, `SELECT id, title, "deliverableId" FROM "${schOperations}"."EP_INC_incidents" WHERE id = $1`, [inc.incidentId]);
       assert.equal(physLiv.code, 'RJSF-ME-01');
       assert.equal(physInc.deliverableId, liv.deliverableId);
 
@@ -347,7 +347,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
         await c.connect();
         try {
           await c.query('BEGIN');
-          const { rows: [r] } = await c.query(`CALL "PROC_EXP_synthese"($1, $2::date, $3, NULL, NULL, NULL)`, [ctx.userId, jour, mode]);
+          const { rows: [r] } = await c.query(`CALL "PROC_EP_INC_synthese"($1, $2::date, $3, NULL, NULL, NULL)`, [ctx.userId, jour, mode]);
           const { rows: data } = await c.query(`FETCH ALL FROM "${r.resultat}"`);
           await c.query('COMMIT');
           return { issue: r.issue, data };
@@ -367,16 +367,16 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
         (err) => err.code === 'FORBIDDEN_BY_RULE',
       );
       await assert.rejects(
-        () => execSql(PG_URL, `UPDATE "${schOperations}"."EXP_incidents" SET status = 'clos' WHERE id = $1`, [inc.incidentId]),
+        () => execSql(PG_URL, `UPDATE "${schOperations}"."EP_INC_incidents" SET status = 'clos' WHERE id = $1`, [inc.incidentId]),
         (err) => err.code === '23514',
       );
 
-      // Passage autorisé ouvert -> en_cours via OM : incrémente M_versions sur EXP_incidents.
-      const { rows: [verAvant] } = await execSql(urlProg, `SELECT ver FROM "M_versions" WHERE user_id = $1 AND table_name = 'EXP_incidents'`, [ctx.userId]);
+      // Passage autorisé ouvert -> en_cours via OM : incrémente M_versions sur EP_INC_incidents.
+      const { rows: [verAvant] } = await execSql(urlProg, `SELECT ver FROM "M_versions" WHERE user_id = $1 AND table_name = 'EP_INC_incidents'`, [ctx.userId]);
       const upd = await socle.modules.exploitation.transition(ctx, inc.incidentId, { status: 'en_cours', expectedRevision: 1 });
       assert.equal(upd.status, 'en_cours');
       assert.equal(upd.revision, 2);
-      const { rows: [verApres] } = await execSql(urlProg, `SELECT ver FROM "M_versions" WHERE user_id = $1 AND table_name = 'EXP_incidents'`, [ctx.userId]);
+      const { rows: [verApres] } = await execSql(urlProg, `SELECT ver FROM "M_versions" WHERE user_id = $1 AND table_name = 'EP_INC_incidents'`, [ctx.userId]);
       assert.ok(Number(verApres.ver) > Number(verAvant.ver), 'M_TRIG_ver_upd sur Operations doit incrémenter M_versions dans Program');
 
       // Vérifie aussi l'invalidation O(1) pure sans arrière-plan : enregistrer puis UPDATE SQL direct sur Operations -> recalcule !
@@ -384,7 +384,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       assert.equal(pEnr.issue, 'enregistre');
       assert.deepEqual(pEnr.data, [{ id: 'synthese', total: 1, ouverts: 0 }]);
       assert.equal((await runProc('total', '2026-12-28')).issue, 'reutilise');
-      await execSql(PG_URL, `UPDATE "${schOperations}"."EXP_incidents" SET status = 'clos' WHERE id = $1`, [inc.incidentId]);
+      await execSql(PG_URL, `UPDATE "${schOperations}"."EP_INC_incidents" SET status = 'clos' WHERE id = $1`, [inc.incidentId]);
       const p3 = await runProc('total', '2026-12-28');
       assert.equal(p3.issue, 'recalcule', 'M_versions O(1) doit invalider le cache après UPDATE SQL direct sur le schéma secondaire');
       assert.deepEqual(p3.data, [{ id: 'synthese', total: 1, ouverts: 0 }]);
@@ -392,8 +392,8 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       // M_VIEW_orphelins & M_VIEW_garanties couvrent les 2 schémas.
       const { rows: orphelins } = await execSql(urlProg, `SELECT * FROM "M_VIEW_orphelins"`);
       assert.equal(orphelins.length, 0);
-      const { rows: garanties } = await execSql(urlProg, `SELECT "table", garantie, validee FROM "M_VIEW_garanties" WHERE "table" = 'EXP_incidents'`);
-      assert.ok(garanties.some((g) => g.garantie === 'fk_EXP_incidents_deliverableId' && g.validee));
+      const { rows: garanties } = await execSql(urlProg, `SELECT "table", garantie, validee FROM "M_VIEW_garanties" WHERE "table" = 'EP_INC_incidents'`);
+      assert.ok(garanties.some((g) => g.garantie === 'fk_EP_INC_incidents_deliverableId' && g.validee));
     } finally {
       await socle.close();
     }
@@ -402,12 +402,12 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
     const retraitCode = await m_desinstallerAutonome(urlProg, { data: false });
     assert.equal(retraitCode.desinstalle, true);
     assert.equal(retraitCode.schemaSupprime, false);
-    const { rows: [encoreLa] } = await execSql(PG_URL, `SELECT count(*)::int AS n FROM "${schOperations}"."EXP_incidents"`);
+    const { rows: [encoreLa] } = await execSql(PG_URL, `SELECT count(*)::int AS n FROM "${schOperations}"."EP_INC_incidents"`);
     assert.equal(encoreLa.n, 1, 'data: false doit préserver les données du schéma secondaire');
     const { rows: trigsRestants } = await execSql(
       PG_URL,
       `SELECT tgname FROM pg_trigger tg JOIN pg_class c ON c.oid = tg.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname = $1 AND c.relname = 'EXP_incidents' AND NOT tg.tgisinternal`,
+       WHERE n.nspname = $1 AND c.relname = 'EP_INC_incidents' AND NOT tg.tgisinternal`,
       [schOperations],
     );
     assert.equal(trigsRestants.length, 0, 'data: false doit retirer les triggers M_TRIG_* du schéma secondaire');
@@ -606,7 +606,7 @@ test('multi-moteur CHUB · Moteur 1 (Forecast réel + SSO) + Moteur 2 (Program +
     const { rows: tMain } = await execSql(PG_URL, `SELECT tablename FROM pg_tables WHERE schemaname = $1`, [schMain]);
     const { rows: tProg } = await execSql(PG_URL, `SELECT tablename FROM pg_tables WHERE schemaname = $1`, [schProgram]);
     assert.ok(tMain.some((r) => r.tablename === 'MQ_operations'));
-    assert.ok(!tMain.some((r) => r.tablename === 'PRG_deliverables' || r.tablename === 'EXP_incidents'));
+    assert.ok(!tMain.some((r) => r.tablename === 'PRG_deliverables' || r.tablename === 'EP_INC_incidents'));
     assert.ok(tProg.some((r) => r.tablename === 'PRG_deliverables'));
     assert.ok(!tProg.some((r) => r.tablename === 'SY_users' || r.tablename === 'MQ_operations'));
 

@@ -1,0 +1,144 @@
+{
+ "cle": "rjsf-j2-ep-07",
+ "code": "EP-07",
+ "reference": "RJSF-J2-EP-07",
+ "titre": "EP_SUP : Supervision & SLO",
+ "genre": "Fiche Outil d’Exploitation — Trigramme EP_SUP (Famille 3 · Supervision)",
+ "version": "0.1",
+ "date": "29 décembre 2026",
+ "fichier": "04_Forecast_Exploitation_v0.1/2_Suite_Outils_Exploitation/2_Fiches_Outils_Exploitation/RJSF-J2-EP-07_Outil-EP-SUP_Supervision-Metriques-Alertes-Sondes-SLO_v0.1.pdf",
+ "pages": 16,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Catalogue des métriques et collecte des snapshots",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Les six tables `\"Operations\"` du domaine `EP_SUP`",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Catalogue des 29 métriques Prometheus, PG 17 et MCO",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Capture transactionnelle unifiée (`capturerMetriques`)",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Évaluation SQL des 12 règles d’alerte et export OBS-01",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Évaluation 100 % SQL (`FUNC_EP_SUP_evaluer_alertes`)",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Cycle de vie verrouillé (`M_transitions`) et escalade idempotente",
+     "page": 11
+    },
+    {
+     "num": "2.3",
+     "titre": "Export clé-en-main de la pile externe `OBS-01`",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Sondes synthétiques, calcul SQL SLO et Vue Parc",
+   "page": 13,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Les 5 sondes synthétiques contractuelles",
+     "page": 13
+    },
+    {
+     "num": "3.2",
+     "titre": "Objectifs SLO et calculs SQL multi-fenêtres (`FUNC_EP_SUP_slo`)",
+     "page": 13
+    },
+    {
+     "num": "3.3",
+     "titre": "Vue SLO Parc et frise 30 jours civils (V2)",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Contrats CHUB, sécurité et trajectoire V3",
+   "page": 15,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Catalogue complet des demandes CHUB (`EP_SUP`)",
+     "page": 15
+    },
+    {
+     "num": "4.2",
+     "titre": "Intégration au Pivot 360° (`EP_OUT`) et aux notifications (`EP_NTF`)",
+     "page": 16
+    },
+    {
+     "num": "4.3",
+     "titre": "Sécurité et maîtrise de la charge",
+     "page": 16
+    },
+    {
+     "num": "4.4",
+     "titre": "Trajectoire V2 → V3 (Forge Forecast & séparation N2)",
+     "page": 16
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Pipeline de collecte et d’évaluation SQL de l’outil EP_SUP",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Chaîne 5 sondes synthétiques, moteur SQL SLO et Vue Parc",
+   "chapitre": 3,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_transitions": [
+   {
+    "num": "2.2",
+    "page": null
+   },
+   {
+    "num": "4.1",
+    "page": null
+   }
+  ]
+ }
+}

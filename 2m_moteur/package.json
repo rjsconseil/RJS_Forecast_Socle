@@ -1,0 +1,17 @@
+{
+  "name": "@2iam/moteur",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Moteur autonome 2IAM (2M_) — Protocole et normes en deux parties (Partie I Générale 2M1–2M5 + Partie II Orientée 2IAM minimale 2M6–2M10), extractible en boîte noire.",
+  "exports": {
+    ".": "./2m_shell/2m_shell.mjs",
+    "./control": "./2m_control.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "pg": ">=8.0.0"
+  }
+}

@@ -19,11 +19,12 @@ function f_lot(rows) {
   return Object.freeze({ get: (id) => by('id', id)[0] ?? null, by, all: () => rows });
 }
 
-export function f_mount({ registry, storage, objects }, { assembly, keepResults }) {
+export function f_mount({ registry, storage, objects }, { assembly, keepResults, today }) {
   const { fail, vocabulary, locale } = registry;
   const { settings, formulas, readings } = assembly.catalog;
   const { F_EXT_C_readings: hostReadings, F_EXT_C_settings: hostSettings } = assembly.plugs;
-  const { database, names: { sql } } = storage;
+  const { database, names, applyBatchOnClient } = storage;
+  const { sql } = names;
   const isPlugged = (bus) => assembly.branches.some((branch) => branch.bus === bus);
   const settingsPlugged = Boolean(hostSettings) || isPlugged('F_EXT_0_settings');
   const formulasPlugged = isPlugged('F_EXT_0_formulas');
@@ -38,19 +39,173 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults 
   const grouped = Object.keys(readings).filter((name) => !readings[name].onDemand);
 
   /** Ouvre des lectures ensemble, en deux allers-retours. Une lecture garde ses résultats pour la suivante ; une commande n'écrit rien pour elles. */
-  async function open({ client, userId, day, writable }, names) {
-    const mode = keepResults && !writable ? 'store' : 'full';
-    const { rows: [{ p_opened: opened }] } = await f_query(client, sql('CALL "F_PROC_open_batch"($1::text, $2::date, $3::text[], $4::text, false, NULL)'), [userId, day, names, mode]);
+  async function open({ client, userId, day, writable }, namesList, { shared = false, modeOverride = null } = {}) {
+    const mode = modeOverride ?? (keepResults && !writable ? 'store' : 'full');
+    const { rows: [{ p_opened: opened }] } = await f_query(
+      client,
+      sql('CALL "F_PROC_open_batch"($1::text, $2::date, $3::text[], $4::text, false, NULL, $5::boolean)'),
+      [userId, day, namesList, mode, Boolean(shared)],
+    );
     const cursors = opened.map(({ cursor }) => f_quote(cursor));
+    if (!cursors.length) return new Map();
     const results = [await f_query(client, [...cursors.map((cursor) => `FETCH ALL FROM ${cursor}`), ...cursors.map((cursor) => `CLOSE ${cursor}`)].join('; '))].flat();
-    return new Map(opened.map(({ reading }, i) => [reading, f_lot(results[i].rows)]));
+    return new Map(opened.map((meta, i) => [meta.reading, { lot: f_lot(results[i].rows), meta }]));
   }
 
   /** Une lecture en vigueur pour cet état : ce qu'une commande vient d'écrire y est compris. */
   function reading(view, name) {
     if (hostReadings) return hostReadings(view, name);
     const together = view.writable || !grouped.includes(name) ? [name] : grouped;
-    return need(view, `readings ${together.join(' ')}`, (session) => open(session, together), { afterWrites: true }).get(name);
+    return need(view, `readings ${together.join(' ')}`, async (session) => {
+      const opened = await open(session, together);
+      return new Map([...opened.entries()].map(([k, v]) => [k, v.lot]));
+    }, { afterWrites: true }).get(name);
+  }
+
+  /** Vérifie et normalise une liste de lectures demandées par le contrat externe. */
+  function resolveReadings(asked) {
+    const all = Object.keys(readings);
+    if (!asked || (Array.isArray(asked) && !asked.length)) return grouped.length ? grouped : all;
+    const list = Array.isArray(asked) ? asked : String(asked).split(',').map((s) => s.trim()).filter(Boolean);
+    for (const name of list) {
+      if (!Object.hasOwn(readings, name)) {
+        fail('NOT_FOUND', 'reading.unknown', { reading: name }, { reading: name, available: all.join(', ') });
+      }
+    }
+    return list;
+  }
+
+  /**
+   * F_EXT_L_compute — exécute les traitements du moteur dans son espace de nommage (`F_PROC_open_batch`) et met à disposition
+   * les tables de résultats `F_res_*`. Si `inputs` est fourni, les entrées statiques sont versées dans la transaction :
+   * avec `ephemeral: true` (défaut quand `inputs` est fourni sans `persist: true`), la transaction est annulée après retour.
+   * @param {{ userId: string }} ctx
+   * @param {{ day?: string, readings?: string[], shared?: boolean, store?: boolean, inputs?: { entries?: Record<string, any>, settings?: Record<string, any>, formulas?: Record<string, string> }, persist?: boolean }} [input]
+   */
+  async function compute(ctx, { day, readings: asked, shared = false, store = true, inputs = null, persist = false } = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    const targetDay = day || today();
+    const list = resolveReadings(asked);
+    const isShared = Boolean(shared);
+    const ephemeral = Boolean(inputs && !persist);
+    const mode = (!ephemeral && store !== false) ? 'store' : 'full';
+    return database.transaction(async (client, abandon) => {
+      let fed = null;
+      if (inputs?.entries) {
+        fed = await applyBatchOnClient(client, ctx.userId, inputs.entries);
+      }
+      if (inputs?.settings && typeof inputs.settings === 'object') {
+        for (const [key, value] of Object.entries(inputs.settings)) {
+          if (!Object.hasOwn(settings, key)) fail('NOT_FOUND', 'setting.unknown', { key });
+          if (value === null) {
+            await f_query(client, sql('DELETE FROM "F_setting_values" WHERE (user_id, key) = ($1::text, $2::text)'), [ctx.userId, key]);
+          } else {
+            const expected = f_fieldProblem(settings[key].field, value, vocabulary);
+            if (expected) fail('VALIDATION', 'object.type', { field: key }, { expected: f_localized(expected, locale) });
+            await f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [ctx.userId, key, JSON.stringify(value)]);
+          }
+        }
+      }
+      if (inputs?.formulas && typeof inputs.formulas === 'object') {
+        for (const [key, expression] of Object.entries(inputs.formulas)) {
+          if (!Object.hasOwn(formulas, key)) fail('NOT_FOUND', 'formula.unknown', { key });
+          if (expression === null) {
+            await f_query(client, sql('DELETE FROM "F_formula_values" WHERE key = $1::text'), [key]);
+          } else {
+            const tree = parse(key, expression);
+            await f_query(client, sql('INSERT INTO "F_formula_values" (key, expression, sql) VALUES ($1::text, $2::text, $3::text) ON CONFLICT (key) DO UPDATE SET expression = EXCLUDED.expression, sql = EXCLUDED.sql'), [key, expression, f_formulaToSql(tree)]);
+          }
+        }
+      }
+      const opened = await open({ client, userId: ctx.userId, day: targetDay, writable: false }, list, { shared: isShared, modeOverride: mode });
+      const results = {};
+      for (const [name, { lot, meta }] of opened) {
+        const rows = lot.all();
+        results[name] = {
+          table: `F_res_${name}`,
+          outcome: meta.outcome,
+          fingerprint: meta.fingerprint,
+          ms: Number(meta.ms ?? 0),
+          count: rows.length,
+          rows,
+        };
+      }
+      if (ephemeral) abandon();
+      return {
+        day: targetDay,
+        shared: isShared,
+        mode,
+        ephemeral,
+        ...(fed ? { fed } : {}),
+        results,
+      };
+    });
+  }
+
+  /**
+   * F_EXT_L_readResult — lit une table de résultats matérialisée `F_res_<reading>` (sortie standardisée, zéro recalcul).
+   * @param {{ userId: string }} ctx
+   * @param {string} name
+   * @param {{ shared?: boolean | string }} [query]
+   */
+  async function readResult(ctx, name, query = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    if (!Object.hasOwn(readings, name)) {
+      fail('NOT_FOUND', 'reading.unknown', { reading: name }, { reading: name, available: Object.keys(readings).join(', ') });
+    }
+    const isShared = query?.shared === true || query?.shared === 'true' || query?.shared === '1';
+    const procName = `F_PROC_${name}`;
+    const tableName = `F_res_${name}`;
+    return database.transaction(async (client) => {
+      const { rows: [fp] } = await f_query(
+        client,
+        sql('SELECT day, fingerprint, rows, computed_at AS "computedAt" FROM "F_fingerprints" WHERE procedure = $1::text AND user_id = $2::text AND shared = $3::boolean'),
+        [procName, ctx.userId, isShared],
+      );
+      const { rows: cols } = await f_query(
+        client,
+        sql('SELECT to_jsonb(columns) AS columns FROM "F_procedures" WHERE reading = $1::text'),
+        [name],
+      );
+      const colList = (cols[0]?.columns ?? ['id']).map(f_quote).join(', ');
+      const { rows } = await f_query(
+        client,
+        `SELECT ${colList} FROM ${names.of(tableName)} WHERE user_id = $1::text AND shared = $2::boolean ORDER BY result_rank`,
+        [ctx.userId, isShared],
+      );
+      return {
+        reading: name,
+        table: tableName,
+        shared: isShared,
+        materialized: Boolean(fp),
+        day: fp?.day ?? null,
+        fingerprint: fp?.fingerprint ?? null,
+        computedAt: fp?.computedAt ?? null,
+        count: rows.length,
+        rows,
+      };
+    });
+  }
+
+  /**
+   * F_EXT_L_readResults — lit l'ensemble (ou un sous-ensemble) des tables de résultats `F_res_*` matérialisées pour ce profil.
+   * @param {{ userId: string }} ctx
+   * @param {{ readings?: string | string[], shared?: boolean | string }} [query]
+   */
+  async function readResults(ctx, query = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    const list = resolveReadings(query?.readings);
+    const isShared = query?.shared === true || query?.shared === 'true' || query?.shared === '1';
+    const tables = {};
+    for (const name of list) {
+      tables[name] = await readResult(ctx, name, { shared: isShared });
+    }
+    return {
+      userId: ctx.userId,
+      shared: isShared,
+      readings: list,
+      tables,
+    };
   }
 
   /** La ligne qu'une lecture doit porter : son absence est une panne, jamais un zéro. */
@@ -184,5 +339,5 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults 
   /** Les règles qu'un objet reçoit à sa naissance : une par réglage qui en nomme une (`rule`). */
   const rulesInForce = (view) => Object.fromEntries(Object.entries(settings).filter(([, { rule }]) => rule).map(([key, { rule }]) => [rule, setting(view, key)]));
 
-  return { reading, row, setting, rulesInForce, listSettings, changeSetting, listSettingHistory, listFormulas, changeFormula };
+  return { reading, row, setting, rulesInForce, listSettings, changeSetting, listSettingHistory, listFormulas, changeFormula, compute, readResults, readResult };
 }

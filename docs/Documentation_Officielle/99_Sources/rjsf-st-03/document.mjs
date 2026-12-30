@@ -1,0 +1,66 @@
+// RJSF-ST-03 · GIAM dans le Code, Pré-structuration 2IAM (V2→V3), SSOT "2IAM" v2.0.0 & Codage par Exception.
+import { coverSt03 } from './schemas.mjs';
+
+export default {
+  cle: 'rjsf-st-03',
+  dossier: '',
+  fichier: 'RJSF-ST-03_GIAM-2IAM-et-Mapping-Cle-Pivot',
+  serie: 'RJS Forecast · Stratégie V2 → V3 · Thème 3',
+  reference: 'RJSF-ST-03',
+  genre: 'Architecture Conceptuelle & Technique — GIAM, 2IAM et Mapping PF-*',
+  titre: 'GIAM, 2IAM & Mapping PF-*',
+  tailleTitre: 34,
+  sousTitre: 'GIAM dans les concepts du code, pré-structuration 2IAM (V2 → V3), Forge Forecast point de contrôle ultime, SSOT PG 17 "2IAM" (31 tables, 2 projets · 209 IDs : BPM 115 + Forge 94, 23 écrans, 124 sections 3D), service autonome :3430 (8/13 CHUB.2IAM.*) et codage par exception.',
+  courant: 'Stratégie V2 → V3 · GIAM, 2IAM & Mapping PF-* (RJSF-ST-03)',
+  version: '2.3',
+  etat: 'document de travail quotidien (racine Documentation_Officielle · aligné v2.0.0)',
+  date: '30 décembre 2026',
+  couleurs: { a: '#5b21b6', fonce: '#2e1065', fond: '#f5f3ff', trait: '#c4b5fd' },
+  schemas: ['../rjsf-st-03/schemas.mjs'],
+  identite: [
+    ['Référence', 'RJSF-ST-03'],
+    ['Titre', 'GIAM dans le Code, Pré-structuration 2IAM, SSOT "2IAM" v2.0.0 & Codage par Exception'],
+    ['Position', 'Thème 3 de la stratégie V2 → V3 (`RJSF-ST-00`), placé à la racine de `docs/Documentation_Officielle/`'],
+    ['SSOT PG 17 (`"2IAM"`)', 'Schéma unique **`"2IAM"`** (`31` tables = `19` Partie I + `12` Partie II, boîte noire `2m_moteur/ v2.0.0`, **`0` doublon** `"Operations"`) · **`2` projets actifs / `209` IDs** (`forecast-bpm` `115` `Σ = 6 670` + `forecast-forge` `94` `Σ = 4 465`, `96` pivots, `260` mappings, `23` écrans, `124` sections 3D) · **Pivot `:3430`** (`8/13` `CHUB.2IAM.*`, `/healthz 4/4`)'],
+    ['Version', '2.3'],
+    ['Date', '30 décembre 2026'],
+    ['Responsable', 'Roosevelt JEAN-SIMON'],
+  ],
+  objet: 'Ce document formalise la convergence qui **boucle la boucle** de toute la plateforme RJS Forecast : d’un côté, **GIAM** alimente les concepts qui entrent concrètement dans le code et y reçoivent leur nom technologique ; de l’autre, **2IAM** restructure le code dès la V2 en Anneau 1 pur (`attribut="..."` + `rjs2iam="<seqCode>"`) et s’exécute déjà en live via son **service autonome hors-jambe `:3430`** (`rjs-moteur-autonome-v1`, `8/13` `CHUB.2IAM.*`, `/healthz 4/4` aux côtés de Financement Option 3A `:3440`) ; au centre, **Forge Forecast** sert de point de contrôle ultime (validé en fin de V2 en ayant codé **100 % de la structure de tous les outils d’exploitation** en V1 basique avant leur montée en maturité V3) ; et enfin le **SSOT unique PostgreSQL 17 `"2IAM"`** (`31` tables, **`2` projets hôtes / `209` séquences actives** : `forecast-bpm` `115` `Σ = 6 670` + `forecast-forge` `94` `Σ = 4 465`, `96` pivots, `260` mappings, `23` écrans, `124` sections 3D, `10` pistons SQL `2M_EXT_{1..6}_*`) relie la documentation PDF (`53` PDF) au code vivant tout en imposant nativement le **codage par exception**, sans Bassine ni Catalogue de Modes stocké.',
+  public: 'À Roosevelt JEAN-SIMON, aux architectes GIAM / 2IAM, aux équipes construisant Forge Forecast et aux intelligences artificielles qui pilotent la plateforme via le protocole `2IAM`.',
+  perimetre: [
+    ['GIAM → Code vivant', 'Passage des concepts GIAM (strates, moules, `3` moteurs `M_`/`F_`/`2M_`, Pivot `rjs-moteur-autonome-v1`) dans les noms réels du code et des documents'],
+    ['2IAM → Structuration V2', 'Second système de nommage fin + **Anneau 1 pur** (`rjs2iam="<seqCode>"`) déjà live sur Forge (`69` attr.) & BPM (`105` attr.)'],
+    ['Forge Forecast & Cap V2/V3', 'Point de contrôle ultime · Validation par 100 % structure outils V1 (V2) → maturité complète & généralisation `2IAM` `:3430` (V3)'],
+    ['SSOT `"2IAM"` & Pivot `:3430`', '**31 tables** (`0` doublon `"Operations"`), **`2` projets / `209` IDs** (`115` BPM + `94` Forge), `96` pivots, `260` mappings, `23` écrans, `124` sections 3D, **Pivot `:3430`** (`8/13` `CHUB.2IAM.*`), **0 Bassine / 0 Modes**'],
+  ],
+  historique: [
+    ['2.0', '29 décembre 2026', 'Création initiale du dossier Thème 3 à la racine de `Documentation_Officielle/`, formalisant la boucle 360° GIAM / 2IAM / Forge / Table de Mapping `PF-* ↔ ID 2IAM`'],
+    ['2.1', '29 décembre 2026', 'Formalisation complète du **modèle à 2 tables `2IAM`**, contrat strict des **propriétés intrinsèques** selon `(type_element, emplacement)` et principe du **codage par exception** (standard de facto + `exceptions_acceptees`)'],
+    ['2.2', '29 décembre 2026', 'Première mise en œuvre en base PostgreSQL 17 du modèle de données `2M_*` et du trigger natif de codage par exception `2M_TRIG_BEF_valider_detail`'],
+    ['2.3', '30 décembre 2026', 'Alignement complet **`v2.0.0`** live : SSOT `"2IAM"` (`31` tables, `0` doublon `"Operations"`), **`2` projets / `209` IDs** (`forecast-bpm` `115` `Σ = 6 670` + `forecast-forge` `94` `Σ = 4 465`, `96` pivots, `260` mappings, `23` écrans, `124` sections 3D), **service autonome `:3430`** (`8/13` `CHUB.2IAM.*`, `/healthz 4/4`), `53` PDF et retrait définitif Bassine / Modes'],
+  ],
+  lies: [
+    ['RJSF-ST-00', 'Stratégie V2 vers V3 — Vue d’Ensemble (document chapeau, racine)'],
+    ['RJSF-ST-01', 'Standardisation du Nommage — Objets, Contextes 1–2 lettres & Variables (racine)'],
+    ['RJSF-ST-02', 'Bascule Incrémentale Maîtrisée — Paliers `2.1` à `2.7` vers la V3 (racine)'],
+    ['2IAM-FC-02', 'Registre Certifié des 94 IDs du Code & Pont SSOT `"2IAM"."2M_seq_mapping"` (`98_Travail/2IAM/`, v0.2)'],
+    ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (12 659 clés prêtes pour le SSOT `"2IAM"`)'],
+  ],
+  couverture: () => coverSt03(),
+  parties: [
+    { hors: true, liminaire: true, chapitres: ['00-avant-de-commencer'] },
+    {
+      rang: 'I',
+      titre: 'GIAM, Pré-structuration 2IAM & Forge',
+      texte: 'Comment GIAM nomme les concepts vivants du code, comment 2IAM structure le code dès la V2 en Anneau 1 pur et comment Forge Forecast orchestre et valide cette bascule.',
+      chapitres: ['01-giam-concepts-dans-le-code', '02-2iam-structuration-code-v2-pour-v3', '03-forge-point-controle-ultime-et-cap-v2-v3'],
+    },
+    {
+      rang: 'II',
+      titre: 'Moteur "2IAM" v2.0, Pivot :3430 & Modèle 2 Tables',
+      texte: 'Comment le SSOT unique "2IAM" (31 tables, 2 projets · 209 IDs : BPM 115 + Forge 94, 96 pivots, 260 mappings, 23 écrans, 124 sections 3D) et son service HTTP autonome :3430 (8/13 CHUB.2IAM.*) bouclent la boucle à 360° par codage par exception.',
+      chapitres: ['04-table-mapping-cle-pivot-2iam-et-boucle-360'],
+    },
+  ],
+};

@@ -7,11 +7,12 @@ import { inputValue } from '../../../shared/dom-events';
 import { TamponContextePage } from '../../contrats/connexion';
 import { BpmAmount, BpmState } from '../../contrats/previsions';
 import { MpvPrevisionsController } from './mpv-previsions.controller';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 
 @Component({
   selector: 'mpv-previsions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, RouterLink, BpmState, BpmAmount, CentsPipe, SignedCentsPipe],
+  imports: [TextePipe, FigureLabelPipe, RouterLink, BpmState, BpmAmount, CentsPipe, SignedCentsPipe, Rjs2iamDirective],
   providers: [TamponContextePage],
   templateUrl: './mpv-previsions.page.html',
   styleUrl: './mpv-previsions.page.scss',

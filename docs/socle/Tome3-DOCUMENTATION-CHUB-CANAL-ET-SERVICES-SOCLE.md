@@ -2,7 +2,7 @@
 
 > **Statut** : Ossature normative (Série A · Tome 3/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
 > **Strates couvertes** : **`S5` Coquille & Zone Tampon** ↔ **`S4` Goulet `CHUB`** ↔ **`S3` Services transverses `N0`–`N2`** & **`S2` SSE (`N-1`)**.
-> **Principe de rédaction** : ce tome pose l'architecture complète des échanges entre l'interface et le back-office (les deux canaux, le rôle de la Zone Tampon, les services transverses étiquetés par niveau et les 6 points d'uniformisation cible). Les matrices synthétiques sont regroupées en **Annexes**.
+> **Principe de rédaction** : ce tome pose l'architecture complète des échanges entre l'interface et le back-office (le canal unifié, le rôle de la Zone Tampon, les services transverses étiquetés par niveau, le routage Bi-CHUB V2.0 et les 6 uniformisations livrées `U1`–`U6`). Les matrices synthétiques sont regroupées en **Annexes**.
 
 ---
 
@@ -11,7 +11,7 @@
 Lorsqu'une interface active tourne dans la coquille `/forecast/**`, la totalité de ses communications réseau se répartit en deux canaux clairement délimités.
 
 ### 1.1 Canal unique unifié — Le bus `CHUB` intégral (`S4 → N0 / N1 / N2 / N3`)
-Depuis la bascule 100 % CHUB (Lots 1–5 d'alignement Tome 10), le bus `CHUB` gouverne **100 % des 216 demandes applicatives du site** (**304 routes modules `N0`–`N3`** + **14 cibles HTTP spéciales** + **2 alias à clé fixe**), à travers **3 transports sous une seule autorité** :
+Depuis la bascule 100 % CHUB (Lots 1–5 d'alignement Tome 10, étendue à la topologie V2.0 Bi-Jambe), le bus `CHUB` gouverne **100 % des 563 demandes au catalogue** (**304 routes modules** `N0`–`N3` sur la Jambe 1, soit **547 routes applicatives Bi-Jambe** avec la Jambe 2, plus **14 cibles HTTP** spéciales et **2 alias** à clé fixe), à travers **3 transports sous une seule autorité** :
 - `POST /api/chub/demande` (demandes JSON : lectures, aperçus, commandes) ;
 - `GET /api/chub/flux` (abonnement temps réel SSE autorisé et borné à la session) ;
 - `POST /api/chub/telecharger` (téléchargements binaires CSV / ZIP OM sous contrôle de droits et partition).
@@ -25,6 +25,12 @@ Six familles de services de plateforme complètent l'application `BPM` (`N3`) de
 - **Calendrier unifié (`N2 calendar` · `CHUB.CALENDRIER.*`)** : expose en lecture seule la projection temporelle (`M_VIEW_calendrier`, cibles internes `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences`) croisant échéances, fins de cycle, tâches et objectifs, sans jamais décider ni muter de donnée métier.
 - **Navigation (`N2 navigation` · `CHUB.NAVIGATION.*`)** : gouverne l'ordre et les libellés visuels du menu sans impact comptable.
 - **Temps réel SSE (`S2 N-1` · `CHUB.TEMPS_REEL.ABONNER` sur `GET /api/chub/flux`)** : maintient le flux d'événements (relayé inter-instances par PostgreSQL `LISTEN/NOTIFY` sur `rjs_changes_<schema>`), avec déduplication par `x-client-id` sur l'onglet émetteur, debounce `250 ms` sur les onglets pairs et détection automatique de nouveau déploiement (`buildId`).
+
+### 1.3 Routage Bi-CHUB V2.0 : Jambe 1, Jambe 2 et moteurs autonomes (`:3400` → `:3410..:3440`)
+En topologie **V2.0 Bi-CHUB PostgreSQL 17**, le point d'entrée frontal unique **`:3400`** (dispatcheur Bi-CHUB) conserve exactement les 3 portes externes (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`) et aiguille chaque demande vers l'instance propriétaire selon son préfixe `CHUB` et l'en-tête `x-rjs-jambe` :
+- **Jambe 1 — Forecast Cœur (`:3410`, schéma `public`)** : porte le socle gelé (`N0`–`N2`), `BPM` (`mon-projet-de-vie`, 91 routes) et `Budget Famille` (`famille`, 72 demandes), protégés par `npm run controle:gel-jambe1`.
+- **Jambe 2 — Exploitation, Programme & Forge (`:3420`, schémas `"Program"` et `"Operations"`)** : porte les 14 middlewares `N2` d'exploitation (`ops-savoir`, `ops-etats-outils`, `ops-gouvernance`, `ops-tickets`, `ops-mco`, `ops-2iam` et leurs lignes de service) ainsi que les applications `N3` `programme`, `exp` et `forge`.
+- **Moteurs autonomes hors-jambe (`:3430` et `:3440`)** : le moteur autonome **2IAM** (`:3430`, schéma `"2IAM"`, `2m_moteur/`) et le **Moteur Autonome de Financement `F_`** (`:3440`, schéma `"Financement"`, `f_moteur/`, Option 3A détaché de la Jambe 2, 6 demandes propres documentées au [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)).
 
 ---
 
@@ -40,7 +46,7 @@ Aujourd'hui, toutes les écritures des relais de *Mon projet de vie* passent par
 - `creerEcritureParLigne` fait la même chose dans un tableau où chaque ligne s'enregistre seule, comme le budget type ;
 - `creerDerniereLecture` ignore une réponse dépassée par une demande plus récente.
 
-Un relais qui doit résoudre les détails d'un refus (la part manquante d'une tâche, un dépassement à autoriser) reçoit le refus d'origine en second argument de `creerEcriture`. La fiche projet garde son propre enchaînement (`project-write-flow.ts`), car une décision y rejoue l'écriture refusée. *BPM-Astra*, copie voulue de l'ancienne interface, garde son modèle antérieur.
+Un relais qui doit résoudre les détails d'un refus (la part manquante d'une tâche, un dépassement à autoriser) reçoit le refus d'origine en second argument de `creerEcriture`. La fiche projet garde son propre enchaînement (`project-write-flow.ts`), car une décision y rejoue l'écriture refusée. *(L'ancienne interface `BPM-Astra` a été supprimée.)*
 
 ---
 
@@ -64,7 +70,7 @@ Chaque entrée du catalogue déclare `effet: 'lecture' | 'apercu' | 'mutation' |
 `CHUB.VISION.MODIFIER` et `CHUB.TACHE.BUDGET.DECIDER` supportent `contexte.expectedRevisions` dans la même transaction ACID (avec rétrocompatibilité des champs historiques) afin qu'aucune écriture partielle ne passe sur une révision périmée.
 
 ### 3.6 `U6` — Remise à zéro atomique de `CHUB.INTERFACE.REINITIALISER` (`S4` / `N0`) · `[En place]`
-`resetParameter('chub.interfaceActive')` désactive atomiquement à la fois la surcharge `REG_parameters` et toute sélection directe SQL `M_interfaces.actif = true` (`origin === 'base'`), garantissant le retour immédiat à l'interface standard (`1 = bpm-astra`). Côté Angular, `ChubInterfaceService` expose des noms non ambigus (`interfaceId()` numérique et `interfaceCode()` textuel).
+`resetParameter('chub.interfaceActive')` désactive atomiquement à la fois la surcharge `REG_parameters` et toute sélection directe SQL `M_interfaces.actif = true` (`origin === 'base'`), garantissant le retour immédiat à l'interface standard (`2 = mon-projet-de-vie`, parmi les 6 interfaces `id = 2..7` de `M_interfaces`). Côté Angular, `ChubInterfaceService` expose des noms non ambigus (`interfaceId()` numérique et `interfaceCode()` textuel).
 
 ---
 
@@ -80,6 +86,7 @@ Chaque entrée du catalogue déclare `effet: 'lecture' | 'apercu' | 'mutation' |
 | Calendrier (`calendar`) | `N2` | `GET /api/calendar/:id`, `PUT /api/calendar/:id/preferences` (`CHUB.CALENDRIER.*`) | Lecture pure via `M_VIEW_calendrier` (`M_calendar_preferences`) |
 | Navigation (`navigation`) | `N2` | `GET /api/navigation/settings` (`CHUB.NAVIGATION.*`) | Ordre et libellés de menu (`4b`/`4e`), 0 impact comptable |
 | Temps réel (`SSE`) | `N-1` | `GET /api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`) | `LISTEN/NOTIFY`, `buildId`, déduplication `x-client-id`, debounce `250 ms` |
+| Exploitation & Forge (`ops-*` · Jambe 2 `:3420`) | `N2` | 6 middlewares transverses `ops-savoir`, `ops-etats-outils`, `ops-gouvernance`, `ops-tickets`, `ops-mco`, `ops-2iam` (98 demandes) + lignes `N2` | Routage Bi-CHUB `:3400` (`x-rjs-jambe`), schémas `"Program"` / `"Operations"`, couplage moteurs autonomes `:3430` (2IAM) et `:3440` (Financement `F_`) |
 
 ## Annexe B — Tableau récapitulatif des 6 uniformisations livrées (`U1`–`U6` · `[En place]`)
 

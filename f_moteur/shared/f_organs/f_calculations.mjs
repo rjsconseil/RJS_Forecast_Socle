@@ -29,9 +29,13 @@ export const F_CALCULATIONS = {
     F_EXT_L_changeSetting: { method: 'PUT', path: '/settings/:key', label: { en: 'Change a setting', fr: 'Changer un réglage' } },
     F_EXT_L_listFormulas: { method: 'GET', path: '/formulas', label: { en: 'Formulas in force', fr: 'Formules en vigueur' } },
     F_EXT_L_changeFormula: { method: 'PUT', path: '/formulas/:key', label: { en: 'Change a formula', fr: 'Changer une formule' } },
+    F_EXT_L_compute: { method: 'POST', path: '/compute', label: { en: 'Compute and populate result tables', fr: 'Exécuter les calculs et peupler les tables de résultats' } },
+    F_EXT_L_readResults: { method: 'GET', path: '/results', label: { en: 'Read materialized result tables', fr: 'Lire les tables de résultats matérialisées' } },
+    F_EXT_L_readResult: { method: 'GET', path: '/results/:reading', label: { en: 'Read one materialized result table', fr: 'Lire une table de résultats matérialisée' } },
   },
   messages: {
     'reading.missing': { en: 'The database did not compute “{reading}” for {id} in this state.', fr: 'La base n’a pas calculé « {reading} » pour {id} dans cet état.' },
+    'reading.unknown': { en: 'Unknown result table: {reading}. Available: {available}.', fr: 'Table de résultats inconnue : {reading}. Disponibles : {available}.' },
     'setting.unknown': { en: 'Unknown setting: {key}.', fr: 'Réglage inconnu : {key}.' },
     'setting.plugged': { en: 'The host holds “{key}”: change it there.', fr: 'L’hôte tient « {key} » : c’est là qu’il se change.' },
     'formula.unknown': { en: 'Unknown formula: {key}.', fr: 'Formule inconnue : {key}.' },

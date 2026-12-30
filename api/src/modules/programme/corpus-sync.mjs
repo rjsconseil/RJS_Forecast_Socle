@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
 const RACINE = resolve(import.meta.dirname, '../../../..');
 const MANIFESTE_EXPLOITATION = join(RACINE, 'docs/Documentation_Exploitation/sources/manifeste-exploitation.json');
-const MANIFESTE_OFFICIEL = join(RACINE, 'docs/Documentation_Officielle/sources/manifeste-corpus.json');
+const MANIFESTE_OFFICIEL = join(RACINE, 'docs/Documentation_Officielle/99_Sources/manifeste-corpus.json');
 
 /** Liste blanche STRICTEMENT FERMÉE des commandes MCO exécutables depuis le poste de commandement (aucun shell libre). */
 export const COMMANDES_MCO_AUTORISEES = Object.freeze({

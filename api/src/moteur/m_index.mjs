@@ -65,6 +65,8 @@ export async function createSocle({ pgUrl, schema = null, modules, faultInjectio
   socle.lecteurs = [];
   // À l'ouverture : ce qu'un module doit écrire dans la base installée avant de servir (catalogues tenus par le site).
   socle.aLOuverture = [];
+  // Avant lecture/après écriture : moteurs autonomes branchés (ex. matérialisation F_res_*).
+  socle.avantLectures = socle.store.engine.avantLectures;
   // Formules de Réglages en base (M_formules) : les origines (`calcul.*` et `metric.*`) ainsi que `M_reglages`
   // et `M_listes` sont peuplés par l'installateur (`base-de-donnees/moteur/m_installer.mjs`) — zéro DELETE/INSERT
   // destructeur à l'ouverture Node. Toute formule réglée (`calcul.*` ou `metric.*`) reste traduite en SQL dans la

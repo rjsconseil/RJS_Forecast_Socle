@@ -17,7 +17,7 @@ sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 | Épargne et objectifs du foyer | N2 Patrimoine (`PT_`) | Une épargne tenue à plusieurs | **N2** : `patrimoine.ouvrirPartage`, mêmes tables |
 | Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
 | Projets et tâches | N1 (`MP_core_projects`, `MP_tasks`) | Votes, lots, plusieurs financements | **N3** : tables propres. Écrire dans N1 ferait apparaître les projets de la famille dans le BPM du compte fondateur |
-| Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared`. `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
+| Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared` (Jambe 1 ; le service Financement est en revanche détaché de la Jambe 2 Exploitation en Option 3A, moteur autonome `:3440`). `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
 | Cycle ancré, échéances | M6 : `M_FUNC_periode_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
 | Clôture figée, photo à date | M7 : instantané d'une entité | Comparer deux photos ligne à ligne | **N3** : `FB_photos` et `FB_photo_lignes`, copies exactes des lignes calculées en base |
 | Aperçu avant validation | `om.simulate` (écriture annulée) | Rien | Réutilisé pour les mouvements, l'arbitrage et la simulation d'un effort |
@@ -74,9 +74,11 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | `PROC_FB_objectifs`, `PROC_FB_essais` | État, rythme et raison de chaque objectif ; ce que change un versement de plus par cycle |
 | `PROC_FB_efforts`, `PROC_FB_visees` | Visé, placé et manque de chaque cycle, par objectif et en tout ; la synthèse des objectifs |
 | `PROC_FB_cycles`, `PROC_FB_repartition`, `PROC_FB_annees` | Avancement et écarts de chaque cycle, dépenses par nature, totaux d'une année |
+| `PROC_FB_actions`, `PROC_FB_charge`, `PROC_FB_taches` | Actions prioritaires, charge et suivi des tâches/jalons du foyer |
+| `PROC_FB_groupes`, `PROC_FB_periodes`, `PROC_FB_regroupements`, `PROC_FB_regulier` | Regroupements budgétaires, périodes, groupes et suivi du budget régulier |
 | `PROC_FB_alertes`, `PROC_FB_calendrier` | Points d'attention, agenda du foyer |
 
-### Demandes `CHUB.FAMILLE.*`
+### Demandes `CHUB.FAMILLE.*` (72 demandes)
 
 | Domaine | Lectures (A1–A3) | Aperçus et décisions (A4–A8) |
 |---|---|---|
@@ -84,10 +86,10 @@ ajoute que ses options (qui paie, clé de répartition, privé, cagnotte).
 | Budget | `BUDGET.LIRE`, `POSTES.EXPLIQUER` | `POSTES.CREER`, `POSTES.MODIFIER`, `SERIES.CREER`, `SERIES.MODIFIER`, `SERIES.ARRETER` |
 | Mouvements | `MOUVEMENTS.LISTER`, `MOUVEMENTS.FICHE.LIRE` | `MOUVEMENTS.APERCEVOIR`, `MOUVEMENTS.CREER`, `.MODIFIER`, `.REGLER`, `.ANNULER_REGLEMENT`, `.ECARTER`, `.RETABLIR`, `.JOINDRE` |
 | Récapitulatif | `RECAPITULATIF.LIRE`, `PHOTOS.LISTER`, `PHOTOS.COMPARER` | `PHOTOS.APERCEVOIR`, `PHOTOS.PRENDRE`, `RECAPITULATIF.EXPORTER_HTML`, `.EXPORTER_MARKDOWN`, `.EXPORTER_CSV` |
-| Projets | `PROJETS.LISTER`, `PROJETS.LIRE`, `JALONS.LISTER` (tâches de tous les projets) | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
+| Projets | `PROJETS.LISTER`, `PROJETS.LIRE`, `JALONS.LISTER` (tâches de tous les projets) | `PROJETS.CREER`, `.MODIFIER`, `.STATUER`, `.EXPORTER_MARKDOWN`, `LOTS.CREER`, `LOTS.MODIFIER`, `JALONS.CREER`, `JALONS.MODIFIER`, `DEPASSEMENTS.DEMANDER`, `DEPASSEMENTS.DECIDER` |
 | Décisions | `SUJETS.LISTER` (votes de tous les projets) | `SUJETS.CREER`, `SUJETS.MODIFIER`, `SUJETS.RELANCER`, `SUJETS.APERCEVOIR`, `SUJETS.CLORE`, `OPTIONS.PROPOSER`, `OPTIONS.MODIFIER`, `AVIS.DONNER`, `VOTES.EXPRIMER` |
 | Cycles | `CLOTURE.LIRE`, `BILANS.LIRE` | `CLOTURE.VALIDER` |
-| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.APERCEVOIR`, `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `OBJECTIFS.APERCEVOIR`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
+| Patrimoine | `PATRIMOINE.LIRE` | `PATRIMOINE.APERCEVOIR`, `PATRIMOINE.MOUVEMENTER`, `PATRIMOINE.SIMULER`, `ACTIFS.CREER`, `ACTIFS.MODIFIER`, `ACTIFS.REEVALUER`, `ACTIFS.CEDER`, `OBJECTIFS.APERCEVOIR`, `OBJECTIFS.CREER`, `OBJECTIFS.MODIFIER` |
 | Calendrier | `CALENDRIER.LIRE` | |
 
 ### Rôles
@@ -125,9 +127,9 @@ Un relais par écran, dans `web/src/app/famille/tampon/`. Les composants ne reç
 `projets/:id` (Tâches, Finances, Avis et votes, Programme) · `taches` · `votes` · `cloture` · `bilans` · `patrimoine` ·
 `objectifs` · `calendrier` · `conseil` · `reglages`
 
-Les pages suivent le modèle de BPM-Astra : bandeau, onglets, tuiles de chiffres, cartes, et à droite une colonne d'outils
+Les pages suivent le modèle visuel commun Forecast (*Mon projet de vie*) : bandeau, onglets, tuiles de chiffres, cartes, et à droite une colonne d'outils
 (priorité du moment, actions, filtres, créer, aller vers). Les composants restent ceux de l'application ou de `shared/` :
-Budget Famille n'importe rien de BPM-Astra. Les cartes de projet et de tâche se glissent d'un statut à l'autre ; chaque
+Budget Famille n'importe rien des autres applications N3. Les cartes de projet et de tâche se glissent d'un statut à l'autre ; chaque
 carte propose aussi le changement par un menu, au clavier et au doigt.
 
 Le **conseil de famille** est propre à cette application : six moments, chacun présenté par un membre présent. Il relit les
@@ -143,7 +145,7 @@ demandes existantes (accueil, votes, projets, tâches) et garde ce qui est reten
 6. **Mise en service** : fusion, sauvegarde et mise à jour du Mac, interface de démarrage sur Budget Famille.
 
 7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
-8. **Interface au modèle de BPM-Astra** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
+8. **Interface au modèle visuel Forecast (historiquement BPM-Astra, désormais retirée)** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
 9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../releves/socle-financement-partage-2026-12-24.md)).
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
@@ -155,11 +157,11 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | 1 | Identité et préfixe SQL | `famille`, « Budget Famille », porte `/famille`, préfixe `FB_` (section technique dans `shared/applications/famille.json`) |
 | 2 | Dépendances du socle | Middlewares Budget, Patrimoine et Financement (N2). Comptes, périodes et occurrences du moteur (M6), instantanés (M7), aperçu par écriture annulée. Aucune lecture ni écriture dans BPM |
 | 3 | Schéma, états, gardes | 11 tables, listes d'états dans `shared/produit/etats-famille.mjs`, liens composites vérifiés en base |
-| 4 | Calculs et lectures | 22 procédures `PROC_FB_*`, 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
-| 5 | Catalogue CHUB | 67 demandes `CHUB.FAMILLE.*`, contrats et champs générés |
-| 6 | Cibles et interfaces | Interface n° 3 `famille`, à côté de BPM-Astra (1) et de Mon projet de vie (2) |
+| 4 | Calculs et lectures | **24 procédures `PROC_FB_*`** (dans `M_procedures`, + `PROC_FB_lot`), 8 lectures des middlewares, chiffres nommés dans `api/src/produit/calculs/famille.mjs` et `partage.mjs` |
+| 5 | Catalogue CHUB | **72 demandes `CHUB.FAMILLE.*`**, contrats et champs générés |
+| 6 | Cibles et interfaces | Interface n° 3 `famille`, parmi les 6 interfaces enregistrées (`2` `mon-projet-de-vie` standard, `3` `famille`, `4` `financement`, `5` `programme`, `6` `exploitation`, `7` `forge` ; `BPM-Astra` `id = 1` supprimée) |
 | 7 | Réglages, droits et textes | Quatre rôles, réglages dans l'application, textes dans `api/src/produit/textes/contenus/famille/` |
-| 8 | Activation et retrait | Paramètre `chub.interfaceActive` : 3 ouvre Budget Famille au lancement, 1 ou 2 revient à l'interface d'avant. Aucune donnée n'est touchée |
+| 8 | Activation et retrait | Paramètre `chub.interfaceActive` (`M_interfaces`, ids `2..7`) : `3` ouvre Budget Famille au lancement, `2` revient à l'interface standard *Mon projet de vie*. Aucune donnée n'est touchée |
 
 ## 5. Règles de calcul
 

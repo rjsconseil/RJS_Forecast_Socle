@@ -4,6 +4,7 @@
   "exploitation",
   "famille",
   "financement",
+  "forge",
   "mon-projet-de-vie",
   "programme"
  ],
@@ -77,6 +78,22 @@
   "libelle.financer.sigle",
   "libelle.financer.surtitre",
   "libelle.financer.titre",
+  "libelle.forge.aide.catalogue",
+  "libelle.forge.aide.chub",
+  "libelle.forge.aide.creer",
+  "libelle.forge.aide.logs",
+  "libelle.forge.aide.manuel",
+  "libelle.forge.intro",
+  "libelle.forge.nav.catalogue",
+  "libelle.forge.nav.chub",
+  "libelle.forge.nav.creer",
+  "libelle.forge.nav.logs",
+  "libelle.forge.nav.manuel",
+  "libelle.forge.section",
+  "libelle.forge.sigle",
+  "libelle.forge.surtitre",
+  "libelle.forge.titre",
+  "libelle.forge.titre-court",
   "libelle.mpv.actions.cloturer-le-cycle",
   "libelle.mpv.actions.creer-une-tache",
   "libelle.mpv.actions.fixer-les-plafonds",
@@ -159,6 +176,7 @@
    "interfaces": [
     "exploitation",
     "famille",
+    "forge",
     "mon-projet-de-vie",
     "programme"
    ],
@@ -172,6 +190,7 @@
   {
    "interfaces": [
     "exploitation",
+    "forge",
     "mon-projet-de-vie",
     "programme"
    ],

@@ -49,7 +49,7 @@ import type {
 
 /**
  * Zone Tampon réactive (Signals) partagée par le cadre `ExpCadrePage` et les 7 vues `/exploitation/*`.
- * Zéro calcul métier en TypeScript : tous les agrégats proviennent des procédures SQL `PROC_EXP_*` / `FUNC_EXP_*`.
+ * Zéro calcul métier en TypeScript : tous les agrégats proviennent des procédures SQL `PROC_EP_*` / `FUNC_EP_*`.
  */
 @Injectable()
 export class ExpStore {
@@ -271,7 +271,7 @@ export class ExpStore {
     }
   }
 
-  // --- Mutations EXP_C_ ---
+  // --- Mutations EP_EXP_ ---
   async creerInstance(input: Parameters<ExpAcces['creerInstance']>[0]): Promise<ExpInstanceRow | null> {
     const res = await this.executer(() => this.acces.creerInstance(input));
     if (res) await this.chargerTout();
@@ -296,7 +296,7 @@ export class ExpStore {
     return res?.manifest ?? null;
   }
 
-  // --- Mutations EXP_I_ ---
+  // --- Mutations EP_INS_ ---
   async enregistrerDeploiement(input: Parameters<ExpAcces['enregistrerDeploiement']>[0]): Promise<boolean> {
     const res = await this.executer(() => this.acces.enregistrerDeploiement(input));
     if (res) await Promise.all([this.chargerInstallation(), this.chargerSynthese()]);
@@ -309,7 +309,7 @@ export class ExpStore {
     return res?.check ?? null;
   }
 
-  // --- Mutations EXP_M_ ---
+  // --- Mutations EP_MCO_ ---
   async synchroniserNuits(): Promise<number | null> {
     const res = await this.executer(() => this.acces.synchroniserNuits(this.instanceId()));
     if (res) await Promise.all([this.chargerMco(), this.chargerSynthese()]);
@@ -334,7 +334,7 @@ export class ExpStore {
     return Boolean(res);
   }
 
-  // --- Mutations EXP_INC_ ---
+  // --- Mutations EP_INC_ ---
   async creerIncident(input: Parameters<ExpAcces['creerTicket']>[0]): Promise<ExpIncidentRow | null> {
     const res = await this.executer(() => this.acces.creerTicket(input));
     if (res) await Promise.all([this.chargerIncidents(), this.chargerSynthese()]);
@@ -365,7 +365,7 @@ export class ExpStore {
     return this.executer(() => this.acces.exporterPostmortem(id));
   }
 
-  // --- EXP_D_ : Catalogue & Distribution N3 (EXP-P3 / Lot D) ---
+  // --- EP_DST_ : Catalogue & Distribution N3 (EXP-P3 / Lot D) ---
   async chargerDistribution(): Promise<void> {
     const iid = this.instanceId();
     try {
@@ -427,7 +427,7 @@ export class ExpStore {
     return res;
   }
 
-  // --- Mutations & Actions EXP_S_ (Supervision & Disponibilité) ---
+  // --- Mutations & Actions EP_SUP_ (Supervision & Disponibilité) ---
   async modifierSeuilsMetrique(
     id: string,
     rev: number,
@@ -487,7 +487,7 @@ export class ExpStore {
     return Boolean(res);
   }
 
-  // --- Mutations & Actions EXP_P_ (Performances, Baselines & Capacité) ---
+  // --- Mutations & Actions EP_PRF_ (Performances, Baselines & Capacité) ---
   async modifierBaseline(
     id: string,
     rev: number,

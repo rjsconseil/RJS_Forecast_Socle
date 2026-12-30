@@ -285,10 +285,26 @@ export class ObjectManager {
   /**
    * Crée un objet dans la transaction : ID par la politique centrale, méta et provenance,
    * contrôle des références déclarées par le module propriétaire de la nature.
+   * @param {any} tx
+   * @param {string} kind
+   * @param {Record<string, any>} fields
+   * @param {{ userId?: string | null, id?: string | null }} [options]
    */
-  create(tx, kind, fields, { userId = tx.userId } = {}) {
+  create(tx, kind, fields, { userId = tx.userId, id: forcedId = null } = {}) {
     const def = this.registry.kind(kind);
-    const id = this.newId(kind);
+    let id;
+    if (forcedId !== null && forcedId !== undefined) {
+      if (!def.selfOwned) fail('VALIDATION', `Identifiant imposé interdit pour la nature « ${kind} ».`, { kind });
+      if (typeof forcedId !== 'string' || !forcedId.startsWith(`${def.prefix}_`) || forcedId.length > 120) {
+        fail('VALIDATION', `Identifiant invalide pour « ${kind} » : ${forcedId}.`, { kind, id: forcedId });
+      }
+      if (tx.draft[def.collection]?.[forcedId]) {
+        fail('UNIQUENESS_VIOLATION', `Objet « ${kind} » déjà présent : ${forcedId}.`, { kind, id: forcedId });
+      }
+      id = forcedId;
+    } else {
+      id = this.newId(kind);
+    }
     checkFields(tx, def.collection, id, fields);
     const at = tx.now;
     const obj = {

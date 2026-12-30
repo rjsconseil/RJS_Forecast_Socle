@@ -1,6 +1,6 @@
 // Tests de la Famille 2_MCO V2 (`OUT-MCO-01`, `OUT-MCO-02`, `OUT-MCO-03`) :
-//   1. Contrats déclaratifs `DEMANDES_EXP_MCO_V2` & `routesMcoV2(s, LOTS_APRES)` ;
-//   2. Tests unitaires complets de `creerServiceMcoV2` (autonomes sous `node --test`) :
+//   1. Contrats déclaratifs `EP_MCO_DEMANDES_V2` & `ep_mco_routesMcoV2(s, LOTS_APRES)` ;
+//   2. Tests unitaires complets de `ep_mco_creerServiceMcoV2` (autonomes sous `node --test`) :
 //      - `cloreRotationSecret` (retrait fenêtre double-secret, révision, rejet secret en clair) ;
 //      - `capitaliserIncidentEnKb` (garde statut résolu/clos, schéma `SCHEMAS_PROGRAMME.kbArticles`, incident & drill) ;
 //      - `enregistrerPreuveProgramme` (garde NOT_FOUND avant init Programme, cible RJSF-ME-02, pass/partial, game_day/test_terrain) ;
@@ -12,11 +12,12 @@ import pg from 'pg';
 import { createSocle } from '../src/moteur/m_index.mjs';
 import { fail } from '../src/moteur/m_erreurs.mjs';
 import { MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
+import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { SCHEMAS_PROGRAMME } from '../src/modules/programme/schemas.mjs';
 import {
-  DEMANDES_EXP_MCO_V2,
-  creerServiceMcoV2,
-  routesMcoV2,
+  EP_MCO_DEMANDES_V2,
+  ep_mco_creerServiceMcoV2,
+  ep_mco_routesMcoV2,
 } from '../src/modules/exp/demandes-mco-v2.mjs';
 import {
   schemasExploitationDe,
@@ -36,20 +37,20 @@ const exigeAdmin = (ctx) => {
 /** Mini-harnais OM mémoire fidèle aux collections Moteur #2 pour les essais unitaires sans base externe. */
 function creerOmMemoire(initial = {}) {
   const COLLECTIONS = {
-    expInstance: 'expInstances',
-    expRunbook: 'expRunbooks',
-    expIncident: 'expIncidents',
-    expSecretRotation: 'expSecretRotations',
+    ep_exp_instance: 'ep_exp_instances',
+    ep_inc_runbook: 'ep_inc_runbooks',
+    ep_inc_ticket: 'ep_inc_tickets',
+    ep_mco_secret_rotation: 'ep_mco_secret_rotations',
     program: 'programs',
     deliverable: 'deliverables',
     kbArticle: 'kbArticles',
     evidence: 'evidences',
   };
   const PREFIXES = {
-    expInstance: 'eci',
-    expRunbook: 'eir',
-    expIncident: 'eit',
-    expSecretRotation: 'ems',
+    ep_exp_instance: 'eci',
+    ep_inc_runbook: 'eir',
+    ep_inc_ticket: 'eit',
+    ep_mco_secret_rotation: 'ems',
     program: 'prg',
     deliverable: 'dlv',
     kbArticle: 'kba',
@@ -100,8 +101,8 @@ function creerOmMemoire(initial = {}) {
   return om;
 }
 
-test('DEMANDES_EXP_MCO_V2 et routesMcoV2 exposent les 3 contrats POST attendus', () => {
-  assert.deepEqual(DEMANDES_EXP_MCO_V2, [
+test('EP_MCO_DEMANDES_V2 et ep_mco_routesMcoV2 exposent les 3 contrats POST attendus', () => {
+  assert.deepEqual(EP_MCO_DEMANDES_V2, [
     {
       demande: 'CHUB.EXP.MCO.SECRETS.CLORE_ROTATION',
       domaine: 'exp-mco',
@@ -134,8 +135,8 @@ test('DEMANDES_EXP_MCO_V2 et routesMcoV2 exposent les 3 contrats POST attendus',
     capitaliserIncidentEnKb: (ctx, id, body) => { appels.push(['kb', ctx, id, body]); return { kbArticleId: 'kba_1' }; },
     enregistrerPreuveProgramme: (ctx, id, body) => { appels.push(['preuve', ctx, id, body]); return { evidenceId: 'evd_1' }; },
   };
-  const lots = { lotsApres: ['expEtatMco', 'expIncStats'] };
-  const routes = routesMcoV2(() => fauxService, lots);
+  const lots = { lotsApres: ['epMcoEtat', 'epIncStatistiques'] };
+  const routes = ep_mco_routesMcoV2(() => fauxService, lots);
 
   assert.equal(routes.length, 3);
   assert.deepEqual(
@@ -154,21 +155,21 @@ test('DEMANDES_EXP_MCO_V2 et routesMcoV2 exposent les 3 contrats POST attendus',
   assert.deepEqual(appels.map((a) => a[0]), ['clore', 'kb', 'preuve']);
 });
 
-test('creerServiceMcoV2 (unitaire) : cloreRotationSecret, capitaliserIncidentEnKb et enregistrerPreuveProgramme', async () => {
+test('ep_mco_creerServiceMcoV2 (unitaire) : cloreRotationSecret, capitaliserIncidentEnKb et enregistrerPreuveProgramme', async () => {
   const userId = 'usr_1';
   const ctx = { userId, identity: { userId, role: 'admin', email: 'ops@rjs.local' } };
   const om = creerOmMemoire({
-    expInstance: [{ id: 'eci_1', userId, code: 'MAC-LOCAL', label: 'Poste Mac local' }],
-    expRunbook: [{
+    ep_exp_instance: [{ id: 'eci_1', userId, code: 'MAC-LOCAL', label: 'Poste Mac local' }],
+    ep_inc_runbook: [{
       id: 'eir_11', userId, code: 'I-11', severity: 'P2', category: 'Travail de nuit',
       symptom: 'Travail de nuit en échec', probableCause: 'Disque plein', diagnosticCmd: 'npm run nuit',
     }],
-    expSecretRotation: [{
+    ep_mco_secret_rotation: [{
       id: 'ems_1', userId, instanceId: 'eci_1', secretCategory: 'SOCLE_AUTH_SECRET',
       rotatedAt: '2026-12-10T10:00:00.000Z', previousRemovedAt: null, nextDueAt: '2027-03-10',
       owner: 'admin', notes: 'Double secret actif', revision: 1,
     }],
-    expIncident: [
+    ep_inc_ticket: [
       {
         id: 'eit_open', userId, instanceId: 'eci_1', runbookCode: 'I-11', isDrill: false,
         code: 'INC-001', severity: 'P2', title: 'Nuit en échec', symptom: 'Disque saturé',
@@ -191,7 +192,7 @@ test('creerServiceMcoV2 (unitaire) : cloreRotationSecret, capitaliserIncidentEnK
     ],
   });
 
-  const svc = creerServiceMcoV2({ om, exige: exigeAdmin });
+  const svc = ep_mco_creerServiceMcoV2({ om, exige: exigeAdmin });
 
   // 1. Contrôles d'accès
   assert.throws(() => svc.cloreRotationSecret({}, 'ems_1', {}), (err) => err.code === 'CONTEXT_REQUIRED');
@@ -266,7 +267,7 @@ test('creerServiceMcoV2 (unitaire) : cloreRotationSecret, capitaliserIncidentEnK
 
   // 5. Mode délégué P1/P2 via `modules.programme`
   const appelsProgramme = [];
-  const svcDelegue = creerServiceMcoV2({
+  const svcDelegue = ep_mco_creerServiceMcoV2({
     om,
     stateOf: () => om.state,
     exige: exigeAdmin,
@@ -295,20 +296,20 @@ test('creerServiceMcoV2 (unitaire) : cloreRotationSecret, capitaliserIncidentEnK
 
 const HAS_PG_TEST = Boolean(process.env.SOCLE_PG_URL_ESSAIS || process.env.SOCLE_PG_URL);
 
-test('creerServiceMcoV2 sur PostgreSQL 17 Moteur #2 (bout-en-bout réel)', { skip: !HAS_PG_TEST }, async () => {
+test('ep_mco_creerServiceMcoV2 sur PostgreSQL 17 Moteur #2 (bout-en-bout réel)', { skip: !HAS_PG_TEST }, async () => {
   const base = await ouvrirBaseEssai();
   const { program: schemaProgram } = schemasExploitationDe(base.schema);
   const racine = new URL(base.url);
   racine.searchParams.delete('options');
 
   const expSocle = await createSocle({
-    modules: MOTEURS_SECONDAIRES_MODULES.exploitation,
+    modules: filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation),
     pgUrl: racine.href,
     schema: schemaProgram,
   });
 
-  const svcDirect = creerServiceMcoV2({ om: expSocle.om, exige: exigeAdmin });
-  const svcDelegue = creerServiceMcoV2({
+  const svcDirect = ep_mco_creerServiceMcoV2({ om: expSocle.om, exige: exigeAdmin });
+  const svcDelegue = ep_mco_creerServiceMcoV2({
     om: expSocle.scopeOf('exp').om,
     stateOf: expSocle.stateOf,
     modules: { programme: expSocle.modules.programme },
@@ -317,6 +318,7 @@ test('creerServiceMcoV2 sur PostgreSQL 17 Moteur #2 (bout-en-bout réel)', { ski
 
   const userId = 'usr_mco_v2_pg';
   const ctx = { userId, identity: { userId, role: 'admin', email: 'ops@rjs.local' } };
+  await expSocle.modules.users.assurerProfilSso({ id: userId, label: 'MCO V2 PG' });
   let seq = 0;
   const rk = () => `exp-mco-v2-pg-${++seq}`;
 

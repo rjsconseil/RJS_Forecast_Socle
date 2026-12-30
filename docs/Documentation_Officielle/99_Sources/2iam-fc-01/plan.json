@@ -1,0 +1,138 @@
+{
+ "cle": "2iam-fc-01",
+ "code": "FC-01",
+ "reference": "2IAM-FC-01",
+ "titre": "2IAM Forecast",
+ "genre": "Spécification technique d’implémentation — 2IAM Forecast (Lots 1–7B & Option B)",
+ "version": "0.2",
+ "date": "30 décembre 2026",
+ "fichier": "98_Travail/2IAM/2IAM-FC-01_2IAM-Forecast_Implementation-Plateforme-et-Forge_v0.2.pdf",
+ "pages": 19,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Frontière #1 Angular : Anneau 1 pur, ForgeStore et amont CHUB",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Directive `rjs-2iam.directive.ts` en mode séquence Anneau 1 pur",
+     "page": 7
+    },
+    {
+     "num": "1.2",
+     "titre": "Purge intégrale de `web/src/app/forge/` : `69` séquences et `0` ID long",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Double indexation `ForgeStore` et positionnement strict EN AMONT de `CHUB`",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Architecture en amont de CHUB : SSOT \"2IAM\", 13 CHUB.2IAM.*, 4 N2 et Sécurité",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "SSOT unique PostgreSQL 17 **`\"2IAM\"`** (`2m_moteur/` v2.0.0) & frontière **`\"Operations\"`**",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Bus **`CHUB.2IAM.*`** à **`13` demandes** : Pivot Autonome **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**",
+     "page": 11
+    },
+    {
+     "num": "2.3",
+     "titre": "Les `4` modules N2 et les `2` seuls relais autorisés vers `2m_shell.mjs`",
+     "page": 12
+    },
+    {
+     "num": "2.4",
+     "titre": "Gouvernance **3 crans**, propagation `AsyncLocalStorage` et anti-boucle `422`",
+     "page": 13
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Pilotes Forge (94 IDs) & BPM (115 IDs), 4/4 ISO et Topologie Bi-CHUB 4/4",
+   "page": 15,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Inventaire live des `2` projets actifs dans le SSOT **`\"2IAM\"`** (`209` séquences)",
+     "page": 15
+    },
+    {
+     "num": "3.2",
+     "titre": "Trois parcours documentés exécutables **à la volée** (`2M9`)",
+     "page": 15
+    },
+    {
+     "num": "3.3",
+     "titre": "Campagne **`4/4` ISO** & topologie Bi-CHUB **`4/4`** (`:4300/:3400/:3410/:3420/:3430/:3440`)",
+     "page": 16
+    },
+    {
+     "num": "3.4",
+     "titre": "Double lecture Front taggué ↔ Log Back-Office horodaté",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Portes CI bloquantes, bilan Lots 1–7B + Option B et promotion v1.0",
+   "page": 18,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Portes CI bloquantes en production (toutes à `0` anomalie)",
+     "page": 18
+    },
+    {
+     "num": "4.2",
+     "titre": "Feuille de route incrémentale : Lots 1–7B & Option B acquis, dernières bascules prod V3",
+     "page": 18
+    },
+    {
+     "num": "4.3",
+     "titre": "Critères de promotion `v0.2` → `v1.0` (`98_Travail` → `01_Methodes_et_Technologies/2_2IAM/`)",
+     "page": 19
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Architecture bout-en-bout de 2IAM Forecast (Lots 1–4)",
+   "chapitre": 1,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Banc Bi-CHUB 4/4 et bilan des 2 projets Forge & BPM",
+   "chapitre": 3,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

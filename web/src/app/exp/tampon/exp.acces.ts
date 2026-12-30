@@ -72,7 +72,7 @@ export class ExpAcces {
     return this.chub.executerDonnees('CHUB.EXP.INITIALISER', {});
   }
 
-  // --- EXP_C_ : Core, Inventaire, Synthèse & Manifestes ---
+  // --- EP_EXP_ : Core, Inventaire, Synthèse & Manifestes ---
   listerInstances(environment?: string): Promise<{ items: ExpInstanceRow[] }> {
     return this.chub.lireDonnees('CHUB.EXP.CORE.INSTANCES.LISTER', environment ? { environment } : {});
   }
@@ -135,7 +135,7 @@ export class ExpAcces {
     );
   }
 
-  // --- EXP_I_ : Déploiements & Contrôles de réception ---
+  // --- EP_INS_ : Déploiements & Contrôles de réception ---
   listerDeploiements(instanceId?: string | null): Promise<{ items: ExpDeploymentRow[] }> {
     return this.chub.lireDonnees('CHUB.EXP.INSTALL.DEPLOIEMENTS.LISTER', instanceId ? { instanceId } : {});
   }
@@ -167,7 +167,7 @@ export class ExpAcces {
     });
   }
 
-  // --- EXP_M_ : MCO, Nuits, Sauvegardes 3-2-1, Rituels & Rotations de secrets ---
+  // --- EP_MCO_ : MCO, Nuits, Sauvegardes 3-2-1, Rituels & Rotations de secrets ---
   lireEtatMco(instanceId?: string | null): Promise<ExpMcoEtatData> {
     return this.chub.lireDonnees('CHUB.EXP.MCO.ETAT.LIRE', instanceId ? { instanceId } : {});
   }
@@ -219,7 +219,7 @@ export class ExpAcces {
     return this.chub.executerDonnees('CHUB.EXP.MCO.SECRETS.NOTER_ROTATION', { ...input });
   }
 
-  // --- EXP_INC_ : 12 Runbooks I-01..I-12, Incidents & Post-mortems ---
+  // --- EP_INC_ : 12 Runbooks I-01..I-12, Incidents & Post-mortems ---
   listerRunbooks(q?: string): Promise<{ items: ExpRunbookRow[] }> {
     return this.chub.lireDonnees('CHUB.EXP.INCIDENTS.RUNBOOKS.LISTER', q ? { q } : {});
   }
@@ -259,7 +259,7 @@ export class ExpAcces {
     return this.chub.lireDonnees('CHUB.EXP.INCIDENTS.TICKETS.EXPORTER_POSTMORTEM', { id });
   }
 
-  // --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
+  // --- EP_DST_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
   lireCatalogueDistrib(query?: { categorie?: string; q?: string; instanceId?: string | null }): Promise<ExpCatalogueDistribData> {
     return this.chub.lireDonnees('CHUB.EXP.DISTRIB.CATALOGUE.LIRE', {
       ...(query?.categorie ? { categorie: query.categorie } : {}),
@@ -340,7 +340,7 @@ export class ExpAcces {
     return this.chub.apercevoirDonnees('CHUB.EXP.DISTRIB.DESINSTALLATION.PLANIFIER', { ...input });
   }
 
-  // --- EXP_S_ : Supervision 23+ métriques, Alertes SQL, Config OBS-01, 5 Sondes & SLO ---
+  // --- EP_SUP_ : Supervision 23+ métriques, Alertes SQL, Config OBS-01, 5 Sondes & SLO ---
   lireCatalogueMetriques(
     instanceId?: string | null,
     family?: string,
@@ -451,7 +451,7 @@ export class ExpAcces {
     );
   }
 
-  // --- EXP_P_ : Performances, Baselines officielles, Santé PG 17, x-request-id & Capacité T1–T4 ---
+  // --- EP_PRF_ : Performances, Baselines officielles, Santé PG 17, x-request-id & Capacité T1–T4 ---
   listerBaselines(): Promise<{ items: ExpBaselineRow[] }> {
     return this.chub.lireDonnees('CHUB.EXP.PERF.BASELINES.LISTER', {});
   }

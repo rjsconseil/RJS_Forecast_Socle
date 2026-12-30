@@ -148,6 +148,9 @@ async function reinitialiserSchema(url, version) {
                 EXECUTE format('DELETE FROM %I.%I', t.schemaname, t.tablename);
               END IF;
             END LOOP;
+            EXECUTE format('DELETE FROM %I."M_formules" WHERE NOT origine', sch_prg);
+            EXECUTE format('UPDATE %I."M_interfaces" SET actif = false, parametres = ''{}''::jsonb WHERE actif OR parametres <> ''{}''::jsonb', sch_prg);
+            EXECUTE format('DELETE FROM %I."M_app_groups"', sch_prg);
             EXECUTE format('DELETE FROM %I."M_versions"', sch_prg);
             EXECUTE format('DELETE FROM %I."M_store" WHERE key <> %L', sch_prg, '${CLE_VERSION}');
             FOR s IN

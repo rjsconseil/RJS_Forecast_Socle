@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CalendarPage } from '../../../calendar/calendar.page';
+import { Rjs2iamDirective } from '../../../suite-cadre/rjs-2iam.directive';
 
 /**
  * Calendrier de l'étape « Vivre le cycle » : copie de l'habillage BPM du calendrier transverse (bpm/pages/calendar.page).
@@ -9,8 +10,8 @@ import { CalendarPage } from '../../../calendar/calendar.page';
  */
 @Component({
   selector: 'mpv-calendrier',
-  imports: [CalendarPage],
+  imports: [CalendarPage, Rjs2iamDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-calendar-page />`,
+  template: `<app-calendar-page rjs2iam="56" />`,
 })
 export class MpvCalendrierPage {}

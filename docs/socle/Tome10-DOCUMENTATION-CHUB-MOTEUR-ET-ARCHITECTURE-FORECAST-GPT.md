@@ -1,8 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **437 demandes au catalogue** · **7 portes CI bloquantes**
+**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **563 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **304 routes modules** `N0`–`N3`, **14 cibles HTTP** particulières et **2 alias** à clé fixe, soit **437 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les **5 mécanismes métier paramétrables A à E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **304 routes modules** `N0`–`N3` sur la Jambe 1 (**547 routes applicatives Bi-Jambe** avec la Jambe 2), **14 cibles HTTP** particulières et **2 alias** à clé fixe, soit **563 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les **5 mécanismes métier paramétrables A à E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -54,7 +54,7 @@ Une notification, un lien profond ou un retour de connexion peuvent provoquer un
 ```mermaid
 flowchart TB
     U["Personne · comprendre, prévoir, agir"]
-    I["S6 · Interface active<br/>BPM-Astra ou Mon projet de vie"]
+    I["S6 · Interface active<br/>Mon projet de vie (standard) + 5 interfaces N3 (id = 2..7)"]
     T["S5 · Coquille et relais<br/>formulaire, contexte, restitution"]
     H["S4 · CHUB<br/>choisir une demande et sa cible"]
     B["N3 · BPM<br/>composer le projet de vie"]
@@ -85,7 +85,7 @@ flowchart TB
     H -.->|SSE · changement à relire| T
 ```
 
-**Lecture du dessin.** Les quatre boîtes N0 à N3 forment ensemble la strate **S3**. Les flèches entre elles résument les dépendances autorisées de certains modules. Elles ne prescrivent aucune traversée obligatoire de toutes les boîtes. Les doubles flèches regroupent demande et réponse. Les pointillés montrent l’avis de changement envoyé aux autres écrans. Le dessin omet les extensions pour rester lisible. Leur sens exact est donné [plus loin](#transmission).
+**Lecture du dessin.** Les quatre boîtes N0 à N3 forment ensemble la strate **S3**. En topologie **V2.0 Bi-CHUB PostgreSQL 17**, le dispatcheur frontal **`:3400`** aiguille les demandes `CHUB` vers 4 instances spécialisées (`:3410` Jambe 1 Forecast cœur, `:3420` Jambe 2 Exploitation/Programme/Forge, `:3430` moteur autonome 2IAM et `:3440` Moteur Autonome de Financement Option 3A, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)). Les flèches entre N0–N3 résument les dépendances autorisées de certains modules. Elles ne prescrivent aucune traversée obligatoire de toutes les boîtes. Les doubles flèches regroupent demande et réponse. Les pointillés montrent l’avis de changement envoyé aux autres écrans. Le dessin omet les extensions pour rester lisible. Leur sens exact est donné [plus loin](#transmission).
 
 **Sans lecteur Mermaid**, il suffit de retenir cette phrase. L’utilisateur agit dans une page. Un relais prépare sa demande. CHUB appelle le responsable. Les modules demandent au moteur de lire ou de modifier les faits. PostgreSQL établit un résultat cohérent. Le serveur le restitue et, si les faits ont changé, prévient les autres écrans concernés.
 
@@ -250,14 +250,14 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | Répertoire observé | Nombre | Portée |
 |---|---:|---|
 | `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
-| `M_interfaces` | 5 | Deux interfaces de référence enregistrées |
+| `M_interfaces` | 6 | Six interfaces enregistrées (`id = 2..7` : `mon-projet-de-vie` standard, `famille`, `financement`, `programme`, `exploitation`, `forge`) |
 | `M_formules` | 203 | Expressions déclarées dans cette installation |
-| `M_reglages` | 901 | Définitions de réglages |
+| `M_reglages` | 903 | Définitions de réglages |
 | `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
-| `M_etats` et `M_transitions` | 71 et 45 | Valeurs et transitions déclarées |
+| `M_etats` et `M_transitions` | 190 et 82 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
 | `M_traitements` | 33 | Modèles de traitement enregistrés |
-| `M_lectures` | 76 | toutes rattachées à une procédure : 27 gardent leur résultat, 12 relisent leurs lignes |
+| `M_lectures` | 76 | toutes rattachées à une procédure (`0` lecture directe sans procédure) |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
@@ -564,7 +564,7 @@ Le moteur reconnaît le régime financé lorsque montant et date d’attribution
 
 Une modification de la source s’appuie sur `fundingSourceLocked`. Le contrôle tient compte des règlements. Une demande de baisse doit également respecter les dépassements déjà facturés, les parts déjà distribuées et le montant déjà réglé. L’écran doit expliquer quel plancher empêche la baisse et offrir l’accès aux tâches ou aux décisions qui le justifient.
 
-### 10.3 Quatre lectures spécialisées
+### 10.3 Cinq lectures spécialisées
 
 | Lecture | Fonction de la procédure | Comment s’en servir |
 |---|---|---|
@@ -572,6 +572,7 @@ Une modification de la source s’appuie sur `fundingSourceLocked`. Le contrôle
 | `fnVentilations` | `PROC_FN_ventilations` rapproche parts, temps, achats, retours et demandes. | Expliquer une jauge de tâche, notamment une différence entre temps et trésorerie. |
 | `fnReglements` | `PROC_FN_reglements` inclut le règlement en cours d’examen dans les contrôles. | Chiffrer la part ou l’autorisation manquante avant de confirmer. |
 | `fnAbandon` | `PROC_FN_abandon` prépare la restitution des moyens et les ajustements nécessaires. | Montrer ce qui sera libéré et ce qui doit rester couvert. |
+| `fnSources` | `PROC_FN_sources` synthétise les enveloppes et flux par source (`cycle` vs `patrimoine`). | Comparer le poids financé sur le cycle face au prélèvement patrimoine. |
 
 Les [déclarations de lecture](../../api/src/modules/financement/lectures.mjs) et le [SQL FN](../../base-de-donnees/objets/10-financement-fn.sql) donnent les entrées précises. Les états `unallocated`, `ok`, `at-risk` et `deficit` décrivent une situation financière. Les états `active`, `abandoned` et `closed` décrivent le cycle de vie de l’enveloppe. Un projet actif peut demander une intervention financière.
 
@@ -597,7 +598,7 @@ Le [plan d’abandon](../../f_moteur/api/f_lifecycle/f_lifecycle.mjs) détermine
 
 La fermeture définitive de l’enveloppe est une autre décision. Un dépassement déjà accordé mais non facturé peut empêcher cette fermeture. Aucune de ces actions ne constitue la clôture du cycle de vie mensuel.
 
-**Choix d’architecture.** Conserver FN dans N2 tant que l’atomicité de la dépense, de la part et de la décision du financeur apporte une garantie utile. Réexaminer une extraction lorsque la facturation a un domaine vraiment distinct, plusieurs consommateurs indépendants, une nécessité de livraison séparée et des contrats éprouvés. Il faudra alors démontrer comment reprendre une décision interrompue entre les deux systèmes sans double imputation.
+**Choix d’architecture (`[En place]` en V2.0).** La façade `N2` `FN_` reste active sur la Jambe 1 pour préserver l’atomicité `REPEATABLE READ` entre dépense, part et décision du financeur dans `BPM`. En parallèle, le **Moteur Autonome de Financement `F_`** (`f_moteur/`, 9 organes `F1`–`F9`, schéma PostgreSQL dédié `"Financement"`, processus dédié `:3440` détaché de la Jambe 2 en Option 3A) est désormais **livré** et documenté en détail au [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md).
 
 <a id="cloture"></a>
 
@@ -641,7 +642,7 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 
 # Partie II — CHUB, de la demande de l’utilisateur à l’action suivante
 
-## 12. Une porte d’entrée, deux interfaces, deux circuits de service
+## 12. Une porte d’entrée, six interfaces, un bus unique
 
 **CHUB signifie Central HUB.** Il répond à deux questions. « Quelle interface doit accueillir cette personne ? » puis « Quel acteur sait traiter cette intention ? ». La première question concerne le branchement de l’interface. La seconde concerne le contrat du back-office. Réussir la première ne démontre pas que toutes les pages ont adopté le second.
 
@@ -649,11 +650,11 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 
 1. La [coquille neutre](../../web/src/app/chub/forecast-host.page.ts) isole le sous-chemin `bilans`. Elle conserve les paramètres et le fragment de l’adresse.
 2. Le [service d’interface](../../web/src/app/core/chub-interface.ts) obtient la sélection par `GET /api/chub/interface`. Le démarrage des réglages peut également fournir cet état. La résolution publique est accessible avant connexion.
-3. [Administration](../../api/src/modules/administration/index.mjs) lit la sélection disponible en base et s’appuie sur la [règle de résolution](../../api/src/moteur/m_reglages/m_chub.mjs). Une ligne active de `M_interfaces` a priorité. En l’absence de ligne active, le paramètre `chub.interfaceActive` applicable est considéré, puis le standard. Le [catalogue produit](../../api/src/produit/chub-interfaces.mjs) donne 1 pour `bpm-astra` et 2 pour `mon-projet-de-vie`.
+3. [Administration](../../api/src/modules/administration/index.mjs) lit la sélection disponible en base et s’appuie sur la [règle de résolution](../../api/src/moteur/m_reglages/m_chub.mjs). Une ligne active de `M_interfaces` a priorité. En l’absence de ligne active, le paramètre `chub.interfaceActive` applicable est considéré, puis le standard. Le [catalogue produit](../../api/src/produit/chub-interfaces.mjs) inscrit **6 interfaces (`id = 2..7`)** : `2` pour `mon-projet-de-vie` (`role: 'standard'`, repli garanti), `3` pour `famille`, `4` pour `financement`, `5` pour `programme`, `6` pour `exploitation` et `7` pour `forge` *(l'ancienne interface `bpm-astra`, ancien `id = 1`, a été supprimée)*.
 4. L’interface résout la cible sémantique « bilans » avec le [registre du site](../../web/src/app/platform/applications.ts). Un lien projet peut transporter `coreProjectId` et un lien mouvement l’identité de la ligne. Sans résolution, la coque retombe sur l’accueil prévu. Les paramètres explicitement présents dans le lien prévalent sur ceux de la cible résolue.
 5. Les [gardes de routage](../../web/src/app/chub/chub-route.guard.ts) peuvent rediriger un accès à une interface inactive ou à une vue de recette désactivée. L’API garde le dernier mot sur les droits de lire et de modifier.
 
-**Nommage stabilisé (U6 · `[En place]`).** Dans la réponse HTTP et dans le service Angular [`ChubInterfaceService`](../../web/src/app/core/chub-interface.ts), les deux identités sont explicitement séparées : `interfaceId()` porte l'identifiant entier (`1`, `2`, …) et `interfaceCode()` porte le code texte (`'bpm-astra'`, `'mon-projet-de-vie'`), en plus des accesseurs rétrocompatibles.
+**Nommage stabilisé (U6 · `[En place]`).** Dans la réponse HTTP et dans le service Angular [`ChubInterfaceService`](../../web/src/app/core/chub-interface.ts), les deux identités sont explicitement séparées : `interfaceId()` porte l'identifiant entier (`2`, `3`, …, `7`) et `interfaceCode()` porte le code texte (`'mon-projet-de-vie'`, `'famille'`, `'financement'`, `'programme'`, `'exploitation'`, `'forge'`), en plus des accesseurs rétrocompatibles.
 
 **Bascule contrôlée.** `CHUB.INTERFACE.CONFIGURER` et `CHUB.INTERFACE.REINITIALISER` visent le paramètre fixe `chub.interfaceActive`. Le changement de paramètre peut générer dans la même transaction un appel à `M_PROC_activer_interface`. Le champ `origin` explique la source retenue. Pour vérifier une bascule, observer le résultat de la commande, relire la résolution et ouvrir une adresse neutre. Un simple succès HTTP ne démontre pas qu’un ancien choix en base a disparu.
 
@@ -663,9 +664,9 @@ Le métier et les services partagés passent par la même entrée et gardent cha
 
 **Métier.** Le catalogue lie une demande à chacune des **91 routes BPM**, et ajoute les trois demandes `CHUB.INTERFACE.*` : ce sont les **94 demandes du cœur `BPM`**. Une demande logique de lecture peut donc voyager dans un POST.
 
-**État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, `BPM-Astra`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**216 demandes**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
+**État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, les 5 autres interfaces `N3` `id = 3..7`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**563 demandes au catalogue**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
 
-**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **343 demandes transverses** du catalogue.
+**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **469 demandes transverses** du catalogue.
 
 | Service | Cible interne | Sens pour l’utilisateur |
 |---|---|---|
@@ -1212,7 +1213,7 @@ Cette règle commence **avant la connexion** et s’applique jusqu’à la fin d
 
 #### Le périmètre couvert (`[En place]`)
 
-Le catalogue relie toutes les routes des douze modules, sans exception, et les entrées particulières du serveur HTTP (session, catalogue, exploitation, temps réel). `npm run controle:chub` affiche le décompte et échoue si une route n’a pas sa demande. Le total est tenu à jour dans la [page des chiffres](./CHIFFRES-DE-LA-BIBLE.md).
+Le catalogue relie toutes les routes des 14 modules de la Jambe 1 et des 17 modules de la Jambe 2 (31 modules au total), sans exception, et les entrées particulières du serveur HTTP (session, catalogue, exploitation, temps réel). `npm run controle:chub` affiche le décompte et échoue si une route n’a pas sa demande. Le total est tenu à jour dans la [page des chiffres](./CHIFFRES-DE-LA-BIBLE.md).
 
 Le verbe HTTP ne dit pas tout. Quatre familles de lectures ne sont pas de simples `GET`, et passent elles aussi par CHUB :
 
@@ -1308,7 +1309,7 @@ Un objectif créé par CHUB pouvait manquer au calendrier SQL : la table `PT_lif
 | `CHUB.PILOTAGE.CHIFFRE.LIRE` | 13 | 50,3 ms | **3,7 ms** | **4,4 ms** | 7,3 Ko | 2,0 Ko |
 | `CHUB.MOUVEMENTS.LIGNE.DETAIL` | 7 | 36,5 ms | **2,4 ms** | **4,7 ms** | 3,8 Ko | 1,5 Ko |
 
-Une écriture prend 78 ms (médiane) quand le mois compte 20 mouvements et 102 ms quand il en compte 300, soit 1,3 fois plus. `npm run chub:bench -- --verifier`, lancé par les contrôles GitHub, échoue si cette croissance dépasse 2,5, si le démarrage d'une des trois interfaces dépasse 520 000 octets avant compression ou si une durée sort des limites écrites dans [`bench-chub.mjs`](../../scripts/bench-chub.mjs). Depuis le 24 décembre 2026, une interface ne reçoit au démarrage que les textes communs et les siens : 505 123 octets pour BPM-Astra, 443 997 pour Mon projet de vie et 373 500 pour Budget Famille, au lieu de 632 673 pour chacune ([relevés](../releves/socle-textes-par-interface-2026-12-24.md)).
+Une écriture prend 78 ms (médiane) quand le mois compte 20 mouvements et 102 ms quand il en compte 300, soit 1,3 fois plus. `npm run chub:bench -- --verifier`, lancé par les contrôles GitHub, échoue si cette croissance dépasse 2,5, si le démarrage d'une interface dépasse 520 000 octets avant compression ou si une durée sort des limites écrites dans [`bench-chub.mjs`](../../scripts/bench-chub.mjs). Depuis le 24 décembre 2026, chaque interface ne reçoit au démarrage que les textes communs et les siens : à la mesure initiale de cette date (antérieure à la suppression de `BPM-Astra` et à l'ajout des interfaces Jambe 2), 443 997 octets pour Mon projet de vie et 373 500 pour Budget Famille (et 505 123 pour l'ancienne BPM-Astra supprimée), au lieu de 632 673 pour chacune ([relevés](../releves/socle-textes-par-interface-2026-12-24.md)).
 
 **Contrôle de justesse automatisé (`[En place]` · [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs)).** La suite compare bit-à-bit 10 lectures CHUB complètes (`dashboard`, `summary`, `life-management`, `meteo`, `register`, `bilans`, `closing`, `projects`, `patrimoine`, `goals`) entre un serveur vivant (relecture sélective active) et une instance froide ouverte sur la même base PostgreSQL, sur les **5 scénarios exigés** : mutation locale, changement de jour (`SOCLE_TODAY`), modification d’un paramètre global (`REG_parameters`), clôture de période (`M_snapshots`/`M_snapshot_items` figé + ouvert) et changement de profil (`User A ↔ User B`). **70 comparaisons complètes concordantes, 0 divergence.**
 
@@ -1365,10 +1366,10 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 
 | Preuve / Porte CI | Implémentation vérifiée | Résultat |
 |---|---|---|
-| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **216/216 demandes** en bijection mécanique (304 routes modules N0–N3 + 9 spéciales + 2 alias), 0 orpheline |
+| **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **563/563 demandes** en bijection mécanique (**304 routes modules** Jambe 1, 547 Bi-Jambe + **14 cibles HTTP** + **2 alias**), 0 orpheline |
 | **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | Tout le code du site scanné, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
 | **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
-| **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Astra, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |
+| **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |
 | **Porte #5 · Cas témoin 60 € & matrice 4 rôles** | [`chub-cas-temoin-60e.test.mjs`](../../api/test/chub-cas-temoin-60e.test.mjs) | **« Colle · 60 € · Cuisine »** (`cycle` → 4 940 € vs `patrimoine` → cycle intact) + visiteur / User A / User B isolé / Admin `SEC-07` 100 % via CHUB |
 | **Porte #7 · Observabilité & Prometheus** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`m_prometheus.mjs`](../../api/src/moteur/m_services/m_prometheus.mjs) | Journaux structurés (`chub.demande`, `chub.hors_chub_rejected`), compteurs `rjs_chub_*`, bloc `chub` dans `CHUB.ADMIN.RUNTIME.LIRE` |
 | **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendrier` & `FUNC_PT_objectifs`, 0 divergence `planRelecture`, durées tenues par `chub:bench` (§ 19.4) |
@@ -1384,13 +1385,14 @@ SOCLE_PG_URL_ESSAIS=postgres://rjsdesign@localhost:5432/socle_test node --test a
 
 À chaque évolution, actualiser la décision, le propriétaire, les consommateurs, le contrat, l’exemple chiffré et sa preuve. Relever la nouvelle révision du code. Lancer `npm run bible:chiffres -- --maj` : la commande corrige les chiffres et liste les inventaires à compléter. Lorsqu’un comportement change, indiquer dans quelle version il a été constaté. Un simple changement de nom dans la documentation ne corrige aucune divergence de contrat.
 
-**Correspondance avec les dix documents sources.** Cette synthèse se lit seule. Les liens ci-dessous permettent de revenir à la formulation historique et de retrouver la responsabilité éditoriale prévue par le tome 9.
+**Correspondance avec les onze documents de la Bible.** Cette synthèse se lit seule. Les liens ci-dessous permettent de revenir à la formulation détaillée et de retrouver la responsabilité éditoriale prévue par le tome 9.
 
 - [Tome 0 · Référence du protocole](./Tome0-DOCUMENTATION-CHUB.md) · strates, inventaires et contrats. Repris dans les chapitres 1 à 4 et 12 à 16.
 - [Tome 1 · Interfaces et émetteurs](./Tome1-DOCUMENTATION-CHUB-INTERFACES-ET-EMETTEURS.md) et [tome 2 · Données et formulaires](./Tome2-DOCUMENTATION-CHUB-DONNEES-ET-FORMULAIRES.md) · parcours et gestes, chapitres 12, 14, 16 et 17.
-- [Tome 3 · Canal et services du socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md) · fil directeur de la partie II et corrections U1 à U6. [Tome 4 · Propagation verticale](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) · huit parcours, chapitres 13 à 16.
+- [Tome 3 · Canal et services du socle](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md) · fil directeur de la partie II, routage Bi-CHUB V2.0 et corrections U1 à U6. [Tome 4 · Propagation verticale](./Tome4-DOCUMENTATION-CHUB-PROPAGATION-VERTICALE.md) · huit parcours, chapitres 13 à 16.
 - [Tome 5 · Moteur et sections](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · trame de la partie I, des fonctions M1 à M10 au financement et à la clôture. [Tome 6 · Diagnostics](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) · chapitres 18 et 19.
 - [Tome 7 · Fabrique fonctionnelle](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md), [tome 8 · Applications et évolutions](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) et [tome 9 · Gouvernance](./Tome9-DOCUMENTATION-CHUB-GOUVERNANCE-BIBLE.md) · critères d’ouverture, arbitrages et entretien, chapitres 17 à 20.
+- [Tome 11 · Moteur Autonome de Financement `F_`](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · architecture complète du moteur autonome `f_moteur/` (`:3440`, schéma `"Financement"`, Option 3A détachée de la Jambe 2).
 
 **Le test le plus simple pour une nouvelle fonctionnalité.** Depuis l’écran, peut-on expliquer à la personne quel fait justifie son chiffre, qui a le droit de le changer, ce que son geste va modifier et où elle en verra la conséquence ? Depuis le code, peut-on suivre cette même histoire par une demande CHUB jusqu’à son propriétaire, puis jusqu’au fait en base ? Si l’une de ces réponses manque, le parcours reste à compléter.
 

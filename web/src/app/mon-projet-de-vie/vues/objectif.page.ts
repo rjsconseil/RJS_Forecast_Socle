@@ -8,6 +8,7 @@ import { FigureLabelPipe } from '../../core/figure-labels';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
 import { BpmObjectifRelais, OBJECTIF_CHART_DIM, type ObjectifDraft } from './objectif.relais';
+import { Rjs2iamDirective } from '../../suite-cadre/rjs-2iam.directive';
 
 /**
  * Objectif et projection : Présentation pure. Toutes les lectures, calculs de projection et écritures
@@ -16,7 +17,7 @@ import { BpmObjectifRelais, OBJECTIF_CHART_DIM, type ObjectifDraft } from './obj
 @Component({
   selector: 'bpm-objectif-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe],
+  imports: [TextePipe, FigureLabelPipe, BpmRouterLink, PageToolbar, BpmState, CentsPipe, ShortDatePipe, PercentPipe, Rjs2iamDirective],
   providers: [TamponContextePage, BpmObjectifRelais],
   templateUrl: './objectif.page.html',
 })

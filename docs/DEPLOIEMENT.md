@@ -7,6 +7,29 @@ moteur, sur le poste comme en ligne.
 
 ## 1. Schéma
 
+### Topologie V2.0 Bi-CHUB & Moteurs Autonomes (6 ports — mode `bi-jambe` par défaut)
+
+Depuis la version `2.0.0` (`api/data/plateforme-topologie.json`), `site-server.mjs` (`:4300`) embarque le dispatcheur Bi-CHUB (`scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`) et route automatiquement chaque demande vers **4 upstreams actifs** :
+
+```
+navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, hébergeur)
+                          │  HTTP, réseau privé
+                          ▼
+                     site-server.mjs (port 4300, /healthz, br/gzip, CSP nonce)
+                          │  Dispatcheur Bi-CHUB (dev :3400 / prod intégré dans :4300)
+                          ├──▶ Jambe 1 · Metier      (port 3410, serveur-jambe1.mjs, schéma public)
+                          ├──▶ Jambe 2 · Exploitation(port 3420, serveur-jambe2.mjs, schémas Program + Operations)
+                          ├──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs,   schéma "2IAM")
+                          └──▶ Moteur Autonome Fin.  (port 3440, serveur-financement.mjs, schéma "Financement")
+                                       │
+                                       ▼
+                                 PostgreSQL 17 (5 schémas : public, Program, Operations, Financement, 2IAM)
+```
+
+### Mode mono-jambe multi-répliques (`SOCLE_API_UPSTREAMS`)
+
+Lorsque `SOCLE_API_UPSTREAMS` est forcé explicitement pour répliquer la Jambe 1 :
+
 ```
 navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, hébergeur)
                           │  HTTP, réseau privé
@@ -17,7 +40,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           └──▶ server.mjs #2 (port 3411, SOCLE_INSTANCE_ID=api-2)
                                        │
                                        ▼
-                                 PostgreSQL (SOCLE_PG_URL, LISTEN/NOTIFY + M_limites)
+                                 PostgreSQL 17 (SOCLE_PG_URL, LISTEN/NOTIFY + M_limites)
 ```
 
 Le site et l'API sont servis sous **la même origine** : le cookie de session (`HttpOnly`, `SameSite=Lax`) et le
@@ -36,7 +59,7 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_ALLOWED_ORIGINS` | (vide) | Autres origines autorisées à écrire, s'il en faut ; la même origine passe toujours. |
 | `SOCLE_TRUST_PROXY` | `1` si le proxy n'est pas sur la même machine | L'adresse du client est lue dans `X-Forwarded-For` (limitation des essais de connexion). |
 | `SOCLE_TRUSTED_HOPS` | `1` (ou `2` derrière proxy frontal + `site-server.mjs`) | Nombre de sauts de proxy de confiance à retirer en fin de `X-Forwarded-For` (les adresses loopback terminales sont aussi ignorées). |
-| `SOCLE_INSTANCE_ID` | `api-1`, `api-2`, … (défaut : `hostname:pid`) | Identifie la réplique dans les logs structurés et `GET /api/admin/runtime`. |
+| `SOCLE_INSTANCE_ID` | `api-1`, `api-2`, … (défaut : `hostname:pid`) | Identifie la réplique dans les logs structurés et `CHUB.ADMIN.RUNTIME.LIRE`. |
 | `SOCLE_DRAIN_MS` | `2000` en multi-instances (`0` par défaut) | Délai après passage de `/api/health` en `503 draining` (`x-socle-draining: 1`) avant fermeture TCP lors d'un `SIGTERM` (rolling restart sans coupure). |
 | `SOCLE_LOG_JSON` / `SOCLE_LOG_LEVEL` | `1` / `info` (ou `warn`, `error`) | Active la journalisation structurée JSON (`ts`, `level`, `event`, `requestId`, `instanceId`, …) sur stdout/stderr avec filtrage de niveau et rédaction des secrets. |
 | `SOCLE_METRICS_TOKEN` | jeton secret aléatoire (optionnel) | Autorise la collecte Prometheus `GET /metrics` par en-tête `Authorization: Bearer …` en plus d'une session administrateur. |
@@ -44,6 +67,10 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_USE_MANIFEST` | `1` (automatique en `NODE_ENV=production` ou si `web/src/app` est absent) | Sert les applications autonomes et les routes d'introspection depuis `api/generated/socle-manifest.json` généré par `npm run build` / `npm run socle:manifest`. |
 | `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/chub/flux`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
 | `J1_ENABLE_RECETTE_RESET` | **absent** | La remise à zéro de recette n'existe pas en ligne. |
+| `SOCLE_TOPOLOGIE_MODE` | `bi-jambe` (ou `jambe2-seule`) | Active le démarrage orchestré V2.0 (Jambe 1 `:3410`, Jambe 2 `:3420`, Moteur 2IAM `:3430`, Moteur Financement `:3440`). |
+| `SOCLE_PG_URL_EXP` | `postgres://…` | Adresse PostgreSQL 17 dédiée à la Jambe 2 (`"Program"` + `"Operations"` ; repli sur `SOCLE_PG_URL` si même instance). |
+| `SOCLE_MODE` | `jambe2-seule` (optionnel) | Démarre un processus `server.mjs` isolé sur le seul moteur d'exploitation Jambe 2. |
+| `SOCLE_JAMBE1_LIVRAISON` | `demo` (défaut) ou `nue` | Mode de livraison fonctionnelle de la Jambe 1 (apps métier incluses ou socle nu). |
 
 Le site (`scripts/site-server.mjs`) :
 - `SOCLE_SITE_HOST` (`127.0.0.1` par défaut), `SOCLE_SITE_PORT` (`4300`) ;
@@ -53,7 +80,7 @@ Le site (`scripts/site-server.mjs`) :
 
 ## 3. Étapes
 
-1. Créer la base PostgreSQL (16 ou plus) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
+1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V2.0 Bi-Jambe : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
 2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur une base vide, puis `npm run base:mettre-a-jour` si la version d'installation a évolué, et `npm run base:preparer` pour préchauffer les lots de calcul.
 3. Construire le site : `npm ci && npm ci --prefix web && npm run build` (produit `web/dist/` et `api/generated/socle-manifest.json`).
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
@@ -66,9 +93,9 @@ Le site (`scripts/site-server.mjs`) :
 ## 4. Exploitation
 
 - **Santé & rolling restart** :
-  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`503` en arrêt).
+  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe`, détaillant `jambe1`, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt).
   - `GET /api/health` sur chaque API rend `200 {"status":"ok",…}` si la base répond, `503 {"status":"draining",…}` (avec `x-socle-draining: 1`) dès réception de `SIGTERM`, et `503 {"status":"unavailable",…}` si PostgreSQL est injoignable.
-  - `GET /api/admin/runtime` (réservé administrateur) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
+  - `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservé administrateur ; la route directe `GET /api/admin/runtime` est fermée en `404 horsChub`) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
   - Redémarrage sans coupure d'une réplique : envoyer `SIGTERM` à l'instance #1 (elle passe immédiatement en `503 draining`, `site-server.mjs` bascule sur #2, les requêtes en vol se terminent), redémarrer #1, vérifier `/api/health` → `200`, puis répéter sur #2.
   - Les deux serveurs règlent `keepAliveTimeout = 65 s` / `headersTimeout = 66 s` (au-dessus du défaut 60 s de nginx/Caddy/ALB) et exemptent `/api/chub/flux` des timeouts socket.
 - **Journaux** : sortie standard et erreur, avec identifiant `x-request-id` par requête (format JSON structuré si `SOCLE_LOG_JSON=1`).
@@ -92,9 +119,10 @@ Le site (`scripts/site-server.mjs`) :
 - `npm run deploy:check -- https://forecast.exemple.fr` fait les contrôles ci-dessous d'un coup.
 - `curl -I https://forecast.exemple.fr/` montre `content-security-policy` (avec `'nonce-…'`), `strict-transport-security`
   et `x-frame-options`.
-- `curl https://forecast.exemple.fr/api/bpm/summary` rend `401`.
-- `curl -X POST -H 'Origin: https://autre.exemple' https://forecast.exemple.fr/api/auth/logout` rend `403`.
-- `curl https://forecast.exemple.fr/api/health` rend `200`.
+- Authentification CHUB obligatoire : `curl -X POST -H 'Content-Type: application/json' -d '{"demande":"CHUB.PILOTAGE.SYNTHESE.LIRE"}' https://forecast.exemple.fr/api/chub/demande` rend `401` (idem pour `CHUB.ADMIN.RUNTIME.LIRE`).
+- Fermeture des routes directes hors CHUB : `curl https://forecast.exemple.fr/api/mon-projet-de-vie/summary`, `curl https://forecast.exemple.fr/api/changes` et `curl https://forecast.exemple.fr/api/admin/runtime` rendent `404` (`{"horsChub":true}`).
+- Refus CSRF inter-origine via CHUB : `curl -X POST -H 'Origin: https://autre.exemple' -H 'Content-Type: application/json' -d '{"demande":"CHUB.SESSION.DECONNECTER"}' https://forecast.exemple.fr/api/chub/demande` rend `403`.
+- `curl https://forecast.exemple.fr/api/health` et `curl https://forecast.exemple.fr/healthz` rendent `200`.
 
 
 ## Installation et mise à jour de la base
@@ -126,5 +154,5 @@ Le site (`scripts/site-server.mjs`) :
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :
   - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.
-  - Supervision opérationnelle `GET /api/admin/runtime` (réservée administrateur) : statut, `engine`, `auth`, `sse`, `store`, `pg` (`poolStats`) et **`cacheSql`** (`empreintes`, `lancements`, `tuplesMorts`, `tailleOctets`).
-  - Exposition Prometheus `GET /metrics` (compteurs HTTP, histogramme de latence, SSE actifs, cache LRU, pool PG et état `LISTEN`), protégée par session admin ou jeton Bearer `SOCLE_METRICS_TOKEN`.
+  - Supervision opérationnelle `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservée administrateur ; `GET /api/admin/runtime` direct fermé en `404`) : statut, `engine`, `auth`, `sse`, `store`, `pg` (`poolStats`) et **`cacheSql`** (`empreintes`, `lancements`, `tuplesMorts`, `tailleOctets`).
+  - Exposition Prometheus `GET /metrics` (compteurs HTTP, histogramme de latence, SSE actifs, cache LRU, pool PG, état `LISTEN` et métriques `rjs_moteur_*`), protégée par session admin ou jeton Bearer `SOCLE_METRICS_TOKEN`, complétée par l'exporteur MCO `npm run mco:exporter` (`scripts/exploitation/rjs-mco-exporter.mjs`, port `9410`, 10 séries `rjs_mco_*`) et les 5 sondes synthétiques `npm run probe:uptime` (`scripts/exploitation/rjs-probe-uptime.mjs`).

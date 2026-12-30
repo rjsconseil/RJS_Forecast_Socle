@@ -3,7 +3,7 @@ import { texteDuSite, textesALaLecture } from '../core/textes';
 import type { PlanSection } from '../plan/site-plan';
 import type { ApplicationDeclaration } from '../platform/application';
 
-export const EXP_ID = 'exploitation';
+export const EP_EXP_ID = 'exploitation';
 const ACCUEIL = '/exploitation';
 const t = texteDuSite;
 
@@ -150,8 +150,8 @@ const routes: Route[] = [{
 }];
 
 /** Suite Exploitation : application N3 autonome sur le Moteur #2 (schéma "Operations", route /exploitation). */
-export const EXP_APPLICATION: ApplicationDeclaration = {
-  id: EXP_ID,
+export const EP_EXP_APPLICATION: ApplicationDeclaration = {
+  id: EP_EXP_ID,
   categorie: 'exploitation',
   moteur: 'exploitation',
   role: 'specifique',
@@ -159,7 +159,7 @@ export const EXP_APPLICATION: ApplicationDeclaration = {
   menuReglages: 'lien',
   marque: { cle: 'libelle.exp.titre-court', aide: 'libelle.exp.intro' },
   zone: textesALaLecture({
-    id: EXP_ID,
+    id: EP_EXP_ID,
     kind: 'zone',
     numbered: true,
     label: 'libelle.exp.titre-court',

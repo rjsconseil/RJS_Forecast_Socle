@@ -1,5 +1,5 @@
-// Sous-module EXP_M_ : État MCO SQL, Synchronisation nuit.json, Sauvegardes 3-2-1, Rituels & Rotations de secrets.
-// Sécurité : aucune valeur de secret n'est jamais acceptée ni stockée dans EXP_M_secret_rotations.
+// Sous-module EP_MCO_ : État MCO SQL, Synchronisation nuit.json, Sauvegardes 3-2-1, Rituels & Rotations de secrets.
+// Sécurité : aucune valeur de secret n'est jamais acceptée ni stockée dans EP_MCO_secret_rotations.
 import { fail } from '../../../moteur/m_erreurs.mjs';
 import { today } from '../../../moteur/m_horloge.mjs';
 import { text } from '../../../moteur/m_validation.mjs';
@@ -8,7 +8,7 @@ import { lireNuitsLocales, prochaineEcheanceRituel, prochaineRotationSecret } fr
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
 
-export function creerServiceMco({ om, stateOf, lecture, exige }) {
+export function ep_mco_creerServiceMco({ om, stateOf, lecture, exige }) {
   const etatDefaut = (instanceId) => ({
     id: instanceId ?? 'global',
     rpoEffectifHeures: null,
@@ -29,12 +29,12 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     lireEtatMco(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const instances = om.list(state, 'expInstance')
+      const instances = om.list(state, 'ep_exp_instance')
         .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
       const instanceId = query.instanceId || instances[0]?.id || null;
-      const etatMap = lecture(state, 'expEtatMco').toutes();
+      const etatMap = lecture(state, 'epMcoEtat').toutes();
       const etat = instanceId ? (etatMap.get(instanceId) ?? etatDefaut(instanceId)) : etatDefaut(null);
-      const nuits = om.list(state, 'expNight')
+      const nuits = om.list(state, 'ep_mco_night')
         .filter((n) => !instanceId || n.instanceId === instanceId)
         .sort((a, b) => String(b.ranAt ?? '').localeCompare(String(a.ranAt ?? '')))
         .slice(0, 60);
@@ -45,20 +45,20 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
       exige(ctx);
       const local = lireNuitsLocales();
       return om.command('exp.mco.nuits.synchroniser', ctx, input, (tx) => {
-        const instances = om.list(tx.draft, 'expInstance');
+        const instances = om.list(tx.draft, 'ep_exp_instance');
         const cible = input.instanceId
-          ? om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId)
+          ? om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId)
           : (instances.find((i) => i.isLocal) ?? instances[0]);
-        const instance = om.owned(tx.draft, 'expInstance', cible?.id, tx.userId);
+        const instance = om.owned(tx.draft, 'ep_exp_instance', cible?.id, tx.userId);
 
-        const existantes = om.list(tx.draft, 'expNight').filter((n) => n.instanceId === instance.id);
+        const existantes = om.list(tx.draft, 'ep_mco_night').filter((n) => n.instanceId === instance.id);
         const dejaVues = new Set(existantes.map((n) => `${n.ranAt ?? ''}|${n.backupFile ?? ''}`));
         const importees = [];
         for (const n of local.nuits) {
           const cle = `${n.ranAt ?? ''}|${n.backupFile ?? ''}`;
           if (dejaVues.has(cle)) continue;
           dejaVues.add(cle);
-          const created = om.create(tx, 'expNight', {
+          const created = om.create(tx, 'ep_mco_night', {
             instanceId: instance.id,
             ranAt: n.ranAt || tx.now,
             durationMs: n.durationMs,
@@ -84,7 +84,7 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     listerSauvegardes(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expBackup')
+      const items = om.list(state, 'ep_mco_backup')
         .filter((b) => (!query.instanceId || b.instanceId === query.instanceId)
           && (!query.location || b.location === query.location))
         .sort((a, b) => String(b.capturedAt ?? '').localeCompare(String(a.capturedAt ?? '')));
@@ -94,8 +94,8 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     enregistrerSauvegarde(ctx, input) {
       exige(ctx);
       return om.command('exp.mco.sauvegarde.enregistrer', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId);
-        const backup = om.create(tx, 'expBackup', {
+        const instance = om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId);
+        const backup = om.create(tx, 'ep_mco_backup', {
           instanceId: instance.id,
           location: input.location ?? 'local',
           encrypted: booleenOptionnel(input.encrypted, false),
@@ -113,7 +113,7 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     listerRituels(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expRitual')
+      const items = om.list(state, 'ep_mco_ritual')
         .filter((r) => (!query.instanceId || r.instanceId === query.instanceId)
           && (!query.cadence || r.cadence === query.cadence))
         .sort((a, b) => a.code.localeCompare(b.code));
@@ -123,7 +123,7 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     acquitterRituel(ctx, id, input = {}) {
       exige(ctx);
       return om.M_EXT_L_muter('exp.mco.rituel.acquitter', ctx, input, {
-        kind: 'expRitual',
+        kind: 'ep_mco_ritual',
         mode: 'update',
         id,
         expectedRevision: true,
@@ -140,7 +140,7 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
     listerSecrets(ctx, query = {}) {
       exige(ctx);
       const state = stateOf(ctx);
-      const items = om.list(state, 'expSecretRotation')
+      const items = om.list(state, 'ep_mco_secret_rotation')
         .filter((s) => (!query.instanceId || s.instanceId === query.instanceId)
           && (!query.secretCategory || s.secretCategory === query.secretCategory))
         .sort((a, b) => String(b.rotatedAt ?? '').localeCompare(String(a.rotatedAt ?? '')));
@@ -153,9 +153,9 @@ export function creerServiceMco({ om, stateOf, lecture, exige }) {
         fail('VALIDATION', 'Sécurité : aucune valeur de secret ne peut être transmise ni stockée en base.');
       }
       return om.command('exp.mco.secret.noter_rotation', ctx, input, (tx) => {
-        const instance = om.owned(tx.draft, 'expInstance', input.instanceId, tx.userId);
+        const instance = om.owned(tx.draft, 'ep_exp_instance', input.instanceId, tx.userId);
         const secretCategory = text('secretCategory', input.secretCategory, { required: true });
-        const rotation = om.create(tx, 'expSecretRotation', {
+        const rotation = om.create(tx, 'ep_mco_secret_rotation', {
           instanceId: instance.id,
           secretCategory,
           rotatedAt: input.rotatedAt || tx.now,

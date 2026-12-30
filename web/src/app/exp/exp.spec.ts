@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { EXP_APPLICATION } from './exp.application';
+import { EP_EXP_APPLICATION } from './exp.application';
 import { ExpCadrePage } from './cadre/exp-cadre.page';
 import { ExpAcces } from './tampon/exp.acces';
 import { ExpStore } from './tampon/exp.store';
@@ -349,7 +349,7 @@ function makeMockAcces() {
       instanceId: 'eci_1',
       live: {
         cacheHitPctX100: 9992, cacheHitPct: 99.92, dbSizeMb: 48, activeConns: 3, maxConns: 100, deadTuplesTotal: 15,
-        topBloat: [{ schemaname: 'Operations', relname: 'EXP_S_snapshots', liveTuples: 10, deadTuples: 2, deadPctX100: 1667, totalSizeMb: 1, lastAutovacuum: null, lastAutoanalyze: null }],
+        topBloat: [{ schemaname: 'Operations', relname: 'EP_SUP_snapshots', liveTuples: 10, deadTuples: 2, deadPctX100: 1667, totalSizeMb: 1, lastAutovacuum: null, lastAutoanalyze: null }],
         topQueries: [{ calls: 5, meanMs: 1.2, maxMs: 3.4, queryPreview: 'SELECT 1' }],
       },
       historique: [],
@@ -357,7 +357,7 @@ function makeMockAcces() {
     rechercherReqId: vi.fn().mockResolvedValue({
       reqId: 'req-42',
       applicationNamePattern: 'rjs:req-42',
-      activitesPg: [{ pid: 1234, applicationName: 'rjs:req-42', state: 'active', waitEventType: null, waitEvent: null, durationMs: 12, queryStart: '2026-12-27T09:00:00Z', queryPreview: 'SELECT * FROM "FUNC_EXP_S_slo"' }],
+      activitesPg: [{ pid: 1234, applicationName: 'rjs:req-42', state: 'active', waitEventType: null, waitEvent: null, durationMs: 12, queryStart: '2026-12-27T09:00:00Z', queryPreview: 'SELECT * FROM "FUNC_EP_SUP_slo"' }],
       snapshotsCorrespondants: [],
     }),
     simulerCapacite: vi.fn().mockResolvedValue({
@@ -420,8 +420,8 @@ function makeMockAcces() {
 }
 
 describe('Suite Exploitation (EXP-P1 + EXP-P2 + EXP-P3) · Cadre + 8 vues lazy-loaded', () => {
-  it('EXP_APPLICATION charge paresseusement le cadre et les 8 vues /exploitation/*', async () => {
-    const rootRoute = EXP_APPLICATION.routes[0];
+  it('EP_EXP_APPLICATION charge paresseusement le cadre et les 8 vues /exploitation/*', async () => {
+    const rootRoute = EP_EXP_APPLICATION.routes[0];
     expect(await rootRoute.loadComponent?.()).toBe(ExpCadrePage);
     const loaded = await Promise.all((rootRoute.children ?? []).map((c) => c.loadComponent?.()));
     expect(loaded).toEqual([

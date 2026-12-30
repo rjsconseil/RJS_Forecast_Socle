@@ -1,0 +1,439 @@
+#!/usr/bin/env node
+// Dispatcheur Bi-CHUB (Façade de routage Jambe 1 ↔ Jambe 2) — Plateforme RJS Forecast V2.0.
+// Utilisé à la fois :
+//   1. dans `scripts/site-server.mjs` en production (port 4300, même origine que le bundle Angular) ;
+//   2. en processus léger de développement (port 3400) derrière le proxy d'Angular `ng serve` → parité 100 % dev/prod.
+//
+// Capacités :
+//   - Routage transparent vers CHUB #1 (`:3410`) ou CHUB #2 (`:3420`) par préfixe `/api/j1|/api/j2`, en-tête `x-rjs-jambe`,
+//     inspection légère de la clé `"demande"` sur `POST /api/chub/demande` & `/api/chub/telecharger`, ou préfixe de route ;
+//   - Multiplexage temps réel SSE `GET /api/chub/flux` des deux instances CHUB dans un seul flux navigateur ;
+//   - Exposition lecture seule `GET /api/topologie` (zéro secret) et sonde consolidée multi-jambes `GET /healthz`.
+import { createServer, request } from 'node:http';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chargerTopologie, resoudreJambeRequete, topologiePublique } from '../shared/exploitation/topologie-plateforme.mjs';
+
+const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+
+function parseOrigin(urlStr) {
+  const u = new URL(urlStr);
+  return {
+    origin: u.origin,
+    host: u.hostname,
+    port: Number(u.port) || (u.protocol === 'https:' ? 443 : 80),
+  };
+}
+
+/** Lit le corps d'une requête JSON jusqu'à `maxBytes` afin d'extraire la clé `"demande"` sans altérer le payload. */
+function lireCorps(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((res, rej) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > maxBytes) {
+        req.destroy();
+        rej(Object.assign(new Error('BODY_TOO_LARGE'), { status: 413 }));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => res(Buffer.concat(chunks)));
+    req.on('error', rej);
+  });
+}
+
+function extraireDemandeJson(buf) {
+  if (!buf?.length) return null;
+  try {
+    const parsed = JSON.parse(buf.toString('utf8'));
+    return typeof parsed?.demande === 'string' ? parsed.demande : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sonde `/api/health` d'une instance CHUB ou d'un moteur autonome hors-jambe avec timeout court. */
+function sonderJambe(cible, timeoutMs = 1500) {
+  if (!cible) return Promise.resolve({ actif: false, ok: false, status: 'inactive' });
+  return new Promise((res) => {
+    const started = Date.now();
+    const req = request({ host: cible.host, port: cible.port, path: '/api/health', method: 'GET', timeout: timeoutMs }, (upstream) => {
+      const chunks = [];
+      upstream.on('data', (c) => chunks.push(c));
+      upstream.on('end', () => {
+        let payload = null;
+        try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
+        const ok = upstream.statusCode === 200 && upstream.headers['x-socle-draining'] !== '1';
+        res({
+          actif: true,
+          ok,
+          statusCode: upstream.statusCode,
+          latencyMs: Date.now() - started,
+          ...(cible.chubId ? { chubId: cible.chubId } : {}),
+          ...(cible.moteurId ? { moteurId: cible.moteurId } : {}),
+          ...(cible.schema ? { schema: cible.schema } : {}),
+          url: cible.origin,
+          status: ok ? 'ok' : (upstream.headers['x-socle-draining'] === '1' ? 'draining' : 'degraded'),
+          ...(payload?.mode ? { mode: payload.mode } : {}),
+          ...(payload?.version ? { version: payload.version } : {}),
+          ...(typeof payload?.hermetique === 'boolean' ? { hermetique: payload.hermetique } : {}),
+          ...(typeof payload?.dependancesExternesSql === 'number' ? { dependancesExternesSql: payload.dependancesExternesSql } : {}),
+          ...(typeof payload?.anomalies === 'number' ? { anomalies: payload.anomalies } : {}),
+        });
+      });
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      res({
+        actif: true,
+        ok: false,
+        status: 'timeout',
+        ...(cible.chubId ? { chubId: cible.chubId } : {}),
+        ...(cible.moteurId ? { moteurId: cible.moteurId } : {}),
+        url: cible.origin,
+      });
+    });
+    req.on('error', () => {
+      res({
+        actif: true,
+        ok: false,
+        status: 'unreachable',
+        ...(cible.chubId ? { chubId: cible.chubId } : {}),
+        ...(cible.moteurId ? { moteurId: cible.moteurId } : {}),
+        url: cible.origin,
+      });
+    });
+    req.end();
+  });
+}
+
+/**
+ * Construit un routeur Bi-CHUB + Moteurs Autonomes injectable dans `site-server.mjs` ou exposé en serveur HTTP autonome.
+ * @param {ReturnType<typeof chargerTopologie>} topologie
+ */
+export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000 } = {}) {
+  const cibles = {
+    jambe1: topologie.jambe1.actif ? { ...parseOrigin(topologie.jambe1.url), chubId: topologie.jambe1.chubId } : null,
+    jambe2: topologie.jambe2.actif ? { ...parseOrigin(topologie.jambe2.url), chubId: topologie.jambe2.chubId } : null,
+  };
+  const ciblesMoteurs = Object.fromEntries(
+    Object.entries(topologie.moteursAutonomes ?? {})
+      .filter(([, m]) => Boolean(m?.actif))
+      .map(([id, m]) => [id, { ...parseOrigin(m.url), id, moteurId: m.moteurId, schema: m.schema }]),
+  );
+  const fluxOuverts = new Set();
+  let draining = false;
+
+  /** Multiplexe les flux SSE `/api/chub/flux` des jambes actives dans une seule réponse EventSource. */
+  function gererFluxSse(req, res) {
+    req.setTimeout?.(0);
+    res.setTimeout?.(0);
+    req.socket?.setTimeout?.(0);
+
+    const entete = String(req.headers[topologie.routageChub.enteteCible] ?? '').trim().toLowerCase();
+    const jambesCibles = entete === 'jambe1'
+      ? (cibles.jambe1 ? ['jambe1'] : [])
+      : entete === 'jambe2'
+        ? (cibles.jambe2 ? ['jambe2'] : [])
+        : ['jambe1', 'jambe2'].filter((j) => Boolean(cibles[j]));
+
+    if (!jambesCibles.length) {
+      res.writeHead(503, JSON_HEADERS);
+      res.end(JSON.stringify({ error: { code: 'BI_CHUB_NO_UPSTREAM', message: 'Aucune instance CHUB active pour le flux SSE.' } }));
+      return;
+    }
+
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+      'x-rjs-bi-chub-sse': jambesCibles.join(','),
+    });
+    res.write(`: bi-chub-v2 ${jambesCibles.join('+')}\n\n`);
+
+    const upstreams = [];
+    const fermerTout = () => {
+      fluxOuverts.delete(fermerTout);
+      for (const u of upstreams) u.destroy();
+      if (!res.writableEnded) res.end();
+    };
+    fluxOuverts.add(fermerTout);
+
+    const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
+    for (const j of jambesCibles) {
+      const target = cibles[j];
+      const headers = {
+        ...req.headers,
+        'x-forwarded-for': forwarded,
+        'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http',
+      };
+      const uReq = request({ host: target.host, port: target.port, path: req.url, method: 'GET', headers }, (uRes) => {
+        let rest = '';
+        uRes.on('data', (chunk) => {
+          if (res.writableEnded) return;
+          rest += chunk.toString('utf8');
+          const frames = rest.split('\n\n');
+          rest = frames.pop() ?? '';
+          for (const frame of frames) {
+            if (!frame.trim()) continue;
+            if (frame.startsWith(':')) {
+              res.write(`${frame}\n\n`);
+              continue;
+            }
+            // Enrichit les payloads JSON `data: {...}` avec `jambe` sans jamais casser les frames non JSON.
+            const lignes = frame.split('\n').map((l) => {
+              if (!l.startsWith('data:')) return l;
+              const raw = l.slice(5).trim();
+              try {
+                const obj = JSON.parse(raw);
+                if (obj && typeof obj === 'object' && !Array.isArray(obj) && !('jambe' in obj)) {
+                  return `data: ${JSON.stringify({ ...obj, jambe: j })}`;
+                }
+              } catch {}
+              return l;
+            });
+            res.write(`${lignes.join('\n')}\n\n`);
+          }
+        });
+        uRes.on('end', () => {
+          if (!res.writableEnded) res.write(`: upstream-${j}-ended\n\n`);
+        });
+      });
+      uReq.on('error', () => {
+        if (!res.writableEnded) res.write(`: upstream-${j}-unavailable\n\n`);
+      });
+      uReq.end();
+      upstreams.push(uReq);
+    }
+
+    req.on('close', fermerTout);
+    res.on('close', fermerTout);
+  }
+
+  /** Relaye une requête HTTP/CHUB vers l'instance CHUB cible (`jambe1` ou `jambe2`). */
+  async function relayerApi(req, res) {
+    const pathname = String(req.url).split('?')[0];
+
+    // Endpoint public de topologie (0 secret)
+    if (pathname === '/api/topologie' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const body = JSON.stringify(topologiePublique(topologie));
+      res.writeHead(200, JSON_HEADERS);
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+
+    // Flux SSE multiplexé Bi-CHUB
+    if ((pathname === '/api/chub/flux' || pathname === '/api/changes') && req.method === 'GET') {
+      gererFluxSse(req, res);
+      return;
+    }
+
+    // Lecture légère du corps JSON uniquement pour les endpoints enveloppe CHUB (afin d'inspecter `demande`)
+    const estEnveloppeChub = req.method === 'POST' && (
+      pathname === '/api/chub/demande' ||
+      pathname === '/api/chub/telecharger' ||
+      pathname === '/api/j1/chub/demande' ||
+      pathname === '/api/j2/chub/demande'
+    );
+    let bodyBuf = null;
+    let demande = null;
+    if (estEnveloppeChub) {
+      try {
+        bodyBuf = await lireCorps(req);
+        demande = extraireDemandeJson(bodyBuf);
+      } catch (err) {
+        const status = err?.status === 413 ? 413 : 400;
+        res.writeHead(status, JSON_HEADERS);
+        res.end(JSON.stringify({ error: { code: status === 413 ? 'BODY_TOO_LARGE' : 'BAD_REQUEST', message: 'Corps de requête CHUB invalide ou trop volumineux.' } }));
+        return;
+      }
+    }
+
+    const decision = resoudreJambeRequete({ url: req.url, headers: req.headers, demande, topologie });
+    const estMoteurAutonome = decision.cibleType === 'moteur';
+    const target = estMoteurAutonome ? ciblesMoteurs[decision.moteur] : cibles[decision.jambe];
+    if (!target || decision.inactive) {
+      res.writeHead(503, JSON_HEADERS);
+      res.end(JSON.stringify({
+        error: {
+          code: estMoteurAutonome ? 'MOTEUR_INACTIF' : 'JAMBE_INACTIVE',
+          message: estMoteurAutonome
+            ? `Le moteur autonome ${decision.moteur} est désactivé dans la topologie active (mode ${topologie.mode}).`
+            : `L’instance ${decision.jambe} est désactivée dans la topologie active (mode ${topologie.mode}).`,
+          ...(estMoteurAutonome ? { moteur: decision.moteur } : { jambe: decision.jambe }),
+        },
+      }));
+      return;
+    }
+
+    const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
+    const headers = {
+      ...req.headers,
+      'x-forwarded-for': forwarded,
+      'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http',
+      'x-rjs-route-raison': decision.raison,
+    };
+    if (bodyBuf !== null) {
+      headers['content-length'] = String(bodyBuf.length);
+      delete headers['transfer-encoding'];
+    }
+
+    const proxy = request({ host: target.host, port: target.port, path: decision.path, method: req.method, headers }, (upstream) => {
+      const outHeaders = {
+        ...upstream.headers,
+        'x-rjs-jambe': decision.jambe,
+        ...(estMoteurAutonome
+          ? { 'x-rjs-moteur': decision.moteur, 'x-rjs-moteur-id': target.moteurId }
+          : { 'x-rjs-chub-id': target.chubId }),
+      };
+      res.writeHead(upstream.statusCode, outHeaders);
+      upstream.pipe(res);
+    });
+
+    if (proxyTimeoutMs > 0) {
+      proxy.setTimeout(proxyTimeoutMs, () => proxy.destroy(Object.assign(new Error('UPSTREAM_TIMEOUT'), { code: 'ETIMEDOUT' })));
+    }
+    proxy.on('error', (err) => {
+      if (!res.headersSent) {
+        const timeout = err?.code === 'ETIMEDOUT';
+        const labelCible = estMoteurAutonome ? `moteur:${decision.moteur} (${target.moteurId})` : `${decision.jambe} (${target.chubId})`;
+        res.writeHead(timeout ? 504 : 502, JSON_HEADERS);
+        res.end(JSON.stringify({
+          error: {
+            code: timeout ? 'API_TIMEOUT' : (estMoteurAutonome ? 'MOTEUR_UNAVAILABLE' : 'JAMBE_UNAVAILABLE'),
+            message: timeout
+              ? `L’instance ${labelCible} met trop de temps à répondre.`
+              : `L’instance ${labelCible} est momentanément indisponible.`,
+            ...(estMoteurAutonome ? { moteur: decision.moteur } : { jambe: decision.jambe }),
+          },
+        }));
+      } else {
+        res.end();
+      }
+    });
+    res.on('close', () => { if (!res.writableEnded) proxy.destroy(); });
+    req.on('aborted', () => proxy.destroy());
+
+    if (bodyBuf !== null) {
+      proxy.end(bodyBuf);
+    } else if (req.method === 'GET' || req.method === 'HEAD') {
+      proxy.end();
+    } else {
+      req.pipe(proxy);
+    }
+  }
+
+  /** Sonde de santé consolidée `/healthz` couvrant Jambe 1, Jambe 2, les moteurs autonomes hors-jambe et `F_`. */
+  async function gererHealthz(req, res) {
+    const clesMoteurs = Object.keys(ciblesMoteurs);
+    const [j1, j2, ...sondesMoteurs] = await Promise.all([
+      sonderJambe(cibles.jambe1),
+      sonderJambe(cibles.jambe2),
+      ...clesMoteurs.map((id) => sonderJambe(ciblesMoteurs[id])),
+    ]);
+    const moteursAutonomes = Object.fromEntries(clesMoteurs.map((id, i) => [id, sondesMoteurs[i]]));
+    const actives = [j1, j2, ...sondesMoteurs].filter((j) => j.actif);
+    const saines = actives.filter((j) => j.ok);
+    const allOk = !draining && actives.length > 0 && saines.length === actives.length;
+    const partialOk = !draining && saines.length > 0;
+    const status = draining ? 'draining' : (allOk ? 'ok' : (partialOk ? 'degraded' : 'down'));
+    const body = JSON.stringify({
+      status,
+      versionPlateforme: topologie.versionPlateforme,
+      mode: topologie.mode,
+      upstreams: actives.length,
+      healthy: saines.length,
+      jambe1: j1,
+      jambe2: j2,
+      ...(clesMoteurs.length > 0 ? { moteursAutonomes } : {}),
+      financement: topologie.financement,
+    });
+    res.writeHead(allOk ? 200 : 503, JSON_HEADERS);
+    res.end(req.method === 'HEAD' ? undefined : body);
+  }
+
+  function close() {
+    draining = true;
+    for (const fn of [...fluxOuverts]) fn();
+  }
+
+  return {
+    topologie,
+    cibles,
+    ciblesMoteurs,
+    relayerApi,
+    gererHealthz,
+    setDraining: (v = true) => { draining = Boolean(v); },
+    close,
+  };
+}
+
+/** Démarre un serveur HTTP dispatcheur Bi-CHUB autonome (utilisé en dev derrière Angular `ng serve` ou en test). */
+export async function demarrerDispatcheurBiChub({
+  topologie = null,
+  port = null,
+  host = null,
+  silencieux = false,
+} = {}) {
+  const topo = topologie || chargerTopologie();
+  const router = createBiChubRouter(topo);
+  const portEffectif = port ?? topo.facade.portDevDispatcheur ?? 3400;
+  const hostEffectif = host || topo.facade.host || '127.0.0.1';
+
+  const server = createServer(async (req, res) => {
+    const pathname = String(req.url).split('?')[0];
+    if (pathname === '/healthz' && (req.method === 'GET' || req.method === 'HEAD')) {
+      await router.gererHealthz(req, res);
+      return;
+    }
+    if (pathname.startsWith('/api/')) {
+      await router.relayerApi(req, res);
+      return;
+    }
+    res.writeHead(404, JSON_HEADERS);
+    res.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Route hors périmètre API du dispatcheur Bi-CHUB.' } }));
+  });
+  server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
+  server.headersTimeout = Math.max(server.keepAliveTimeout + 1000, Number(process.env.SOCLE_HEADERS_TIMEOUT_MS) || 66000);
+  server.requestTimeout = 0;
+
+  await new Promise((res, rej) => {
+    server.once('error', rej);
+    server.listen(portEffectif, hostEffectif, () => res());
+  });
+  const addr = server.address();
+  const realPort = typeof addr === 'object' && addr ? addr.port : portEffectif;
+  if (!silencieux) {
+    const moteursActifs = Object.entries(topo.moteursAutonomes ?? {})
+      .filter(([, m]) => m?.actif)
+      .map(([id, m]) => `${id}:${m.url}`)
+      .join(', ');
+    console.log(`Dispatcheur Bi-CHUB V${topo.versionPlateforme} (${topo.mode}) sur http://${hostEffectif}:${realPort} → J1:${topo.jambe1.actif ? topo.jambe1.url : 'off'} | J2:${topo.jambe2.actif ? topo.jambe2.url : 'off'}${moteursActifs ? ` | Moteurs:${moteursActifs}` : ''}`);
+  }
+
+  return {
+    server,
+    router,
+    port: realPort,
+    url: `http://${hostEffectif}:${realPort}`,
+    close: async () => {
+      router.close();
+      server.closeIdleConnections?.();
+      await new Promise((res) => server.close(() => res()));
+    },
+  };
+}
+
+const estMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
+if (estMain) {
+  const inst = await demarrerDispatcheurBiChub();
+  for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, async () => {
+      await inst.close();
+      process.exit(0);
+    });
+  }
+}

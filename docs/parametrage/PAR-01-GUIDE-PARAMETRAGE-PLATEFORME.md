@@ -4,8 +4,8 @@
 | --- | --- |
 | **Famille** | Paramétrage (`docs/parametrage/`) |
 | **Public cible** | Administrateur fonctionnel, paramétreur produit, exploitant |
-| **Strates couvertes** | `S3` (Réglages `REG_*`, `M_app_service_params`) · `S4` (`M_interfaces`, `CHUB.ADMIN.*`) · `S5`–`S6` (RJSF TM, écrans `/admin` & `/reglages`) |
-| **Statut** | **Officiel V1.3** — Référence didactique alignée sur le catalogue vivant (`controle:pilotage`) |
+| **Strates couvertes** | `S3` (Réglages `REG_*`, `M_app_module_params`) · `S4` (`M_interfaces`, `CHUB.ADMIN.*`) · `S5`–`S6` (RJSF TM, écrans `/admin` & `/reglages`) |
+| **Statut** | **Officiel V2.0** — Référence didactique alignée sur le catalogue vivant (`controle:pilotage`) |
 | **Documents liés** | [Applications et services](../socle/APPLICATIONS-ET-SERVICES.md) · [RJSF Texte Management](../socle/rjsf-texte-management.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) · [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) |
 
 ---
@@ -17,37 +17,39 @@ RJS Forecast sépare strictement **le code** (invariant) du **comportement fonct
 ```mermaid
 flowchart LR
   D["1. Défaut du code\n(services.mjs & parametres.mjs)"] --> G["2. Réglage global du site\n(REG_parameters · /reglages/*)"]
-  G --> A["3. Spécialisation par application\n(M_app_service_params · /admin/<Module>)"]
+  G --> A["3. Spécialisation par application\n(M_app_module_params · /admin/<Module>)"]
   A --> SSE["Propagation temps réel SSE\n(/api/chub/flux) + invalidation cache"]
-  A --> J["Traçabilité intégrale\n(REG_journal + points REG_points)"]
+  A --> J["Traçabilité intégrale\n(REG_settings_journal + REG_settings_snapshots)"]
 ```
 
 ### 1.1 Hiérarchie des sources et sécurité avant changement
-- **Résolution à 3 niveaux** : la valeur par défaut du code est surchargée par le réglage global du site (`REG_parameters`), lui-même spécialisable **par couple `(application N3, module service N2)`** dans `M_app_service_params`.
-- **Concurrence et traçabilité** : toute modification porte une révision optimiste (`expectedRevision`), est journalisée dans `REG_journal` (date, auteur, ancienne et nouvelle valeur) et peut être annulée par **retour à l'origine**.
-- **Filet de sécurité — Points de restauration (`/reglages/historique`)** : avant toute campagne de paramétrage importante (activation d'une évolution métier, retouche de formule ou de vocabulaire), créer un **point de sauvegarde** (`REG_points`). La restauration d'un point rétablit en une transaction l'ensemble des réglages capturés.
+- **Résolution à 3 niveaux** : la valeur par défaut du code est surchargée par le réglage global du site (`REG_parameters`), lui-même spécialisable **par couple `(application N3, module service N2)`** dans **`M_app_module_params`**.
+- **Concurrence et traçabilité** : toute modification porte une révision optimiste (`expectedRevision`), est journalisée dans **`REG_settings_journal`** (date, auteur, ancienne et nouvelle valeur) et peut être annulée par **retour à l'origine**.
+- **Filet de sécurité — Points de restauration (`/reglages/historique`)** : avant toute campagne de paramétrage importante (activation d'une évolution métier, retouche de formule ou de vocabulaire), créer un **point de sauvegarde** (**`REG_settings_snapshots`**). La restauration d'un point rétablit en une transaction l'ensemble des réglages capturés.
 
 ---
 
 ## 2. Administrer les modules (`/admin/<Module>`) et les interfaces (`/admin/interfaces`)
 
 ### 2.1 Pages de configuration par module (`/admin`)
-Depuis **`/admin`**, chaque module de la plateforme (`N0` à `N3`) est cliquable et ouvre sa propre fiche `/admin/<Module>` (ex. `/admin/Financement`, `/admin/Budget`, `/admin/Patrimoine`, `/admin/Cycle`, `/admin/Bpm`, `/admin/Famille`). On y règle :
+Depuis **`/admin`**, chaque module de la plateforme (`N0` à `N3`) est cliquable et ouvre sa propre fiche `/admin/<Module>` (ex. `/admin/Financement`, `/admin/Budget`, `/admin/Patrimoine`, `/admin/Cycle`, `/admin/mon-projet-de-vie`, `/admin/Famille`, ainsi que les modules Jambe 2 `programme`, `exp`, `forge` et les 14 middlewares N2 `ops-*`/`dev-*`). On y règle :
 1. **Les paramètres globaux du module** (ex. taux annuels standard des types d'actifs, méthode de valorisation par défaut) ;
-2. **Les paramètres modulables par application** (une ligne par application appelante : `bpm`, `famille`, `financer`…), permettant d'activer une capacité pour une application sans impacter les autres ;
+2. **Les paramètres modulables par application** (une ligne par application appelante : `mon-projet-de-vie`, `famille`, `financer`…), permettant d'activer une capacité pour une application sans impacter les autres ;
 3. **Les groupes d'applications `N3`** autorisant deux applications à s'appeler entre elles (`M_app_groups`).
 
 ### 2.2 Choisir l'interface active (`/admin/interfaces` · table `M_interfaces`)
-La porte d'entrée unique **`/forecast`** lit la table statique `M_interfaces` (règle d'unicité : **exactement une ligne à `actif = 1`**) et charge l'interface active à l'intérieur de la coquille neutre :
+La porte d'entrée unique **`/forecast`** lit la table statique `M_interfaces` (règle d'unicité : **exactement une ligne à `actif = true`**) et charge l'interface active à l'intérieur de la coquille neutre. Six interfaces (`id = 2..7`) sont enregistrées (`bpm-astra`, ancien `id = 1`, a été supprimée) :
 
-| `id` | Code interne | Interface | Usage principal |
-| :-: | --- | --- | --- |
-| `1` | `bpm-astra` | **BPM-Astra** | Interface démonstrateur / référence complète |
-| `2` | `mon-projet-de-vie` | **Mon projet de vie** | Interface active par défaut orientée vie quotidienne |
-| `3` | `famille` | **Budget Famille** | Application foyer multi-utilisateurs (votes, conseils, projets communs) |
-| `4` | `financement` | **Financement** | Interface vitrine minimale du Moteur de Financement `F_` |
+| `id` | Code interne | Rôle | Interface | Usage principal |
+| :-: | --- | --- | --- | --- |
+| `2` | `mon-projet-de-vie` | `standard` | **Mon projet de vie** | Interface standard par défaut orientée vie quotidienne (repli automatique garanti) |
+| `3` | `famille` | `specifique` | **Budget Famille** | Application foyer multi-utilisateurs (votes, conseils, projets communs) |
+| `4` | `financement` | `specifique` | **Financement** | Interface vitrine du Moteur de Financement `F_` |
+| `5` | `programme` | `specifique` | **Pilotage Programme** | Pilotage programme & portail des outils (Jambe 2) |
+| `6` | `exploitation` | `specifique` | **Suite Exploitation** | Maintenance, MCO, supervision, performances & catalogue N3 (Jambe 2) |
+| `7` | `forge` | `specifique` | **Forge Forecast** | Atelier de création et d'industrialisation d'applications N3 (Jambe 2) |
 
-- **Depuis l'interface** : ouvrir `/admin/interfaces` et activer l'interface voulue par son numéro (`1..4`).
+- **Depuis l'interface** : ouvrir `/admin/interfaces` et activer l'interface voulue par son numéro (`2..7`).
 - **Directement en base (exploitation)** : `CALL "M_PROC_activer_interface"(2);` (bascule atomique garantissant une seule ligne active).
 
 ---
@@ -65,10 +67,10 @@ Toutes les évolutions métier avancées sont **inactives par défaut** afin de 
 | **C · Étalement multi-cycles** | `financement.etalementActif` | `/admin/Financement` | `false` | Permet de provisionner une enveloppe sur `N` cycles (`spread`), d'alimenter les directives et d'isoler l'épargne affectée à chaque clôture avec libération automatique au règlement. | Cases `spread` dans le formulaire d'enveloppe d'un projet + tuile **Provisionné (étalement)**. |
 | **D · Consolidation multi-budgets** | `budget.consolidationActive` | `/admin/Budget` | `false` | Active la vue consolidée `consolidated=true` de `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` (`PROC_MB_impact_consolidation`, contrôle `C05` sans double comptage des enveloppes). | Disponible sur les lectures d'impact budgétaire. |
 | **E1 · Cadences multi-fréquences** | `cycle.cadencesAutorisees` + `cycle.cadenceCycleDefaut` | `/admin/Cycle` | `'monthly'` | Autorise `monthly,quarterly` ou `weekly,biweekly,monthly,quarterly` pour la cadence du cycle (figée dès la première clôture). | Sélecteur **Cadence du cycle** dans *Clôturer › Réglages du cycle*. |
-| **E2 · Catégories de charges** | `budget.categoriesChargesActives` | `/admin/Budget` | `false` | Active la sous-classification par catégories (`MB_charge_categories`) sous chaque poste de dépense. | Exposé via `CHUB.BUDGET.CATEGORIES.*`. |
+| **E2 · Catégories de charges** | `budget.categoriesChargesActives` | `/admin/Budget` | `false` | Active la sous-classification par catégories (`MB_charge_categories`) sous chaque poste de dépense. | Exposé via `CHUB.BUDGET.MW.CATEGORIES.*` (`LISTER`, `CREER`, `MODIFIER`). |
 
 ### 3.1 Les 6 leviers historiques du module Financement (`/admin/Financement`)
-En complément de A, B et C, `/admin/Financement` règle finement le comportement du Moteur `F_` pour chaque application :
+En complément de A, B et C, `/admin/Financement` règle finement le comportement du Moteur `F_` pour chaque application de la Jambe 1 (le service Financement étant détaché de la Jambe 2 en Option 3A, avec son moteur autonome sur `:3440`) :
 - `financement.allowMultiplePendingOverruns` : autoriser plusieurs demandes de dépassement en attente simultanées (`false` pour BPM, `true` pour Famille) ;
 - `financement.overrunBillingMode` : consolidation des dépassements en fin de cycle (`cycle`) ou immédiate (`immediate`) ;
 - `financement.overrunFundingSource` : provenance des dépassements (`cycle` ou `patrimoine`) ;

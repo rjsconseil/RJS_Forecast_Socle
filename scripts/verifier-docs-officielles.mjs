@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Contrôle de synchronisation déterministe du corpus de documentation officielle (4 manuels PDF).
-// Garantit en CI (< 100 ms, sans Chrome) qu'aucune source sous `docs/Documentation_Officielle/sources/`
-// n'a divergé des PDF suivis dans `docs/Documentation_Officielle/1_Documents_de_reference/`.
+// Contrôle de synchronisation déterministe du corpus de documentation officielle (4 manuels PDF fondateurs).
+// Garantit en CI (< 100 ms, sans Chrome) qu'aucune source sous `docs/Documentation_Officielle/99_Sources/`
+// n'a divergé des PDF canoniques sous `docs/Documentation_Officielle/02_Architecture/`.
 //
 // Usage :
 //   npm run docs:officielle:verifier      vérifie empreintes sources, PDF, versions et plan.json
@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DOC_ROOT = join(ROOT, 'docs/Documentation_Officielle');
-const SOURCES_ROOT = join(DOC_ROOT, 'sources');
+const SOURCES_ROOT = join(DOC_ROOT, '99_Sources');
 const MANIFESTE_PATH = join(SOURCES_ROOT, 'manifeste-corpus.json');
 const CONSTRUIRE_SCRIPT = join(SOURCES_ROOT, 'outils/construire.mjs');
 
@@ -72,7 +72,7 @@ async function lireFiche(cle, { racineSources = SOURCES_ROOT } = {}) {
 
 /** Construit l'objet manifeste à partir de l'état courant des sources, plans et PDF sur disque. */
 export async function construireManifeste({ racineDocs = DOC_ROOT } = {}) {
-  const racineSources = join(racineDocs, 'sources');
+  const racineSources = join(racineDocs, '99_Sources');
   const manuels = [];
   for (const cle of MANUELS_OFFICIELS) {
     const fiche = await lireFiche(cle, { racineSources });
@@ -105,7 +105,7 @@ export async function construireManifeste({ racineDocs = DOC_ROOT } = {}) {
 
 /** Vérifie la synchronisation complète sources ↔ manifeste ↔ plan.json ↔ PDF. */
 export async function verifierDocsOfficielles({ racineDocs = DOC_ROOT } = {}) {
-  const racineSources = join(racineDocs, 'sources');
+  const racineSources = join(racineDocs, '99_Sources');
   const cheminManifeste = join(racineSources, 'manifeste-corpus.json');
   const anomalies = [];
   if (!existsSync(cheminManifeste)) {

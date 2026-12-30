@@ -73,6 +73,7 @@ export const CONTROLE_FINANCEMENT = {
     'base-de-donnees/installation/financement.mjs',
     'base-de-donnees/objets/10-financement-fn.sql',
     'base-de-donnees/scripts/verifier.mjs',
+    'shared/moteurs-autonomes/adaptateur-financement.mjs',
   ],
   ignored: ['sauvegardes'],
   hostWords: new RegExp(`(?<![\\w$])(?:${PREFIXES_DE_FORECAST.join('|')})_[A-Za-z]\\w*|/bpm-astra\\b|/mon-projet-de-vie\\b|\\brjs\\b`),

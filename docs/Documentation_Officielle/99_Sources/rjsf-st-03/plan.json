@@ -1,0 +1,137 @@
+{
+ "cle": "rjsf-st-03",
+ "code": "ST-03",
+ "reference": "RJSF-ST-03",
+ "titre": "GIAM, 2IAM & Mapping PF-*",
+ "genre": "Architecture Conceptuelle & Technique — GIAM, 2IAM et Mapping PF-*",
+ "version": "2.3",
+ "date": "30 décembre 2026",
+ "fichier": "/RJSF-ST-03_GIAM-2IAM-et-Mapping-Cle-Pivot.pdf",
+ "pages": 20,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 5,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "GIAM alimente les concepts technologiques nommés dans le code",
+   "page": 7,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "De l’expérience de codage aux technologies nommées",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "2IAM structure et prépare le code dès la V2 en prévision de son exécution V3",
+   "page": 9,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Étymologie de `2IAM` et règle du préfixe Moteur `2M_` / `2M_<TRIG>_*`",
+     "page": 9
+    },
+    {
+     "num": "2.2",
+     "titre": "Un second système de nommage encore plus fin",
+     "page": 9
+    },
+    {
+     "num": "2.3",
+     "titre": "Modifier volontairement le code dès la V2 (Anneau 1 pur & SSOT `\"2IAM\"`)",
+     "page": 10
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "I",
+   "titre": "Forge Forecast, point de contrôle ultime, et partage V2 vs V3",
+   "page": 11,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Forge Forecast : le point de contrôle ultime de la plateforme",
+     "page": 11
+    },
+    {
+     "num": "3.2",
+     "titre": "Rappel impératif : but final de la V2 vs objectif de la V3",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Le SSOT \"2IAM\" v2.0.0, Pivot :3430 et Modèle à 2 Tables (360°)",
+   "page": 14,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Pourquoi le modèle à 2 tables dans le SSOT `\"2IAM\"` change d’échelle",
+     "page": 14
+    },
+    {
+     "num": "4.2",
+     "titre": "L’effet multiplicateur sur la standardisation du code",
+     "page": 15
+    },
+    {
+     "num": "4.3",
+     "titre": "SSOT PostgreSQL 17 livré `v2.0.0` : Schéma `\"2IAM\"` (`2m_moteur/` via `moteur-2iam.mjs`)",
+     "page": 16
+    },
+    {
+     "num": "4.4",
+     "titre": "Table de correspondance des Clés Pivots (`PF-*`)",
+     "page": 19
+    }
+   ]
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Double alimentation de Forge Forecast par GIAM (concepts et noms technologiques) et par 2IAM (structuration du code et attributs d’adressage fin).",
+   "chapitre": 3,
+   "page": null
+  },
+  {
+   "n": 2,
+   "titre": "Boucle complète à 360° adossée au SSOT \"2IAM\" v2.0.0 & Pivot :3430 : Table 1 (PF-* ↔ ID), Table 2 (19 types / 28 contrats), 2M_seq_mapping (209 IDs : 115 BPM + 94 Forge) et projection O(1) (< 0,001 ms).",
+   "chapitre": 4,
+   "page": null
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "f_shell": [
+   {
+    "num": "1.1",
+    "page": null
+   }
+  ],
+  "m_shell": [
+   {
+    "num": "1.1",
+    "page": null
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "4.2",
+    "page": null
+   }
+  ]
+ }
+}

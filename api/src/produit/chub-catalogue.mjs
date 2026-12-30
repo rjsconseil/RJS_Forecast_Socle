@@ -8,6 +8,7 @@
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
 import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
+import { DEMANDES_MIDDLEWARES_EXPLOITATION_N2 } from '../modules/exploitation/index.mjs';
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
   demande,
@@ -49,6 +50,9 @@ const demandesDe = (fiche, demandes) => demandes.map((entree) => {
 });
 const AVEC_DEMANDES = FICHES.filter((f) => f.demandes);
 const demandesDesApplications = (await Promise.all(AVEC_DEMANDES.map(async (f) => demandesDe(f, await chargerPiece(f.demandes))))).flat();
+const demandesMiddlewaresExploitation = DEMANDES_MIDDLEWARES_EXPLOITATION_N2.map(({
+  demande, domaine, acteur, methode, route, exposition = acteur, ...options
+}) => d(demande, domaine, acteur, methode, route, exposition, { ...options, moteur: 'exploitation' }));
 
 const PROJECTION_INTERFACE = Object.freeze({ conserverClasse1: Object.freeze(['interfaces[].code']) });
 const PROJECTION_AA_LISTE = Object.freeze({ conserverClasse1: Object.freeze(['items[].code']) });
@@ -61,7 +65,7 @@ const PROJECTION_AA_DETAIL = Object.freeze({ conserverClasse1: Object.freeze(['c
  */
 export const CHUB_EXPOSITIONS = Object.freeze([
   'chub', 'socle', 'admin', 'aa', 'mw-n2',
-  ...new Set(demandesDesApplications.map((e) => e.exposition)),
+  ...new Set([...demandesMiddlewaresExploitation, ...demandesDesApplications].map((e) => e.exposition)),
 ]);
 
 export const CHUB_CATALOGUE = Object.freeze([
@@ -257,6 +261,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.AA.COLLECTION.DETAIL.LIRE', 'applications', 'applications', 'GET', '/api/aa/:app/:collection/:id', 'aa', { projection: PROJECTION_AA_DETAIL }),
   d('CHUB.AA.COLLECTION.MODIFIER', 'applications', 'applications', 'PUT', '/api/aa/:app/:collection/:id', 'aa', { revision: true, projection: PROJECTION_AA_ITEM }),
 
-  // Domaine 20 et suivants — Les demandes propres à chaque application inscrite, au nom de son module.
+  // Domaine 20 et suivants — Middlewares N2 d'exploitation (`exploitation/index.mjs`) et applications N3 inscrites.
+  ...demandesMiddlewaresExploitation,
   ...demandesDesApplications,
 ]);

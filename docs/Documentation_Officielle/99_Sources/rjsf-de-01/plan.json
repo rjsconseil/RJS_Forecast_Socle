@@ -1,0 +1,1379 @@
+{
+ "cle": "rjsf-de-01",
+ "code": "DE-01",
+ "reference": "RJSF-DE-01",
+ "titre": "Plateforme Forecast",
+ "genre": "Dossier d’architecture — Plateforme nue & Suite d’Exploitation",
+ "version": "0.8",
+ "date": "30 décembre 2026",
+ "fichier": "RJSF-DE-01_Plateforme-Forecast_Dossier-architecture.pdf",
+ "pages": 67,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 6,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Architecture de la Plateforme nue Forecast",
+   "page": 11,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Ce qu’est la « Plateforme nue » pour une DSI",
+     "page": 11
+    },
+    {
+     "num": "1.2",
+     "titre": "Six strates hermétiques, zéro application bi-jambe",
+     "page": 12
+    },
+    {
+     "num": "1.3",
+     "titre": "Les six invariants non négociables de la plateforme",
+     "page": 13
+    },
+    {
+     "num": "1.4",
+     "titre": "Ce que fournit déjà le Moteur du site (`RJSF-MR-01`) aux deux jambes",
+     "page": 14
+    },
+    {
+     "num": "1.5",
+     "titre": "Relevé chiffré vérifié sur PostgreSQL 17 (27 décembre 2026)",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Moteur #2, socle N0–N2 filtré et détachement Financement (Option 3A)",
+   "page": 16,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Pourquoi un second Moteur `M_ #2` étanche pour la Jambe 2",
+     "page": 16
+    },
+    {
+     "num": "2.2",
+     "titre": "Socle N0–N2 filtré (8 modules) sur le Moteur `#2` (post-détachement Financement)",
+     "page": 17
+    },
+    {
+     "num": "2.3",
+     "titre": "Détachement complet Financement J2 & Pivot Autonome `F_` (`:3440`, Option 3A)",
+     "page": 18
+    },
+    {
+     "num": "2.4",
+     "titre": "Les quatre mécanismes standards du socle multi-moteurs",
+     "page": 19
+    },
+    {
+     "num": "2.5",
+     "titre": "Règle d’étanchéité par jambe et ouverture vers le sharding massif",
+     "page": 20
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Pilotage Programme, application principale et auto-suivie",
+   "page": 23,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Une application principale à triple vocation",
+     "page": 23
+    },
+    {
+     "num": "3.2",
+     "titre": "Périmètre fonctionnel complet : les neuf blocs (`FP-01` à `FP-09`)",
+     "page": 24
+    },
+    {
+     "num": "3.3",
+     "titre": "Architecture de l’information propre (5 rubriques, 8 pages)",
+     "page": 25
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Sortie normalisée inter-outils et boucle IA",
+   "page": 27,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Pourquoi normaliser une sortie universelle",
+     "page": 27
+    },
+    {
+     "num": "4.2",
+     "titre": "Spécification du contrat `RJSF-OPS-EVENT v1.0`",
+     "page": 28
+    },
+    {
+     "num": "4.3",
+     "titre": "La boucle fermée Humain ↔ Outils ↔ Intelligence Artificielle",
+     "page": 30
+    },
+    {
+     "num": "4.4",
+     "titre": "Garde-fous sur les émetteurs automatiques et IA",
+     "page": 31
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "III",
+   "titre": "Quatre familles de maintenance N3 et livraison nue DSI",
+   "page": 34,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Principes de modélisation de la livraison nue",
+     "page": 34
+    },
+    {
+     "num": "5.2",
+     "titre": "Famille 0 · `Pilotage_Programme`",
+     "page": 35
+    },
+    {
+     "num": "5.3",
+     "titre": "Famille 1 · `Maintenance`",
+     "page": 36
+    },
+    {
+     "num": "5.4",
+     "titre": "Famille 2 · `MCO`",
+     "page": 36
+    },
+    {
+     "num": "5.5",
+     "titre": "Famille 3 · `Supervision_Et_Monitoring`",
+     "page": 37
+    },
+    {
+     "num": "5.6",
+     "titre": "Ce que la « livraison nue » exclut (Jambe 1 vierge pour la DSI)",
+     "page": 38
+    },
+    {
+     "num": "5.7",
+     "titre": "Livraison systématique des 4 familles avec toute Plateforme nue",
+     "page": 39
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "III",
+   "titre": "Double socle N2 de la Jambe 2 et synergies N3",
+   "page": 40,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "La règle d’or : tout rester standard sous le niveau N2",
+     "page": 40
+    },
+    {
+     "num": "6.2",
+     "titre": "Pilier A (live v0.6) : les 7 middlewares N2 historiques greffés sur Moteur `#2`",
+     "page": 41
+    },
+    {
+     "num": "6.3",
+     "titre": "Pilier B (cible `LOT-DE-01`) : analyse des synergies et 6 middlewares `ops-*` N2",
+     "page": 42
+    },
+    {
+     "num": "6.4",
+     "titre": "Spécification des six middlewares `ops-*` N2 (règle P6 stricte)",
+     "page": 43
+    },
+    {
+     "num": "6.5",
+     "titre": "Signatures N3 ↔ N2, groupes par famille `M_app_groups` et Pivot `EP_OUT_tool_states`",
+     "page": 46
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "IV",
+   "titre": "Interfaces réutilisables et contrats des écrans N3",
+   "page": 49,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "Le patron des poupées russes (`Cadre 0` → `Cadre 2.x`)",
+     "page": 49
+    },
+    {
+     "num": "7.2",
+     "titre": "Catalogue des composants réutilisables (`Cadre 1 · suite-cadre`)",
+     "page": 50
+    },
+    {
+     "num": "7.3",
+     "titre": "Contrat d’interface standard de chaque application N3",
+     "page": 51
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "IV",
+   "titre": "Livraison nue DSI et trajectoire vers la V1 officielle",
+   "page": 54,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "La « Livraison nue » pour une Direction des Systèmes d’Information (DSI)",
+     "page": 54
+    },
+    {
+     "num": "8.2",
+     "titre": "Évaluation lucide au jalon v0.6 (27 décembre 2026)",
+     "page": 55
+    },
+    {
+     "num": "8.3",
+     "titre": "Feuille de route en huit lots vers `RJSF-DE-01` v1.0 officielle",
+     "page": 56
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Lexique de la Plateforme nue et de la Jambe 2",
+   "page": 59,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Cartographie complète des modules N0 à N3 (Plateforme nue)",
+   "page": 61,
+   "sections": []
+  },
+  {
+   "n": "C",
+   "partie": null,
+   "titre": "Passages liés au jalon v0.6 (Pré-V1 → V1)",
+   "page": 64,
+   "sections": []
+  },
+  {
+   "n": "D",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 65,
+   "sections": []
+  },
+  {
+   "n": "E",
+   "partie": null,
+   "titre": "Index des pièces",
+   "page": 66,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Architecture de la « Plateforme nue » RJS Forecast sur deux jambes étanches.",
+   "chapitre": 1,
+   "page": 12
+  },
+  {
+   "n": 2,
+   "titre": "Topologie du Moteur #2 multi-schéma, socle filtré 8 N0–N2 et Pivots Autonomes hors-jambe (:3430 2IAM & :3440 Financement Option 3A).",
+   "chapitre": 2,
+   "page": 17
+  },
+  {
+   "n": 3,
+   "titre": "Les trois boucles de Pilotage_Programme_Core.",
+   "chapitre": 3,
+   "page": 24
+  },
+  {
+   "n": 4,
+   "titre": "Bus d’enveloppes normalisées RJSF-OPS-EVENT v1.0.",
+   "chapitre": 4,
+   "page": 28
+  },
+  {
+   "n": 5,
+   "titre": "Les quatre familles de maintenance N3 livrées sur la Jambe 2 et l’emplacement vierge DSI sur la Jambe 1.",
+   "chapitre": 5,
+   "page": 35
+  },
+  {
+   "n": 6,
+   "titre": "Empilement architectural N0 à N3 de la Jambe 2 (double socle N2).",
+   "chapitre": 6,
+   "page": 41
+  },
+  {
+   "n": 7,
+   "titre": "Factorisation des synergies sur la Jambe 2 : 10 produits N3 servis par le double socle N2.",
+   "chapitre": 6,
+   "page": 43
+  },
+  {
+   "n": 8,
+   "titre": "Architecture d’interface en poupées russes de la Suite d’Exploitation (Jambe 2).",
+   "chapitre": 7,
+   "page": 50
+  },
+  {
+   "n": 9,
+   "titre": "Trajectoire en quatre jalons depuis le socle v0.6 (Greffe N0–N2 & F_ symétrique livrés) vers la Plateforme nue V1.0 officielle.",
+   "chapitre": 8,
+   "page": 56
+  }
+ ],
+ "branchements": [
+  {
+   "num": "2.5",
+   "titre": "Preuve réelle de la greffe N0–N2 et de l’accès symétrique F_ (v0.6 · 27 décembre 2026)",
+   "page": 21
+  },
+  {
+   "num": "4.4",
+   "titre": "État actuel des sorties inter-outils au jalon mi-parcours",
+   "page": 31
+  },
+  {
+   "num": "6.5",
+   "titre": "État du double socle N2 au jalon v0.7 (28 décembre 2026)",
+   "page": 46
+  }
+ ],
+ "pieces": {
+  "2M_VIEW_integrite": [
+   {
+    "num": "2.4",
+    "page": 19
+   }
+  ],
+  "EP_EXP_instances": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "EP_EXP_manifests": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "EP_INC_runbooks": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_INC_tickets": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_backups": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_nights": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_rituals": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_runs": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_secret_rotations": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_MCO_tasks": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_OUT_tool_states": [
+   {
+    "num": "6.1",
+    "page": 41
+   },
+   {
+    "num": "6.3",
+    "page": 43
+   },
+   {
+    "num": "6.5",
+    "page": 46
+   }
+  ],
+  "EP_OUT_tools": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.2",
+    "page": 29
+   },
+   {
+    "num": "5",
+    "page": 34
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   },
+   {
+    "num": "7",
+    "page": 49
+   }
+  ],
+  "EP_PRF_baselines": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_PRF_benchmarks": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_PRF_sql_health": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_SUP_alerts": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_SUP_metric_catalog": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_SUP_probes": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_SUP_slo_targets": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_SUP_snapshots": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_TCK_events": [
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.3",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "EP_TCK_tickets": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.2",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "F_EXT_0_formulas": [
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_items": [
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_links": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_movements": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_series": [
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_settings": [
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_0_versions": [
+   {
+    "num": "2.3",
+    "page": 18
+   }
+  ],
+  "F_EXT_4_envelopes": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "6",
+    "page": 40
+   }
+  ],
+  "F_VIEW_integrity": [
+   {
+    "num": "1.5",
+    "page": 14
+   },
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.4",
+    "page": 19
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "8",
+    "page": 54
+   }
+  ],
+  "FUNC_EP_DST_compatibilite": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_EP_DST_matrice_flotte": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_EP_EXP_synthese": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_EP_INC_statistiques": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_MCO_etat": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_PRF_comparer_baselines": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_PRF_dimensionner": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_SUP_evaluer_alertes": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_SUP_slo": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_EP_TCK_sla": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_PRG_auto_evolution": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_PRG_chemin_critique": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_PRG_cockpit": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_PRG_exploitation_stats": [
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "FUNC_PRG_feuille_route": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_PRG_livrables_scores": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "FUNC_PRG_risques_matrice": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "M_app_groups": [
+   {
+    "num": "5",
+    "page": 34
+   },
+   {
+    "num": "5.1",
+    "page": 34
+   },
+   {
+    "num": "5.3",
+    "page": 36
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.1",
+    "page": 41
+   },
+   {
+    "num": "6.5",
+    "page": 46
+   }
+  ],
+  "M_app_module_params": [
+   {
+    "num": "1.4",
+    "page": 14
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "5.3",
+    "page": 36
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.1",
+    "page": 40
+   },
+   {
+    "num": "6.2",
+    "page": 42
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   },
+   {
+    "num": "6.5",
+    "page": 46
+   },
+   {
+    "num": "8.3",
+    "page": 56
+   }
+  ],
+  "M_app_signatures": [
+   {
+    "num": "1.4",
+    "page": 14
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "5",
+    "page": 34
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.1",
+    "page": 41
+   },
+   {
+    "num": "6.5",
+    "page": 46
+   }
+  ],
+  "m_cycles": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
+  "M_envelope_abandonments": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "M_envelope_overruns": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "M_envelope_requests": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "M_envelope_returns": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "M_envelope_sources": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "M_envelopes": [
+   {
+    "num": "2.3",
+    "page": 19
+   }
+  ],
+  "m_enveloppes": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
+  "M_etats": [
+   {
+    "num": "4.2",
+    "page": 29
+   }
+  ],
+  "M_EXT_0_mouvements": [
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "6.2",
+    "page": 41
+   }
+  ],
+  "m_installerAutonome": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "8",
+    "page": 54
+   }
+  ],
+  "M_interfaces": [
+   {
+    "num": "1.1",
+    "page": 12
+   },
+   {
+    "num": "1.2",
+    "page": 13
+   },
+   {
+    "num": "5",
+    "page": 34
+   },
+   {
+    "num": "5.3",
+    "page": 36
+   },
+   {
+    "num": "7",
+    "page": 49
+   },
+   {
+    "num": "7.1",
+    "page": 49
+   }
+  ],
+  "M_journal": [
+   {
+    "num": "1.4",
+    "page": 14
+   },
+   {
+    "num": "4.4",
+    "page": 31
+   },
+   {
+    "num": "6.1",
+    "page": 40
+   }
+  ],
+  "M_lectures": [
+   {
+    "num": "1.3",
+    "page": 13
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "m_plafonds": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
+  "m_primitives": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
+  "M_PROC_ouvrir_lots": [
+   {
+    "num": "1.4",
+    "page": 14
+   }
+  ],
+  "M_procedures": [
+   {
+    "num": "1",
+    "page": 11
+   },
+   {
+    "num": "1.3",
+    "page": 13
+   },
+   {
+    "num": "6",
+    "page": 40
+   }
+  ],
+  "m_rechargerDepuis": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.2",
+    "page": 18
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "8",
+    "page": 54
+   },
+   {
+    "num": "8.1",
+    "page": 55
+   },
+   {
+    "num": "8.2",
+    "page": 56
+   }
+  ],
+  "M_reglages": [
+   {
+    "num": "1.3",
+    "page": 13
+   },
+   {
+    "num": "1.4",
+    "page": 14
+   }
+  ],
+  "M_relations": [
+   {
+    "num": "1.4",
+    "page": 14
+   }
+  ],
+  "m_shell": [
+   {
+    "num": "1",
+    "page": 11
+   },
+   {
+    "num": "1.1",
+    "page": 12
+   },
+   {
+    "num": "1.2",
+    "page": 13
+   },
+   {
+    "num": "2.1",
+    "page": 17
+   },
+   {
+    "num": "6.1",
+    "page": 40
+   }
+  ],
+  "M_store": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "8",
+    "page": 54
+   },
+   {
+    "num": "8.1",
+    "page": 54
+   }
+  ],
+  "M_tables": [
+   {
+    "num": "1",
+    "page": 11
+   },
+   {
+    "num": "1.4",
+    "page": 14
+   },
+   {
+    "num": "1.5",
+    "page": 15
+   },
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.5",
+    "page": 21
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "8.2",
+    "page": 56
+   }
+  ],
+  "m_temps": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "1",
+    "page": 11
+   },
+   {
+    "num": "3.3",
+    "page": 25
+   },
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "5.4",
+    "page": 37
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.1",
+    "page": 41
+   },
+   {
+    "num": "6.4",
+    "page": 45
+   }
+  ],
+  "M_versions": [
+   {
+    "num": "1.4",
+    "page": 14
+   }
+  ],
+  "M_VIEW_garanties": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.4",
+    "page": 19
+   },
+   {
+    "num": "8",
+    "page": 54
+   },
+   {
+    "num": "8.1",
+    "page": 54
+   }
+  ],
+  "M_VIEW_orphelins": [
+   {
+    "num": "2",
+    "page": 16
+   },
+   {
+    "num": "2.4",
+    "page": 19
+   },
+   {
+    "num": "8",
+    "page": 54
+   },
+   {
+    "num": "8.1",
+    "page": 54
+   }
+  ],
+  "PRG_decisions": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "4.4",
+    "page": 31
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_deliverables": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_evidences": [
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.2",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_gaps": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "3.1",
+    "page": 23
+   },
+   {
+    "num": "4.2",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_kb_articles": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.2",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_kb_revisions": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_programs": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "5",
+    "page": 34
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_project_tasks": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_projects": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_promotion_checks": [
+   {
+    "num": "6.4",
+    "page": 44
+   },
+   {
+    "num": "8",
+    "page": 54
+   },
+   {
+    "num": "8.3",
+    "page": 57
+   }
+  ],
+  "PRG_risks": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_sections": [
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "PRG_streams": [
+   {
+    "num": "3",
+    "page": 23
+   },
+   {
+    "num": "6.4",
+    "page": 44
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "1",
+    "page": 11
+   },
+   {
+    "num": "1.3",
+    "page": 13
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "7",
+    "page": 49
+   }
+  ],
+  "REG_profile_parameters": [
+   {
+    "num": "7",
+    "page": 49
+   }
+  ],
+  "SY_creation_requests": [
+   {
+    "num": "1.4",
+    "page": 14
+   },
+   {
+    "num": "4",
+    "page": 27
+   },
+   {
+    "num": "4.4",
+    "page": 31
+   },
+   {
+    "num": "8.1",
+    "page": 55
+   }
+  ]
+ }
+}

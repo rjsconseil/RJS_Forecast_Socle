@@ -197,6 +197,19 @@ function makeMockAcces() {
     }),
     synchroniserManifesteOutils: vi.fn().mockResolvedValue({ manifesteDisponible: true, synchronises: 9, derives: 0, misAJour: ['OUT-MNT-01'], crees: [] }),
     enregistrerOutil: vi.fn().mockResolvedValue({ toolId: 'tol_3', tool: {} }),
+    rechercherGlobal: vi.fn().mockResolvedValue({ query: 'moteur', total: 1, items: [{ entityType: 'kb', id: 'kba_1', code: 'KB-001', title: 'Runbook', subtitle: 'doc', route: '/programme/connaissance', status: 'publie' }] }),
+    suggererKb: vi.fn().mockResolvedValue({ query: 'test', items: [] }),
+    rechercherKbSql: vi.fn().mockResolvedValue({ query: 'runbook', mode: 'sql_tsvector', items: [] }),
+    ganttProjets: vi.fn().mockResolvedValue({ items: [], total: 0, hasAnyCycle: false, criticalTasks: 0 }),
+    statistiquesSlaTickets: vi.fn().mockResolvedValue({
+      global: { id: 'global', severity: 'ALL', slaCibleHeures: 24, total: 1, ouverts: 1, resolus: 0, horsSlaOuverts: 0, conformiteSlaPct: 100, mttrMinutes: 30, evenementsOpsTotal: 1, evenementsIa: 1, evenementsOutil: 0, evenementsHumain: 0 },
+      severites: [],
+    }),
+    emettreEvenementOps: vi.fn().mockResolvedValue({ schema: 'rjsf-ops-event/v1', deduplique: false, ticketId: 'tck_ops', ticket: { id: 'tck_ops', code: 'TCK-099', title: 'Bug' }, suggestionsKb: [] }),
+    budgetProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_1', projectCode: 'PRG-00', hasEnvelope: false, envelope: null, figures: null }),
+    creerEnveloppeProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_1', envelopeId: 'env_1', envelope: { id: 'env_1', status: 'active', fundingSource: 'cycle', amountCents: 150000, revision: 1 }, figures: { ceilingCents: 150000, engagedCents: 0, paidCents: 0, availableCents: 150000, remainingCents: 150000, state: 'active', statusLabel: 'Active' } }),
+    escaladerRisque: vi.fn().mockResolvedValue({ risk: { id: 'rsk_1', status: 'materialise' }, ticketId: 'tck_esc', ticket: { id: 'tck_esc', code: 'TCK-100' }, deduplique: false }),
+    exporterDecisionMarkdown: vi.fn().mockResolvedValue({ decisionId: 'dec_1', code: 'V1', filename: 'ADR-V1.md', markdown: '# ADR V1' }),
   };
 }
 
@@ -220,8 +233,8 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
 
     // Tester les 6 formulaires du tiroir "+ Nouveau" (project, task, risk, ticket, kb, mco) + synchroniserTout
     const root = fixture.nativeElement as HTMLElement;
-    const syncBtn = root.querySelector('.suite-titlebar-commands .prg-btn') as HTMLButtonElement;
-    syncBtn.click();
+    const headerBtns = root.querySelectorAll<HTMLButtonElement>('.suite-titlebar-commands .prg-btn');
+    headerBtns[1].click(); // Synchroniser les manifestes (index 0 = Recherche ⌘K)
     await fixture.whenStable();
     expect(acces.synchroniserCorpus).toHaveBeenCalled();
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -327,7 +340,7 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     expect(root.textContent).toContain('PRG-00');
 
     const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs.length).toBe(3);
+    expect(tabs.length).toBe(4);
     tabs[1].click(); // Kanban
     f.detectChanges();
     expect(root.querySelectorAll('.prg-kanban-col').length).toBe(4);
@@ -493,12 +506,14 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     f.detectChanges();
     expect(root.querySelectorAll('.prg-risk-cell').length).toBe(25);
     expect(root.textContent).toContain('RSK-001');
-    // Atténuer + clore + créer un risque depuis Gouvernance
+    // Atténuer + escalader + clore + créer un risque depuis Gouvernance
     const riskBtns = root.querySelectorAll<HTMLButtonElement>('.prg-check-row .prg-actions button');
     riskBtns[0].click(); // atténuer
-    riskBtns[1].click(); // clore
+    riskBtns[1].click(); // escalader en ticket
+    riskBtns[2].click(); // clore
     await f.whenStable();
     expect(acces.modifierRisque).toHaveBeenCalled();
+    expect(acces.escaladerRisque).toHaveBeenCalled();
     expect(acces.cloreRisque).toHaveBeenCalled();
     (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
     f.detectChanges();
@@ -617,8 +632,8 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     await fKb.whenStable();
     expect(acces.modifierKb).toHaveBeenCalled();
 
-    // Créer un article KB
-    (rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button')[1]).click();
+    // Créer un article KB (index 0 = Rechercher SQL, index 1 = Exporter JSON, index 2 = Nouvel article KB)
+    (rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button')[2]).click();
     fKb.detectChanges();
     const kTitle = rootK.querySelector('#kb-title') as HTMLInputElement;
     const kSum = rootK.querySelector('#kb-sum') as HTMLInputElement;
@@ -637,8 +652,10 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     URL.revokeObjectURL = vi.fn();
     try {
       const tbBtns = rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
-      tbBtns[0].click(); // export JSON
+      tbBtns[0].click(); // recherche SQL
+      tbBtns[1].click(); // export JSON
       await fKb.whenStable();
+      expect(acces.rechercherKbSql).toHaveBeenCalled();
       expect(acces.exporterKb).toHaveBeenCalled();
     } finally {
       URL.createObjectURL = origCreate;

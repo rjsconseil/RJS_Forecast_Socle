@@ -1,6 +1,6 @@
 /**
  * Types TypeScript stricts de la Zone Tampon CHUB de « Suite Exploitation » (`exp`, Lot B / EXP-P1).
- * 100 % alignés sur les 10 tables "Operations"."EXP_*" et les 3 procédures SQL PROC_EXP_*.
+ * 100 % alignés sur les 10 tables "Operations"."EP_*" et les 3 procédures SQL PROC_EP_*.
  */
 
 export type ExpEnvironment = 'local' | 'staging' | 'prod';
@@ -264,7 +264,7 @@ export interface ExpPostmortemExport {
   markdown: string;
 }
 
-// --- EXP_D_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
+// --- EP_DST_ : Catalogue & Distribution d'Applications N3 (EXP-P3 / Lot D) ---
 export type ExpPackageCategory = 'metier' | 'programme' | 'exploitation';
 export type ExpInstallationStatus = 'planifie' | 'installe' | 'maj_dispo' | 'desinstalle_code' | 'retire';
 export type ExpMatriceStatus = ExpInstallationStatus | 'non_installe';

@@ -34,7 +34,7 @@ const CONTEXTE_HORS_BODY = new Set(['targetUserId']);
  * @param {Array<{ method: string, pattern: string, re?: RegExp, keys?: string[], handler?: Function, module: string, httpSpecial?: string }>} routes
  * @param {readonly any[]} catalogue
  */
-export function createChubBus(routes, catalogue = [], { expositions = [], champs = {}, info = {}, multiMoteur = false } = {}) {
+export function createChubBus(routes, catalogue = [], { expositions = [], champs = {}, info = {}, multiMoteur = false, moteurUnique = null } = {}) {
   const parDemande = new Map();
   const routeParCle = new Map();
   for (const r of routes) routeParCle.set(`${r.method} ${r.pattern}`, r);
@@ -44,10 +44,14 @@ export function createChubBus(routes, catalogue = [], { expositions = [], champs
       throw new Error(`CHUB : demande dupliquée dans le catalogue (${entry.demande}).`);
     }
     const cible = routeParCle.get(`${entry.methode} ${entry.route}`) ?? null;
-    if (entry.moteur && cible?.moteur && entry.moteur !== cible.moteur) {
+    // En mode autonome (`moteurUnique`, ex. Jambe 2 coupée de la Jambe 1), une demande sans acteur local
+    // (ex. application N3 de l'autre jambe) n'est pas exposée dans le bus ni dans l'OpenAPI/JSON Schema.
+    if (moteurUnique && !cible) continue;
+    const memeMoteurAutonome = Boolean(moteurUnique && entry.moteur === moteurUnique && cible?.moteur === 'principal');
+    if (entry.moteur && cible?.moteur && entry.moteur !== cible.moteur && !memeMoteurAutonome) {
       throw new Error(`CHUB : la demande ${entry.demande} déclare le moteur « ${entry.moteur} », mais sa route ${entry.methode} ${entry.route} appartient au moteur « ${cible.moteur} ».`);
     }
-    const moteur = entry.moteur ?? cible?.moteur ?? 'principal';
+    const moteur = memeMoteurAutonome ? 'principal' : (entry.moteur ?? cible?.moteur ?? 'principal');
     const autoSchemaEntree = entry.schema?.entree ? null : construireSchemaAutoEntree(entry, champs);
     parDemande.set(entry.demande, {
       ...entry,

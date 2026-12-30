@@ -1,20 +1,26 @@
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
+import type { SuiteSearchResult } from '../../suite-cadre';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
+  DecisionMarkdownExport,
   DecisionRow,
   DeliverableDetailData,
   DeliverableRow,
   DeliverableSectionRow,
+  GanttData,
   GapRow,
   KbArticleRow,
   KbDetailData,
   KbExportBundle,
+  KbSuggestionItem,
   McoRunRow,
   McoTaskRow,
+  OpsEventEmissionResult,
   ProgramCockpitData,
   ProgramItem,
+  ProjectBudgetData,
   ProjectDetailData,
   ProjectRow,
   ProjectTaskRow,
@@ -24,6 +30,7 @@ import type {
   SupervisionData,
   TicketDetailData,
   TicketRow,
+  TicketSlaData,
   ToolCatalogueFamillesData,
   ToolEntryRow,
   WaveRow,
@@ -433,5 +440,71 @@ export class ProgrammeAcces {
     capabilities?: string[];
   }): Promise<{ toolId: string; tool: ToolEntryRow }> {
     return this.chub.executerDonnees('CHUB.PRG.OUTILS.ENREGISTRER', { ...input });
+  }
+
+  // ---------- Middlewares N2 transverses (`CHUB.OPS.*`) & orchestrations N3 ----------
+  rechercherGlobal(q: string, limite = 20): Promise<{ query: string; total: number; items: SuiteSearchResult[] }> {
+    return this.chub.lireDonnees('CHUB.OPS.RECHERCHE.LIRE', { q, limite: String(limite) });
+  }
+
+  suggererKb(q: string, limite = 4): Promise<{ query: string; items: KbSuggestionItem[] }> {
+    return this.chub.lireDonnees('CHUB.OPS.KB.SUGGERER', { q, limite: String(limite) });
+  }
+
+  rechercherKbSql(query: { q?: string; category?: string; status?: string }): Promise<{ query: string; mode: string; items: KbArticleRow[] }> {
+    const params: Record<string, string> = {};
+    if (query.q) params['q'] = query.q;
+    if (query.category) params['category'] = query.category;
+    if (query.status) params['status'] = query.status;
+    return this.chub.lireDonnees('CHUB.OPS.KB.RECHERCHER', params);
+  }
+
+  ganttProjets(query: { programId?: string | null; projectId?: string | null } = {}): Promise<GanttData> {
+    const params: Record<string, string> = {};
+    if (query.programId) params['programId'] = query.programId;
+    if (query.projectId) params['projectId'] = query.projectId;
+    return this.chub.lireDonnees('CHUB.OPS.GOUVERNANCE.GANTT.LIRE', params);
+  }
+
+  statistiquesSlaTickets(): Promise<TicketSlaData> {
+    return this.chub.lireDonnees('CHUB.OPS.TICKETS.SLA.LIRE');
+  }
+
+  emettreEvenementOps(input: {
+    sourceOutil: string;
+    famille: 'pilotage' | 'maintenance' | 'mco' | 'supervision' | 'plateforme';
+    categorie: 'bug' | 'incident' | 'evolution' | 'preuve_terrain' | 'alerte_mco' | 'demande';
+    severite: 'P1' | 'P2' | 'P3' | 'P4';
+    titre: string;
+    description?: string;
+    composant?: string;
+    cleDeduplication?: string;
+    programId?: string | null;
+    acteur?: { type: 'humain' | 'outil' | 'agent_ia'; nom?: string };
+    contexte?: Record<string, unknown>;
+  }): Promise<OpsEventEmissionResult> {
+    return this.chub.executerDonnees('CHUB.OPS.EMETTRE', { schema: 'rjsf-ops-event/v1', ...input });
+  }
+
+  budgetProjet(id: string): Promise<ProjectBudgetData> {
+    return this.chub.lireDonnees('CHUB.PRG.PROJETS.BUDGET.LIRE', { id });
+  }
+
+  creerEnveloppeProjet(
+    id: string,
+    input: { amount: number; fundingSource: 'cycle' | 'patrimoine' },
+  ): Promise<{ projectId: string; envelopeId: string; envelope: ProjectBudgetData['envelope']; figures: ProjectBudgetData['figures'] }> {
+    return this.chub.executerDonnees('CHUB.PRG.PROJETS.ENVELOPPE.CREER', { id, ...input });
+  }
+
+  escaladerRisque(
+    id: string,
+    input: { severity?: 'P1' | 'P2' | 'P3' | 'P4'; note?: string } = {},
+  ): Promise<{ risk: RiskRow; ticketId: string; ticket: TicketRow; deduplique: boolean }> {
+    return this.chub.executerDonnees('CHUB.PRG.RISQUES.ESCALADER', { id, ...input });
+  }
+
+  exporterDecisionMarkdown(id: string): Promise<DecisionMarkdownExport> {
+    return this.chub.lireDonnees('CHUB.PRG.DECISIONS.MARKDOWN', { id });
   }
 }
