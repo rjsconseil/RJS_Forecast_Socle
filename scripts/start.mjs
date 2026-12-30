@@ -53,7 +53,12 @@ const listens = (port, host) =>
 const portFree = async (port) => (await listens(port)) && (await listens(port, '127.0.0.1'));
 
 const portsRequis = [webPort];
-if (topo.jambe1.actif) portsRequis.push(topo.jambe1.port);
+const chubsActifs = topo.chubs.filter((c) => c.active);
+for (const chub of chubsActifs) {
+  for (let i = 0; i < chub.replicas; i += 1) portsRequis.push(chub.port + i);
+  if (chub.financing.servicePort) portsRequis.push(chub.financing.servicePort);
+  if (!chub.principal && !envEffectif[chub.pgUrlEnv]) stop(`Le CHUB « ${chub.id} » attend l’adresse de sa base dans ${chub.pgUrlEnv} (api/data/site.env).`);
+}
 if (topo.jambe2.actif) portsRequis.push(topo.jambe2.port);
 if (topo.moteursAutonomes?.['2iam']?.actif) portsRequis.push(topo.moteursAutonomes['2iam'].port);
 if (topo.moteursAutonomes?.financement?.actif) portsRequis.push(topo.moteursAutonomes.financement.port);
@@ -66,7 +71,7 @@ for (const port of [...new Set(portsRequis)]) {
 const children = [];
 let stopping = false;
 
-function run(name, command, cmdArgs, options = {}) {
+function run(name, command, cmdArgs, { independant = false, ...options } = {}) {
   const child = spawn(command, cmdArgs, { cwd: root, env: envEffectif, stdio: ['ignore', 'pipe', 'pipe'], ...options });
   const prefix = (stream, out) => {
     let rest = '';
@@ -81,6 +86,13 @@ function run(name, command, cmdArgs, options = {}) {
   prefix(child.stderr, process.stderr);
   child.on('exit', (code, signal) => {
     if (stopping) return;
+    if (independant) {
+      // Un CHUB en plus qui tombe n'emporte ni les autres CHUB, ni la Jambe 2, ni les moteurs : il est relancé seul.
+      console.error(`\n[${name}] s’est arrêté (${signal ?? `code ${code}`}) : relancé dans 5 secondes, le reste continue.`);
+      children.splice(children.indexOf(child), 1);
+      setTimeout(() => { if (!stopping) run(name, command, cmdArgs, { ...options, independant }); }, 5000);
+      return;
+    }
     console.error(`\n[${name}] s’est arrêté (${signal ?? `code ${code}`}) : arrêt coordonné de la plateforme.`);
     shutdown(code ?? 1);
   });
@@ -103,6 +115,18 @@ if (topo.jambe1.actif) {
   run('chub-j1', process.execPath, [join(root, 'scripts', 'serveur-jambe1.mjs')], {
     env: { ...envEffectif, J1_API_PORT: String(topo.jambe1.port), SOCLE_JAMBE1_LIVRAISON: topo.jambe1.modeLivraison },
   });
+}
+for (const chub of chubsActifs) {
+  // Le CHUB principal a déjà sa première instance ci-dessus ; les autres instances partagent sa base et sa charge.
+  for (let n = chub.principal ? 2 : 1; n <= chub.replicas; n += 1) {
+    run(chub.replicas > 1 ? `chub-${chub.id}#${n}` : `chub-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-chub.mjs'), `--chub=${chub.id}`, `--replica=${n}`], { independant: true });
+  }
+  if (chub.financing.servicePort) {
+    run(`financement-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-financement.mjs')], {
+      independant: true,
+      env: { ...envEffectif, MFIN_API_PORT: String(chub.financing.servicePort), SOCLE_SCHEMA_FINANCEMENT: chub.financing.schema, SOCLE_PG_URL_FINANCEMENT: envEffectif[chub.pgUrlEnv] },
+    });
+  }
 }
 if (topo.jambe2.actif) {
   run('chub-j2', process.execPath, [...watchJ2, join(root, 'scripts', 'serveur-jambe2.mjs')], {
@@ -146,7 +170,8 @@ if (production) {
 }
 
 const resumeJ1 = topo.jambe1.actif ? `CHUB #1 (J1 · ${topo.jambe1.modeLivraison}) :${topo.jambe1.port}` : 'J1 off';
+const resumeChubs = chubsActifs.filter((c) => !c.principal).map((c) => ` | CHUB « ${c.name} » :${c.port} (http://localhost:${webPort}/api/c/${c.id}/enter)`).join('');
 const resumeJ2 = topo.jambe2.actif ? `CHUB #2 (J2 · Exploitation) :${topo.jambe2.port}` : 'J2 off';
 const resumeM2 = topo.moteursAutonomes?.['2iam']?.actif ? ` | Moteur 2IAM :${topo.moteursAutonomes['2iam'].port}` : '';
 const resumeMF = topo.moteursAutonomes?.financement?.actif ? ` | Moteur Financement :${topo.moteursAutonomes.financement.port}` : '';
-console.log(`RJS Forecast V${topo.versionPlateforme} (${topo.mode}${production ? ' · production' : ' · dev'}) : http://localhost:${webPort} | ${resumeJ1} | ${resumeJ2}${resumeM2}${resumeMF} (Ctrl+C pour arrêter)`);
+console.log(`RJS Forecast V${topo.versionPlateforme} (${topo.mode}${production ? ' · production' : ' · dev'}) : http://localhost:${webPort} | ${resumeJ1}${resumeChubs} | ${resumeJ2}${resumeM2}${resumeMF} (Ctrl+C pour arrêter)`);

@@ -22,6 +22,7 @@
     "api:recette": "J1_ENABLE_RECETTE_RESET=1 node api/src/server.mjs",
     "web": "npm --prefix web start",
     "base:installer": "node base-de-donnees/scripts/base.mjs installer",
+    "base:installer:chub": "node base-de-donnees/scripts/base.mjs installer-chub",
     "base:installer:jambe2": "node base-de-donnees/scripts/base.mjs installer-jambe2",
     "base:detacher-financement-jambe2": "node base-de-donnees/scripts/base.mjs detacher-financement-jambe2",
     "base:installer:2iam": "node base-de-donnees/scripts/base.mjs installer-2iam",

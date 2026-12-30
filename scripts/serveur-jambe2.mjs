@@ -14,6 +14,8 @@ import {
   executerDansContexteHttp2iam,
   fermerPontsLive2iam,
 } from '../api/src/modules/exploitation/ops-2iam/pont-moteur-2iam.mjs';
+import { CHUB_HEADER, replicaUrls } from '../shared/exploitation/chubs.mjs';
+import { createIdentityDirectory, httpIdentitySource, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
 const SESSION_COOKIE = 'rjs_session';
@@ -30,17 +32,16 @@ function cookieOf(header, name) {
 
 /**
  * Crée un projecteur SSO paresseux zéro-secret vers le Moteur #2 (`"Program"`).
- * Lit uniquement les métadonnées publiques du compte (`id`, `label`, `userType`, `login`, `role`, `sessionsFrom`,
- * `revokedSessions` — JAMAIS le hash mot de passe ni le secret TOTP) dans le schéma Jambe 1 (`public`),
- * puis synchronise le profil léger dans `"Program"` afin que les cookies HMAC émis par CHUB #1 soient
- * acceptés immédiatement par CHUB #2 sans double connexion.
+ * Demande le compte à l'annuaire des CHUB (`identity-directory.mjs`), sans savoir lequel l'a ouvert ni lire ses tables :
+ * uniquement ses faits publics (`id`, `label`, `userType`, `login`, `role`, `sessionsFrom`, `revokedSessions` — JAMAIS le
+ * hash mot de passe ni le secret TOTP). Le profil léger est ensuite posé dans `"Program"`, et la session ouverte sur
+ * n'importe quel CHUB est acceptée ici sans double connexion. Un CHUB arrêté ne retire rien : ses profils déjà vus restent.
  */
-function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000, maxCache = 16384 }) {
+function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 }) {
   const cacheSync = new Map();
   const inFlight = new Map();
-  const identSQL = (s) => `"${String(s).replace(/"/g, '""')}"`;
 
-  async function synchroniser(userId) {
+  async function synchroniser(userId, { hint = null } = {}) {
     if (!userId || typeof userId !== 'string') return;
     const now = Date.now();
     const dernier = cacheSync.get(userId);
@@ -50,36 +51,23 @@ function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000, maxCache = 163
     if (existante) return existante;
 
     const tache = (async () => {
-      const pool = socle.store.engine.pool;
-      if (!pool) return;
-
-    // 1. Lire uniquement les colonnes non secrètes du profil Jambe 1 (JAMAIS `auth` — zéro secret !).
-    let srcUser = null;
-    let srcCred = null;
-    const revokes = {};
-    try {
-      const uRes = await pool.query(
-        `SELECT id, label, "userType", fictitious FROM ${identSQL(schemaJambe1)}."SY_users" WHERE id = $1 LIMIT 1`,
-        [userId],
-      );
-      srcUser = uRes.rows[0] ?? null;
-      if (!srcUser) return;
-      const cRes = await pool.query(
-        `SELECT id, login, role, "sessionsFrom" FROM ${identSQL(schemaJambe1)}."SY_credentials" WHERE user_id = $1 LIMIT 1`,
-        [userId],
-      );
-      srcCred = cRes.rows[0] ?? null;
-      if (srcCred) {
-        const rRes = await pool.query(
-          `SELECT "sessionId", "expiresAt" FROM ${identSQL(schemaJambe1)}."SY_revoked_sessions" WHERE parent_id = $1`,
-          [srcCred.id],
-        );
-        for (const r of rRes.rows) revokes[r.sessionId] = Number(r.expiresAt);
+      // 1. Le compte, donné par le CHUB qui le tient. Absent ou CHUB injoignable : ne bloque jamais la Jambe 2.
+      const { found, unavailable } = await directory.find(userId, { hint });
+      if (!found) {
+        // CHUB injoignable : ce profil garde ce que la Jambe 2 sait déjà, et la question est reposée cinq secondes plus tard.
+        if (unavailable.length) cacheSync.set(userId, Date.now() - ttlMs + Math.min(5000, ttlMs));
+        return;
       }
-    } catch {
-      // Schéma Jambe 1 absent (mode jambe2-seule sur base vierge) : ne bloque jamais CHUB #2.
-      return;
-    }
+      const srcUser = found.user;
+      const { chub } = found;
+      const srcCred = found.credential && {
+        ...found.credential,
+        // Une même adresse peut avoir un compte sur plusieurs CHUB : ici, elle se distingue par le nom du CHUB.
+        login: chub.principal ? found.credential.login : `${chub.id}:${found.credential.login}`,
+        // Administrer un CHUB ne donne pas la Jambe 2, sauf si la topologie le dit (`keepRoles`).
+        role: chub.keepRoles ? found.credential.role : 'member',
+      };
+      const revokes = srcCred?.revokedSessions ?? {};
 
     // 2 & 3. Assurer la présence du profil léger + miroir de session zéro-secret dans UNE seule entrée de partition
     //        (lotsApres: [] évite de calculer les 29 lots d'exploitation lors d'une simple projection SSO O(1)).
@@ -164,6 +152,7 @@ export async function demarrerServeurJambe2({
   pgUrl = null,
   schema = null,
   schemaJambe1 = null,
+  identitySources = null,
   port = null,
   host = null,
   authMode = process.env.SOCLE_AUTH || 'local',
@@ -186,7 +175,7 @@ export async function demarrerServeurJambe2({
   const schemaEffectif = schema || process.env.SOCLE_PG_SCHEMA_EXP || topo.jambe2.schemaProgram || schemaDefaut;
   const portEffectif = port ?? Number(process.env.J2_API_PORT ?? topo.jambe2.port ?? 3420);
   const hostEffectif = host || process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : topo.jambe2.host || '127.0.0.1');
-  const activerSso = ssoActif ?? (topo.sso.actif && topo.jambe1.actif);
+  const activerSso = ssoActif ?? (topo.sso.actif && (identitySources?.length > 0 || topo.chubs.some((c) => c.active)));
 
   const socle = await createSocle({
     ...(pgUrlEffectif ? { pgUrl: pgUrlEffectif } : {}),
@@ -217,8 +206,16 @@ export async function demarrerServeurJambe2({
   const handler = createHttpHandler(socle, { authMode, moteurs: {}, moteurUnique: 'exploitation' });
   const required = authMode === 'required';
   const sessions = createSessions({ secret: authSecret({ shared: required }) });
+  // Un annuaire par CHUB actif, joint par le réseau avec le secret de la plateforme. `schemaJambe1` : lecture directe
+  // d'un schéma de la même base, pour les essais et les lanceurs démarrés à la main sans secret commun.
+  const principal = topo.chubs.find((c) => c.principal);
+  const secretPlateforme = process.env.SOCLE_AUTH_SECRET || null;
+  const sources = identitySources
+    ?? (schemaJambe1 || !secretPlateforme
+      ? [sqlIdentitySource({ chub: principal, pool: socle.store.engine.pool, schema: schemaJambe1 || topo.jambe1.schema || 'public' })]
+      : topo.chubs.filter((c) => c.active).map((c) => httpIdentitySource({ chub: c, urls: replicaUrls(c), secret: secretPlateforme })));
   const projecteurSso = activerSso
-    ? creerProjecteurSso({ socle, schemaJambe1: schemaJambe1 || topo.jambe1.schema || 'public', ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000 })
+    ? creerProjecteurSso({ socle, directory: createIdentityDirectory(sources), ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000 })
     : null;
 
   const server = createServer(async (req, res) => {
@@ -230,7 +227,7 @@ export async function demarrerServeurJambe2({
         const token = bearer ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
         const sess = token ? sessions.verify(token) : null;
         const uid = sess?.userId || (!required ? req.headers['x-user-id'] : null);
-        if (uid) await projecteurSso.synchroniser(String(uid));
+        if (uid) await projecteurSso.synchroniser(String(uid), { hint: req.headers[CHUB_HEADER] ?? null });
       } catch {
         // Ne jamais empêcher le traitement CHUB standard si la projection SSO échoue.
       }

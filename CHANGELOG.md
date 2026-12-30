@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Plusieurs CHUB, et une jambe 2 qui ne dépend d'aucun — 30 décembre 2026
+
+- **Autant de CHUB qu'on veut** : une liste `chubs` dans la topologie. Chacun a son lot d'applications, ses services, son moteur du site et sa propre copie du moteur de Financement, dans son schéma ou sa base. Sans autre CHUB déclaré, rien ne change.
+- **Une seule adresse** : la façade mène au CHUB demandé (`/api/c/<id>/…`, en-tête ou porte ouverte). Une session par CHUB, jamais mélangées.
+- **Jambe 2 indépendante** : elle ne lit plus les tables de la Jambe 1. Elle interroge un annuaire signé, commun à tous les CHUB, et continue quand l'un d'eux, ou tous, s'arrêtent.
+- **Commandes** : `npm run base:installer:chub` ; `base:mettre-a-jour` emporte tous les CHUB de la base ; `npm start` lance chaque CHUB et ses répliques, et relance seul celui qui tombe.
+- **Corrigé** : `npm start` ne lançait pas les répliques de la Jambe 1 que l'aiguilleur sollicitait ; enregistrer la topologie depuis la Forge éteignait les moteurs autonomes 2IAM et Financement.
+- Guide : [docs/socle/MULTI-CHUB.md](docs/socle/MULTI-CHUB.md). Essais : `api/test/multi-chub.test.mjs`.
+
 ## Socle — Montée en charge, premier cycle à 1,5 million de profils : performance des trois moteurs — 30 décembre 2026
 
 - **Lire un profil** : ses lignes, son journal et ses instantanés se lisent avec des requêtes préparées une fois par connexion ; `M_objet_meta` est lue une fois au lieu d'être jointe à chaque table. Les contrôles de révision ont leur propre petit groupe de connexions (`SOCLE_PG_FAST_POOL`).
