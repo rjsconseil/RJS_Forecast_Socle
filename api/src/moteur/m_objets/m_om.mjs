@@ -418,7 +418,7 @@ export class ObjectManager {
    * - `anonymous: true` : pas de user de contexte (création d'un user).
    * `fn(tx)` renvoie le résultat ; `tx.unchanged = true` évite une écriture inutile.
    */
-  async command(action, ctx, input, fn, { creation = false, anonymous = false } = {}) {
+  async command(action, ctx, input, fn, { creation = false, anonymous = false, partition = undefined } = {}) {
     const key = creation ? input?.requestKey : undefined;
     const validKey = typeof key === 'string' && key.length >= 8 && key.length <= 200;
     const { requestKey: _rk, _fault: _f, ...payloadForFp } = input ?? {};
@@ -487,7 +487,7 @@ export class ObjectManager {
             audit: (objects) => this.#audit(tx, objects),
           };
         },
-        { partition: anonymous ? null : ctx?.userId ?? null, beforeCommit: this.#faultHook(input) },
+        { partition: partition !== undefined ? partition : (anonymous ? null : ctx?.userId ?? null), beforeCommit: this.#faultHook(input) },
       );
     } catch (err) {
       // Concurrence sur une même clé d'idempotence (ex. double inscription simultanée) : si l'autre écrivain

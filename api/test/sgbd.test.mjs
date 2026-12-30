@@ -358,7 +358,8 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
       const client = await origConnect(...args);
       const origQuery = client.query.bind(client);
       client.query = (sql, ...rest) => {
-        if (typeof sql === 'string') seenSql.push(sql);
+        const texte = typeof sql === 'string' ? sql : sql?.text; // requête simple ou préparée
+        if (texte) seenSql.push(texte);
         return origQuery(sql, ...rest);
       };
       return client;

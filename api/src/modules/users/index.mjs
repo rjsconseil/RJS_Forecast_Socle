@@ -107,7 +107,7 @@ export default {
        * crée la ligne `SY_users` sous le même identifiant sans aucun secret ni identifiant de connexion.
        * Idempotent : sans effet si le profil est déjà présent dans le moteur cible.
        */
-      async assurerProfilSso(profil) {
+      assurerProfilSso(profil) {
         const id = typeof profil?.id === 'string' ? profil.id.trim() : '';
         if (!id || !id.startsWith('usr_')) fail('VALIDATION', 'Identifiant utilisateur SSO invalide.', { field: 'id' });
         return socle.store.within(id, async () => {
@@ -121,6 +121,11 @@ export default {
               null,
               { id, label: profil?.label ?? id, userType: profil?.userType ?? null },
               (tx) => {
+                // Premiers accès simultanés d'un même profil : le suivant attend son tour, puis trouve le profil déjà posé.
+                if (om.get(tx.draft, 'user', id)) {
+                  tx.unchanged = true;
+                  return { userId: id, created: false };
+                }
                 const types = userTypesOf(socle, tx.draft);
                 const fallback = types[0]?.key ?? 'individuel';
                 const userType = types.some((t) => t.key === profil?.userType) ? profil.userType : fallback;
@@ -131,7 +136,7 @@ export default {
                 }, { id });
                 return { userId: user.id, created: true };
               },
-              { anonymous: true },
+              { anonymous: true, partition: id },
             );
           } catch (err) {
             if (err?.code === 'WRITE_OUTSIDE_PARTITION') {
@@ -139,7 +144,7 @@ export default {
             }
             throw err;
           }
-        });
+        }, { lotsApres: [] });
       },
 
       /**

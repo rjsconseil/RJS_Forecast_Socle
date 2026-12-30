@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS "F_versions" (
   table_name text NOT NULL,
   ver bigint NOT NULL,
   PRIMARY KEY (user_id, table_name)
-);
+) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
 
 -- Une création garde sa réponse sous la clé de la demande : la même demande rejouée ne crée rien de plus.
 CREATE TABLE IF NOT EXISTS "F_receipts" (

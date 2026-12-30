@@ -9,7 +9,7 @@
 //     inspection légère de la clé `"demande"` sur `POST /api/chub/demande` & `/api/chub/telecharger`, ou préfixe de route ;
 //   - Multiplexage temps réel SSE `GET /api/chub/flux` des deux instances CHUB dans un seul flux navigateur ;
 //   - Exposition lecture seule `GET /api/topologie` (zéro secret) et sonde consolidée multi-jambes `GET /healthz`.
-import { createServer, request } from 'node:http';
+import { Agent, createServer, request } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chargerTopologie, resoudreJambeRequete, topologiePublique } from '../shared/exploitation/topologie-plateforme.mjs';
@@ -109,21 +109,87 @@ function sonderJambe(cible, timeoutMs = 1500) {
   });
 }
 
+function fnv1a32(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+/** Extrait la clé d'affinité de session (`rjs_session`, sinon `authorization`, sinon `x-user-id`) pour le routage sticky. */
+function extraireCleAffinite(req) {
+  const cookie = req.headers?.cookie;
+  if (typeof cookie === 'string' && cookie) {
+    const m = /(?:^|;\s*)rjs_session=([^;]+)/.exec(cookie);
+    if (m?.[1]) return m[1];
+  }
+  const auth = req.headers?.authorization;
+  if (typeof auth === 'string' && auth.trim()) return auth.trim();
+  const uid = req.headers?.['x-user-id'];
+  if (typeof uid === 'string' && uid.trim()) return uid.trim();
+  return null;
+}
+
+/** Construit la liste des réplicas CHUB #1 (1 seule par défaut, N réplicas sticky si `SOCLE_J1_REPLICAS_URLS` ou `jambe1NbInstances > 1`). */
+function resoudreCiblesJambe1(topologie, replicasUrls = null) {
+  if (!topologie.jambe1.actif) return [];
+  const baseChubId = topologie.jambe1.chubId;
+  const rawEnv = replicasUrls ?? process.env.SOCLE_J1_REPLICAS_URLS ?? '';
+  const urlsEnv = Array.isArray(rawEnv)
+    ? rawEnv.map((u) => String(u).trim()).filter(Boolean)
+    : String(rawEnv).split(',').map((u) => u.trim()).filter(Boolean);
+  if (urlsEnv.length > 0) {
+    return urlsEnv.map((u, i) => ({
+      ...parseOrigin(u),
+      chubId: urlsEnv.length === 1 ? baseChubId : `${baseChubId}#${i + 1}`,
+      instanceIndex: i,
+    }));
+  }
+  const nb = topologie.multiInstances?.actif ? Math.max(1, Number(topologie.multiInstances?.jambe1NbInstances ?? 1)) : 1;
+  if (nb > 1) {
+    const base = parseOrigin(topologie.jambe1.url);
+    return Array.from({ length: nb }, (_, i) => ({
+      origin: `http://${base.host}:${base.port + i}`,
+      host: base.host,
+      port: base.port + i,
+      chubId: `${baseChubId}#${i + 1}`,
+      instanceIndex: i,
+    }));
+  }
+  return [{ ...parseOrigin(topologie.jambe1.url), chubId: baseChubId, instanceIndex: 0 }];
+}
+
 /**
  * Construit un routeur Bi-CHUB + Moteurs Autonomes injectable dans `site-server.mjs` ou exposé en serveur HTTP autonome.
  * @param {ReturnType<typeof chargerTopologie>} topologie
  */
-export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000 } = {}) {
+export function createBiChubRouter(topologie, {
+  proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
+  jambe1ReplicasUrls = null,
+} = {}) {
+  const ciblesJambe1 = resoudreCiblesJambe1(topologie, jambe1ReplicasUrls);
   const cibles = {
-    jambe1: topologie.jambe1.actif ? { ...parseOrigin(topologie.jambe1.url), chubId: topologie.jambe1.chubId } : null,
+    jambe1: ciblesJambe1[0] ?? null,
     jambe2: topologie.jambe2.actif ? { ...parseOrigin(topologie.jambe2.url), chubId: topologie.jambe2.chubId } : null,
   };
+  let rrJambe1 = 0;
+  function choisirCibleJambe1(req) {
+    if (ciblesJambe1.length <= 1) return ciblesJambe1[0] ?? null;
+    const cle = extraireCleAffinite(req);
+    if (cle) return ciblesJambe1[fnv1a32(cle) % ciblesJambe1.length];
+    const cible = ciblesJambe1[rrJambe1 % ciblesJambe1.length];
+    rrJambe1 = (rrJambe1 + 1) % ciblesJambe1.length;
+    return cible;
+  }
   const ciblesMoteurs = Object.fromEntries(
     Object.entries(topologie.moteursAutonomes ?? {})
       .filter(([, m]) => Boolean(m?.actif))
       .map(([id, m]) => [id, { ...parseOrigin(m.url), id, moteurId: m.moteurId, schema: m.schema }]),
   );
   const fluxOuverts = new Set();
+  const proxyAgent = new Agent({ keepAlive: true, maxSockets: 256, keepAliveMsecs: 30000 });
   let draining = false;
 
   /** Multiplexe les flux SSE `/api/chub/flux` des jambes actives dans une seule réponse EventSource. */
@@ -164,7 +230,7 @@ export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.
 
     const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
     for (const j of jambesCibles) {
-      const target = cibles[j];
+      const target = j === 'jambe1' ? choisirCibleJambe1(req) : cibles[j];
       const headers = {
         ...req.headers,
         'x-forwarded-for': forwarded,
@@ -254,7 +320,9 @@ export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.
 
     const decision = resoudreJambeRequete({ url: req.url, headers: req.headers, demande, topologie });
     const estMoteurAutonome = decision.cibleType === 'moteur';
-    const target = estMoteurAutonome ? ciblesMoteurs[decision.moteur] : cibles[decision.jambe];
+    const target = estMoteurAutonome
+      ? ciblesMoteurs[decision.moteur]
+      : (decision.jambe === 'jambe1' ? choisirCibleJambe1(req) : cibles[decision.jambe]);
     if (!target || decision.inactive) {
       res.writeHead(503, JSON_HEADERS);
       res.end(JSON.stringify({
@@ -281,7 +349,7 @@ export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.
       delete headers['transfer-encoding'];
     }
 
-    const proxy = request({ host: target.host, port: target.port, path: decision.path, method: req.method, headers }, (upstream) => {
+    const proxy = request({ host: target.host, port: target.port, path: decision.path, method: req.method, headers, agent: proxyAgent }, (upstream) => {
       const outHeaders = {
         ...upstream.headers,
         'x-rjs-jambe': decision.jambe,
@@ -326,14 +394,34 @@ export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.
     }
   }
 
-  /** Sonde de santé consolidée `/healthz` couvrant Jambe 1, Jambe 2, les moteurs autonomes hors-jambe et `F_`. */
+  /** Sonde de santé consolidée `/healthz` couvrant Jambe 1 (mono ou multi-workers sticky), Jambe 2, les moteurs autonomes hors-jambe et `F_`. */
   async function gererHealthz(req, res) {
     const clesMoteurs = Object.keys(ciblesMoteurs);
-    const [j1, j2, ...sondesMoteurs] = await Promise.all([
-      sonderJambe(cibles.jambe1),
+    const [j1Replicas, j2, ...sondesMoteurs] = await Promise.all([
+      ciblesJambe1.length > 0 ? Promise.all(ciblesJambe1.map((c) => sonderJambe(c))) : Promise.resolve([]),
       sonderJambe(cibles.jambe2),
       ...clesMoteurs.map((id) => sonderJambe(ciblesMoteurs[id])),
     ]);
+    const j1 = ciblesJambe1.length === 0
+      ? { actif: false, ok: false, status: 'inactive' }
+      : (ciblesJambe1.length === 1
+        ? j1Replicas[0]
+        : (() => {
+          const sainesJ1 = j1Replicas.filter((r) => r.ok).length;
+          const allJ1 = sainesJ1 === j1Replicas.length;
+          return {
+            actif: true,
+            ok: allJ1,
+            statusCode: allJ1 ? 200 : 503,
+            latencyMs: Math.max(...j1Replicas.map((r) => r.latencyMs ?? 0)),
+            chubId: topologie.jambe1.chubId,
+            url: ciblesJambe1[0].origin,
+            status: allJ1 ? 'ok' : (sainesJ1 > 0 ? 'degraded' : 'down'),
+            healthyReplicas: sainesJ1,
+            totalReplicas: j1Replicas.length,
+            replicas: j1Replicas,
+          };
+        })());
     const moteursAutonomes = Object.fromEntries(clesMoteurs.map((id, i) => [id, sondesMoteurs[i]]));
     const actives = [j1, j2, ...sondesMoteurs].filter((j) => j.actif);
     const saines = actives.filter((j) => j.ok);
@@ -363,6 +451,7 @@ export function createBiChubRouter(topologie, { proxyTimeoutMs = Number(process.
   return {
     topologie,
     cibles,
+    ciblesJambe1,
     ciblesMoteurs,
     relayerApi,
     gererHealthz,
@@ -411,7 +500,10 @@ export async function demarrerDispatcheurBiChub({
       .filter(([, m]) => m?.actif)
       .map(([id, m]) => `${id}:${m.url}`)
       .join(', ');
-    console.log(`Dispatcheur Bi-CHUB V${topo.versionPlateforme} (${topo.mode}) sur http://${hostEffectif}:${realPort} → J1:${topo.jambe1.actif ? topo.jambe1.url : 'off'} | J2:${topo.jambe2.actif ? topo.jambe2.url : 'off'}${moteursActifs ? ` | Moteurs:${moteursActifs}` : ''}`);
+    const j1Label = router.ciblesJambe1.length > 1
+      ? `${router.ciblesJambe1.length}×sticky[${router.ciblesJambe1.map((c) => c.origin).join(',')}]`
+      : (topo.jambe1.actif ? topo.jambe1.url : 'off');
+    console.log(`Dispatcheur Bi-CHUB V${topo.versionPlateforme} (${topo.mode}) sur http://${hostEffectif}:${realPort} → J1:${j1Label} | J2:${topo.jambe2.actif ? topo.jambe2.url : 'off'}${moteursActifs ? ` | Moteurs:${moteursActifs}` : ''}`);
   }
 
   return {

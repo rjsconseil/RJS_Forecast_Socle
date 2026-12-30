@@ -78,12 +78,13 @@ CREATE TABLE "M_listes" (cle text NOT NULL, famille text NOT NULL, libelle_liste
   FOREIGN KEY (table_etat, champ_etat, code) REFERENCES "M_etats" ("table", champ, code));
 
 -- Innovation 1 : versions O(1) par (user_id, table_name), incrémentées par triggers statement-level.
+-- fillfactor = 80 + autovacuum agressif (0.02) : maximise les mises à jour HOT sans gonfler l'index PK sur >1M profils.
 CREATE TABLE "M_versions" (
   user_id text NOT NULL,
   table_name text NOT NULL,
   ver bigint NOT NULL DEFAULT 1,
   PRIMARY KEY (user_id, table_name)
-);
+) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
 
 -- Innovation 2 : modèles @formule pré-compilés en fonctions SQL natives LANGUAGE sql STABLE.
 CREATE TABLE "M_traitements" (
@@ -121,6 +122,16 @@ CREATE TABLE "M_procedures" (
   fichier text NOT NULL
 );
 
+-- Table de paramétrage d'exception de matérialisation : par défaut toutes les procédures à table de résultat
+-- enregistrent leurs résultats (<SEC>_res_* + M_empreintes) ; toute procédure listée ici avec actif = true
+-- court-circuite la matérialisation et calcule directement à la volée (issue = 'direct').
+CREATE TABLE "M_materialisation_exclusions" (
+  procedure text PRIMARY KEY,
+  actif boolean NOT NULL DEFAULT true,
+  raison text NOT NULL DEFAULT '',
+  "modifieLe" timestamptz NOT NULL DEFAULT now()
+);
+
 -- Empreintes et journal des exécutions de procédures.
 CREATE TABLE "M_empreintes" (
   procedure text NOT NULL,
@@ -132,7 +143,8 @@ CREATE TABLE "M_empreintes" (
   "resultatLe" timestamptz,
   lignes integer,
   PRIMARY KEY (procedure, user_id)
-);
+) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
+CREATE INDEX "M_empreintes_user" ON "M_empreintes" (user_id);
 CREATE TABLE "M_lancements" (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   procedure text NOT NULL,
@@ -146,6 +158,7 @@ CREATE TABLE "M_lancements" (
   lignes integer
 );
 CREATE INDEX "M_lancements_procedure" ON "M_lancements" (procedure, "lanceLe");
+CREATE INDEX "M_lancements_lanceLe" ON "M_lancements" ("lanceLe");
 
 -- Moteur générique d'instantanés figés (« Live-or-Frozen », A7).
 CREATE TABLE "M_snapshots" (
@@ -231,9 +244,10 @@ export const M_TABLES_CATALOGUES = Object.freeze([
   'M_formules', 'M_reglages', 'M_listes',
 ]);
 
-/** Réglages tenus en base par l'administration (interfaces, applications) : repris tels quels lors d'un rechargement. */
+/** Réglages tenus en base par l'administration (interfaces, applications, matérialisation) : repris tels quels lors d'un rechargement. */
 export const M_TABLES_ADMINISTREES = Object.freeze([
   'M_interfaces', 'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
+  'M_materialisation_exclusions',
 ]);
 
 /** Tables techniques régénérées à l'installation (non reprises d'une ancienne base lors d'un rechargement). */

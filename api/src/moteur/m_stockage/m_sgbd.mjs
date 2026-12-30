@@ -96,6 +96,7 @@ export class UniteSql {
 }
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
+let nextStmtSeq = 0;
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
 const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
 const nonInstallee = (message, details) => new DomainError('BASE_NON_INSTALLEE', message, { principle: 'P5', ...details });
@@ -138,6 +139,16 @@ export class SgbdEngine {
   #poolErrors = 0;
   #listenConnected = false;
   #listenAttempt = 0;
+  #stmtTag = '';
+  /** @type {import('pg').Pool | null} */
+  #fastPool = null;
+  #userTables = new Map();
+  #sqlReadUserObjects = '';
+  #sqlReadUserMeta = '';
+  #sqlReadUserJournal = '';
+  #sqlReadUserSnaps = '';
+  #sqlReadSysObjects = '';
+  #sqlReadSysJournal = '';
 
   get defaultSchema() { return this.#defaultSchema; }
   get notifyChannel() { return this.#notifyChannel; }
@@ -391,13 +402,29 @@ export class SgbdEngine {
     }
     this.#pg = pg;
     this.#closing = false;
+    const mainMax = Number(process.env.SOCLE_PG_POOL) || 10;
     this.pool = new pg.Pool({
       connectionString: this.#effectiveUrl(),
       types: typeParsers(pg),
-      max: Number(process.env.SOCLE_PG_POOL) || 10,
+      max: mainMax,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
       idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
       statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+    });
+    // Voie rapide dédiée (anti Head-of-Line Blocking) pour les lectures O(1) (`revisions`, `receipt`, `pg_notify`) :
+    // une partition chaude en RAM ne fait jamais la queue derrière des chargements froids ou des écritures lourdes.
+    const fastMax = Math.max(2, Number(process.env.SOCLE_PG_FAST_POOL) || Math.min(8, Math.max(2, Math.ceil(mainMax / 4))));
+    this.#fastPool = new pg.Pool({
+      connectionString: this.#effectiveUrl(),
+      types: typeParsers(pg),
+      max: fastMax,
+      connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+      idleTimeoutMillis: 15000,
+      statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+    });
+    this.#fastPool.on('error', (err) => {
+      this.#poolErrors += 1;
+      if (!this.#closing) logEvent('error', 'pg.fast_pool.error', { message: err instanceof Error ? err.message : String(err) });
     });
     // Empêche tout crash non géré du processus Node lorsqu'une connexion inactive du pool est coupée par PG/réseau.
     this.pool.on('error', (err) => {
@@ -416,6 +443,33 @@ export class SgbdEngine {
       this.#schemas = await loadCatalogSchemas(this.pool);
       this.#lectures = (await this.pool.query('SELECT nom, texte FROM "M_lectures" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
       this.catalogues = await chargerCataloguesBase(this.pool);
+      // Pré-calcul unique des requêtes de chargement de partition (Prepared Statements PG 17 : élimine le re-planning 51 tables).
+      this.#stmtTag = `rjs_${++nextStmtSeq}_${schema.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 's'}`;
+      this.#userTables = new Map([...this.tables].filter(([c]) => !this.#systeme.has(c)));
+      const buildUnionWithMeta = (tbls, whereClause) => [...tbls].map(([c, t]) =>
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t))} FROM ${this.#tableRef(t)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${whereClause}`).join(' UNION ALL ');
+      // Partition utilisateur : zéro LEFT JOIN M_objet_meta dans les 51 branches (remplacé par 1 seul scan indexé M_objet_meta_user).
+      const buildUserUnionSansMeta = (tbls) => [...tbls].map(([c, t]) =>
+        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t), 't', '')} FROM ${this.#tableRef(t)} t WHERE t.user_id = $1`).join(' UNION ALL ');
+      const userUnion = buildUserUnionSansMeta(this.#userTables);
+      const sysUnion = buildUnionWithMeta(this.tables, 't.user_id IS NULL');
+      this.#sqlReadUserObjects = userUnion ? `SELECT c, id, fields FROM (${userUnion}) x ORDER BY c, ord` : '';
+      this.#sqlReadUserMeta = 'SELECT table_name, object_id, provenance, "lastChange", null_fields FROM "M_objet_meta" WHERE user_id = $1';
+      this.#sqlReadSysObjects = sysUnion ? `SELECT c, id, fields, null_fields FROM (${sysUnion}) x ORDER BY c, ord` : '';
+      const jrnProj = payloadProjection(this.#schemas.get('M_journal'));
+      this.#sqlReadUserJournal = `SELECT seq, fields, null_fields FROM (
+        SELECT t.seq, ${jrnProj} FROM "M_journal" t WHERE t.user_id = $1
+        AND seq > (SELECT COALESCE((SELECT journal_from FROM "M_partitions" WHERE user_id = $1), 0))
+        ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`;
+      this.#sqlReadSysJournal = `SELECT seq, fields, null_fields FROM (
+        SELECT t.seq, ${jrnProj} FROM "M_journal" t WHERE t.user_id IS NULL
+        AND seq > (SELECT COALESCE((SELECT journal_from FROM "M_partitions" WHERE user_id = ''), 0))
+        ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`;
+      this.#sqlReadUserSnaps = `
+        SELECT s.id, s.user_id, s.scope, s.entity_id, s.frozen_at, s.payload,
+               coalesce((SELECT jsonb_agg(jsonb_build_object('kind', i.kind, 'item_key', i.item_key, 'rang', i.rang, 'payload', i.payload) ORDER BY i.rang, i.item_key)
+                         FROM "M_snapshot_items" i WHERE i.snapshot_id = s.id AND i.user_id = s.user_id), '[]'::jsonb) AS items
+        FROM "M_snapshots" s WHERE s.user_id = $1 ORDER BY s.id`;
     } catch (err) {
       if (err instanceof DomainError) { await this.close(); throw err; }
       await this.close();
@@ -470,7 +524,11 @@ export class SgbdEngine {
   }
 
   async revisions(keys) {
-    const { rows } = await this.pool.query('SELECT user_id, revision, updated_at FROM "M_partitions" WHERE user_id = ANY($1)', [keys]);
+    const { rows } = await (this.#fastPool ?? this.pool).query({
+      name: `${this.#stmtTag}_revs`,
+      text: 'SELECT user_id, revision, updated_at FROM "M_partitions" WHERE user_id = ANY($1)',
+      values: [keys],
+    });
     const found = new Map(rows.map((r) => [r.user_id, { revision: Number(r.revision), updatedAt: r.updated_at }]));
     return new Map(keys.map((k) => [k, found.get(k) ?? null]));
   }
@@ -488,33 +546,43 @@ export class SgbdEngine {
    */
   async readPartition(key) {
     const user = userParam(key);
-    const where = user === null ? 't.user_id IS NULL' : 't.user_id = $1';
-    const params = user === null ? [] : [user];
     const client = await this.pool.connect();
     const schemas = this.#schemas;
-    let rev, objects, journal, snaps, scalars, tables, collections;
+    const tag = this.#stmtTag;
+    const tables = user === null ? this.tables : this.#userTables;
+    let rev, objects, metaRows, journal, snaps, scalars, collections;
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       await marquerCorrelationPg(client);
-      // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
-      rev = await client.query('SELECT revision, updated_at, journal_from FROM "M_partitions" WHERE user_id = $1', [key]);
-      if (this.afterRevisionRead) await this.afterRevisionRead(key);
+      const revQuery = {
+        name: `${tag}_rp_rev`,
+        text: 'SELECT revision, updated_at, journal_from FROM "M_partitions" WHERE user_id = $1',
+        values: [key],
+      };
       collections = Object.fromEntries([...this.tables.keys()].map((c) => [c, {}]));
-      // Les tables catalogue (catalogue: true) et purement système (REG_*) ne portent jamais de lignes user.
-      tables = new Map([...this.tables].filter(([c]) => user === null || !this.#systeme.has(c)));
-      const union = [...tables].map(([c, t]) =>
-        `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(schemas.get(t))} FROM ${this.#tableRef(t)} t LEFT JOIN "M_objet_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${where}`).join(' UNION ALL ');
-      objects = union ? await client.query(`SELECT c, id, fields, null_fields FROM (${union}) x ORDER BY c, ord`, params) : { rows: [] };
-      journal = await client.query(`SELECT seq, fields, null_fields FROM (
-        SELECT t.seq, ${payloadProjection(schemas.get('M_journal'))} FROM "M_journal" t WHERE ${where}
-        AND seq > (SELECT COALESCE((SELECT journal_from FROM "M_partitions" WHERE user_id = ${user === null ? "''" : '$1'}), 0))
-        ORDER BY seq DESC LIMIT ${JOURNAL_WINDOW}) j ORDER BY seq`, params);
-      snaps = user === null ? { rows: [] } : await client.query(`
-        SELECT s.id, s.user_id, s.scope, s.entity_id, s.frozen_at, s.payload,
-               coalesce((SELECT jsonb_agg(jsonb_build_object('kind', i.kind, 'item_key', i.item_key, 'rang', i.rang, 'payload', i.payload) ORDER BY i.rang, i.item_key)
-                         FROM "M_snapshot_items" i WHERE i.snapshot_id = s.id AND i.user_id = s.user_id), '[]'::jsonb) AS items
-        FROM "M_snapshots" s WHERE s.user_id = $1 ORDER BY s.id`, [user]);
-      scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "M_store"') : { rows: [] };
+      if (user === null) {
+        // La révision d'abord : l'instantané est pris à la première requête, toutes les suivantes le voient.
+        rev = await client.query(revQuery);
+        if (this.afterRevisionRead) await this.afterRevisionRead(key);
+        objects = this.#sqlReadSysObjects
+          ? await client.query({ name: `${tag}_rp_sobj`, text: this.#sqlReadSysObjects })
+          : { rows: [] };
+        metaRows = null;
+        journal = await client.query({ name: `${tag}_rp_sjrn`, text: this.#sqlReadSysJournal });
+        snaps = { rows: [] };
+        scalars = key === SYSTEM_PARTITION ? await client.query('SELECT key, value FROM "M_store"') : { rows: [] };
+      } else {
+        // Une requête à la fois : `pg` met de toute façon en file celles d'une même connexion (interdit dès pg 9).
+        rev = await client.query(revQuery);
+        if (this.afterRevisionRead) await this.afterRevisionRead(key);
+        objects = this.#sqlReadUserObjects
+          ? await client.query({ name: `${tag}_rp_uobj`, text: this.#sqlReadUserObjects, values: [user] })
+          : { rows: [] };
+        metaRows = await client.query({ name: `${tag}_rp_umeta`, text: this.#sqlReadUserMeta, values: [user] });
+        journal = await client.query({ name: `${tag}_rp_ujrn`, text: this.#sqlReadUserJournal, values: [user] });
+        snaps = await client.query({ name: `${tag}_rp_usnp`, text: this.#sqlReadUserSnaps, values: [user] });
+        scalars = { rows: [] };
+      }
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -522,7 +590,27 @@ export class SgbdEngine {
     } finally {
       client.release();
     }
-    for (const r of objects.rows) (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
+    if (metaRows?.rows?.length) {
+      const metaMap = new Map();
+      for (const m of metaRows.rows) metaMap.set(`${m.table_name}\0${m.object_id}`, m);
+      for (const r of objects.rows) {
+        const tbl = tables.get(r.c);
+        const m = metaMap.get(`${tbl}\0${r.id}`);
+        if (m) {
+          r.null_fields = m.null_fields ?? [];
+          if (m.provenance !== null && m.provenance !== undefined) r.fields.provenance = m.provenance;
+          if (m.lastChange !== null && m.lastChange !== undefined) r.fields.lastChange = m.lastChange;
+        } else {
+          r.null_fields = [];
+        }
+        (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tbl));
+      }
+    } else {
+      for (const r of objects.rows) {
+        if (r.null_fields === undefined) r.null_fields = [];
+        (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
+      }
+    }
     const snapshots = Object.fromEntries((snaps?.rows ?? []).map((r) => [r.id, {
       id: r.id, userId: r.user_id, scope: r.scope, entityId: r.entity_id,
       frozenAt: r.frozen_at, payload: r.payload ?? {}, items: r.items ?? [],
@@ -575,10 +663,14 @@ export class SgbdEngine {
 
   async findObject(collection, id) {
     const table = this.#tableDe(collection);
-    return this.#withPayload(table, async (client, schema) => {
+    const client = await (this.#fastPool ?? this.pool).connect();
+    try {
+      const schema = this.#schemas.get(table);
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${this.#fromAvecMeta(table)} WHERE t.id = $1`, [id]);
       return rows[0] ? decodePayload(rows[0], schema) : null;
-    });
+    } finally {
+      client.release();
+    }
   }
 
   async findBy(collection, field, value) {
@@ -840,7 +932,7 @@ export class SgbdEngine {
       const safePayload = Buffer.byteLength(payload, 'utf8') <= 7500
         ? payload
         : JSON.stringify({ revision: change.revision ?? null, userId: change.userId ?? null, clientId: null, module: change.module ?? null, serverId: change.serverId ?? null });
-      await this.pool.query('SELECT pg_notify($1, $2)', [this.#notifyChannel, safePayload]);
+      await (this.#fastPool ?? this.pool).query('SELECT pg_notify($1, $2)', [this.#notifyChannel, safePayload]);
     } catch (err) {
       if (!this.#closing) logEvent('warn', 'pg.notify.error', { channel: this.#notifyChannel, message: err instanceof Error ? err.message : String(err) });
     }
@@ -913,6 +1005,10 @@ export class SgbdEngine {
     this.#closing = true;
     this.#changeHandler = null;
     await this.#fermerListener();
+    if (this.#fastPool) {
+      await this.#fastPool.end().catch(() => {});
+      this.#fastPool = null;
+    }
     if (this.pool) {
       // Enregistrements des procédures lancés après une lecture : terminés avant de fermer la connexion.
       await Promise.allSettled([...enArrierePlan]);

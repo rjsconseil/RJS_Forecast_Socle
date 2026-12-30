@@ -102,7 +102,7 @@ export function missingColumns(schema, required) {
 }
 
 export function payloadProjection(schema, alias = 't', metaAlias = 'm') {
-  if (!schema) return `'{ }'::jsonb AS fields, '{}'::text[] AS null_fields`;
+  if (!schema) return metaAlias ? `'{ }'::jsonb AS fields, '{}'::text[] AS null_fields` : `'{ }'::jsonb AS fields`;
   if (schema.isJournal) {
     const columns = [...schema.fields.values()].map(({ col, type }) => `${columnValue(`${alias}.${q(col)}`, type)} AS ${q(col)}`).join(', ');
     const values = columns ? `(SELECT to_jsonb(payload) FROM (SELECT ${columns}) payload)` : "'{}'::jsonb";
@@ -112,12 +112,13 @@ export function payloadProjection(schema, alias = 't', metaAlias = 'm') {
   for (const [, spec] of schema.fields) {
     const { col, type, stockage, detail } = spec;
     if (stockage === 'constante') continue;
-    if (stockage === 'meta') projections.push(`${metaAlias}.${q(col)} AS ${q(col)}`);
-    else if (stockage === 'detail' && detail) projections.push(`${q(detail.readFn)}(${alias}.id) AS ${q(col)}`);
+    if (stockage === 'meta') {
+      if (metaAlias) projections.push(`${metaAlias}.${q(col)} AS ${q(col)}`);
+    } else if (stockage === 'detail' && detail) projections.push(`${q(detail.readFn)}(${alias}.id) AS ${q(col)}`);
     else projections.push(`${columnValue(`${alias}.${q(col)}`, type)} AS ${q(col)}`);
   }
   const values = projections.length ? `(SELECT to_jsonb(payload) FROM (SELECT ${projections.join(', ')}) payload)` : "'{}'::jsonb";
-  return `${values} AS fields, coalesce(${metaAlias}.null_fields, '{}'::text[]) AS null_fields`;
+  return metaAlias ? `${values} AS fields, coalesce(${metaAlias}.null_fields, '{}'::text[]) AS null_fields` : `${values} AS fields`;
 }
 
 export function decodePayload(row, schema) {
