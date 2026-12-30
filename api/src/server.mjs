@@ -22,9 +22,10 @@ if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL ||
   process.exit(1);
 }
 
-const [{ createSocle }, { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES, SOCLE_MODULES_JAMBE2_AUTONOME }, { createHttpHandler }, { logEvent }, { schemasExploitationDe }] = await Promise.all([
+const [{ createSocle }, { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES, SOCLE_MODULES_JAMBE2_AUTONOME }, { filtrerModulesJambe2 }, { createHttpHandler }, { logEvent }, { schemasExploitationDe }] = await Promise.all([
   import('./moteur/m_index.mjs'),
   import('./modules/index.mjs'),
+  import('./modules/exploitation/index.mjs'),
   import('./moteur/m_services/m_http.mjs'),
   import('./moteur/m_services/m_journal_log.mjs'),
   import('../../base-de-donnees/installation/programme-exploitation.mjs'),
@@ -48,7 +49,7 @@ if (jambe2Seule) {
   socle = await createSocle({
     pgUrl: pgUrlExp,
     schema: process.env.SOCLE_PG_SCHEMA_EXP || schemaProgram,
-    modules: SOCLE_MODULES_JAMBE2_AUTONOME,
+    modules: filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME),
     faultInjection: process.env.J1_ENABLE_FAULT_INJECTION === '1',
   });
   socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString(), mode: SOCLE_MODE };
@@ -60,7 +61,7 @@ if (jambe2Seule) {
   socle.config = { recetteReset: process.env.J1_ENABLE_RECETTE_RESET === '1', startedAt: new Date().toISOString(), mode: SOCLE_MODE };
 
   // Moteur #2 (Pilotage Programme & Exploitation sur "Program" + "Operations", ou URL dédiée SOCLE_PG_URL_EXP).
-  const modulesExp = MOTEURS_SECONDAIRES_MODULES.exploitation ?? [];
+  const modulesExp = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation ?? []);
   if (modulesExp.length) {
     const { program: schemaProgram } = schemasExploitationDe(socle.schema || 'public');
     const pgUrlExp = process.env.SOCLE_PG_URL_EXP || process.env.SOCLE_PG_URL;
