@@ -1037,18 +1037,18 @@ BEGIN
   -- Formules (appels M_FUNC_formula/calcul + formules des traitements compilés M_treatments) et réglages.
   WITH cles(sorte, cle) AS (
     SELECT m[1], m[2] FROM regexp_matches(coalesce(corps, ''),
-      '"(?:M_)?FUNC_(formule|calcul|reglage)\w*"\s*\(\s*''([A-Za-z0-9_.-]+)''', 'g') m
+      '"(?:M_)?FUNC_(formula|calculation|setting)\w*"\s*\(\s*''([A-Za-z0-9_.-]+)''', 'g') m
     UNION
     SELECT m[1], k[1] FROM regexp_matches(coalesce(corps, ''),
-      '"(?:M_)?FUNC_(formule|reglage)\w*"\(\w+\.cle\)(?:::text)?\s+FROM\s+unnest\(ARRAY\[([^\]]+)\]', 'gi') m
+      '"(?:M_)?FUNC_(formula|setting)\w*"\(\w+\.cle\)(?:::text)?\s+FROM\s+unnest\(ARRAY\[([^\]]+)\]', 'gi') m
     CROSS JOIN LATERAL regexp_matches(m[2], '''([A-Za-z0-9_.-]+)''', 'g') k
     UNION
-    SELECT 'formule'::text, unnest(tr.formules)
+    SELECT 'formula'::text, unnest(tr.formules)
     FROM "M_treatments" tr
     WHERE tr.nom = ANY(coalesce(noms_visites, '{}'::text[]))
   )
-  SELECT coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte IN ('formule','calcul') ORDER BY cle), '{}'::text[]),
-         coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte = 'reglage' ORDER BY cle), '{}'::text[])
+  SELECT coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte IN ('formula','calculation') ORDER BY cle), '{}'::text[]),
+         coalesce(ARRAY(SELECT DISTINCT cle FROM cles WHERE sorte = 'setting' ORDER BY cle), '{}'::text[])
   INTO formules_lues, reglages_lus;
 END $$;
 

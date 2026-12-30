@@ -23,6 +23,11 @@ test('Une base neuve ne porte aucun ancien nom français du moteur', async (t) =
   const presents = (await sqlEssai(base.url, `SELECT relname AS nom FROM pg_class WHERE relnamespace = quote_ident(current_schema())::regnamespace
     UNION SELECT proname FROM pg_proc WHERE pronamespace = quote_ident(current_schema())::regnamespace`)).map((r) => r.nom);
   assert.deepEqual(presents.filter((nom) => NOMS.has(nom) && NOMS.get(nom) !== nom), []);
+  // Le graphe des lectures reconnaît les fonctions par leur nom : un réglage ou une formule lus périment les résultats gardés.
+  const [{ reglages, formules }] = await sqlEssai(base.url, `SELECT count(*) FILTER (WHERE cardinality("reglagesLus") > 0 AND 'M_settings' = ANY("tablesVersionnees"))::int AS reglages,
+      count(*) FILTER (WHERE cardinality("formulesLues") > 0 AND 'M_formulas' = ANY("tablesVersionnees"))::int AS formules FROM "M_procedures"`);
+  assert.ok(reglages >= 27, `${reglages} procédures suivent un réglage`);
+  assert.ok(formules >= 27, `${formules} procédures suivent une formule`);
 });
 
 test('Une base aux anciens noms se vérifie encore, puis se reprend sans perte', async (t) => {
