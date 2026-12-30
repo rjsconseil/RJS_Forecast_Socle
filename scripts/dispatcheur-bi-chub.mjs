@@ -12,6 +12,7 @@
 import { Agent, createServer, request } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CHUB_HEADER, chubsOf, cookiesForChub, doorResponse, replicaUrls, readCookies, resolveChub, sessionCookieName, setCookiesFromChub } from '../shared/exploitation/chubs.mjs';
 import { chargerTopologie, resoudreJambeRequete, topologiePublique } from '../shared/exploitation/topologie-plateforme.mjs';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
@@ -134,7 +135,6 @@ function extraireCleAffinite(req) {
 
 /** Construit la liste des réplicas CHUB #1 (1 seule par défaut, N réplicas sticky si `SOCLE_J1_REPLICAS_URLS` ou `jambe1NbInstances > 1`). */
 function resoudreCiblesJambe1(topologie, replicasUrls = null) {
-  if (!topologie.jambe1.actif) return [];
   const baseChubId = topologie.jambe1.chubId;
   const rawEnv = replicasUrls ?? process.env.SOCLE_J1_REPLICAS_URLS ?? '';
   const urlsEnv = Array.isArray(rawEnv)
@@ -147,18 +147,34 @@ function resoudreCiblesJambe1(topologie, replicasUrls = null) {
       instanceIndex: i,
     }));
   }
-  const nb = topologie.multiInstances?.actif ? Math.max(1, Number(topologie.multiInstances?.jambe1NbInstances ?? 1)) : 1;
-  if (nb > 1) {
-    const base = parseOrigin(topologie.jambe1.url);
-    return Array.from({ length: nb }, (_, i) => ({
-      origin: `http://${base.host}:${base.port + i}`,
-      host: base.host,
-      port: base.port + i,
-      chubId: `${baseChubId}#${i + 1}`,
-      instanceIndex: i,
-    }));
-  }
-  return [{ ...parseOrigin(topologie.jambe1.url), chubId: baseChubId, instanceIndex: 0 }];
+  return ciblesDuChub(chubsOf(topologie).find((c) => c.principal));
+}
+
+/** Les répliques d'un CHUB : même base, un port après l'autre. */
+function ciblesDuChub(chub) {
+  const urls = replicaUrls(chub);
+  return urls.map((u, i) => ({ ...parseOrigin(u), chubId: urls.length === 1 ? chub.chubId : `${chub.chubId}#${i + 1}`, instanceIndex: i }));
+}
+
+/** Santé d'un CHUB : celle de sa seule instance, ou la synthèse de ses répliques. */
+async function sonderChub(chub, cibles) {
+  if (!chub.active || !cibles.length) return { actif: false, ok: false, status: 'inactive' };
+  const sondes = await Promise.all(cibles.map((c) => sonderJambe(c)));
+  if (sondes.length === 1) return sondes[0];
+  const saines = sondes.filter((s) => s.ok).length;
+  const ok = saines === sondes.length;
+  return {
+    actif: true,
+    ok,
+    statusCode: ok ? 200 : 503,
+    latencyMs: Math.max(...sondes.map((s) => s.latencyMs ?? 0)),
+    chubId: chub.chubId,
+    url: cibles[0].origin,
+    status: ok ? 'ok' : (saines > 0 ? 'degraded' : 'down'),
+    healthyReplicas: saines,
+    totalReplicas: sondes.length,
+    replicas: sondes,
+  };
 }
 
 /**
@@ -169,41 +185,74 @@ export function createBiChubRouter(topologie, {
   proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
   jambe1ReplicasUrls = null,
 } = {}) {
-  const ciblesJambe1 = resoudreCiblesJambe1(topologie, jambe1ReplicasUrls);
+  // Un CHUB, une pile : ses répliques, et son moteur de Financement autonome s'il en déclare un.
+  const chubs = chubsOf(topologie);
+  const ciblesJambe1 = topologie.jambe1.actif ? resoudreCiblesJambe1(topologie, jambe1ReplicasUrls) : [];
+  const ciblesParChub = new Map(chubs.map((c) => [c.id, c.principal ? ciblesJambe1 : (c.active ? ciblesDuChub(c) : [])]));
+  const financementParChub = new Map(chubs.filter((c) => c.active && c.financing.serviceUrl).map((c) => [c.id, {
+    ...parseOrigin(c.financing.serviceUrl), id: 'financement', moteurId: `moteur-financement-${c.id}`, schema: c.financing.schema,
+  }]));
   const cibles = {
     jambe1: ciblesJambe1[0] ?? null,
     jambe2: topologie.jambe2.actif ? { ...parseOrigin(topologie.jambe2.url), chubId: topologie.jambe2.chubId } : null,
   };
-  let rrJambe1 = 0;
-  function choisirCibleJambe1(req) {
-    if (ciblesJambe1.length <= 1) return ciblesJambe1[0] ?? null;
-    const cle = extraireCleAffinite(req);
-    if (cle) return ciblesJambe1[fnv1a32(cle) % ciblesJambe1.length];
-    const cible = ciblesJambe1[rrJambe1 % ciblesJambe1.length];
-    rrJambe1 = (rrJambe1 + 1) % ciblesJambe1.length;
-    return cible;
+  let tour = 0;
+  /** La réplique d'un CHUB pour cette requête : toujours la même pour une même session, sinon chacune son tour. */
+  function choisirCibleDuChub(chub, req) {
+    const candidates = chub ? ciblesParChub.get(chub.id) : [];
+    if (candidates.length <= 1) return candidates[0] ?? null;
+    const cle = readCookies(req.headers.cookie).get(sessionCookieName(chub)) ?? extraireCleAffinite(req);
+    if (cle) return candidates[fnv1a32(cle) % candidates.length];
+    tour += 1;
+    return candidates[tour % candidates.length];
   }
+
+  /** En-têtes envoyés à la cible : la session du CHUB choisi, et son nom pour l'annuaire de la Jambe 2. */
+  function entetesPourChub(req, chub) {
+    const { [CHUB_HEADER]: _nomme, ...headers } = req.headers;
+    const cookie = cookiesForChub(req.headers.cookie, chub);
+    if (cookie) headers.cookie = cookie;
+    else delete headers.cookie;
+    return { ...headers, ...(chub ? { [CHUB_HEADER]: chub.id } : {}) };
+  }
+  const refuserChub = (res, id) => {
+    res.writeHead(404, JSON_HEADERS);
+    res.end(JSON.stringify({ error: { code: 'CHUB_INCONNU', message: `Le CHUB « ${String(id).slice(0, 40)} » n’existe pas dans la topologie.` } }));
+  };
   const ciblesMoteurs = Object.fromEntries(
     Object.entries(topologie.moteursAutonomes ?? {})
       .filter(([, m]) => Boolean(m?.actif))
       .map(([id, m]) => [id, { ...parseOrigin(m.url), id, moteurId: m.moteurId, schema: m.schema }]),
   );
+  // Un autre CHUB prend la place de la Jambe 1 dans les règles de routage : mêmes demandes, mêmes adresses, autre pile.
+  const vues = new Map(chubs.filter((c) => !c.principal && c.active).map((c) => [c.id, {
+    ...topologie,
+    jambe1: { ...topologie.jambe1, actif: true },
+    moteursAutonomes: {
+      ...topologie.moteursAutonomes,
+      financement: { ...topologie.moteursAutonomes.financement, actif: financementParChub.has(c.id) },
+    },
+    routageChub: { ...topologie.routageChub, jambeParDefaut: 'jambe1' },
+  }]));
+  const vueDuChub = (chub) => (chub ? vues.get(chub.id) : null) ?? topologie;
+  // Chacun son moteur de Financement : sans service déclaré, un CHUB n'emprunte jamais celui d'un autre.
+  const financementDe = (chub) => (chub.principal ? ciblesMoteurs.financement : financementParChub.get(chub.id)) ?? null;
   const fluxOuverts = new Set();
   const proxyAgent = new Agent({ keepAlive: true, maxSockets: 256, keepAliveMsecs: 30000 });
   let draining = false;
 
   /** Multiplexe les flux SSE `/api/chub/flux` des jambes actives dans une seule réponse EventSource. */
-  function gererFluxSse(req, res) {
+  function gererFluxSse(req, res, chub, url) {
     req.setTimeout?.(0);
     res.setTimeout?.(0);
     req.socket?.setTimeout?.(0);
 
     const entete = String(req.headers[topologie.routageChub.enteteCible] ?? '').trim().toLowerCase();
     const jambesCibles = entete === 'jambe1'
-      ? (cibles.jambe1 ? ['jambe1'] : [])
+      ? (chub?.active ? ['jambe1'] : [])
       : entete === 'jambe2'
         ? (cibles.jambe2 ? ['jambe2'] : [])
-        : ['jambe1', 'jambe2'].filter((j) => Boolean(cibles[j]));
+        : ['jambe1', 'jambe2'].filter((j) => (j === 'jambe1' ? Boolean(chub?.active) : Boolean(cibles[j])));
 
     if (!jambesCibles.length) {
       res.writeHead(503, JSON_HEADERS);
@@ -230,13 +279,13 @@ export function createBiChubRouter(topologie, {
 
     const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
     for (const j of jambesCibles) {
-      const target = j === 'jambe1' ? choisirCibleJambe1(req) : cibles[j];
+      const target = j === 'jambe1' ? choisirCibleDuChub(chub, req) : cibles[j];
       const headers = {
-        ...req.headers,
+        ...entetesPourChub(req, chub),
         'x-forwarded-for': forwarded,
         'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http',
       };
-      const uReq = request({ host: target.host, port: target.port, path: req.url, method: 'GET', headers }, (uRes) => {
+      const uReq = request({ host: target.host, port: target.port, path: url, method: 'GET', headers }, (uRes) => {
         let rest = '';
         uRes.on('data', (chunk) => {
           if (res.writableEnded) return;
@@ -281,7 +330,19 @@ export function createBiChubRouter(topologie, {
 
   /** Relaye une requête HTTP/CHUB vers l'instance CHUB cible (`jambe1` ou `jambe2`). */
   async function relayerApi(req, res) {
-    const pathname = String(req.url).split('?')[0];
+    // Le CHUB d'abord (adresse, en-tête, porte ouverte, défaut), puis la jambe ou le moteur.
+    const choix = resolveChub({ url: req.url, headers: req.headers, chubs });
+    if (choix.unknown) return refuserChub(res, choix.unknown);
+    const { chub, url } = choix;
+    const pathname = url.split('?')[0];
+
+    // Porte d'un CHUB : `/api/c/<id>/enter?to=/…` y installe ce navigateur, puis ouvre la page demandée.
+    if (choix.explicit && pathname === '/api/enter' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const porte = doorResponse(url, chub, { secure: process.env.SOCLE_COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https' });
+      res.writeHead(302, { location: porte.location, 'set-cookie': porte.cookie, 'cache-control': 'no-store' });
+      res.end();
+      return;
+    }
 
     // Endpoint public de topologie (0 secret)
     if (pathname === '/api/topologie' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -293,7 +354,7 @@ export function createBiChubRouter(topologie, {
 
     // Flux SSE multiplexé Bi-CHUB
     if ((pathname === '/api/chub/flux' || pathname === '/api/changes') && req.method === 'GET') {
-      gererFluxSse(req, res);
+      gererFluxSse(req, res, chub, url);
       return;
     }
 
@@ -318,11 +379,11 @@ export function createBiChubRouter(topologie, {
       }
     }
 
-    const decision = resoudreJambeRequete({ url: req.url, headers: req.headers, demande, topologie });
+    const decision = resoudreJambeRequete({ url, headers: req.headers, demande, topologie: vueDuChub(chub) });
     const estMoteurAutonome = decision.cibleType === 'moteur';
     const target = estMoteurAutonome
-      ? ciblesMoteurs[decision.moteur]
-      : (decision.jambe === 'jambe1' ? choisirCibleJambe1(req) : cibles[decision.jambe]);
+      ? (decision.moteur === 'financement' && chub ? financementDe(chub) : ciblesMoteurs[decision.moteur])
+      : (decision.jambe === 'jambe1' ? choisirCibleDuChub(chub, req) : cibles[decision.jambe]);
     if (!target || decision.inactive) {
       res.writeHead(503, JSON_HEADERS);
       res.end(JSON.stringify({
@@ -339,7 +400,7 @@ export function createBiChubRouter(topologie, {
 
     const forwarded = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
     const headers = {
-      ...req.headers,
+      ...entetesPourChub(req, chub),
       'x-forwarded-for': forwarded,
       'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http',
       'x-rjs-route-raison': decision.raison,
@@ -356,7 +417,9 @@ export function createBiChubRouter(topologie, {
         ...(estMoteurAutonome
           ? { 'x-rjs-moteur': decision.moteur, 'x-rjs-moteur-id': target.moteurId }
           : { 'x-rjs-chub-id': target.chubId }),
+        ...(chub ? { [CHUB_HEADER]: chub.id } : {}),
       };
+      if (outHeaders['set-cookie']) outHeaders['set-cookie'] = setCookiesFromChub(outHeaders['set-cookie'], chub);
       res.writeHead(upstream.statusCode, outHeaders);
       upstream.pipe(res);
     });
@@ -397,33 +460,16 @@ export function createBiChubRouter(topologie, {
   /** Sonde de santé consolidée `/healthz` couvrant Jambe 1 (mono ou multi-workers sticky), Jambe 2, les moteurs autonomes hors-jambe et `F_`. */
   async function gererHealthz(req, res) {
     const clesMoteurs = Object.keys(ciblesMoteurs);
-    const [j1Replicas, j2, ...sondesMoteurs] = await Promise.all([
-      ciblesJambe1.length > 0 ? Promise.all(ciblesJambe1.map((c) => sonderJambe(c))) : Promise.resolve([]),
+    const autresChubs = chubs.filter((c) => !c.principal && c.active);
+    const [j1, autres, financements, j2, ...sondesMoteurs] = await Promise.all([
+      sonderChub(chubs.find((c) => c.principal), ciblesJambe1),
+      Promise.all(autresChubs.map((c) => sonderChub(c, ciblesParChub.get(c.id)))),
+      Promise.all(autresChubs.map((c) => sonderJambe(financementParChub.get(c.id)))),
       sonderJambe(cibles.jambe2),
       ...clesMoteurs.map((id) => sonderJambe(ciblesMoteurs[id])),
     ]);
-    const j1 = ciblesJambe1.length === 0
-      ? { actif: false, ok: false, status: 'inactive' }
-      : (ciblesJambe1.length === 1
-        ? j1Replicas[0]
-        : (() => {
-          const sainesJ1 = j1Replicas.filter((r) => r.ok).length;
-          const allJ1 = sainesJ1 === j1Replicas.length;
-          return {
-            actif: true,
-            ok: allJ1,
-            statusCode: allJ1 ? 200 : 503,
-            latencyMs: Math.max(...j1Replicas.map((r) => r.latencyMs ?? 0)),
-            chubId: topologie.jambe1.chubId,
-            url: ciblesJambe1[0].origin,
-            status: allJ1 ? 'ok' : (sainesJ1 > 0 ? 'degraded' : 'down'),
-            healthyReplicas: sainesJ1,
-            totalReplicas: j1Replicas.length,
-            replicas: j1Replicas,
-          };
-        })());
     const moteursAutonomes = Object.fromEntries(clesMoteurs.map((id, i) => [id, sondesMoteurs[i]]));
-    const actives = [j1, j2, ...sondesMoteurs].filter((j) => j.actif);
+    const actives = [j1, ...autres, ...financements, j2, ...sondesMoteurs].filter((j) => j.actif);
     const saines = actives.filter((j) => j.ok);
     const allOk = !draining && actives.length > 0 && saines.length === actives.length;
     const partialOk = !draining && saines.length > 0;
@@ -436,6 +482,7 @@ export function createBiChubRouter(topologie, {
       healthy: saines.length,
       jambe1: j1,
       jambe2: j2,
+      ...(autresChubs.length ? { chubs: Object.fromEntries(autresChubs.map((c, i) => [c.id, { ...autres[i], ...(financements[i].actif ? { financement: financements[i] } : {}) }])) } : {}),
       ...(clesMoteurs.length > 0 ? { moteursAutonomes } : {}),
       financement: topologie.financement,
     });
@@ -452,6 +499,7 @@ export function createBiChubRouter(topologie, {
     topologie,
     cibles,
     ciblesJambe1,
+    ciblesParChub,
     ciblesMoteurs,
     relayerApi,
     gererHealthz,

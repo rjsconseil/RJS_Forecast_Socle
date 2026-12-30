@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig, SITE_CONFIG } from '../api/src/config.mjs';
-import { memeBase } from '../m_moteur/base-de-donnees/m_test_database.mjs';
+import { memeBase } from '../m_engine/base-de-donnees/m_test_database.mjs';
+import { createIdentityResponder, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
 /** Crée et démarre l'instance HTTP CHUB #1 (réutilisable en CLI comme en tests PG 17). */
@@ -17,22 +18,26 @@ export async function demarrerServeurJambe1({
   host = null,
   authMode = process.env.SOCLE_AUTH || 'local',
   modeLivraison = null,
+  chub = null,
+  modules: modulesDuChub = null,
   silencieux = false,
 } = {}) {
   const topo = chargerTopologie();
+  // Sans précision, ce lanceur sert le CHUB principal ; `scripts/serveur-chub.mjs` lui en passe un autre.
+  const chubServi = chub ?? topo.chubs.find((c) => c.principal);
   const livraison = modeLivraison || process.env.SOCLE_JAMBE1_LIVRAISON || topo.jambe1.modeLivraison || 'demo';
   const schemaEffectif = schema || topo.jambe1.schema || 'public';
   const portEffectif = port ?? Number(process.env.J1_API_PORT ?? topo.jambe1.port ?? 3410);
   const hostEffectif = host || process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : topo.jambe1.host || '127.0.0.1');
 
   const [{ createSocle }, { SOCLE_MODULES, SOCLE_N0_N2 }, { createHttpHandler }, { logEvent }] = await Promise.all([
-    import('../m_moteur/api/m_index.mjs'),
+    import('../m_engine/api/m_index.mjs'),
     import('../api/src/modules/index.mjs'),
-    import('../m_moteur/api/m_services/m_http.mjs'),
-    import('../m_moteur/api/m_services/m_journal_log.mjs'),
+    import('../m_engine/api/m_services/m_http.mjs'),
+    import('../m_engine/api/m_services/m_journal_log.mjs'),
   ]);
 
-  const modules = livraison === 'nue' ? SOCLE_N0_N2 : SOCLE_MODULES;
+  const modules = modulesDuChub ?? (livraison === 'nue' ? SOCLE_N0_N2 : SOCLE_MODULES);
   const socle = await createSocle({
     ...(pgUrl ? { pgUrl } : {}),
     schema: schemaEffectif,
@@ -44,16 +49,25 @@ export async function demarrerServeurJambe1({
     startedAt: new Date().toISOString(),
     mode: 'jambe1-bi-chub',
     jambe: 'jambe1',
-    chubId: topo.jambe1.chubId,
+    chub: chubServi.id,
+    chubId: chubServi.chubId,
     modeLivraison: livraison,
     versionPlateforme: topo.versionPlateforme,
   };
 
   // Aucun moteur secondaire monté ici : le Moteur #2 tourne dans son propre processus CHUB #2.
   const handler = createHttpHandler(socle, { authMode, moteurs: {} });
-  const server = createServer((req, res) => {
+  // Ce CHUB répond de ses comptes à la Jambe 2 (annuaire signé) ; elle ne lit jamais ses tables.
+  const respondIdentity = createIdentityResponder({
+    chub: chubServi,
+    secret: process.env.SOCLE_AUTH_SECRET || null,
+    source: sqlIdentitySource({ chub: chubServi, pool: socle.store.engine.pool, schema: schemaEffectif }),
+  });
+  const server = createServer(async (req, res) => {
+    if (await respondIdentity(req, res)) return undefined;
     res.setHeader('x-rjs-jambe', 'jambe1');
-    res.setHeader('x-rjs-chub-id', topo.jambe1.chubId);
+    res.setHeader('x-rjs-chub', chubServi.id);
+    res.setHeader('x-rjs-chub-id', chubServi.chubId);
     res.setHeader('x-rjs-livraison', livraison);
     return handler(req, res);
   });
@@ -70,10 +84,10 @@ export async function demarrerServeurJambe1({
   const addr = server.address();
   const realPort = typeof addr === 'object' && addr ? addr.port : portEffectif;
   if (!silencieux) {
-    logEvent('info', 'server.jambe1.started', { instanceId: handler.instanceId, host: hostEffectif, port: realPort, authMode, modeLivraison: livraison, chubId: topo.jambe1.chubId });
+    logEvent('info', 'server.jambe1.started', { instanceId: handler.instanceId, host: hostEffectif, port: realPort, authMode, modeLivraison: livraison, chubId: chubServi.chubId });
     if (process.env.SOCLE_LOG_JSON !== '1') {
-      console.log(`RJS Forecast V${topo.versionPlateforme} · CHUB #1 (Jambe 1 · ${livraison}) sur http://${hostEffectif}:${realPort} (schéma : ${schemaEffectif}, Financement unique : "Financement", auth : ${authMode})`);
-      console.log(`Modules CHUB #1 : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
+      console.log(`RJS Forecast V${topo.versionPlateforme} · CHUB « ${chubServi.name} » (Jambe 1 · ${livraison}) sur http://${hostEffectif}:${realPort} (schéma : ${schemaEffectif}, son moteur de Financement : "${chubServi.financing.schema}", auth : ${authMode})`);
+      console.log(`Modules du CHUB « ${chubServi.id} » : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
     }
   }
 

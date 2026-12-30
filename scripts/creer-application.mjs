@@ -338,7 +338,7 @@ export async function scenario${pascal}({ parler, cookie, requestKey }) {
   if (!sansSql && etatsPath && sqlPath) {
     const tableSql = `${prefix}_${collection}`;
     fichiers[etatsPath] = `// États et transitions de l'application ${libelle}.
-import { m_state as etat } from '../moteur/m_states.mjs';
+import { m_state as etat } from '../../m_moteur/shared/m_states.mjs';
 
 export const etats = Object.freeze([
   Object.freeze({

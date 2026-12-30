@@ -1,6 +1,6 @@
 // CODE D'INSTALLATION DE LA BASE — déclaration du schéma : pour chaque collection, ses colonnes métier et leur type,
 // ses index de recherche, ses garanties (CHECK) et si elle est purement système. L'installateur
-// (../moteur/m_installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
+// (../../m_moteur/base-de-donnees/m_installer.mjs) crée tout cela dans une base neuve ; le site (api/) ne fait jamais de DDL : il lit
 // le catalogue installé (M_tables, M_columns) et refuse une table ou une colonne qui n'y est pas.
 // Les collections des applications autonomes (tables AA_) viennent de leurs fichiers donnees.json.
 import { COMMON_FIELDS, readApplicationData } from '../../m_moteur/api/m_services/m_applications.mjs';
