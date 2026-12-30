@@ -35,7 +35,7 @@ F_EXT_sql: [{
 
 Le moteur range les colonnes dans son ordre, les convertit dans ses types et complète celles qui sont facultatives. Si l'hôte oublie une colonne nécessaire ou en donne une inconnue, l'installation s'arrête et la nomme.
 
-Plusieurs branches peuvent alimenter la même prise : les achats d'un côté, les abonnements de l'autre. Le moteur les met bout à bout. Et si rien n'est branché, il lit sa propre **boîte d'entrée** : quatre tables, `F_movements`, `F_series`, `F_links` et `F_items`, que l'on remplit par le levier `feed`.
+Plusieurs branches peuvent alimenter la même prise : les achats d'un côté, les abonnements de l'autre. Le moteur les met bout à bout. Et si rien n'est branché, il lit sa propre **boîte d'entrée** : quatre tables, `F_movements`, `F_series`, `F_links` et `F_items`, que l'on remplit par les leviers `feed`, pour une table, et `feedBatch`, pour plusieurs d'un seul coup. On y ajoute des lignes, on en retire, ou l'on remplace tout le contenu d'un profil.
 
 ## Cinq familles côté code
 
@@ -60,7 +60,9 @@ Un atelier qui loue des vélos voudrait suivre des cautions. Il écrit une fiche
 :::
 
 :::branchement Ce qui est branché aujourd'hui
-Au 25 décembre 2026, Forecast remplit huit des onze prises, toutes par le module Financement : `F_EXT_C_host`, `F_EXT_C_readings`, `F_EXT_C_settings`, `F_EXT_C_schema`, `F_EXT_C_targets`, `F_EXT_T_period`, `F_EXT_T_error` et `F_EXT_T_format`. Restent libres `F_EXT_T_vocabulary` et `F_EXT_T_messages`, dont le site n'a pas besoin, et `F_EXT_sql`, qui ne servira que le jour où la base sera installée.
+Au 30 décembre 2026, le module Financement remplit huit des onze prises : `F_EXT_C_host`, `F_EXT_C_readings`, `F_EXT_C_settings`, `F_EXT_C_schema`, `F_EXT_C_targets`, `F_EXT_T_period`, `F_EXT_T_error` et `F_EXT_T_format`.
+
+À l'installation de la base, le site en remplit deux : `F_EXT_C_schema` à nouveau, et `F_EXT_T_vocabulary`, pour ajouter la source « cagnotte ». `F_EXT_sql` reste vide exprès : aucune vue du moteur ne dépend ainsi d'une table du site. `F_EXT_T_messages` est libre.
 :::
 
 :::retenir

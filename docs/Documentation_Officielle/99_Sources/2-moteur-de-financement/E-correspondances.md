@@ -2,7 +2,7 @@
 titre: Les pièces et leur origine
 chapeau: En face de chaque pièce importante du Moteur de Financement, celle du Moteur du site dont elle est issue. Une pièce sans origine est née avec ce moteur, ou vient de l'ancien module Financement.
 ---
-Cette table ne reprend que les pièces dont l'origine éclaire la lecture. Le classeur RJSF-RP-02 donne l'origine de toutes les pièces, une par ligne.
+Cette table ne reprend que les pièces dont l'origine éclaire la lecture. Le classeur RJSF-RP-02 donnera l'origine de toutes les pièces, une par ligne.
 
 ## Se connaître, se régler, calculer
 
@@ -14,6 +14,7 @@ Cette table ne reprend que les pièces dont l'origine éclaire la lecture. Le cl
 | `F_transitions` | `M_transitions` | Vérifiées avant l'installation : aucune impasse |
 | `F_settings` | `M_reglages` | Sept réglages, déclarés dans les fiches |
 | `F_setting_values` | `REG_parameters` | Une seule table pour un profil et pour tous |
+| `F_setting_history` | `REG_settings_journal` | Note les réglages, pas les formules |
 | `F_formulas` | `M_formules` | Chaque formule porte un exemple |
 | `F_formula_values` | `REG_parameters` | Séparée des réglages |
 | `F_FUNC_formula_sql` | `M_FUNC_formule_sql` | Même langage de formule |
@@ -29,7 +30,7 @@ Cette table ne reprend que les pièces dont l'origine éclaire la lecture. Le cl
 |---|---|---|
 | `F_versions` | `M_versions` | Un compteur par profil et par table lue |
 | `F_fingerprints` | `M_empreintes` | Aucun |
-| `F_PROC_open_batch` | `M_PROC_ouvrir_lots` | Quatre lectures en deux allers-retours |
+| `F_PROC_open_batch` | `M_PROC_ouvrir_lots` | Cinq lectures en deux allers-retours, pour un profil ou pour ce qu'il partage |
 | `F_PROC_watch_tables` | `M_PROC_attacher_triggers_versions` | Peut poser ses compteurs sur les tables d'un hôte |
 | `F_PROC_forget_results` | `M_PROC_invalider_cache` | Aucun |
 | `F_receipts` | `SY_creation_requests` | Effacés au bout de trente jours |

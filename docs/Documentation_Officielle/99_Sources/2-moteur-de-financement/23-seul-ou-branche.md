@@ -1,63 +1,96 @@
 ---
-titre: Seul ou branché, et la bascule effective de Forecast
-chapeau: Le même moteur peut tourner sur un banc, sans aucun site autour, ou dans une application qui garde ses propres données. Ce chapitre montre les montages possibles et comment Forecast a basculé ses calculs sur le schéma Financement.
-image: le banc d'essai, le véhicule d'origine, et le jour où l'on raccorde le nouveau réservoir
+titre: Seul ou branché, et le montage de Forecast
+chapeau: Le même moteur peut tourner sur un banc, sans aucun site autour, ou dans une application qui garde ses propres données. Ce chapitre montre les montages possibles, puis celui de Forecast.
+image: le banc d'essai, le véhicule d'origine, et le conduit qui remplit un réservoir à partir de l'autre
 origine: le chapitre 23 de RJSF-MR-01, où le Moteur du site est sorti de son site
-pieces: `f_createEngine`, `f_install`, `F_EXT_sql`, `F_EXT_C_host`, `F_EXT_C_readings`, `F_EXT_C_settings`
+pieces: `f_createEngine`, `f_install`, `F_EXT_sql`, `F_EXT_C_host`, `F_EXT_C_readings`, `F_PROC_open_batch`
 ---
 ## Trois montages
 
 {{figure: seul-ou-branche | Trois montages du même moteur. :: Plus on va vers la droite, plus l'hôte garde de choses chez lui.}}
 
 - **Seul.** Le moteur a sa base, son hôte natif, ses réglages. Il suffit de lui donner une connexion à PostgreSQL. C'est ainsi que ses propres tests le font tourner.
-- **Sur les tables d'un hôte.** Le moteur garde ses enveloppes et ses calculs dans son schéma `Financement`, et lit les dépenses là où elles sont par les branches SQL de l'étage 0. C'est désormais le montage en production de Forecast pour tous les calculs d'enveloppes.
-- **Dans les objets d'un hôte.** L'hôte tient la transaction et les objets par `F_EXT_C_host`, pendant que la base reflète synchronement les écritures d'enveloppes vers le schéma `Financement` dans la même transaction ACID.
+- **Sur les tables d'un hôte.** Le moteur garde ses enveloppes et ses calculs dans son schéma, et lit les dépenses là où elles sont, par les branches SQL de l'étage 0 (chapitre 14).
+- **À côté d'un hôte.** L'hôte garde ce qu'il savait déjà garder : les enveloppes, les réglages, les dépenses. Il en verse une copie dans les tables du moteur, et le moteur calcule. C'est le montage de Forecast.
 
 ## Brancher le moteur ailleurs
 
 Pour une application qui a déjà ses dépenses dans PostgreSQL, il y a cinq choses à faire.
 
 1. **Donner une connexion** au moteur, avec le droit de créer un schéma.
-2. **Écrire les branches SQL** : quelles lignes sont des mouvements, lesquelles se répètent, quel compte dépense quelle enveloppe.
+2. **Montrer ses dépenses**, par des branches SQL : quelles lignes sont des mouvements, lesquelles se répètent, quel compte dépense quelle enveloppe. Une application qui préfère ne rien laisser lire chez elle verse les mêmes lignes avec `feedBatch`.
 3. **Décrire les cibles**, si l'application veut être prévenue de ce qui arrive aux enveloppes.
 4. **Prêter une période**, si elle compte en périodes.
 5. **Installer**, puis appeler les leviers.
 
 Rien d'autre n'est obligatoire. Le moteur dit lui-même ce qu'il manque : une branche incomplète, une colonne inconnue, une fonction absente.
 
-## Où en est Forecast (bascule opérée le 26 décembre 2026)
+## Comment Forecast en est arrivé là
 
-Le code **et la base** du Moteur de Financement travaillent désormais ensemble en production dans RJS Forecast :
+Le site est passé par trois montages en une semaine. La règle était la même à chaque fois : aucun chiffre ne devait changer d'un centime.
 
-:::branchement Le montage en production (Lot 1 — 26 décembre 2026)
-Le pont d'installation `base-de-donnees/installation/financement.mjs` installe le schéma isolé `"Financement"` dans la transaction même de `base:installer` et `base:mettre-a-jour`, branche les sept prises `F_EXT_0_*` sur les bus `M_EXT_0_*`, les compteurs `M_versions`, le réglage `seuil.horizon.engage` et les vingt-deux formules `M_formules` / `REG_parameters`, reprend sans perte les lignes existantes et maintient les sept tables `F_envelope*` synchronisées dans la même transaction PostgreSQL que `M_envelopes*` / `FN_envelope_rules`.
+| Date | Qui calcule | D'où viennent les données |
+|---|---|---|
+| Jusqu'au 25 décembre 2026 | Le site, avec ses propres procédures | Des tables du site |
+| Le 26 décembre 2026 | Les pistons du moteur | Le moteur les lit chez le site, à travers des vues |
+| Le 30 décembre 2026 | Les pistons du moteur | Le site les verse dans les tables du moteur |
+
+Au deuxième montage, le schéma du moteur dépendait encore des vues du site. On ne pouvait ni le déplacer, ni le restaurer seul. Le troisième a coupé ce lien : le moteur ne lit plus rien hors de chez lui.
+
+## Le trajet d'un chiffre
+
+Léa règle l'acompte du cadre. Voici ce qui se passe avant que l'écran ne montre le nouveau reste.
+
+{{figure: trajet-chiffre | Le trajet d'un chiffre dans Forecast. :: L'écriture, sa copie et le calcul tiennent dans une seule transaction. Si l'un échoue, rien n'est écrit, ni d'un côté ni de l'autre.}}
+
+1. **Le site écrit.** Object Management enregistre la dépense dans les tables du site, avec ses droits, ses gardes et son journal.
+2. **Le pont recopie.** Des déclencheurs, posés par un script du site appelé le **pont**, reportent aussitôt la ligne dans le schéma `Financement`. Les enveloppes et leurs règles vont dans les tables `F_envelope…`. Les dépenses, les répétitions, les liens et les sous-éléments vont dans les quatre boîtes d'entrée. L'horizon des échéances et les vingt-deux formules suivent le même chemin.
+3. **Le moteur calcule.** Avant de confirmer, le site demande au moteur de refaire ses résultats. Les douze pistons travaillent sur les copies, et leurs lignes sont gardées dans les tables `F_res_…`.
+4. **Le site relit.** Ses propres lectures, `PROC_FN_…`, n'ont plus aucun calcul à faire. Elles rapportent les lignes du moteur aux écrans.
+
+## Ce que garantit ce montage
+
+- **Un seul calcul.** Les pistons du moteur sont les seuls à compter. Un test compare les chiffres du site à ceux d'un moteur monté seul, sur les mêmes données, au centime près.
+- **Un schéma fermé.** Aucune vue, aucune fonction du schéma `Financement` ne lit une table du site. Chaque installation le remplit de nouveau à partir de ces tables.
+- **Une seule transaction.** Créer un projet et son enveloppe, régler une dépense, essayer un brouillon : la copie suit l'écriture, et disparaît avec elle si l'on annule.
+- **Un seul sens.** La copie va du site vers le moteur, jamais l'inverse. Ce que l'on écrirait directement dans les tables `F_envelopes…` n'apparaîtrait pas dans le site.
+- **Une seule sauvegarde.** Les sauvegardes de la base emportent les deux schémas, et les scripts du moteur comptent dans la version de la base.
+
+:::branchement Le montage en production aujourd'hui
+Au 30 décembre 2026, sept tables du site sont recopiées dans les tables `F_envelope…`, et quatre boîtes d'entrée sont tenues à jour : `F_links`, `F_items`, `F_movements` et `F_series`. L'horizon des échéances et les vingt-deux formules viennent aussi du site. Six tables `F_res_…` gardent les résultats. Dans la base installée, le contrôle ne relève aucune anomalie, et aucune pièce du moteur ne dépend d'un autre schéma.
 :::
 
-Il n'y a plus **qu'un seul jeu de calculs** : les onze pistons `F_EXT_1` à `F_EXT_5` compilés dans le schéma `"Financement"`. Le fichier `base-de-donnees/objets/10-financement-fn.sql` (auparavant 417 lignes de calculs dupliqués) n'est plus qu'un adaptateur mince sans aucune logique de calcul, qui délègue directement aux pistons `"Financement"."F_EXT_*"` pour les cinq procédures `PROC_FN_*` et les sections consommatrices (`11-budget.sql`, `14-projet-de-vie.sql`, `15-projets-finances.sql`, `20-famille.sql`).
+## Le moteur comme service
 
-## Les six points de la bascule — tous résolus
+Le même moteur peut aussi répondre seul, dans son propre programme. Un petit serveur, sur le port 3440, le monte avec son hôte natif et l'offre à d'autres outils par six demandes. Leur nom commence par `CHUB.MOTEUR_FINANCEMENT.`
 
-{{figure: bascule | Ce qui s'est déplacé lors de la bascule. :: À gauche, l'ancien montage. À droite, le montage effectif en production.}}
+| Demande | Ce qu'elle fait | Session demandée |
+|---|---|---|
+| `CONTRAT.LIRE` | Décrire le moteur, ses organes et ses leviers | Non |
+| `SANTE.LIRE` | Dire s'il est entier et à jour | Non |
+| `ENTREES.ALIMENTER` | Verser des lignes dans les boîtes d'entrée | Oui |
+| `CALCULER` | Calculer, en gardant ou non les résultats | Oui |
+| `RESULTATS.LIRE` | Relire les résultats gardés | Oui |
+| `LEVIER.EXECUTER` | Actionner un levier par son adresse | Oui |
 
-1. **Données reprises sans perte.** À chaque `base:mettre-a-jour`, toutes les lignes rechargées dans `M_envelopes*` et `FN_envelope_rules` sont reprises atomiquement dans `"Financement"."F_envelope*"` et vérifiées par `base:verifier` (`F_VIEW_integrity` = 0 anomalie).
-2. **Mouvements et formules branchés.** Les sept prises `F_EXT_0_*` lisent directement `M_EXT_0_*`, `M_versions`, `REG_parameters` et les 22 formules `financement.*` (une modification dans Réglages recompile aussitôt `"Financement"."F_PROC_compile_treatments"()`).
-3. **Installé et vérifié avec le site.** `m_installer.mjs` appelle `installerFinancement()` dans la même transaction ACID, `m_version.mjs` inclut `f_moteur/` dans l'empreinte de version et `pg_dump` emporte le schéma `"Financement"`.
-4. **Une seule transaction conservée.** Object Management garde la main sur la transaction multi-modules (créer un projet et son enveloppe, ou simuler un brouillon `SAVEPOINT`), tandis que les déclencheurs synchrones `TRIG_AFT_FN_miroir_*` tiennent `"Financement"."F_envelope*"` à jour au fil exact de la transaction (et s'annulent avec le `ROLLBACK`).
-5. **Lecteurs conservés et graphe O(1) étendu.** `M_FUNC_graphe_sql` suit les appels inter-schémas et les déclencheurs miroirs : le cache `PROC_FN_*` s'invalide automatiquement en O(1) à chaque changement de table source.
-6. **Équivalence croisée verrouillée en CI.** Deux nouvelles suites CI (`api/test/f-equivalence-croisee.test.mjs` et `api/test/f-moteur-autonome-ci.test.mjs`) vérifient à chaque PR la concordance au centime près sur les 5 lectures et l'autonomie boîte noire sans aucune table `M_*`.
+Les enveloppes que montre Forecast n'en dépendent pas : elles passent par le module Financement. Ce service est fait pour une autre application, pour un outil d'exploitation ou pour un essai.
+
+:::attention Deux portes vers les mêmes tables
+Dans Forecast, ce service travaille sur le même schéma que le site. Ce qu'on y écrit, une enveloppe par exemple, ne remonte pas vers le site. Et comme le moteur lui-même, il ne gère pas les droits (chapitre 18). Mieux vaut donc le réserver à la lecture et aux calculs à blanc.
+:::
 
 ## Ce qui n'a pas changé
 
-Les adresses, les demandes CHUB, les écrans, les règles des enveloppes et le code `f_` sont restés strictement identiques. C'est la promesse des prises : on a raccordé le vrai moteur SQL sans toucher ni aux applications N3 ni aux écrans.
+Les règles des enveloppes, les adresses et les écrans n'ont pas bougé d'un montage à l'autre. Le code `f_` ne sait pas que le sien a changé. Il pose ses questions aux mêmes prises ; ce sont les réponses qui viennent d'ailleurs.
 
 :::image
-Le moteur est désormais raccordé à son propre réservoir et à sa propre injection. La voiture roule exactement pareil pour le conducteur, mais il n'y a plus qu'un seul moteur qui calcule sous le capot.
+Le moteur a maintenant son propre petit réservoir, rempli en continu par celui de la voiture. Le conducteur ne fait toujours qu'un seul plein, et ne voit aucune différence.
 :::
 
 :::retenir
-La bascule est faite : le schéma `Financement` calcule seul pour Forecast, dans la même transaction que le site, sans duplication SQL et sous contrôle CI permanent.
+Dans Forecast, le site garde les objets et le moteur fait les calculs, dans un schéma qui ne lit rien d'autre que lui-même.
 :::
 
 :::detail
-**Le pont d'installation :** `base-de-donnees/installation/financement.mjs`. **L'adaptateur mince :** `base-de-donnees/objets/10-financement-fn.sql`. **Les garde-fous CI :** `api/test/f-equivalence-croisee.test.mjs` et `api/test/f-moteur-autonome-ci.test.mjs`.
+**Le pont :** `base-de-donnees/installation/financement.mjs`. **Les lectures du site :** `base-de-donnees/objets/10-financement-fn.sql`. **Le service :** `scripts/serveur-financement.mjs` et `shared/moteurs-autonomes/adaptateur-financement.mjs`. **Les tests :** `api/test/f-equivalence-croisee.test.mjs`, `f-moteur-autonome-ci.test.mjs` et `financement-autonome-3a.test.mjs`.
 :::

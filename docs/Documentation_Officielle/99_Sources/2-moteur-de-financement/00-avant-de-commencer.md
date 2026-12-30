@@ -8,7 +8,7 @@ Le Moteur de Financement a été construit sur le modèle du Moteur du site. Son
 
 Le Moteur du site reste la référence. C'est chez lui que les mécanismes sont nés, et c'est lui qui a donné l'image de la voiture. Ce manuel le rappelle de temps en temps, puis s'attarde sur ce qui est propre au financement.
 
-Il se lit d'un bout à l'autre. Les listes complètes et les explications très longues sont dans les manuels et les classeurs, indiqués à la fin de chaque chapitre. Pour signaler une remarque, il suffit de citer le document et la section, par exemple « MR-02, 7.3 ».
+Il se lit d'un bout à l'autre. Les listes complètes et les explications très longues sont destinées aux manuels et aux classeurs, cités à la fin de chaque chapitre. Au 30 décembre 2026, les classeurs RJSF-RP-02, RJSF-RP-03 et RJSF-RP-04 et le rapport RJSF-RA-01 ne sont pas encore parus : en attendant, le code cité à côté fait foi. Pour signaler une remarque, il suffit de citer le document et la section, par exemple « MR-02, 7.3 ».
 
 ## Les signes employés
 
@@ -29,7 +29,7 @@ Aux encadrés du premier manuel (dans la voiture, un exemple, à retenir, où tr
 Il rappelle d'où vient un mécanisme et dit ce que le Moteur de Financement en a gardé ou changé.
 :::
 
-L'encadré hachuré « État du branchement » signale un passage qui décrit la façon dont ce moteur est branché **aujourd'hui** dans le site. Ce sont les seuls à reprendre le jour où le site passera sur le schéma `Financement`. L'annexe B en donne la liste.
+L'encadré hachuré « État du branchement » signale un passage qui décrit la façon dont ce moteur est branché **aujourd'hui** dans le site. Ce branchement a changé deux fois en décembre 2026 : ces encadrés donnent son état au 30 décembre. S'il change encore, ils seront à relire en premier, avec les chapitres 19 et 23. L'annexe B en donne la liste.
 
 ## Léa et son vélo
 

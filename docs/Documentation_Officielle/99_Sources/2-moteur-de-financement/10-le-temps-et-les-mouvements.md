@@ -55,7 +55,7 @@ Au 25 décembre, l'enveloppe du vélo voit passer trois mouvements : l'acompte d
 :::
 
 :::branchement D'où viennent les mouvements aujourd'hui
-Dans Forecast, au 25 décembre 2026, aucune table n'est branchée sur les prises `F_EXT_0_…`. Les mouvements passent par les prises du Moteur du site, `M_EXT_0_mouvements`, `M_EXT_0_series` et `M_EXT_0_liens_enveloppes`, et c'est `FUNC_FN_flux_enveloppes` qui les rattache aux enveloppes, avec les règles décrites ici.
+Dans Forecast, au 30 décembre 2026, aucune table du site n'est branchée sur les prises `F_EXT_0_…`. Le site verse ses lignes dans les boîtes d'entrée du moteur : ses opérations dans `F_movements`, ses répétitions dans `F_series`, ses liens entre budgets et enveloppes dans `F_links`. Il les tire des prises du Moteur du site, `M_EXT_0_mouvements`, `M_EXT_0_series` et `M_EXT_0_liens_enveloppes`, et les remet à jour à chaque écriture. C'est ensuite `F_EXT_2_flows` qui les rattache aux enveloppes, avec les règles décrites ici.
 :::
 
 :::retenir

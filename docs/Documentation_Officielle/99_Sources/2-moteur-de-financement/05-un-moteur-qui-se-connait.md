@@ -11,7 +11,7 @@ Le Moteur du site apprend à se connaître en lisant les déclarations des modul
 
 {{figure: fiche-organe | La fiche de l'organe F9, et ce que le moteur en tire. :: Ce qui n'est pas dans la fiche n'existe pas : un organe ne peut ni servir un levier, ni lire un voisin qu'elle ne nomme pas.}}
 
-Une fiche a une quinzaine de rubriques possibles. En voici les principales, avec l'exemple de F9, l'organe des décisions.
+Une fiche a une vingtaine de rubriques possibles. En voici les principales, avec l'exemple de F9, l'organe des décisions.
 
 | Rubrique | Ce qu'elle déclare | Dans F9 |
 |---|---|---|

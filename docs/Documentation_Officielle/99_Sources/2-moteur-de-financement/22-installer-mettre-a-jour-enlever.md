@@ -15,7 +15,7 @@ Deux précautions accompagnent chaque installation. Un verrou empêche deux prog
 
 ## Une version calculée
 
-La version s'écrit `1.0.0+35f7a5e480e7`. La première partie est choisie par une personne ; son premier nombre change quand une prise ou un levier change de forme. La seconde est une **empreinte** du script d'installation. Elle change au moindre caractère modifié : une formule d'usine, un champ, un piston, ou une table que l'hôte a branchée.
+La version s'écrit par exemple `1.0.0+c9ac1b5df9d2`. La première partie est choisie par une personne ; son premier nombre change quand une prise ou un levier change de forme. La seconde est une **empreinte** du script d'installation. Elle change au moindre caractère modifié : une formule d'usine, un champ, un piston, ou une table que l'hôte a branchée.
 
 Le serveur part du même assemblage et calcule la même empreinte. À la première connexion, il la compare à celle de la base. Si elles diffèrent, il refuse de travailler : « la base porte telle version, ce code attend telle autre ».
 
@@ -48,7 +48,9 @@ Une association essaie le moteur pendant trois mois, puis change d'outil. Elle l
 :::
 
 :::branchement L'installation aujourd'hui
-Au 25 décembre 2026, l'installateur du site n'appelle pas `f_install`. Seuls les tests l'emploient, sur des bases d'essai effacées ensuite. La base de production ne contient ni le schéma `Financement`, ni aucun objet `F_`.
+Au 30 décembre 2026, le moteur s'installe avec la base du site, dans la même transaction : si l'un échoue, rien n'est confirmé. Un script du site, `base-de-donnees/installation/financement.mjs`, appelle `f_install`, puis pose ce qui relie les deux schémas. Le moteur peut aussi être réinstallé seul, avec `npm run base:installer:financement`.
+
+La commande `npm run base:verifier` contrôle ensuite que le schéma est entier et qu'il ne dépend d'aucun autre. Les scripts du moteur comptent dans la version de la base du site : c'est elle que le site compare à son ouverture. Le service autonome, lui, compare directement celle du moteur.
 :::
 
 :::retenir

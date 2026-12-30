@@ -11,6 +11,8 @@ Les chapitres précédents ont décrit le moteur tel qu'il vit dans RJS Forecast
 
 Le banc a été mené le **26 décembre 2026** sur **PostgreSQL 17.12** et **Node.js 26.13.1**, avec la version **`1.0.0+35f7a5e480e7`** du moteur. Une fois tous les relevés terminés, la base d'essai et le dossier d'extraction ont été arrêtés et entièrement supprimés.
 
+Les nombres de ce chapitre sont ceux de ce jour-là. Depuis, le moteur a un peu grandi : deux tables, un piston, deux procédures et quatre leviers de plus, soit 129 objets au lieu de 124. Le chapitre 3 donne les nombres à jour.
+
 ## Extraire et installer sur une base neuve
 
 La sortie du moteur tient en cinq actions reproductibles, sans aucune dépendance au reste de RJS Forecast :

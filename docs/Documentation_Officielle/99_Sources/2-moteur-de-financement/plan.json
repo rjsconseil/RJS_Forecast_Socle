@@ -4,8 +4,8 @@
  "reference": "RJSF-MR-02",
  "titre": "Moteur de Financement",
  "genre": "Manuel de référence",
- "version": "1.1",
- "date": "26 décembre 2026",
+ "version": "1.2",
+ "date": "30 décembre 2026",
  "fichier": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf",
  "pages": 118,
  "chapitres": [
@@ -223,7 +223,7 @@
     {
      "num": "7.2",
      "titre": "Une formule porte sa preuve",
-     "page": 35
+     "page": 34
     },
     {
      "num": "7.3",
@@ -233,7 +233,7 @@
     {
      "num": "7.4",
      "titre": "Un résultat inconnu reste inconnu",
-     "page": 36
+     "page": 35
     },
     {
      "num": "7.5",
@@ -260,7 +260,7 @@
     },
     {
      "num": "8.2",
-     "titre": "Cinq lectures",
+     "titre": "Six lectures",
      "page": 38
     },
     {
@@ -605,7 +605,7 @@
    "sections": [
     {
      "num": "18.1",
-     "titre": "Cinq lectures",
+     "titre": "Six lectures",
      "page": 73
     },
     {
@@ -615,21 +615,26 @@
     },
     {
      "num": "18.3",
-     "titre": "Vingt-quatre leviers",
+     "titre": "Vingt-huit leviers",
      "page": 73
     },
     {
      "num": "18.4",
-     "titre": "Régler le moteur",
+     "titre": "Verser, calculer, relire",
      "page": 74
     },
     {
      "num": "18.5",
-     "titre": "Se décrire et se contrôler",
+     "titre": "Régler le moteur",
      "page": 74
     },
     {
      "num": "18.6",
+     "titre": "Se décrire et se contrôler",
+     "page": 75
+    },
+    {
+     "num": "18.7",
      "titre": "Qui a le droit ?",
      "page": 75
     }
@@ -649,7 +654,7 @@
     {
      "num": "19.2",
      "titre": "Huit branchements",
-     "page": 76
+     "page": 77
     },
     {
      "num": "19.3",
@@ -775,7 +780,7 @@
   {
    "n": 23,
    "partie": "V",
-   "titre": "Seul ou branché, et la bascule effective de Forecast",
+   "titre": "Seul ou branché, et le montage de Forecast",
    "page": 93,
    "sections": [
     {
@@ -786,20 +791,30 @@
     {
      "num": "23.2",
      "titre": "Brancher le moteur ailleurs",
-     "page": 94
+     "page": 93
     },
     {
      "num": "23.3",
-     "titre": "Où en est Forecast (bascule opérée le 26 décembre 2026)",
+     "titre": "Comment Forecast en est arrivé là",
      "page": 94
     },
     {
      "num": "23.4",
-     "titre": "Les six points de la bascule — tous résolus",
-     "page": 95
+     "titre": "Le trajet d'un chiffre",
+     "page": 94
     },
     {
      "num": "23.5",
+     "titre": "Ce que garantit ce montage",
+     "page": 95
+    },
+    {
+     "num": "23.6",
+     "titre": "Le moteur comme service",
+     "page": 95
+    },
+    {
+     "num": "23.7",
      "titre": "Ce qui n'a pas changé",
      "page": 96
     }
@@ -841,7 +856,7 @@
   {
    "n": 25,
    "partie": "V",
-   "titre": "Les limites connues (et celles levées)",
+   "titre": "Les limites connues",
    "page": 99,
    "sections": [
     {
@@ -851,12 +866,22 @@
     },
     {
      "num": "25.2",
-     "titre": "Limites levées au Lot 1 (26 décembre 2026)",
+     "titre": "Les six limites levées",
      "page": 99
     },
     {
      "num": "25.3",
-     "titre": "Ce qui reste volontairement en l'état",
+     "titre": "Trois points à surveiller",
+     "page": 99
+    },
+    {
+     "num": "25.4",
+     "titre": "Des codes venus de Forecast",
+     "page": 100
+    },
+    {
+     "num": "25.5",
+     "titre": "Ce qu'il ne cherche pas à faire",
      "page": 100
     }
    ]
@@ -909,7 +934,7 @@
   {
    "n": "B",
    "partie": null,
-   "titre": "Les passages à reprendre le jour de la bascule",
+   "titre": "L'état du branchement, passage par passage",
    "page": 111,
    "sections": []
   },
@@ -1130,7 +1155,7 @@
   },
   {
    "n": 33,
-   "titre": "Les vingt-quatre leviers, par usage.",
+   "titre": "Les vingt-huit leviers, par usage.",
    "chapitre": 18,
    "page": 74
   },
@@ -1138,7 +1163,7 @@
    "n": 34,
    "titre": "Le module N2, entre les applications et le moteur.",
    "chapitre": 19,
-   "page": 77
+   "page": 76
   },
   {
    "n": 35,
@@ -1208,9 +1233,9 @@
   },
   {
    "n": 46,
-   "titre": "Ce qui s'est déplacé lors de la bascule.",
+   "titre": "Le trajet d'un chiffre dans Forecast.",
    "chapitre": 23,
-   "page": 95
+   "page": 94
   },
   {
    "n": 47,
@@ -1228,7 +1253,7 @@
   {
    "num": "2.5",
    "titre": "Le montage choisi par le site aujourd'hui",
-   "page": 16
+   "page": 17
   },
   {
    "num": "3.4",
@@ -1238,7 +1263,7 @@
   {
    "num": "6.5",
    "titre": "D'où viennent les réglages aujourd'hui",
-   "page": 32
+   "page": 33
   },
   {
    "num": "8.7",
@@ -1253,7 +1278,7 @@
   {
    "num": "11.5",
    "titre": "La période branchée aujourd'hui",
-   "page": 49
+   "page": 50
   },
   {
    "num": "12.6",
@@ -1281,18 +1306,18 @@
    "page": 72
   },
   {
-   "num": "18.6",
+   "num": "18.7",
    "titre": "D'où viennent les chiffres aujourd'hui",
    "page": 75
   },
   {
    "num": "19.6",
-   "titre": "Le relais après la bascule (Lot 1 — 26 décembre 2026)",
+   "titre": "Le relais aujourd'hui",
    "page": 79
   },
   {
    "num": "20.5",
-   "titre": "Pilotage opérationnel dans Forecast (v1.1)",
+   "titre": "Ces gestes dans le site aujourd'hui",
    "page": 83
   },
   {
@@ -1301,9 +1326,9 @@
    "page": 92
   },
   {
-   "num": "23.3",
-   "titre": "Le montage en production (Lot 1 — 26 décembre 2026)",
-   "page": 94
+   "num": "23.5",
+   "titre": "Le montage en production aujourd'hui",
+   "page": 95
   },
   {
    "num": "24.5",
@@ -1326,8 +1351,8 @@
     "page": 64
    },
    {
-    "num": "25.2",
-    "page": 99
+    "num": "15.2",
+    "page": 65
    },
    {
     "num": "26",
@@ -1352,6 +1377,10 @@
    {
     "num": "15",
     "page": 64
+   },
+   {
+    "num": "15.2",
+    "page": 65
    },
    {
     "num": "23",
@@ -1418,12 +1447,12 @@
     "page": 31
    },
    {
-    "num": "12",
-    "page": 51
+    "num": "6.5",
+    "page": 33
    },
    {
-    "num": "23.4",
-    "page": 95
+    "num": "12",
+    "page": 51
    },
    {
     "num": "26.4",
@@ -1513,10 +1542,6 @@
    }
   ],
   "F_EXT_1": [
-   {
-    "num": "23.3",
-    "page": 94
-   },
    {
     "num": "26.3",
     "page": 103
@@ -1646,6 +1671,16 @@
     "page": 60
    }
   ],
+  "F_EXT_4_item_balances": [
+   {
+    "num": "8.2",
+    "page": 38
+   },
+   {
+    "num": "14.2",
+    "page": 60
+   }
+  ],
   "F_EXT_4_sources": [
    {
     "num": "8.2",
@@ -1665,10 +1700,6 @@
    }
   ],
   "F_EXT_5": [
-   {
-    "num": "23.3",
-    "page": 94
-   },
    {
     "num": "26.3",
     "page": 103
@@ -1767,7 +1798,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    },
    {
     "num": "19.6",
@@ -1776,17 +1807,9 @@
    {
     "num": "23",
     "page": 93
-   },
-   {
-    "num": "23.1",
-    "page": 93
    }
   ],
   "F_EXT_C_readings": [
-   {
-    "num": "8.7",
-    "page": 41
-   },
    {
     "num": "14.1",
     "page": 59
@@ -1805,7 +1828,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    },
    {
     "num": "23",
@@ -1827,7 +1850,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    }
   ],
   "F_EXT_C_settings": [
@@ -1848,7 +1871,7 @@
     "page": 73
    },
    {
-    "num": "18.4",
+    "num": "18.5",
     "page": 74
    },
    {
@@ -1857,15 +1880,11 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    },
    {
     "num": "19.5",
     "page": 78
-   },
-   {
-    "num": "23",
-    "page": 93
    }
   ],
   "F_EXT_C_targets": [
@@ -1891,7 +1910,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    }
   ],
   "F_EXT_G_references": [
@@ -2010,10 +2029,6 @@
     "page": 93
    },
    {
-    "num": "23.4",
-    "page": 95
-   },
-   {
     "num": "26.4",
     "page": 104
    }
@@ -2029,7 +2044,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    },
    {
     "num": "26.5",
@@ -2071,7 +2086,7 @@
    },
    {
     "num": "11.5",
-    "page": 49
+    "page": 50
    },
    {
     "num": "14.1",
@@ -2095,7 +2110,7 @@
    },
    {
     "num": "19.2",
-    "page": 76
+    "page": 77
    }
   ],
   "F_EXT_T_periode": [
@@ -2122,7 +2137,7 @@
     "page": 64
    },
    {
-    "num": "25.3",
+    "num": "25.4",
     "page": 100
    },
    {
@@ -2166,6 +2181,10 @@
     "page": 30
    },
    {
+    "num": "6.5",
+    "page": 33
+   },
+   {
     "num": "7",
     "page": 34
    },
@@ -2175,7 +2194,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    }
   ],
   "F_formulas": [
@@ -2201,7 +2220,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    },
    {
     "num": "26.3",
@@ -2262,6 +2281,10 @@
   ],
   "f_install": [
    {
+    "num": "15.2",
+    "page": 65
+   },
+   {
     "num": "22.1",
     "page": 90
    },
@@ -2292,8 +2315,16 @@
     "page": 55
    },
    {
+    "num": "13.5",
+    "page": 58
+   },
+   {
     "num": "14.3",
     "page": 61
+   },
+   {
+    "num": "23.5",
+    "page": 95
    },
    {
     "num": "26.3",
@@ -2318,18 +2349,22 @@
     "page": 72
    },
    {
-    "num": "25.2",
-    "page": 99
-   },
-   {
     "num": "26.5",
     "page": 105
    }
   ],
   "F_links": [
    {
+    "num": "10.5",
+    "page": 47
+   },
+   {
     "num": "14.3",
     "page": 61
+   },
+   {
+    "num": "23.5",
+    "page": 95
    },
    {
     "num": "26.3",
@@ -2344,8 +2379,16 @@
   ],
   "F_movements": [
    {
+    "num": "10.5",
+    "page": 47
+   },
+   {
     "num": "14.3",
     "page": 61
+   },
+   {
+    "num": "23.5",
+    "page": 95
    },
    {
     "num": "26.3",
@@ -2380,10 +2423,6 @@
    {
     "num": "22.6",
     "page": 92
-   },
-   {
-    "num": "25.2",
-    "page": 99
    },
    {
     "num": "26",
@@ -2421,7 +2460,7 @@
    },
    {
     "num": "8.2",
-    "page": 38
+    "page": 39
    }
   ],
   "F_PROC_envelopes": [
@@ -2450,15 +2489,31 @@
     "page": 40
    },
    {
+    "num": "8.7",
+    "page": 41
+   },
+   {
     "num": "18",
     "page": 73
    },
    {
     "num": "18.1",
     "page": 73
+   },
+   {
+    "num": "23",
+    "page": 93
    }
   ],
   "F_PROC_purge_journal": [
+   {
+    "num": "17.5",
+    "page": 72
+   },
+   {
+    "num": "25.2",
+    "page": 99
+   },
    {
     "num": "26.5",
     "page": 105
@@ -2496,10 +2551,6 @@
     "page": 73
    },
    {
-    "num": "25.2",
-    "page": 99
-   },
-   {
     "num": "26.3",
     "page": 103
    }
@@ -2524,10 +2575,6 @@
    {
     "num": "17.5",
     "page": 72
-   },
-   {
-    "num": "25.2",
-    "page": 99
    }
   ],
   "F_res_envelopes": [
@@ -2538,8 +2585,16 @@
   ],
   "F_series": [
    {
+    "num": "10.5",
+    "page": 47
+   },
+   {
     "num": "14.3",
     "page": 61
+   },
+   {
+    "num": "23.5",
+    "page": 95
    },
    {
     "num": "26.3",
@@ -2547,6 +2602,22 @@
    }
   ],
   "F_setting_history": [
+   {
+    "num": "2.3",
+    "page": 16
+   },
+   {
+    "num": "6",
+    "page": 30
+   },
+   {
+    "num": "6.4",
+    "page": 32
+   },
+   {
+    "num": "18.5",
+    "page": 74
+   },
    {
     "num": "25.2",
     "page": 99
@@ -2572,6 +2643,10 @@
    {
     "num": "6.2",
     "page": 31
+   },
+   {
+    "num": "6.5",
+    "page": 33
    }
   ],
   "F_settings": [
@@ -2663,7 +2738,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    },
    {
     "num": "26",
@@ -2746,16 +2821,8 @@
     "page": 92
    },
    {
-    "num": "23.4",
-    "page": 95
-   },
-   {
     "num": "24",
     "page": 97
-   },
-   {
-    "num": "25.2",
-    "page": 99
    },
    {
     "num": "26",
@@ -2852,20 +2919,6 @@
    {
     "num": "5.3",
     "page": 28
-   },
-   {
-    "num": "6.5",
-    "page": 32
-   },
-   {
-    "num": "23.3",
-    "page": 94
-   }
-  ],
-  "M_FUNC_graphe_sql": [
-   {
-    "num": "23.4",
-    "page": 95
    }
   ],
   "M_FUNC_occurrences": [
@@ -2917,7 +2970,7 @@
   "M_PROC_declarer_procedure": [
    {
     "num": "8.2",
-    "page": 38
+    "page": 39
    }
   ],
   "M_PROC_ouvrir_lots": [
@@ -2968,14 +3021,6 @@
    {
     "num": "8.1",
     "page": 38
-   },
-   {
-    "num": "23.3",
-    "page": 94
-   },
-   {
-    "num": "23.4",
-    "page": 95
    }
   ],
   "M_VIEW_garanties": [
@@ -2990,22 +3035,20 @@
     "page": 15
    },
    {
-    "num": "18.6",
+    "num": "18.7",
     "page": 75
-   },
-   {
-    "num": "23.3",
-    "page": 94
-   },
-   {
-    "num": "23.4",
-    "page": 95
    }
   ],
   "REG_profile_parameters": [
    {
     "num": "2.3",
     "page": 15
+   }
+  ],
+  "REG_settings_journal": [
+   {
+    "num": "2.3",
+    "page": 16
    }
   ],
   "SY_creation_requests": [
