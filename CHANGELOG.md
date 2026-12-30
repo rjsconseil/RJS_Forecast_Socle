@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Montée en charge, premier cycle à 1,5 million de profils : performance des trois moteurs — 30 décembre 2026
+
+- **Lire un profil** : ses lignes, son journal et ses instantanés se lisent avec des requêtes préparées une fois par connexion ; `M_objet_meta` est lue une fois au lieu d'être jointe à chaque table. Les contrôles de révision ont leur propre petit groupe de connexions (`SOCLE_PG_FAST_POOL`).
+- **Versions par profil** : une table de détail (`M_details`) ne périme plus les résultats gardés de tous les profils, seulement ceux du profil propriétaire (`M_FUNC_trig_version_parent_*`).
+- **Résultats gardés, au choix** : `CALL "M_PROC_regler_materialisation"(procédure, actif, raison, purger)` fait calculer une procédure à la volée, sans rien garder (`M_materialisation_exclusions`).
+- **Répliques de la Jambe 1** : l'aiguilleur garde chaque profil sur la même réplique (`SOCLE_J1_REPLICAS_URLS`) et `/healthz` les compte toutes.
+- **Moteur 2IAM** : les 13 demandes passent par le service autonome ; surface d'exécution et statistiques du journal gardées en mémoire.
+- **Deux défauts corrigés à la relecture** : les premiers accès simultanés d'un même profil à la Jambe 2 étaient refusés (19 sur 20) ; un élément archivé dans 2IAM restait exécutable jusqu'à dix secondes. Essais : `api/test/stress-cycle1-consolidation.test.mjs`.
+
 ## Socle — Autonomie complète du Moteur du site `M_` (rechargement découplé, installation déclarative, désinstallateur 2 temps et trigger `M_transitions`) — 26 décembre 2026
 
 - **Découplage intégral de `m_recharger.mjs` (`110/111` fichiers moteur 100 % autonomes)** :

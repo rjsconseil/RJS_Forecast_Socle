@@ -78,3 +78,4 @@ CREATE TABLE "F_fingerprints" (
   computed_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (procedure, user_id, shared)
 );
+CREATE INDEX IF NOT EXISTS "F_fingerprints_user" ON "F_fingerprints" (user_id);

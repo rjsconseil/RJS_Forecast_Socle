@@ -148,6 +148,7 @@ export function createHttpHandler(socle, {
     ? Number(chubRateLimit)
     : (envChubLimit !== undefined && Number.isFinite(envChubLimit) ? envChubLimit : (required ? 600 : 0));
   const chubRateBuckets = new Map();
+  let lastBucketPrune = 0;
   const checkChubRateLimit = (req, ctxFull) => {
     if (!maxChubPerWindow || maxChubPerWindow <= 0) return;
     const now = Date.now();
@@ -162,7 +163,9 @@ export function createHttpHandler(socle, {
     }
     recent.push(now);
     chubRateBuckets.set(key, recent);
-    if (chubRateBuckets.size > 4096) {
+    // Nettoyage amorti O(1) : au plus 1 balayage toutes les 10 s (ou seuil d'urgence 65 536 entrées).
+    if (chubRateBuckets.size > 4096 && (now - lastBucketPrune >= 10000 || chubRateBuckets.size > 65536)) {
+      lastBucketPrune = now;
       for (const [k, times] of chubRateBuckets) if (!times.some((t) => t > since)) chubRateBuckets.delete(k);
     }
   };
@@ -700,7 +703,7 @@ export function createHttpHandler(socle, {
     // reste unique sur le Moteur #1, et seul le profil léger (id, label, userType — zéro secret) est
     // projeté une fois dans le moteur cible pour satisfaire les clés étrangères et les middlewares N2.
     if (targetMoteur !== 'principal' && targetUserId && targetSocle.modules.users?.assurerProfilSso) {
-      const existeDeja = await targetSocle.store.within(targetUserId, () => Boolean(targetSocle.om.get(targetSocle.stateOf({ userId: targetUserId }), 'user', targetUserId)));
+      const existeDeja = await targetSocle.store.within(targetUserId, () => Boolean(targetSocle.om.get(targetSocle.stateOf({ userId: targetUserId }), 'user', targetUserId)), { lotsApres: [] });
       if (!existeDeja) {
         const srcUser = await socle.store.within(targetUserId, () => socle.om.get(socle.stateOf({ userId: targetUserId }), 'user', targetUserId));
         if (srcUser) {
@@ -726,7 +729,7 @@ export function createHttpHandler(socle, {
       : targetSocle.store.within(targetUserId, fn, {
         screens: method === 'GET' && targetPath,
         lotsApres: method !== 'GET' ? routeDef.lotsApres : null,
-        skipRefresh: targetMoteur === 'principal' && alreadyRefreshed && method === 'GET' && targetUserId === ctx.userId,
+        skipRefresh: targetMoteur === 'principal' && alreadyRefreshed && targetUserId === ctx.userId,
       }));
     // La révision annoncée est celle des données rendues, même si le profil vient de changer ailleurs.
     const revision = () => (targetUserId ? targetSocle.store.stateOf({ userId: targetUserId }).revision : null);

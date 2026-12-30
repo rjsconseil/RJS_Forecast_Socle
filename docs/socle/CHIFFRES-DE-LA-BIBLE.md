@@ -35,13 +35,13 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
-| Tables | 128 | base neuve |
+| Tables | 129 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 64 | base neuve |
-| Colonnes des tables et des vues | 1853 | `docs/FORECAST-CHAMPS.csv` |
+| Colonnes des tables et des vues | 1857 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
-| Index | 295 | base neuve |
-| Fonctions et procédures stockées | 389 | base neuve |
+| Index | 298 | base neuve |
+| Fonctions et procédures stockées | 394 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |
 | Garanties CHECK | 203 | base neuve |

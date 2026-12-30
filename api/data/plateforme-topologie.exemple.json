@@ -55,9 +55,16 @@
         "CHUB.2IAM.COHERENCE.AUDITER",
         "CHUB.2IAM.PROTOCOLE.EXECUTER",
         "CHUB.2IAM.MANUEL.LIRE",
-        "CHUB.2IAM.IDS.POOL.LIRE"
+        "CHUB.2IAM.MANUELS.LISTER",
+        "CHUB.2IAM.IDS.POOL.LIRE",
+        "CHUB.2IAM.REGISTRE.VALIDER",
+        "CHUB.2IAM.LOGS.LIRE",
+        "CHUB.2IAM.LOGS.DETAIL",
+        "CHUB.2IAM.LOGS.STATS"
       ],
-      "prefixesDemandes": [],
+      "prefixesDemandes": [
+        "CHUB.2IAM."
+      ],
       "prefixesRoutes": [
         "/api/moteurs/2iam"
       ]

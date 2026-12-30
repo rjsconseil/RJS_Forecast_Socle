@@ -89,6 +89,7 @@ export default [
         type: 'object',
         additionalProperties: false,
         properties: {
+          requestKey: { type: 'string', minLength: 8, maxLength: 200 },
           contenu: { type: 'string', minLength: 1 },
           format: { type: 'string', enum: ['auto', 'csv', 'ofx'] },
           budgetId: { type: ['string', 'null'] },

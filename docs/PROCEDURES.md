@@ -87,6 +87,9 @@ COMMIT;
    - **lecture simple** (`p_enregistrer => false`) : la procédure relit ses lignes à chaque appel (issue `direct`), sans table
      de résultat, sans verrou et sans ligne dans `M_empreintes`. À choisir quand relire coûte moins que garder un résultat
      à jour : libellés, totaux courts, cumuls (toutes celles de `02-lectures.sql`).
+   - **exclusion réglée en base** (`M_materialisation_exclusions`) : `CALL "M_PROC_regler_materialisation"('<procédure>', false, '<raison>', true)`
+     rend une procédure à la lecture simple sans la redéclarer, et purge ce qu'elle gardait ; `true` la rétablit. Ce choix
+     est repris lors d'un rechargement de la base.
 4. **Traces et entretien** : `M_empreintes`, `M_lancements`, `npm run base:preparer` et `npm run base:nettoyer`
    (`CALL "M_PROC_nettoyer_cache"(...)`).
 

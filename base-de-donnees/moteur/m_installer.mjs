@@ -590,9 +590,9 @@ ${organesSql}`);
   if (metierSql.trim()) await client.query(metierSql);
   await client.query('CALL "M_PROC_attacher_triggers_versions"()');
   await client.query('CALL "M_PROC_attacher_triggers_transitions"()');
-  // Autovacuum plus fréquent sur M_empreintes et M_versions (tables à fort renouvellement).
-  await client.query('ALTER TABLE "M_empreintes" SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)');
-  await client.query('ALTER TABLE "M_versions" SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20)');
+  // fillfactor 80 + autovacuum fréquent sur M_empreintes et M_versions (tables à fort renouvellement HOT).
+  await client.query('ALTER TABLE "M_empreintes" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
+  await client.query('ALTER TABLE "M_versions" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
   await client.query(`INSERT INTO "M_objets_sql" (nom, sorte, fichier, version, "installeLe")
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)
     ON CONFLICT (sorte, nom) DO NOTHING`,

@@ -45,9 +45,85 @@ function _2m_matchesBranch(condition, stepResult) {
   return true;
 }
 
+const _2M_SURFACE_TTL_MS = 10000;
+const _2m_surfaceInFlight = new Map();
+
+async function _2m_loadProjectSurface(storage, idProjet) {
+  const cacheKey = `surface:${idProjet}`;
+  const now = Date.now();
+  const cached = storage.cache?.get(cacheKey);
+  if (cached && now - cached.at < _2M_SURFACE_TTL_MS) return cached;
+
+  // Une lecture lancée avant une écriture ne sert ni les demandes venues après, ni la mémoire.
+  const generation = storage.surfaceGeneration?.() ?? 0;
+  const flightKey = `${storage.names.schema}:${idProjet}:${generation}`;
+  const existing = _2m_surfaceInFlight.get(flightKey);
+  if (existing) return existing;
+
+  const load = storage.database.transaction(async (client) => {
+    const { rows } = await storage.query(
+      client,
+      storage.names.sql(`SELECT id_projet, seq_code, id_2iam, couple_lisible, est_sentinelle, est_actif_seq, statut_seq,
+  code_ecran, route_ecran, est_point_entree, est_accessible_direct, prerequis_ecran,
+  type_controle, libelle_controle, zone, est_visible, est_actif_controle, incidence_back,
+  prerequis_controle, etat_initial, ecran_arrivee, id_statut_retour,
+  id_capture, methode, cible_amont, entetes_json, requete_json, reponse_json,
+  statut_sortie, classe_interaction, iso_verifie, a_contrat_amont, politique_iso_strict
+FROM "2M_EXT_4_surface_execution"
+WHERE id_projet = $1::text`),
+      [idProjet],
+    );
+    const bySeq = new Map();
+    const byId = new Map();
+    for (const r of rows) {
+      const s = Number(r.seq_code);
+      let listS = bySeq.get(s);
+      if (!listS) { listS = []; bySeq.set(s, listS); }
+      listS.push(r);
+      if (r.id_2iam) {
+        let listI = byId.get(r.id_2iam);
+        if (!listI) { listI = []; byId.set(r.id_2iam, listI); }
+        listI.push(r);
+      }
+    }
+    const entry = { at: Date.now(), bySeq, byId };
+    if ((storage.surfaceGeneration?.() ?? 0) === generation) storage.cache?.set(cacheKey, entry);
+    return entry;
+  });
+  _2m_surfaceInFlight.set(flightKey, load);
+  try {
+    return await load;
+  } finally {
+    _2m_surfaceInFlight.delete(flightKey);
+  }
+}
+
+function _2m_pickSurfaceRow(candidates, codeEcranDemande) {
+  if (!candidates?.length) return null;
+  const filtered = codeEcranDemande
+    ? candidates.filter((r) => r.code_ecran === null || r.code_ecran === codeEcranDemande)
+    : candidates;
+  if (!filtered.length) return null;
+  let best = filtered[0];
+  const score = (r) => [
+    codeEcranDemande && r.code_ecran === codeEcranDemande ? 0 : 1,
+    r.code_ecran !== null ? 0 : 1,
+    r.est_actif_controle === true ? 0 : (r.est_actif_controle === false ? 1 : 2),
+  ];
+  let bestScore = score(best);
+  for (let i = 1; i < filtered.length; i += 1) {
+    const s = score(filtered[i]);
+    if (s[0] < bestScore[0] || (s[0] === bestScore[0] && (s[1] < bestScore[1] || (s[1] === bestScore[1] && s[2] < bestScore[2])))) {
+      best = filtered[i];
+      bestScore = s;
+    }
+  }
+  return best;
+}
+
 /**
  * Exécute une interaction protocole unitaire (`2M_EXT_L_executerInteraction`) en O(1) via `"2M_EXT_4_surface_execution"`.
- * 1 seule requête SQL indexée résout séquence, contrôle, prérequis, contrat amont, statut ISO et politique `protocole.iso_strict`.
+ * Résolution O(1) en mémoire (cache projet invalidé sur toute mutation 2M_* + TTL 10 s), zéro scan SQL répétitif.
  */
 export async function _2m_executeProtocolInteraction({
   ctx,
@@ -70,28 +146,12 @@ export async function _2m_executeProtocolInteraction({
   const idParam = isNumeric ? null : rawCible;
   const codeEcranDemande = spec.codeEcran ?? null;
 
-  // 1. Résolution O(1) unique depuis le piston étage 4 `"2M_EXT_4_surface_execution"` (0 chargement complet des écrans).
-  const surface = await storage.database.transaction(async (client) => {
-    const { rows: [row] } = await storage.query(
-      client,
-      storage.names.sql(`SELECT id_projet, seq_code, id_2iam, couple_lisible, est_sentinelle, est_actif_seq, statut_seq,
-  code_ecran, route_ecran, est_point_entree, est_accessible_direct, prerequis_ecran,
-  type_controle, libelle_controle, zone, est_visible, est_actif_controle, incidence_back,
-  prerequis_controle, etat_initial, ecran_arrivee, id_statut_retour,
-  id_capture, methode, cible_amont, entetes_json, requete_json, reponse_json,
-  statut_sortie, classe_interaction, iso_verifie, a_contrat_amont, politique_iso_strict
-FROM "2M_EXT_4_surface_execution"
-WHERE id_projet = $1::text
-  AND (($2::integer IS NOT NULL AND seq_code = $2::integer) OR ($3::text IS NOT NULL AND id_2iam = $3::text))
-  AND ($4::text IS NULL OR code_ecran IS NULL OR code_ecran = $4::text)
-ORDER BY (CASE WHEN $4::text IS NOT NULL AND code_ecran = $4::text THEN 0 ELSE 1 END),
-         (code_ecran IS NOT NULL) DESC,
-         est_actif_controle DESC NULLS LAST
-LIMIT 1`),
-      [idProjet, seqParam, idParam, codeEcranDemande],
-    );
-    return row ?? null;
-  });
+  // 1. Résolution O(1) en mémoire depuis le cache surface projet (invalidé sur toute écriture 2M_*).
+  const idxSurface = await _2m_loadProjectSurface(storage, idProjet);
+  const surface = _2m_pickSurfaceRow(
+    isNumeric ? idxSurface.bySeq.get(seqParam) : idxSurface.byId.get(idParam),
+    codeEcranDemande,
+  );
 
   if (!surface) {
     fail('NOT_FOUND', 'mapping.elementNotFound', { idProjet, cle: rawCible });

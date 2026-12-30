@@ -35,8 +35,9 @@ function cookieOf(header, name) {
  * puis synchronise le profil léger dans `"Program"` afin que les cookies HMAC émis par CHUB #1 soient
  * acceptés immédiatement par CHUB #2 sans double connexion.
  */
-function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000 }) {
+function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000, maxCache = 16384 }) {
   const cacheSync = new Map();
+  const inFlight = new Map();
   const identSQL = (s) => `"${String(s).replace(/"/g, '""')}"`;
 
   async function synchroniser(userId) {
@@ -45,8 +46,12 @@ function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000 }) {
     const dernier = cacheSync.get(userId);
     if (dernier && now - dernier < ttlMs) return;
 
-    const pool = socle.store.engine.pool;
-    if (!pool) return;
+    const existante = inFlight.get(userId);
+    if (existante) return existante;
+
+    const tache = (async () => {
+      const pool = socle.store.engine.pool;
+      if (!pool) return;
 
     // 1. Lire uniquement les colonnes non secrètes du profil Jambe 1 (JAMAIS `auth` — zéro secret !).
     let srcUser = null;
@@ -76,23 +81,22 @@ function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000 }) {
       return;
     }
 
-    // 2. Assurer la présence du profil utilisateur léger dans "Program"."SY_users"
-    const existeUser = await socle.store.within(userId, () => Boolean(socle.om.get(socle.stateOf({ userId }), 'user', userId)));
-    if (!existeUser && socle.modules.users?.assurerProfilSso) {
-      await socle.modules.users.assurerProfilSso({
-        id: srcUser.id,
-        label: srcUser.label,
-        userType: srcUser.userType,
-        fictitious: Boolean(srcUser.fictitious),
-      });
-    }
+    // 2 & 3. Assurer la présence du profil léger + miroir de session zéro-secret dans UNE seule entrée de partition
+    //        (lotsApres: [] évite de calculer les 29 lots d'exploitation lors d'une simple projection SSO O(1)).
+    await socle.store.within(userId, async () => {
+      const existeUser = Boolean(socle.om.get(socle.stateOf({ userId }), 'user', userId));
+      if (!existeUser && socle.modules.users?.assurerProfilSso) {
+        await socle.modules.users.assurerProfilSso({
+          id: srcUser.id,
+          label: srcUser.label,
+          userType: srcUser.userType,
+          fictitious: Boolean(srcUser.fictitious),
+        });
+      }
 
-    // 3. Synchroniser le miroir de session zéro-secret dans "Program"."SY_credentials" (+ "SY_revoked_sessions")
-    //    via ObjectManager (maintient atomiquement M_partitions.revision, M_objet_meta et le cache partition).
-    if (srcCred) {
-      const sessionsFrom = Number(srcCred.sessionsFrom ?? 0);
-      const role = srcCred.role || 'member';
-      await socle.store.within(userId, async () => {
+      if (srcCred) {
+        const sessionsFrom = Number(srcCred.sessionsFrom ?? 0);
+        const role = srcCred.role || 'member';
         const cur = socle.om.list(socle.stateOf({ userId }), 'credential', (c) => c.userId === userId)[0] ?? null;
         const aCreer = !cur;
         const aMaj = Boolean(cur && (
@@ -132,9 +136,21 @@ function creerProjecteurSso({ socle, schemaJambe1, ttlMs = 30000 }) {
             return { userId, ssoSynced: true };
           },
         );
-      });
+      }
+    }, { lotsApres: [] });
+      if (cacheSync.size >= maxCache) {
+        const plusAncien = cacheSync.keys().next().value;
+        if (plusAncien !== undefined) cacheSync.delete(plusAncien);
+      }
+      cacheSync.set(userId, Date.now());
+    })();
+
+    inFlight.set(userId, tache);
+    try {
+      return await tache;
+    } finally {
+      inFlight.delete(userId);
     }
-    cacheSync.set(userId, now);
   }
 
   return {

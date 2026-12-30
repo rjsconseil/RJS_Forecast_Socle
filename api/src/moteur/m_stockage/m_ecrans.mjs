@@ -141,6 +141,9 @@ async function viderJournal(pool, entrees) {
   }
 }
 
+const MAX_PENDING_LOTS = Math.max(32, Number(process.env.SOCLE_MAX_PENDING_LOTS) || 256);
+const MAX_JOURNAL_BUFFER = Math.max(256, Number(process.env.SOCLE_MAX_JOURNAL_BUFFER) || 4096);
+
 export function apresLecture(pool, userId, day, lancements, avantLectures = []) {
   // Lecture simple (`direct`) : ni résultat à garder, ni décision de cache à tracer.
   const aSuivre = lancements.filter((l) => l.issue !== 'direct');
@@ -148,14 +151,21 @@ export function apresLecture(pool, userId, day, lancements, avantLectures = []) 
   const etat = obtenirEtatPool(pool);
   if (avantLectures?.length) etat.avantLectures = avantLectures;
   for (const l of aSuivre) {
-    etat.journal.push({
-      procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
-      empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
-    });
+    if (etat.journal.length < MAX_JOURNAL_BUFFER) {
+      etat.journal.push({
+        procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
+        empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
+      });
+    }
     if (l.issue === 'recalcule') {
       const cleLot = `${userId}\0${day}`;
       let cible = etat.aEnregistrer.get(cleLot);
-      if (!cible) { cible = { userId, day, procs: new Map() }; etat.aEnregistrer.set(cleLot, cible); }
+      if (!cible) {
+        // Garde-fou anti-OOM sous rafale froide massive : déleste l'enregistrement cache best-effort si saturé.
+        if (etat.aEnregistrer.size >= MAX_PENDING_LOTS) continue;
+        cible = { userId, day, procs: new Map() };
+        etat.aEnregistrer.set(cleLot, cible);
+      }
       cible.procs.set(l.procedure, l);
     }
   }

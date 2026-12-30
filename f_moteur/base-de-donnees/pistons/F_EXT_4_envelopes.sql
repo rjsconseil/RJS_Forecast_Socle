@@ -36,7 +36,7 @@ RETURNS TABLE (id text, "targetType" text, "funderType" text, "funderId" text,
            CASE WHEN r.billed THEN coalesce(d.billable_cents, 0) ELSE 0 END AS billable, d.next_billing_date,
            coalesce(d.pending_cents, 0) AS pending, coalesce(d.requested_cents, 0) AS requested, coalesce(x.returns, 0) AS returns
     FROM "F_EXT_1_rules"(p_profile, p_shared) r
-    JOIN "F_envelopes" e ON e.id = r.envelope_id
+    JOIN "F_envelopes" e ON e.user_id = p_profile AND e.id = r.envelope_id
     LEFT JOIN totals t ON t.envelope_id = r.envelope_id
     LEFT JOIN "F_EXT_3_decisions"(p_profile, p_day) d ON d.envelope_id = r.envelope_id
     LEFT JOIN "F_EXT_3_returns"(p_profile) x ON x.envelope_id = r.envelope_id

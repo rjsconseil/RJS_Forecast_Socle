@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS "2M_journal" (
   updated text[] NOT NULL DEFAULT ARRAY[]::text[]
 );
 CREATE INDEX IF NOT EXISTS "2M_IDX_journal_perimetre" ON "2M_journal" (scope_id, id DESC);
+CREATE INDEX IF NOT EXISTS "2M_IDX_journal_action" ON "2M_journal" (scope_id, action, at);
 
 -- Purge contrôlée du journal ACID (garde-fou >= 1 jour).
 CREATE PROCEDURE "2M_PROC_purger_journal"(p_retention_days integer DEFAULT 30, INOUT p_deleted bigint DEFAULT 0)

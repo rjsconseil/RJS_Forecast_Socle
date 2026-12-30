@@ -359,7 +359,7 @@ export class DataManager {
     // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
     // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
     const empty = !this.parts.has(userId);
-    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView(initialLots)) : null, empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView(initialLots)) : null, empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -491,8 +491,12 @@ export class DataManager {
     const run = async () => {
       if (this.closed) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Stockage fermé.');
       for (let attempt = 1; ; attempt += 1) {
+        const dejaFrais = attempt === 1 && !all && key !== SYSTEM_PARTITION
+          && contexteAppel?.fresh === true && contexteAppel.userId === key
+          && this.parts.has(key) && this.parts.has(SYSTEM_PARTITION);
+        if (dejaFrais) contexteAppel.fresh = false;
         if (all) await this.#refreshAll();
-        else await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
+        else if (!dejaFrais) await this.#refresh(key === SYSTEM_PARTITION ? [SYSTEM_PARTITION] : [SYSTEM_PARTITION, key]);
         const base = all
           ? this.fullView()
           : (key === SYSTEM_PARTITION ? this.viewOf(null) : (this.parts.has(key) ? this.viewOf(key) : this.#emptyPartitionView()));

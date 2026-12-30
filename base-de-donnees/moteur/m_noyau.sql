@@ -183,6 +183,51 @@ BEGIN
   RETURN NULL;
 END $$;
 
+-- Versionnement par profil pour les tables détail (M_details) liées par parent_id à une table partitionnée par user_id :
+-- évite toute contention sérialisable globale sur user_id='*' et préserve le cache M_empreintes des autres profils.
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_parent_ins"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format(
+    'INSERT INTO "M_versions" (user_id, table_name, ver)
+     SELECT DISTINCT coalesce(p.user_id, ''*''), $1, 1
+     FROM _n r LEFT JOIN %I p ON p.id = r.parent_id
+     ORDER BY 1
+     ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1',
+    TG_ARGV[0]
+  ) USING TG_TABLE_NAME;
+  RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_parent_upd"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format(
+    'INSERT INTO "M_versions" (user_id, table_name, ver)
+     SELECT DISTINCT coalesce(p.user_id, ''*''), $1, 1
+     FROM (SELECT parent_id FROM _o UNION ALL SELECT parent_id FROM _n) r
+     LEFT JOIN %I p ON p.id = r.parent_id
+     ORDER BY 1
+     ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1',
+    TG_ARGV[0]
+  ) USING TG_TABLE_NAME;
+  RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION "M_FUNC_trig_version_parent_del"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format(
+    'INSERT INTO "M_versions" (user_id, table_name, ver)
+     SELECT DISTINCT coalesce(p.user_id, ''*''), $1, 1
+     FROM _o r LEFT JOIN %I p ON p.id = r.parent_id
+     ORDER BY 1
+     ON CONFLICT (user_id, table_name) DO UPDATE SET ver = "M_versions".ver + 1',
+    TG_ARGV[0]
+  ) USING TG_TABLE_NAME;
+  RETURN NULL;
+END $$;
+
 -- Invalidation explicite du cache (pour maintenance ou tests).
 CREATE OR REPLACE PROCEDURE "M_PROC_invalider_cache"(p_profil text DEFAULT NULL, p_table text DEFAULT NULL)
 LANGUAGE plpgsql AS $$
@@ -620,12 +665,17 @@ LANGUAGE plpgsql AS $$
 DECLARE
   r record;
   a_user_id boolean;
+  v_parent text;
+  v_parent_user_id boolean;
   sch constant text := current_schema();
 BEGIN
   EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_ins"() SET search_path = %I, pg_temp', sch, sch);
   EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_upd"() SET search_path = %I, pg_temp', sch, sch);
   EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_del"() SET search_path = %I, pg_temp', sch, sch);
   EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_global"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_parent_ins"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_parent_upd"() SET search_path = %I, pg_temp', sch, sch);
+  EXECUTE format('ALTER FUNCTION %I."M_FUNC_trig_version_parent_del"() SET search_path = %I, pg_temp', sch, sch);
 
   FOR r IN
     SELECT DISTINCT x.tab_sch, x.nom FROM (
@@ -657,7 +707,23 @@ BEGIN
       EXECUTE format('CREATE TRIGGER "M_TRIG_ver_del" AFTER DELETE ON %I.%I REFERENCING OLD TABLE AS _o FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_del"()', r.tab_sch, r.nom, sch);
       EXECUTE format('CREATE TRIGGER "M_TRIG_ver_trunc" AFTER TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
     ELSE
-      EXECUTE format('CREATE TRIGGER "M_TRIG_ver_global" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
+      SELECT d.table_name INTO v_parent FROM "M_details" d WHERE d.detail_table = r.nom LIMIT 1;
+      v_parent_user_id := false;
+      IF v_parent IS NOT NULL AND to_regclass(format('%I.%I', sch, v_parent)) IS NOT NULL THEN
+        SELECT EXISTS (
+          SELECT 1 FROM pg_attribute a
+          WHERE a.attrelid = to_regclass(format('%I.%I', sch, v_parent))
+            AND a.attname = 'user_id' AND NOT a.attisdropped
+        ) INTO v_parent_user_id;
+      END IF;
+      IF v_parent_user_id THEN
+        EXECUTE format('CREATE TRIGGER "M_TRIG_ver_ins" AFTER INSERT ON %I.%I REFERENCING NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_parent_ins"(%L)', r.tab_sch, r.nom, sch, v_parent);
+        EXECUTE format('CREATE TRIGGER "M_TRIG_ver_upd" AFTER UPDATE ON %I.%I REFERENCING OLD TABLE AS _o NEW TABLE AS _n FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_parent_upd"(%L)', r.tab_sch, r.nom, sch, v_parent);
+        EXECUTE format('CREATE TRIGGER "M_TRIG_ver_del" AFTER DELETE ON %I.%I REFERENCING OLD TABLE AS _o FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_parent_del"(%L)', r.tab_sch, r.nom, sch, v_parent);
+        EXECUTE format('CREATE TRIGGER "M_TRIG_ver_trunc" AFTER TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
+      ELSE
+        EXECUTE format('CREATE TRIGGER "M_TRIG_ver_global" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION %I."M_FUNC_trig_version_global"()', r.tab_sch, r.nom, sch);
+      END IF;
     END IF;
   END LOOP;
 
@@ -734,6 +800,53 @@ BEGIN
     PERFORM set_config(guc_cle, entete || valeur, true);
   END IF;
   RETURN valeur;
+END $$;
+
+CREATE TABLE IF NOT EXISTS "M_materialisation_exclusions" (
+  procedure text PRIMARY KEY,
+  actif boolean NOT NULL DEFAULT true,
+  raison text NOT NULL DEFAULT '',
+  "modifieLe" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "M_empreintes_user" ON "M_empreintes" (user_id);
+CREATE INDEX IF NOT EXISTS "M_lancements_lanceLe" ON "M_lancements" ("lanceLe");
+
+-- Vrai par défaut pour toute procédure : devient faux uniquement si la procédure est exclue dans M_materialisation_exclusions (actif = true).
+CREATE OR REPLACE FUNCTION "M_FUNC_materialisation_active"(p_nom text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT NOT EXISTS (
+    SELECT 1 FROM "M_materialisation_exclusions" e
+    WHERE e.procedure = p_nom AND e.actif
+  ) $$;
+
+-- Active (p_active = true : retire l'exception) ou désactive (p_active = false : inscrit l'exception) la matérialisation d'une procédure.
+-- Si p_purger = true lors d'une désactivation, purge également les lignes de cache devenues inutiles dans <SEC>_res_* et M_empreintes.
+CREATE OR REPLACE PROCEDURE "M_PROC_regler_materialisation"(
+  p_procedure text, p_active boolean, p_raison text DEFAULT NULL, p_purger boolean DEFAULT false)
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_tab text;
+BEGIN
+  IF p_procedure IS NULL OR trim(p_procedure) = '' THEN
+    RAISE EXCEPTION 'M_materialisation_exclusions : nom de procédure requis.';
+  END IF;
+  IF coalesce(p_active, true) THEN
+    DELETE FROM "M_materialisation_exclusions" WHERE procedure = p_procedure;
+  ELSE
+    INSERT INTO "M_materialisation_exclusions" (procedure, actif, raison, "modifieLe")
+    VALUES (p_procedure, true, coalesce(p_raison, ''), now())
+    ON CONFLICT (procedure) DO UPDATE
+      SET actif = true,
+          raison = CASE WHEN p_raison IS NOT NULL THEN p_raison ELSE "M_materialisation_exclusions".raison END,
+          "modifieLe" = now();
+    IF coalesce(p_purger, false) THEN
+      DELETE FROM "M_empreintes" WHERE procedure = p_procedure;
+      SELECT "tableResultat" INTO v_tab FROM "M_procedures" WHERE nom = p_procedure;
+      IF v_tab IS NOT NULL AND to_regclass(format('%I.%I', current_schema(), v_tab)) IS NOT NULL THEN
+        EXECUTE format('TRUNCATE TABLE %I', v_tab);
+      END IF;
+    END IF;
+  END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION "M_FUNC_resultat_a_jour"(nom text, profil text, empreinte text) RETURNS boolean
@@ -834,7 +947,7 @@ DECLARE
     'M_colonnes', 'M_objet_meta', 'M_details', 'M_objets_sql', 'M_lectures', 'M_formules',
     'M_reglages', 'M_etats', 'M_transitions', 'M_diagnostics', 'M_listes', 'M_versions', 'M_interfaces',
     'M_app_signatures', 'M_app_groups', 'M_app_group_members', 'M_app_module_params',
-    'M_traitements', 'M_procedures', 'M_empreintes', 'M_lancements'
+    'M_traitements', 'M_procedures', 'M_materialisation_exclusions', 'M_empreintes', 'M_lancements'
   ];
 BEGIN
   WITH RECURSIVE objets(sch, nom, rel_oid, source) AS (
@@ -1101,6 +1214,11 @@ BEGIN
           RETURN;
         END IF;
         empreinte := "M_FUNC_empreinte"(v_params, "M_FUNC_empreinte_tables"(profil, %L::text[], %L));
+        IF NOT "M_FUNC_materialisation_active"(%L) THEN
+          OPEN resultat FOR SELECT %s FROM %I(profil, jour) f%s;
+          issue := 'direct';
+          RETURN;
+        END IF;
         IF mode = 'total' THEN
           IF "M_FUNC_resultat_a_jour"(%L, profil, empreinte) THEN
             OPEN resultat FOR SELECT %s FROM %I r WHERE r.user_id = profil%s;
@@ -1125,6 +1243,7 @@ BEGIN
       END $b$
     $p$,
       p_nom, p_nom, tables_ver, p_nom,
+      p_nom, calc_sel_sql, fn_calc, ordre_calc_sql,
       p_nom, res_sel_sql, tab_res, ordre_res_sql,
       calc_sel_sql, fn_calc, ordre_calc_sql,
       p_nom, p_nom,
@@ -1221,8 +1340,8 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Lecture simple : rien n'est gardé, les lignes sont relues.
-  IF p."sqlResSelect" IS NULL THEN
+  -- Lecture simple ou procédure exclue par M_materialisation_exclusions : rien n'est gardé, les lignes sont relues.
+  IF p."sqlResSelect" IS NULL OR NOT "M_FUNC_materialisation_active"(p_nom) THEN
     OPEN resultat FOR EXECUTE p."sqlCalcSelect" USING profil, jour;
     issue := 'direct';
     RETURN;
@@ -1264,7 +1383,9 @@ DECLARE
 BEGIN
   FOR proc_nom IN
     SELECT nom FROM "M_procedures"
-    WHERE section = p_section AND (mode <> 'enregistrer' OR "tableResultat" IS NOT NULL) ORDER BY nom
+    WHERE section = p_section
+      AND (mode <> 'enregistrer' OR ("tableResultat" IS NOT NULL AND "M_FUNC_materialisation_active"(nom)))
+    ORDER BY nom
   LOOP
     r := NULL;
     EXECUTE format('CALL %I($1, $2, $3, $4, $5, $6)', proc_nom)
@@ -1309,6 +1430,13 @@ BEGIN
   END IF;
   BEGIN
     FOREACH v_proc IN ARRAY procedures LOOP
+      IF p_fermer AND p_mode = 'enregistrer' AND NOT "M_FUNC_materialisation_active"(v_proc) THEN
+        curseurs := array_append(curseurs, NULL::text);
+        issues := array_append(issues, 'direct'::text);
+        empreintes := array_append(empreintes, NULL::text);
+        durees := array_append(durees, 0::numeric);
+        CONTINUE;
+      END IF;
       v_cur := NULL;
       v_t0 := clock_timestamp();
       EXECUTE format('CALL %I($1, $2, $3, $4, $5, $6)', v_proc)
