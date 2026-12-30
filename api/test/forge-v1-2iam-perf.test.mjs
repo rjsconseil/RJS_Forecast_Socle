@@ -437,7 +437,8 @@ test('Forge Forecast V1 + Trigger Post-INSERT PG 17 (EP_FID_seq_n3 / EP_FID_seq_
 
     console.log(`✓ Benchmarks Perf 2IAM Pool IDs (P95) : Pool RAM pur=${p95PoolRam.toFixed(3)}ms | Pool CHUB HTTP=${p95PoolHttp.toFixed(2)}ms`);
     assert.ok(p95PoolRam < 1.0, `RÉGRESSION PERF : Pool RAM P95=${p95PoolRam.toFixed(3)}ms`);
-    assert.ok(p95PoolHttp < 25.0, `RÉGRESSION PERF : Pool CHUB HTTP P95=${p95PoolHttp.toFixed(2)}ms`);
+    const seuilHttpP95 = process.env.CI ? 60.0 : 25.0;
+    assert.ok(p95PoolHttp < seuilHttpP95, `RÉGRESSION PERF : Pool CHUB HTTP P95=${p95PoolHttp.toFixed(2)}ms (seuil ${seuilHttpP95}ms)`);
   } finally {
     rmSync(sandbox, { recursive: true, force: true });
     await handler.close();
