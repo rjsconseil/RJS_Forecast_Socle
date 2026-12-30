@@ -3,14 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { calcul, calculsDeclares } from '../src/produit/calculs/index.mjs';
-import { listeSysteme } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
-import { situationsDeclarees } from '../src/moteur/m_services/m_texte/m_situations.mjs';
+import { listeSysteme } from '../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { situationsDeclarees } from '../../m_moteur/api/m_services/m_text/m_situations.mjs';
 import { estDansGroupe, predicatDeGroupe, transitionPermise } from '../../shared/produit/etats.mjs';
 import { evaluerDiagnostic } from '../../shared/produit/diagnostics.mjs';
 import { CATALOGUE_LISTES } from '../../shared/produit/listes.mjs';
@@ -23,7 +23,7 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans ap
   const base = await ouvrirBaseEssai({ modules });
   t.after(() => base.supprimer());
 
-  const fichiers = (await sqlEssai(base.url, 'SELECT DISTINCT fichier FROM "M_objets_sql" ORDER BY fichier')).map((r) => r.fichier);
+  const fichiers = (await sqlEssai(base.url, 'SELECT DISTINCT fichier FROM "M_sql_objects" ORDER BY fichier')).map((r) => r.fichier);
   assert.deepEqual(fichiers, [
     '00-filtres.sql',
     '00-regles.sql',
@@ -32,14 +32,14 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans ap
     '10-financement-fn.sql',
     '19-budget-partage.sql',
     'm_cycles.sql',
-    'm_enveloppes.sql',
+    'm_envelopes.sql',
     'm_extensions_sql.mjs',
-    'm_noyau.sql',
-    'm_plafonds.sql',
+    'm_core.sql',
+    'm_caps.sql',
     'm_primitives.sql',
-    'm_temps.sql',
+    'm_time.sql',
   ]);
-  const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_lectures" ORDER BY nom')).map((r) => r.nom);
+  const lectures = (await sqlEssai(base.url, 'SELECT nom FROM "M_readings" ORDER BY nom')).map((r) => r.nom);
   assert.deepEqual(lectures, [
     'echeances', 'fnAbandon', 'fnEnveloppes', 'fnReglements', 'fnSources', 'fnVentilations',
     'partageAnnees', 'partageCycles', 'partageDetail', 'partageEcheances', 'partageEpargne', 'partageEquilibre', 'partageMembres', 'partageObjectifs', 'partagePostes',
@@ -57,12 +57,12 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   // Sans avoir jamais appelé createSocle(), les trois catalogues sont déjà complets en PostgreSQL.
   const [counts] = await sqlEssai(base.url, `
     SELECT
-      (SELECT count(*)::int FROM \"M_formules\" WHERE origine AND sorte IN ('formule', 'agregat')) AS calculs,
-      (SELECT count(*)::int FROM \"M_formules\" WHERE origine AND sorte = 'metrique') AS metriques,
-      (SELECT count(*)::int FROM \"M_reglages\") AS reglages,
-      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE application IS NULL) AS listes_socle,
-      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE application IS NOT NULL) AS listes_apps,
-      (SELECT count(DISTINCT cle)::int FROM \"M_listes\" WHERE table_etat IS NOT NULL) AS listes_etats
+      (SELECT count(*)::int FROM \"M_formulas\" WHERE origine AND sorte IN ('formule', 'agregat')) AS calculs,
+      (SELECT count(*)::int FROM \"M_formulas\" WHERE origine AND sorte = 'metrique') AS metriques,
+      (SELECT count(*)::int FROM \"M_settings\") AS reglages,
+      (SELECT count(DISTINCT cle)::int FROM \"M_lists\" WHERE application IS NULL) AS listes_socle,
+      (SELECT count(DISTINCT cle)::int FROM \"M_lists\" WHERE application IS NOT NULL) AS listes_apps,
+      (SELECT count(DISTINCT cle)::int FROM \"M_lists\" WHERE table_etat IS NOT NULL) AS listes_etats
   `);
   assert.equal(counts.calculs, calculsDeclares().length);
   assert.equal(counts.metriques, 39);
@@ -71,14 +71,14 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   assert.ok(counts.listes_apps >= 0);
   assert.equal(counts.listes_etats, 4);
 
-  // Une métrique de MetricEngine est évaluable directement en SQL via "M_FUNC_calcul".
+  // Une métrique de MetricEngine est évaluable directement en SQL via "M_FUNC_calculation".
   const [{ v }] = await sqlEssai(base.url,
-    `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+    `SELECT "M_FUNC_calculation"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
   assert.equal(Number(v), 700);
 
   // La contrainte FK native sur PARAM_listes refuse tout code hors PARAM_etats pour une liste adossée aux états.
   await assert.rejects(
-    sqlEssai(base.url, `INSERT INTO \"M_listes\" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat)
+    sqlEssai(base.url, `INSERT INTO \"M_lists\" (cle, famille, libelle_liste, ordre_liste, code, libelle, ordre, table_etat, champ_etat)
       VALUES ('taches.statut', 'Projets et tâches', 'Statuts', 1, 'fantome', 'Fantôme', 99, 'MP_tasks', 'status')`),
     { code: '23503' },
   );
@@ -91,10 +91,10 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
       expectedRevision: 0,
     });
     const [reglee] = await sqlEssai(base.url,
-      `SELECT origine, sorte FROM \"M_formules\" WHERE cle = 'bpm.resultatPeriode' AND formule = 'bpm.revenus - bpm.charges + 10'`);
+      `SELECT origine, sorte FROM \"M_formulas\" WHERE cle = 'bpm.resultatPeriode' AND formule = 'bpm.revenus - bpm.charges + 10'`);
     assert.deepEqual(reglee, { origine: false, sorte: 'metrique' });
     const [{ v: v2 }] = await sqlEssai(base.url,
-      `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+      `SELECT "M_FUNC_calculation"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
     assert.equal(Number(v2), 710);
   } finally {
     await socle.close();
@@ -105,7 +105,7 @@ test('B.5 · l’installateur peuple PARAM_formules (calculs + métriques), PARA
   t.after(() => neuve.supprimer());
   await installer(neuve.url, { recharger: (client, plan) => rechargerDepuis(base.url, client, plan) });
   const [{ v: v3 }] = await sqlEssai(neuve.url,
-    `SELECT "M_FUNC_calcul"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
+    `SELECT "M_FUNC_calculation"('bpm.resultatPeriode', ARRAY['bpm.revenus', 'bpm.charges'], ARRAY[2500, 1800]::numeric[])::text AS v`);
   assert.equal(Number(v3), 710);
   const [{ n: sansMesure }] = await sqlEssai(neuve.url,
     `SELECT count(*)::int AS n FROM pg_class WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' AND reltuples < 0`);
@@ -120,13 +120,13 @@ test('B.6 · PostgreSQL pilote le runtime JS : modifier PARAM_* en base change d
   const c = new pg.Client({ connectionString: base.url });
   await c.connect();
   try {
-    await c.query(`UPDATE \"M_etats\" SET groupes = array_append(groupes, 'active') WHERE "table" = 'M_envelopes' AND champ = 'status' AND code = 'abandoned'`);
+    await c.query(`UPDATE \"M_states\" SET groupes = array_append(groupes, 'active') WHERE "table" = 'M_envelopes' AND champ = 'status' AND code = 'abandoned'`);
     await c.query(`DELETE FROM \"M_transitions\" WHERE "table" = 'M_envelopes' AND champ = 'status' AND depuis = 'active' AND vers = 'abandoned'`);
     await c.query(`UPDATE \"M_diagnostics\" SET ton = 'alert' WHERE cle = 'sante.projets.sansBudget'`);
-    await c.query(`UPDATE \"M_formules\" SET formule = 'plafond - paye', "sql" = '({plafond}::numeric - {paye}::numeric)' WHERE cle = 'budget.marge' AND origine`);
-    await c.query(`UPDATE \"M_formules\" SET formule = 'bpm.revenus - bpm.charges + 42', "sql" = '(({bpm.revenus}::numeric - {bpm.charges}::numeric) + 42::numeric)' WHERE cle = 'bpm.resultatPeriode' AND origine`);
-    await c.query(`UPDATE \"M_reglages\" SET origine = '420'::jsonb WHERE cle = 'seuil.horizon.engage'`);
-    await c.query(`UPDATE \"M_listes\" SET libelle = 'Priorité critique DB' WHERE cle = 'projets.priorite' AND code = 'high'`);
+    await c.query(`UPDATE \"M_formulas\" SET formule = 'plafond - paye', "sql" = '({plafond}::numeric - {paye}::numeric)' WHERE cle = 'budget.marge' AND origine`);
+    await c.query(`UPDATE \"M_formulas\" SET formule = 'bpm.revenus - bpm.charges + 42', "sql" = '(({bpm.revenus}::numeric - {bpm.charges}::numeric) + 42::numeric)' WHERE cle = 'bpm.resultatPeriode' AND origine`);
+    await c.query(`UPDATE \"M_settings\" SET origine = '420'::jsonb WHERE cle = 'seuil.horizon.engage'`);
+    await c.query(`UPDATE \"M_lists\" SET libelle = 'Priorité critique DB' WHERE cle = 'projets.priorite' AND code = 'high'`);
   } finally {
     await c.end();
   }

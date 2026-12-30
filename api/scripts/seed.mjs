@@ -3,7 +3,7 @@
 // Port : J1_API_PORT (défaut 3410) ou URL complète J1_API_URL.
 // Les dates sont relatives à la date réelle du jour (locale), pas à SOCLE_TODAY.
 import { randomUUID } from 'node:crypto';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const BASE = process.env.J1_API_URL ?? `http://localhost:${process.env.J1_API_PORT ?? 3410}`;

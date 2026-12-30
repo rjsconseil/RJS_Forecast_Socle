@@ -5,8 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { makeSocle, key, sqlEssai } from './helpers.mjs';
@@ -401,9 +401,9 @@ test('FN_ F3 · financement générique de bout en bout d’un objet hors projet
     assert.equal(fnFail.result, 'failed');
     assert.ok(fnFail.anomalies.length >= 1);
   });
-  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_garanties" WHERE NOT validee');
+  const nonValidees = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_guarantees" WHERE NOT validee');
   assert.deepEqual(nonValidees, []);
-  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_orphelins"');
+  const orphelins = await sqlEssai(pgUrl, 'SELECT * FROM "M_VIEW_orphans"');
   assert.deepEqual(orphelins, []);
 });
 

@@ -13,7 +13,7 @@ import {
   authSecret,
   cookieOf,
   createSessions,
-} from '../../api/src/moteur/m_services/m_auth.mjs';
+} from '../../m_moteur/api/m_services/m_auth.mjs';
 import {
   MoteurAutonomeError,
   SCHEMA_PIVOT_MOTEUR,

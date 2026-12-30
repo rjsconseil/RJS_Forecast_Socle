@@ -6,8 +6,8 @@
 //   - Zéro calcul métier en JavaScript : 100 % des contrôles de compatibilité et de matrice flotte viennent de PG 17.
 //   - Protection stricte de l'interface standard `mon-projet-de-vie` (refus de désinstallation).
 //   - Aucune exécution shell arbitraire : génère les commandes CLI exactes (`app:empaqueter`, `app:installer`, `app:desinstaller`).
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { EP_DST_STATUTS } from '../schemas-p3.mjs';
 
 const APP_STANDARD_PROTEGEE = 'mon-projet-de-vie';
@@ -139,7 +139,7 @@ export function ep_dst_creerServiceDistrib({ om, stateOf, lecture, exige }) {
     // 2. CHUB.EXP.DISTRIB.PAQUET.PUBLIER
     publierPaquetDistrib(ctx, input) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.distrib.paquet.publier', ctx, input, {
+      return om.M_EXT_L_mutate('exp.distrib.paquet.publier', ctx, input, {
         kind: 'ep_dst_package',
         mode: 'create',
         avant: (tx, donnees) => {

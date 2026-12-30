@@ -2,8 +2,8 @@
 // (cache de partition vidé avant chaque requête, comme juste après un redémarrage serveur).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { camille, key, makeSocle, operation } from './helpers.mjs';
 

@@ -12,7 +12,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "AA_MP_etapes" e ON (e.user_id, e."projectId", e.id) = (profil, d."projectId", d."etapeCouranteId")
   WHERE d.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'dossiers', 90, '04-application-projets.sql',
+CALL "M_PROC_declare_procedure"('MP', 'dossiers', 90, '04-application-projets.sql',
   p_enregistrer => false);
 
 -- Contrôles qualité : le produit contrôlé et son étape. Un contrôle reste listé sans produit.
@@ -28,7 +28,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "AA_MP_etapes" e ON (e.user_id, e."projectId", e.id) = (profil, a."projectId", a."etapeId")
   WHERE q.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'qualite', 91, '04-application-projets.sql',
+CALL "M_PROC_declare_procedure"('MP', 'qualite', 91, '04-application-projets.sql',
   p_enregistrer => false);
 
 -- Livrables : le projet et l'étape de chacun. Un livrable reste listé sans étape.
@@ -43,5 +43,5 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "AA_MP_etapes" e ON (e.user_id, e."projectId", e.id) = (profil, l."projectId", l."etapeId")
   WHERE l.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'livrables', 92, '04-application-projets.sql',
+CALL "M_PROC_declare_procedure"('MP', 'livrables', 92, '04-application-projets.sql',
   p_enregistrer => false);

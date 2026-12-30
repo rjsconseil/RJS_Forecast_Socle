@@ -23,8 +23,8 @@ export async function verifierResultats(url) {
     const { rows } = await client.query(`
       SELECT e.procedure, e.user_id AS profil, substr(e.parametres, 6)::date::text AS jour,
              p."sqlResSelect" AS garde, p."sqlCalcSelect" AS calcul,
-             e."empreinteResultat" = "M_FUNC_empreinte"(e.parametres, "M_FUNC_empreinte_tables"(e.user_id, p."tablesVersionnees")) AS servi
-      FROM "M_empreintes" e
+             e."empreinteResultat" = "M_FUNC_fingerprint"(e.parametres, "M_FUNC_table_fingerprint"(e.user_id, p."tablesVersionnees")) AS servi
+      FROM "M_fingerprints" e
       JOIN "M_procedures" p ON p.nom = e.procedure
       WHERE e."empreinteResultat" IS NOT NULL AND p."tableResultat" IS NOT NULL AND e.parametres LIKE 'jour=%'
       ORDER BY e.procedure, e.user_id`);

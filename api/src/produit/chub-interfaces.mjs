@@ -1,7 +1,7 @@
 // Catalogue produit des interfaces RJS Forecast stocké dans la table statique `M_interfaces`.
 // Chaque interface est décrite dans la fiche de son application (`shared/applications/<id>.json`), sous un numéro entier
 // positif qui ne change plus : la base le garde. L'interface portant `role: "standard"` s'ouvre par défaut.
-import { FICHES } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../../../m_moteur/shared/m_registrations.mjs';
 
 export const CHUB_STANDARD_INTERFACE_ID = 2;
 export const CHUB_STANDARD_INTERFACE = 'mon-projet-de-vie';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { makeSocle, camille, key, firstTaskOf } from './helpers.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 const fails = (code) => (error) => error.code === code;
@@ -178,7 +178,7 @@ test('assistant BPM : plafonds invalides et modification de récurrence hors bud
 });
 
 test('Budget et Patrimoine fonctionnent sans charger le module BPM', async () => {
-  const { ouvrirBaseEssai } = await import('../../base-de-donnees/moteur/m_base_essai.mjs');
+  const { ouvrirBaseEssai } = await import('../../m_moteur/base-de-donnees/m_test_database.mjs');
   const modules = SOCLE_MODULES.filter((m) => m.id !== 'mon-projet-de-vie');
   const socle = await createSocle({ pgUrl: (await ouvrirBaseEssai({ modules })).url, modules });
   try {

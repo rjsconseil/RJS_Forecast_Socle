@@ -1,10 +1,10 @@
 // Commandes du financement des projets — middleware Budget (niveau 2) : enveloppes, parts des tâches, demandes de
 // montant, retours, règlements financés. Toutes les écritures financières passent par le middleware transverse
 // `financement` (`FN_*`) et le noyau `core` (`MP_core_projects`, `MP_tasks`) : zéro doublon sur `MB_budgets`.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
-import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { expectedRevisionOf, integer, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
+import { limiteDeStructure } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 
 const PERIODES_ETALEMENT = limiteDeStructure('objectif.periodesSurplus');
@@ -245,7 +245,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
    * fixe la date à partir de laquelle les charges validées du projet comptent dans le budget de vie.
    */
   async function allocate(ctx, budgetId, input = {}) {
-    await om.M_EXT_L_muter('allocateProjectBudget', ctx, input, {
+    await om.M_EXT_L_mutate('allocateProjectBudget', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
       expectedRevision: true,
@@ -289,7 +289,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
   /** Part du budget du projet réservée à une tâche ; `amount: null` la retire. */
   async function setTaskShare(ctx, budgetId, taskId, input = {}) {
     let overrunCents = 0;
-    await om.M_EXT_L_muter('setTaskShare', ctx, input, {
+    await om.M_EXT_L_mutate('setTaskShare', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
       expectedRevision: true,
@@ -318,7 +318,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
   /** Tâche terminée sans charge restant à régler : sa part non consommée revient à l'enveloppe. */
   async function releaseTaskShare(ctx, budgetId, taskId, input = {}) {
     let released = null;
-    await om.M_EXT_L_muter('releaseTaskShare', ctx, input, {
+    await om.M_EXT_L_mutate('releaseTaskShare', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
       expectedRevision: true,
@@ -339,7 +339,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
 
   /** Calcul du budget restant des tâches d'un projet [P] : `mode`, `hourlyRate` et `essential`. */
   async function setTaskCost(ctx, budgetId, input = {}) {
-    await om.M_EXT_L_muter('setTaskCost', ctx, input, {
+    await om.M_EXT_L_mutate('setTaskCost', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
       expectedRevision: true,
@@ -368,7 +368,7 @@ export function createFunding(socle, { lifeBudgetOf }) {
   /** Retour d'une tâche vers le budget de vie (revenu ponctuel ou récurrent), porté par `M_envelope_returns`. */
   async function setTaskReturn(ctx, budgetId, taskId, input = {}) {
     const effects = [];
-    await om.M_EXT_L_muter('setTaskReturn', ctx, input, {
+    await om.M_EXT_L_mutate('setTaskReturn', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId),
       expectedRevision: true,

@@ -20,7 +20,7 @@ Chaque nuit à 3 h 30, le Mac fait seul ce travail, sans arrêter le site :
 2. il restaure cette sauvegarde dans une base jetable et compare toutes les tables avec l'original ;
 3. il contrôle les données de tous les profils sur cette copie, et refait les calculs gardés pour les comparer (si la base vient d'être réinstallée, il les prépare d'abord sur la copie) ;
 4. il garde les 30 dernières sauvegardes de la nuit et retire les plus anciennes ;
-5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_nettoyer_cache`) et archive le journal (`archiverJournal` / `M_PROC_archiver_journal`, rétention `moteur.journalRetentionJours`).
+5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_clean_cache`) et archive le journal (`archiverJournal` / `M_PROC_archive_journal`, rétention `moteur.journalRetentionJours`).
 
 > **Périmètre V2.0 de `npm run nuit`** : `scripts/exploitation/nuit.mjs` contrôle et sauvegarde la base principale `SOCLE_PG_URL` (`rjs_forecast`, qui contient les `5` schémas `public`, `Program`, `Operations`, `Financement`, `2IAM` en montage unifié, avec contrôle applicatif `public` + `Financement` via `verifier(url)`). Les contrôles spécifiques Jambe 2 / `2IAM` s'exécutent via `npm run base:verifier:jambe2` (et l'ordonnanceur MCO Jambe 2) ; si `SOCLE_PG_URL_EXP` ou `SOCLE_PG_URL_FINANCEMENT` pointent vers des bases PostgreSQL distinctes, elles doivent être sauvegardées et vérifiées séparément.
 

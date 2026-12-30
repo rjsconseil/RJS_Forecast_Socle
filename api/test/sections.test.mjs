@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Registry } from '../src/moteur/m_registre.mjs';
-import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection } from '../src/moteur/m_services/m_sections.mjs';
-import { sectionPrefixOfTable, tableName, tableOf } from '../src/moteur/m_stockage/m_tables_noms.mjs';
+import { Registry } from '../../m_moteur/api/m_registry.mjs';
+import { applicationSectionOf, SECTION_FLOWS, SECTION_LIST, sectionOfCollection } from '../../m_moteur/api/m_services/m_sections.mjs';
+import { sectionPrefixOfTable, tableName, tableOf } from '../../m_moteur/api/m_storage/m_table_names.mjs';
 import { AVEC_SECTION } from './helpers/applications.mjs';
 import { at, makeSocle, makeUser } from './helpers.mjs';
 

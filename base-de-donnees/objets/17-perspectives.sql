@@ -11,7 +11,7 @@ LANGUAGE sql STABLE AS $$
   r AS (
     SELECT p."periodKey", d."budgetId", sum(d."incomeCents")::bigint AS recu, sum(d."expenseCents")::bigint AS depense,
            sum(d."netCents")::bigint AS solde
-    FROM p JOIN "FUNC_MQ_flux_jour"(profil) d ON "M_FUNC_dans_periode"(d."realizedDate", p."periodStart", p."periodEnd")
+    FROM p JOIN "FUNC_MQ_flux_jour"(profil) d ON "M_FUNC_in_period"(d."realizedDate", p."periodStart", p."periodEnd")
     GROUP BY p."periodKey", d."budgetId"
   ),
   e AS (
@@ -36,7 +36,7 @@ LANGUAGE sql STABLE AS $$
   FROM t
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_MB_perspectives',
   'profil text, jour date',
   $$TABLE (id text, "capsCount" integer, "capsSumCents" bigint, "dueTotalCents" bigint,
@@ -51,7 +51,7 @@ CALL "M_PROC_declarer_traitement"(
     x AS (
       SELECT e.direction, e."plannedCents",
              EXISTS (SELECT 1 FROM "M_closures" k JOIN l ON l.id = k."cycleLinkId"
-                     WHERE k.user_id = $1 AND "M_FUNC_dans_periode"(e."plannedDate", k."periodStart", k."periodEnd")) AS non_realise
+                     WHERE k.user_id = $1 AND "M_FUNC_in_period"(e."plannedDate", k."periodStart", k."periodEnd")) AS non_realise
       FROM f CROSS JOIN LATERAL "FUNC_MB_echeances"($1, f.debut, $2, $2) e
       WHERE NOT e.settled
     ),
@@ -156,6 +156,6 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN s ON (s."budgetId", s."periodStart", s."periodEnd") = (p.vie, p."periodStart", p."periodEnd")
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_procedure"('MB', 'impact', 50, '17-perspectives.sql', p_lecture => 'impactBudgets');
-CALL "M_PROC_declarer_procedure"('MB', 'impact_consolidation', 55, '17-perspectives.sql', p_lecture => 'impactConsolidation');
-CALL "M_PROC_declarer_procedure"('MB', 'perspectives', 60, '17-perspectives.sql', p_lecture => 'perspectives');
+CALL "M_PROC_declare_procedure"('MB', 'impact', 50, '17-perspectives.sql', p_lecture => 'impactBudgets');
+CALL "M_PROC_declare_procedure"('MB', 'impact_consolidation', 55, '17-perspectives.sql', p_lecture => 'impactConsolidation');
+CALL "M_PROC_declare_procedure"('MB', 'perspectives', 60, '17-perspectives.sql', p_lecture => 'perspectives');

@@ -6,8 +6,8 @@ LANGUAGE sql STABLE AS $$
          i."budgetId", i."effectiveFundingSource", c."periodKey", sum(i."projectMoveCents")::bigint
   FROM "FUNC_MP_imputations"(profil) i
   JOIN "FUNC_CL_cadre_periodes"(profil, jour) c ON c.vie = i."parentBudgetId"
-   AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", c."periodStart", c."periodEnd")
+   AND "M_FUNC_in_period"(i."effectiveAccountingDate", c."periodStart", c."periodEnd")
   GROUP BY i."budgetId", i."effectiveFundingSource", c."periodKey"
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'reglements_cycles', 30, '18-reglements-cycles.sql', p_lecture => 'reglementsCycles');
+CALL "M_PROC_declare_procedure"('MP', 'reglements_cycles', 30, '18-reglements-cycles.sql', p_lecture => 'reglementsCycles');

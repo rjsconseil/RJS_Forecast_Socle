@@ -5,10 +5,10 @@
 // Les données lues sont celles du user du contexte, en lecture seule. Chaque module déclare ses propres calendriers
 // livrés par l'extension `calendarDefaults` et ses natures calculées par l'extension `calendarSources` (sens unique :
 // le calendrier n'a aucune connaissance statique des autres modules).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { date } from '../../moteur/m_validation.mjs';
-import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, maxWindowDays, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from '../../moteur/m_services/m_calendrier/m_moteur.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { date } from '../../../../m_moteur/api/m_validation.mjs';
+import { BUILT_IN_FORMATS, addDays, CADENCES, FIELD_TYPES, FORMAT_FIELDS, FORMATS, INDICATORS, LAYOUTS, MARKERS, MAX_PLUGGED, maxWindowDays, TONES, VIEWS, checkProvidedObjects, dayNumber, readCalendar, readerFor, validateConfiguration, validateDisplayPreferences, validateOwnFormats, validateProvidedNature } from '../../../../m_moteur/api/m_services/m_calendar/m_engine.mjs';
 
 const parameterKey = (id) => `calendrier.${id}`;
 
@@ -121,9 +121,9 @@ export default {
       om.list(state, 'calendarPreference', (p) => p.userId === userId && p.calendar === calendar)[0] ?? null;
     const ownFormatsOf = (state, userId) => preferenceOf(state, userId, '*')?.formats ?? [];
 
-    /** Écrit (ou crée) l'enregistrement de préférences via M_EXT_L_muter (`upsert`), sans clé de demande. */
+    /** Écrit (ou crée) l'enregistrement de préférences via M_EXT_L_mutate (`upsert`), sans clé de demande. */
     async function writePreference(ctx, calendar, patch, command) {
-      return om.M_EXT_L_muter(command, ctx, patch, {
+      return om.M_EXT_L_mutate(command, ctx, patch, {
         kind: 'calendarPreference',
         mode: 'upsert',
         target: (tx) => preferenceOf(tx.draft, tx.userId, calendar),

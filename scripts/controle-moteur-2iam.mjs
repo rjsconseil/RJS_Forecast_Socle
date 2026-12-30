@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Mots strictement spécifiques à l'hôte Forecast qui ne doivent JAMAIS pénétrer dans `2m_moteur/`. */
 export const CONTROLE_MOTEUR_2IAM = {
   root: ROOT,
-  folders: ['base-de-donnees', 'api/src', 'shared', 'scripts', 'web/src'],
+  folders: ['m_moteur', 'base-de-donnees', 'api/src', 'shared', 'scripts', 'web/src'],
   callers: [
     'scripts/controle-moteur-2iam.mjs',
     'scripts/bench-moteur-2iam-l01.mjs',

@@ -7,12 +7,12 @@
 //   {{ 'cle' | texte: { nombre: n } }}        la même, ses trous remplis (valeurs, accords, termes accordés)
 //   terme('TS_Poste', 'le')                   un terme standard du dictionnaire du socle sous une forme
 //   accord(n, 'plafond', 'plafonds')          le singulier ou le pluriel selon le nombre
-import { auSingulier, cleEnVigueur, ecrireTerme, nombreDe } from '../../../../../shared/moteur/m_texte.mjs';
+import { auSingulier, cleEnVigueur, ecrireTerme, nombreDe } from '../../../../../m_moteur/shared/m_text.mjs';
 import { CLES_RENOMMEES, dictionnaireDeLInterface, reglagesEnVigueur } from './textes';
 
 export * from './textes';
-export { composer, trousDe, FORMATS_DE_VALEUR, ecrireTerme, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../shared/moteur/m_texte.mjs';
-export type { FormatDeValeur, OutilsDuMoteur, ReglagesDuMoteur, TermeDuDictionnaire, Termes, Valeurs } from '../../../../../shared/moteur/m_texte.mjs';
+export { composer, trousDe, FORMATS_DE_VALEUR, ecrireTerme, plurielDe, cleDeMot, cleGenerique, cleEnVigueur, migrerTrous, CLE_GENERIQUE, PREFIXE_TERME_STANDARD, FORMES_DE_TERME, REGLAGES_DU_MOTEUR_ORIGINE } from '../../../../../m_moteur/shared/m_text.mjs';
+export type { FormatDeValeur, OutilsDuMoteur, ReglagesDuMoteur, TermeDuDictionnaire, Termes, Valeurs } from '../../../../../m_moteur/shared/m_text.mjs';
 
 /** Un terme standard du dictionnaire du socle, par sa clé générique (TS_…), sous une forme (« le », « un », « pluriel », « #nombre »…). Clé inconnue : la clé. */
 export function terme(cle: string, forme = 'singulier', valeurs: Record<string, string | number> = {}): string {

@@ -1,9 +1,9 @@
 // Budget Management — structure du budget : plafonds par poste, postes personnels, catégories de dépenses, et lectures
 // d'interface de test (Budgets, postes, définitions).
-import { appelSigne } from '../../moteur/m_contexte.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { money, text } from '../../moteur/m_validation.mjs';
+import { appelSigne } from '../../../../m_moteur/api/m_context.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { money, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { costCenterRefOf } from './lines.mjs';
 import { capRowsByRef, capsMapOf } from './plafonds.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -85,7 +85,7 @@ export function structureCommands(socle, kit) {
 
     /** Plafonds facultatifs par centre et par période (centimes), sur un Budget du user. */
     async setCaps(ctx, budgetId, input = {}) {
-      await om.M_EXT_L_muter('setCaps', ctx, input, {
+      await om.M_EXT_L_mutate('setCaps', ctx, input, {
         kind: 'budget',
         id: budgetId,
         expectedRevision: true,
@@ -122,7 +122,7 @@ export function structureCommands(socle, kit) {
 
     async createCategory(ctx, input = {}) {
       if (appelSigne()) socle.modules.budget.exigerCategoriesActives(socle.stateOf(ctx));
-      const r = await om.M_EXT_L_muter('createChargeCategory', ctx, input, {
+      const r = await om.M_EXT_L_mutate('createChargeCategory', ctx, input, {
         kind: 'chargeCategory',
         mode: 'create',
         fields: () => ({
@@ -139,7 +139,7 @@ export function structureCommands(socle, kit) {
     /** Libellé, plafond (vide = sans plafond) ; `archived: true` retire la catégorie des choix sans toucher aux dépenses. */
     async updateCategory(ctx, id, input = {}) {
       if (appelSigne()) socle.modules.budget.exigerCategoriesActives(socle.stateOf(ctx));
-      await om.M_EXT_L_muter('updateChargeCategory', ctx, input, {
+      await om.M_EXT_L_mutate('updateChargeCategory', ctx, input, {
         kind: 'chargeCategory',
         mode: 'update',
         id,

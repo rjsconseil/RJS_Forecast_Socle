@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { adresseDuSite } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDuSite } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemaMoteur2iamDe, verifierMoteur2iam } from '../base-de-donnees/installation/moteur-2iam.mjs';
 import {
   CHEMIN_LOCKFILE_BPM_DEFAUT,

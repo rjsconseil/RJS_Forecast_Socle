@@ -17,7 +17,7 @@ import {
   IMPORTS_INTERDITS_PRESENTATION_PURE,
   TYPES_INVISIBLES,
   SYMBOLES_INTERDITS_PRESENTATION_PURE,
-} from '../../shared/moteur/m_flux.mjs';
+} from '../../m_moteur/shared/m_flows.mjs';
 import { needsTypeScript, sourceDependencies, ts } from './helpers/source-dependencies.mjs';
 
 const appDir = fileURLToPath(new URL('../../web/src/app/', import.meta.url));

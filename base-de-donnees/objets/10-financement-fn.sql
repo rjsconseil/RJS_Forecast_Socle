@@ -162,9 +162,9 @@ BEGIN
   END IF;
 END $$;
 
--- Déclaration des procédures FN_ (tables *_res_*, PROC_FN_*, PROC_FN_lot et M_lectures auto-générés).
-CALL "M_PROC_declarer_procedure"('FN', 'enveloppes', 10, '10-financement-fn.sql', p_lecture => 'fnEnveloppes');
-CALL "M_PROC_declarer_procedure"('FN', 'ventilations', 20, '10-financement-fn.sql', p_lecture => 'fnVentilations');
-CALL "M_PROC_declarer_procedure"('FN', 'abandon', 30, '10-financement-fn.sql', p_lecture => 'fnAbandon');
-CALL "M_PROC_declarer_procedure"('FN', 'reglements', 40, '10-financement-fn.sql', p_lecture => 'fnReglements');
-CALL "M_PROC_declarer_procedure"('FN', 'sources', 50, '10-financement-fn.sql', p_lecture => 'fnSources');
+-- Déclaration des procédures FN_ (tables *_res_*, PROC_FN_*, PROC_FN_lot et M_readings auto-générés).
+CALL "M_PROC_declare_procedure"('FN', 'enveloppes', 10, '10-financement-fn.sql', p_lecture => 'fnEnveloppes');
+CALL "M_PROC_declare_procedure"('FN', 'ventilations', 20, '10-financement-fn.sql', p_lecture => 'fnVentilations');
+CALL "M_PROC_declare_procedure"('FN', 'abandon', 30, '10-financement-fn.sql', p_lecture => 'fnAbandon');
+CALL "M_PROC_declare_procedure"('FN', 'reglements', 40, '10-financement-fn.sql', p_lecture => 'fnReglements');
+CALL "M_PROC_declare_procedure"('FN', 'sources', 50, '10-financement-fn.sql', p_lecture => 'fnSources');

@@ -10,7 +10,7 @@ Patrimoine, Financement…). Un service ne connaît aucune application : il a de
 2. Le socle lui donne ses services déjà signés : `socle.modules.financement` porte sa signature à chaque appel. Elle n'a
    rien à écrire de plus, et ne peut pas l'éviter.
 3. Avant l'appel, le socle reconnaît la signature et vérifie qu'elle a droit au module. Ce contrôle est **hors des
-   modules** (`api/src/moteur/m_reglages/m_services_apps.mjs`).
+   modules** (`m_moteur/api/m_settings/m_app_services.mjs`).
 4. Le service lit ce qu'on attend de lui : `ctx.serviceConfig`, ou `socle.configService(etat, ctx)`.
 
 Sans signature (route de recette, administration, test d'un service seul), le service suit ses réglages communs.

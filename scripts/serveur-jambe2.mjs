@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { loadSiteConfig, SITE_CONFIG } from '../api/src/config.mjs';
-import { memeBase } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { memeBase } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemaMoteur2iamDe } from '../base-de-donnees/installation/moteur-2iam.mjs';
 import {
   executerDansContexteHttp2iam,
@@ -172,12 +172,12 @@ export async function demarrerServeurJambe2({
 } = {}) {
   const topo = chargerTopologie();
   const [{ createSocle }, { SOCLE_MODULES_JAMBE2_AUTONOME }, { filtrerModulesJambe2 }, { createHttpHandler }, { logEvent }, { authSecret, createSessions }, { schemasExploitationDe }] = await Promise.all([
-    import('../api/src/moteur/m_index.mjs'),
+    import('../m_moteur/api/m_index.mjs'),
     import('../api/src/modules/index.mjs'),
     import('../api/src/modules/exploitation/index.mjs'),
-    import('../api/src/moteur/m_services/m_http.mjs'),
-    import('../api/src/moteur/m_services/m_journal_log.mjs'),
-    import('../api/src/moteur/m_services/m_auth.mjs'),
+    import('../m_moteur/api/m_services/m_http.mjs'),
+    import('../m_moteur/api/m_services/m_journal_log.mjs'),
+    import('../m_moteur/api/m_services/m_auth.mjs'),
     import('../base-de-donnees/installation/programme-exploitation.mjs'),
   ]);
 

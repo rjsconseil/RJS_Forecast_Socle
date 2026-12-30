@@ -5,9 +5,9 @@
 // Une application l'ouvre avec : `nom` et `droits` (comme pour le budget partagé), `cycleOuvert(etat, jour, champ)` (refuse un
 // cycle clos), `projets` (facultatif : designer, doter, ligne) et `disponible(etat)` (facultatif : le stock et le libre, une
 // fois retiré ce que ses projets réservent).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { traduire, verifierVersion } from '../../produit/traduction.mjs';
 import { patrimoineDe as patrimoineDuCompte } from './gestes.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../shared/produit/etats.mjs';

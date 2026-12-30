@@ -1,6 +1,6 @@
 // Création, rattachement et financement des projets et tâches via les commandes de leurs modules.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { PROJECT_KINDS } from '../financement/api.mjs';
 import { isAbandoned, standardOfProject } from '../budget/api.mjs';
 import { compositionOf, projectBudget, cycleChecks } from './project-figures.mjs';

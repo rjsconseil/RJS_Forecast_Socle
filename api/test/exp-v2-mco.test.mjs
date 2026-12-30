@@ -9,8 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { fail } from '../src/moteur/m_erreurs.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { fail } from '../../m_moteur/api/m_errors.mjs';
 import { MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { SCHEMAS_PROGRAMME } from '../src/modules/programme/schemas.mjs';
@@ -23,7 +23,7 @@ import {
   schemasExploitationDe,
   verifierMoteurExploitation,
 } from '../../base-de-donnees/installation/programme-exploitation.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const ROLES_AUTORISES = new Set(['admin', 'exploitant', 'operator']);
 const exigeAdmin = (ctx) => {
@@ -86,7 +86,7 @@ function creerOmMemoire(initial = {}) {
       const tx = { draft: state, now: '2026-12-27T15:30:00.000Z', userId: ctx.userId, input };
       return fn(tx);
     },
-    async M_EXT_L_muter(_action, ctx, input, spec) {
+    async M_EXT_L_mutate(_action, ctx, input, spec) {
       const tx = { draft: state, now: '2026-12-27T15:30:00.000Z', userId: ctx.userId, input };
       const cur = this.owned(tx.draft, spec.kind, spec.id, tx.userId);
       if (spec.expectedRevision && input.expectedRevision !== cur.revision) {

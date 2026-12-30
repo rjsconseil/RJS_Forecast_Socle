@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { currentCorrelation, pgApplicationName, withCorrelation } from '../src/moteur/m_services/m_correlation.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { UniteSql } from '../../m_moteur/api/m_storage/m_sgbd.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { currentCorrelation, pgApplicationName, withCorrelation } from '../../m_moteur/api/m_services/m_correlation.mjs';
 import {
   base32Decode,
   base32Encode,
@@ -22,7 +22,7 @@ import {
   otpauthUri,
   totpCode,
   verifyTotpCode,
-} from '../src/moteur/m_services/m_totp.mjs';
+} from '../../m_moteur/api/m_services/m_totp.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 test('m_totp · vecteur RFC 6238 officiel, Base32, fenêtre ±30 s et codes de secours à usage unique', () => {

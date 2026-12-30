@@ -2,8 +2,8 @@
 // des plafonds. Fonctions pures sur l'état, sans écriture ; Budget et ses lecteurs les partagent.
 import { occurrenceDates, occurrenceKey } from './recurrence.mjs';
 import { fenetreEcheances, occurrencesReglees, sommesDe } from './lectures.mjs';
-import { indexBy, positions } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { M_SEUILS_JAUGE, m_estProchePlafond, m_niveauPlafond } from '../../moteur/m_services/m_plafonds.mjs';
+import { indexBy, positions } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
+import { M_GAUGE_THRESHOLDS, m_isNearCap, m_capLevel } from '../../../../m_moteur/api/m_services/m_caps.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
@@ -140,12 +140,12 @@ export function budgetLines(state, budgetIds, { from, to, by = 'planned', echean
  * 100 % orange, au-delà rouge). Les lectures passent les niveaux réglés ; ces valeurs ne servent qu'à défaut.
  * Au-delà de 100 %, le plafond est dépassé : ce n'est pas un seuil, c'est la définition du dépassement.
  */
-export const CAP_LEVEL_PCT = M_SEUILS_JAUGE;
+export const CAP_LEVEL_PCT = M_GAUGE_THRESHOLDS;
 /** Seuil d'approche d'un plafond [P] d'origine : à partir de 90 % engagés (zone orange), « proche du plafond ». */
 export const NEAR_CAP_USED_PCT = CAP_LEVEL_PCT.near;
-export const isNearCap = m_estProchePlafond;
+export const isNearCap = m_isNearCap;
 /** Niveau d'un plafond : none (sans plafond), low, mid, high, near (100 % compris) ou over (dépassé). */
-export const capLevelOf = m_niveauPlafond;
+export const capLevelOf = m_capLevel;
 
 export function capReport({ centers, caps = {}, categories = [], realized, planned, withLines = false, levels = CAP_LEVEL_PCT }) {
   const charges = (ls) => ls.filter((l) => l.direction === ETATS.sens.charge);

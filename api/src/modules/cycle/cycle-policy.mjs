@@ -1,8 +1,8 @@
 // Politique temporelle générique des cycles (niveau 2, middleware technique — agnostique du schéma métier Budget).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, integer, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, integer, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { today } from './periods.mjs';
-import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
+import { limiteDeStructure } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
 import { ETATS, codesDe } from '../../../../shared/produit/etats.mjs';
 

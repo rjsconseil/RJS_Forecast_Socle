@@ -40,8 +40,8 @@ LANGUAGE sql STABLE AS $$
   FROM c
   LEFT JOIN l ON true
   CROSS JOIN LATERAL (
-    SELECT "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-           l.status = 'late' AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+    SELECT "M_FUNC_in_period"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+           l.status = 'late' AND "M_FUNC_in_period"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
              AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
   ) p
   GROUP BY c."periodKey" $$;
@@ -63,7 +63,7 @@ LANGUAGE sql STABLE AS $$
   plafonds AS (
     SELECT pf.ref, pf."capCents" AS cents
     FROM (SELECT DISTINCT vie FROM c) v
-    CROSS JOIN LATERAL "M_EXT_2_plafonds"(profil, v.vie, NULL) pf
+    CROSS JOIN LATERAL "M_EXT_2_caps"(profil, v.vie, NULL) pf
   ),
   prevues AS (SELECT x.* FROM "FUNC_CL_vie_lignes"(profil, jour) x WHERE NOT x.projet AND x.direction = 'charge'),
   avecNature AS (
@@ -79,7 +79,7 @@ LANGUAGE sql STABLE AS $$
     SELECT c."periodKey", n.nature, x.ref,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
             WHERE a.nature = n.nature AND a.ref IS NOT DISTINCT FROM x.ref
-              AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
+              AND "M_FUNC_in_period"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans AND l.status IN ('late', 'due', 'pending')), 0)::bigint AS reste,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans), 0)::bigint AS prevu,
            count(*) FILTER (WHERE l.dedans)::integer AS lignes,
@@ -90,14 +90,14 @@ LANGUAGE sql STABLE AS $$
       SELECT p.ref FROM postes p WHERE p.nature = n.nature
       UNION
       SELECT a.ref FROM avecNature a
-      WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
+      WHERE a.nature = n.nature AND "M_FUNC_in_period"(a."realizedDate", c."periodStart", c."periodEnd")
       UNION
       SELECT l.ref FROM prevues l
-      WHERE l.nature = n.nature AND "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd")
+      WHERE l.nature = n.nature AND "M_FUNC_in_period"(l."plannedDate", c."periodStart", c."periodEnd")
     ) x
     LEFT JOIN LATERAL (
-      SELECT l.*, "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-             NOT l.settled AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      SELECT l.*, "M_FUNC_in_period"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+             NOT l.settled AND "M_FUNC_in_period"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
                AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
       FROM prevues l WHERE l.nature = n.nature AND l.ref IS NOT DISTINCT FROM x.ref
     ) l ON true
@@ -114,10 +114,10 @@ LANGUAGE sql STABLE AS $$
   totaux AS (
     SELECT c."periodKey", n.nature,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
-            WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
+            WHERE a.nature = n.nature AND "M_FUNC_in_period"(a."realizedDate", c."periodStart", c."periodEnd"))::bigint AS paye,
            (SELECT coalesce(sum(a.cents), 0) FROM avecNature a
-            WHERE a.nature = n.nature AND "M_FUNC_dans_periode"(a."realizedDate", c."periodStart", c."periodEnd")
-              AND NOT "M_FUNC_dans_periode"(a.prevue, c."periodStart", c."periodEnd"))::bigint AS autres,
+            WHERE a.nature = n.nature AND "M_FUNC_in_period"(a."realizedDate", c."periodStart", c."periodEnd")
+              AND NOT "M_FUNC_in_period"(a.prevue, c."periodStart", c."periodEnd"))::bigint AS autres,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans AND l.status IN ('late', 'due', 'pending')), 0)::bigint AS reste,
            coalesce(sum(l."plannedCents") FILTER (WHERE l.dedans), 0)::bigint AS prevu,
            count(*) FILTER (WHERE l.dedans)::integer AS lignes,
@@ -129,8 +129,8 @@ LANGUAGE sql STABLE AS $$
     FROM c
     CROSS JOIN natureDe n
     LEFT JOIN LATERAL (
-      SELECT l.*, "M_FUNC_dans_periode"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
-             NOT l.settled AND "M_FUNC_dans_periode"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      SELECT l.*, "M_FUNC_in_period"(l."plannedDate", c."periodStart", c."periodEnd") AS dedans,
+             NOT l.settled AND "M_FUNC_in_period"(l."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
                AND l."plannedDate" <= c."periodEnd" AND (c.courante OR l."plannedDate" >= c."periodStart") AS retard
       FROM prevues l WHERE l.nature = n.nature
     ) l ON true
@@ -175,7 +175,7 @@ LANGUAGE sql STABLE AS $$
     SELECT x.direction, x."plannedCents", x.status, x.projet
     FROM c
     JOIN "FUNC_CL_vie_lignes"(profil, jour) x
-      ON "M_FUNC_dans_periode"(x."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
+      ON "M_FUNC_in_period"(x."plannedDate", c."ouvertDepuis", c."ouvertJusqua")
     WHERE NOT x.settled AND x.status IN ('late', 'due', 'pending')
   )
   SELECT 'a-traiter'::text, count(*) FILTER (WHERE l.direction = 'income')::integer,
@@ -186,7 +186,7 @@ LANGUAGE sql STABLE AS $$
          count(*) FILTER (WHERE l.projet)::integer
   FROM l $$;
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_vie_resultats',
   'profil text, jour date',
   $$TABLE (id text, "cycleLinkId" text, "periodKey" text, "targetCents" bigint, "meetsTarget" boolean,
@@ -203,7 +203,7 @@ CALL "M_PROC_declarer_traitement"(
     k AS (
       SELECT k.id, l.lien, k."periodKey", k."resultCents" AS resultat,
              CASE WHEN l.excedent AND k."periodKey" >= p."startKey" THEN p."perPeriodCents"
-                  WHEN k."savingsTargetCents" IS NOT NULL OR "M_FUNC_champ_efface"('M_closures', k.id, 'savingsTargetCents')
+                  WHEN k."savingsTargetCents" IS NOT NULL OR "M_FUNC_field_cleared"('M_closures', k.id, 'savingsTargetCents')
                     THEN k."savingsTargetCents"
                   ELSE l.epargne END AS cible
       FROM l
@@ -213,7 +213,7 @@ CALL "M_PROC_declarer_traitement"(
     r AS (
       SELECT k.id, k.lien, k."periodKey", k.resultat, k.cible,
              CASE WHEN k.cible IS NOT NULL
-                  THEN k.resultat * 100 >= k.cible * "M_FUNC_reglage_entier"('seuil.epargne.atteinte', $1) END AS atteint
+                  THEN k.resultat * 100 >= k.cible * "M_FUNC_setting_integer"('seuil.epargne.atteinte', $1) END AS atteint
       FROM k
     ),
     t AS (
@@ -233,7 +233,7 @@ CALL "M_PROC_declarer_traitement"(
   '14-projet-de-vie.sql'
 );
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_vie_projets',
   'profil text, jour date',
   $$TABLE (id text, "periodKey" text, "budgetId" text, "periodPaidCents" bigint, "paidFromWealthCents" bigint)$$,
@@ -260,8 +260,8 @@ CALL "M_PROC_declarer_traitement"(
   '14-projet-de-vie.sql'
 );
 
-CALL "M_PROC_declarer_procedure"('CL', 'vie_cycle', 40, '14-projet-de-vie.sql', p_lecture => 'vieCycle');
-CALL "M_PROC_declarer_procedure"('CL', 'vie_natures', 41, '14-projet-de-vie.sql', p_lecture => 'vieNatures');
-CALL "M_PROC_declarer_procedure"('CL', 'vie_a_traiter', 42, '14-projet-de-vie.sql', p_lecture => 'vieATraiter');
-CALL "M_PROC_declarer_procedure"('CL', 'vie_resultats', 43, '14-projet-de-vie.sql', p_lecture => 'vieResultats');
-CALL "M_PROC_declarer_procedure"('CL', 'vie_projets', 44, '14-projet-de-vie.sql', p_lecture => 'vieProjets');
+CALL "M_PROC_declare_procedure"('CL', 'vie_cycle', 40, '14-projet-de-vie.sql', p_lecture => 'vieCycle');
+CALL "M_PROC_declare_procedure"('CL', 'vie_natures', 41, '14-projet-de-vie.sql', p_lecture => 'vieNatures');
+CALL "M_PROC_declare_procedure"('CL', 'vie_a_traiter', 42, '14-projet-de-vie.sql', p_lecture => 'vieATraiter');
+CALL "M_PROC_declare_procedure"('CL', 'vie_resultats', 43, '14-projet-de-vie.sql', p_lecture => 'vieResultats');
+CALL "M_PROC_declare_procedure"('CL', 'vie_projets', 44, '14-projet-de-vie.sql', p_lecture => 'vieProjets');

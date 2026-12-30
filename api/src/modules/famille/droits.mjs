@@ -1,5 +1,5 @@
 // Qui peut faire quoi dans le foyer. La personne est `ctx.acteurId` ; la partition lue ou écrite est `ctx.userId`.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 const R = ETATS.familleRole;

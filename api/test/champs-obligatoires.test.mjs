@@ -6,14 +6,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { photoDesChampsChub } from '../scripts/champs-chub.mjs';
-import { createChampsObligatoires, verifierFormulaires } from '../src/moteur/m_reglages/m_champs_obligatoires.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createChampsObligatoires, verifierFormulaires } from '../../m_moteur/api/m_settings/m_required_fields.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { FORMULAIRES } from '../src/produit/champs-obligatoires.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const INTERROMPUE = 'INJECTED_INTERRUPTION';
 

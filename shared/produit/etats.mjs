@@ -1,4 +1,4 @@
-// Catalogue produit RJS Forecast des états, transitions et prédicats (enregistré dans le moteur pur `shared/moteur/m_etats.mjs`).
+// Catalogue produit RJS Forecast des états, transitions et prédicats (enregistré dans le moteur pur `m_moteur/shared/m_states.mjs`).
 import {
   ETATS,
   LISTES_ETATS,
@@ -13,14 +13,14 @@ import {
   libellesDe,
   lignesParamEtats,
   lignesParamTransitions,
-  m_enregistrerCatalogueEtats,
+  m_registerStateCatalog,
   predicatDeGroupe,
   transitionPermise,
   valeursDeGroupe,
   valeursListeSysteme,
-} from '../moteur/m_etats.mjs';
+} from '../../m_moteur/shared/m_states.mjs';
 import { ETATS_PARTAGE, TRANSITIONS_PARTAGE } from './etats-partage.mjs';
-import { FICHES, chargerFichier } from '../moteur/m_inscriptions.mjs';
+import { FICHES, chargerFichier } from '../../m_moteur/shared/m_registrations.mjs';
 
 export {
   ETATS,
@@ -399,15 +399,15 @@ const CATALOGUE_TRANSITIONS_PRODUIT = Object.freeze([
 ]);
 
 
-m_enregistrerCatalogueEtats(CATALOGUE_ETATS_PRODUIT, CATALOGUE_TRANSITIONS_PRODUIT);
-m_enregistrerCatalogueEtats(ETATS_PARTAGE, TRANSITIONS_PARTAGE);
+m_registerStateCatalog(CATALOGUE_ETATS_PRODUIT, CATALOGUE_TRANSITIONS_PRODUIT);
+m_registerStateCatalog(ETATS_PARTAGE, TRANSITIONS_PARTAGE);
 // Puis ceux de chaque application, dans l'ordre des fiches d'inscription.
 for (const fiche of FICHES) {
   if (!fiche.etats) continue;
   const { etats, transitions } = await chargerFichier(fiche.etats);
   const prise = etats.find((e) => Object.hasOwn(LISTES_ETATS, e.cleListe));
   if (prise) throw new Error(`Application ${fiche.id} : la liste d'états « ${prise.cleListe} » existe déjà.`);
-  m_enregistrerCatalogueEtats(etats, transitions);
+  m_registerStateCatalog(etats, transitions);
 }
 
 export const PREDICATS_ETATS = Object.freeze({

@@ -15,14 +15,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
-import { installer } from '../moteur/m_installer.mjs';
-import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
+import { adresseDuSite, memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { installerMoteurExploitation, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
 import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
-import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
+import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
 import { verifier } from './verifier.mjs';
 

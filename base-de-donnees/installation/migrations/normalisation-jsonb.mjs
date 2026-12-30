@@ -1,7 +1,7 @@
 // CODE D'INSTALLATION DE LA BASE — Migration Normalisation JSONB + Instantanés M7 (`M_snapshots` / `M_snapshot_items`).
 // Déclare ses tables/colonnes historiques remplacées et peuple les structures cibles de manière déterministe et idempotente.
 import { colonnes, existe } from './introspection.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 
 const COLONNES_NORMALISEES_JSONB = new Map([
   ['MB_budgets', new Set(['capsCents', 'pendingCapRefs', 'removedCapRefs', 'objectives', 'targetSavingsCents'])],
@@ -43,7 +43,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
     const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
     if (!rows.length) return;
     await neuve.query(`
-      INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance)
+      INSERT INTO "M_object_meta" (table_name, object_id, user_id, provenance)
       SELECT $1, x.id, x.user_id, x.provenance
       FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
       ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance
@@ -385,7 +385,7 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
               "deferredCount" = x."deferredCount",
               "savingsTargetCents" = CASE
                 WHEN k."savingsTargetCents" IS NOT NULL
-                  OR EXISTS (SELECT 1 FROM "M_objet_meta" km WHERE km.table_name = 'M_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
+                  OR EXISTS (SELECT 1 FROM "M_object_meta" km WHERE km.table_name = 'M_closures' AND km.object_id = k.id AND 'savingsTargetCents' = ANY(km.null_fields))
                 THEN k."savingsTargetCents"
                 ELSE x."bilanSavingsTarget" END
           FROM jsonb_to_recordset($1::jsonb) AS x(
@@ -398,14 +398,14 @@ async function peuplerNormalisationJsonb(ancienne, neuve, plan, releve) {
         const savingsNulls = sumLot.filter((r) => r.bilanSavingsNull);
         if (savingsNulls.length) {
           await neuve.query(`
-            INSERT INTO "M_objet_meta" (table_name, object_id, user_id, null_fields)
+            INSERT INTO "M_object_meta" (table_name, object_id, user_id, null_fields)
             SELECT 'M_closures', x.id, x.user_id, ARRAY['savingsTargetCents']::text[]
             FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text)
             JOIN "M_closures" k ON k.id = x.id AND k."savingsTargetCents" IS NULL
             ON CONFLICT (table_name, object_id) DO UPDATE
               SET null_fields = CASE
-                WHEN 'savingsTargetCents' = ANY("M_objet_meta".null_fields) THEN "M_objet_meta".null_fields
-                ELSE array_append("M_objet_meta".null_fields, 'savingsTargetCents') END
+                WHEN 'savingsTargetCents' = ANY("M_object_meta".null_fields) THEN "M_object_meta".null_fields
+                ELSE array_append("M_object_meta".null_fields, 'savingsTargetCents') END
           `, [JSON.stringify(savingsNulls)]);
         }
         stats.closureSnapshots = upd.rowCount;

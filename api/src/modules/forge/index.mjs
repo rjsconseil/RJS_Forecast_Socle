@@ -10,7 +10,7 @@
 //   - Loi R2 : dépend EXCLUSIVEMENT de ses 5 modules N2 de Lignes de Service (0 appel direct transverse) ;
 //   - Zéro calcul métier en JavaScript (orchestrateur pur) ;
 //   - Porte explicitement ses identifiants 2IAM `N3FRG...` et leurs attributs `attribut`.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 
 export const IDENTIFIANTS_2IAM_FORGE = Object.freeze({
   MODULE: Object.freeze({ id2iam: 'N3FRG252END', attribut: null }),

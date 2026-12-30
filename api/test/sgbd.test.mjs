@@ -6,13 +6,13 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { APPLICATIONS, sqlDesApplications } from './helpers/applications.mjs';
 import { checkJournalOrder } from './helpers/journal-order.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, key, operation, rejects } from './helpers.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { nettoyerCache, preparer } from '../../base-de-donnees/moteur/m_preparer.mjs';
-import { apresLecture, enArrierePlan } from '../src/moteur/m_stockage/m_ecrans.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
+import { apresLecture, enArrierePlan } from '../../m_moteur/api/m_storage/m_screens.mjs';
 
 // Un test ne doit jamais vider le schéma public, même si la variable pointe sur la mauvaise base.
 // Les connexions créées par le moteur et celles des vérifications ont le même search_path isolé.
@@ -184,7 +184,7 @@ test('sgbd · un service appelé hors requête entre de lui-même dans la partit
 
 test('sgbd · limitation des essais de connexion commune à tous les serveurs (table PARAM_limites)', async () => {
   await freshBase();
-  const { createThrottle } = await import('../src/moteur/m_services/m_auth.mjs');
+  const { createThrottle } = await import('../../m_moteur/api/m_services/m_auth.mjs');
   const one = await open();
   const two = await open();
   const a = createThrottle({ max: 3, windowMs: 60000, store: one.store.engine.throttleStore() });
@@ -259,7 +259,7 @@ test('sgbd · à date égale le journal suit la séquence SQL, même après réo
 test('sgbd · LISTEN/NOTIFY relaie les annonces SSE entre deux instances HTTP sur la même base', async () => {
   await freshBase();
   const { createServer } = await import('node:http');
-  const { createHttpHandler } = await import('../src/moteur/m_services/m_http.mjs');
+  const { createHttpHandler } = await import('../../m_moteur/api/m_services/m_http.mjs');
   const one = await open();
   const two = await open();
   const h1 = createHttpHandler(one, { authMode: 'local' });
@@ -344,7 +344,7 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
     assert.ok(idxNames.has('SY_credentials_user'), 'recherche par user servie par l’index (user_id, ord) de la table');
 
     // 2. PARAM_colonnes contient les colonnes déclarées (pas seulement les commentaires)
-    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM \"M_colonnes\" WHERE table_name = 'SY_credentials'`);
+    const { rows: meta } = await check.query(`SELECT field_key, column_type FROM \"M_columns\" WHERE table_name = 'SY_credentials'`);
     assert.ok(meta.some((r) => r.field_key === 'login' && r.column_type === 'text'));
 
     // 3. findBy n'exécute AUCUNE instruction DDL (CREATE INDEX) et readPartition(user) n'interroge ni pg_attribute ni les tables catalogue AA_MP_ref*
@@ -383,7 +383,7 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
     }]), (err) => err.code === 'BASE_NON_INSTALLEE' && /champInattenduDec05/.test(err.message));
     assert.equal(await one.store.engine.findObject('operations', 'dyn_1'), null);
     assert.equal((await one.store.engine.revisions([ctx.userId])).get(ctx.userId).revision, revision);
-    const { rows: colonnes } = await check.query(`SELECT 1 FROM \"M_colonnes\" WHERE field_key = 'champInattenduDec05'`);
+    const { rows: colonnes } = await check.query(`SELECT 1 FROM \"M_columns\" WHERE field_key = 'champInattenduDec05'`);
     assert.deepEqual(colonnes, []);
     // Une collection sans table installée non plus.
     await assert.rejects(one.store.engine.findAll('inconnues'), (err) => err.code === 'BASE_NON_INSTALLEE');
@@ -397,7 +397,7 @@ test('sgbd · schéma installé, table PARAM_colonnes, zéro DDL, champ non inst
 test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et changement de révision', async () => {
   await freshBase();
   const socle = await open();
-  const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
+  const { screenData } = await import('../../m_moteur/api/m_readings/m_screen_data.mjs');
   const { engine } = socle.store;
   try {
     await socle.modules.administration.setParameter('bpm.verrouCycleSuivant', { value: false, expectedRevision: 0, note: 'Tests' });
@@ -447,7 +447,7 @@ test('sgbd · vues métier scalaires, concordance avec le moteur, périmètre et
 });
 
 test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fractionnaire', async () => {
-  const { typedRows } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
+  const { typedRows } = await import('../../m_moteur/api/m_storage/m_screens.mjs');
   const convert = amountCents => typedRows({ fields: [{ name: 'amountCents', dataTypeID: 1700 }], rows: [{ id: 'm', amountCents }] }).get('m').amountCents;
   assert.equal(convert('-1234.00'), -1234);
   assert.equal(convert(null), null);
@@ -458,7 +458,7 @@ test('sgbd · aucune conversion silencieuse d’un entier hors plage ou fraction
 test('sgbd · lectures nommées : chaque lot est calculé par la base, règles et filtres en base', { timeout: 600000 }, async () => {
   await freshBase();
   const socle = await open();
-  const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
+  const { screenData } = await import('../../m_moteur/api/m_readings/m_screen_data.mjs');
   const { runBpmFunctionalScenarios } = await import('../scripts/bpm-functional-scenarios.mjs');
   try {
     // Le catalogue et les lots SQL se correspondent un pour un.
@@ -501,7 +501,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       patrimoineContribution: 1000,
       budgetContribution: 0,
     });
-    const { enArrierePlan: enCours } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
+    const { enArrierePlan: enCours } = await import('../../m_moteur/api/m_storage/m_screens.mjs');
     await Promise.allSettled([...enCours]);
     let compared = 0;
     const sizes = {};
@@ -531,13 +531,13 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     const fonctions = (await pool.query(`SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname=current_schema() AND proname LIKE 'FUNC\\_%' AND provolatile='i'`)).rows.map((r) => r.proname).sort();
     // Les filtres standard sont écrits une seule fois, dans base-de-donnees/objets/00-filtres.sql.
-    const { objetsSql } = await import('../../base-de-donnees/moteur/m_installer.mjs');
+    const { objetsSql } = await import('../../m_moteur/base-de-donnees/m_installer.mjs');
     const filtres = objetsSql(['00-filtres']).filter((o) => o.sorte === 'fonction' && !o.nom.startsWith('outils.')).map((o) => o.nom);
     assert.ok(filtres.length >= 13, `filtres standard introuvables : ${filtres.length}`);
     // Le budget partagé et les applications déclarent les leurs par le même mécanisme, en tête de leur fichier.
     const { readFile } = await import('node:fs/promises');
     const partage = await readFile(new URL('../../base-de-donnees/objets/19-budget-partage.sql', import.meta.url), 'utf8');
-    const filtresApplications = [...`${partage}\n${sqlDesApplications()}`.matchAll(/^CALL "M_PROC_synchroniser_filtre_etat"\('(FUNC_\w+)'/gm)].map((m) => m[1]);
+    const filtresApplications = [...`${partage}\n${sqlDesApplications()}`.matchAll(/^CALL "M_PROC_sync_state_filter"\('(FUNC_\w+)'/gm)].map((m) => m[1]);
     assert.deepEqual(fonctions, [...filtres, ...filtresApplications, 'FUNC_CL_cle_rang', 'FUNC_MB_partage_sens', 'FUNC_MP_cout_projet', 'FUNC_CL_cycle_actif', 'FUNC_MQ_date_imputation', 'FUNC_MQ_ecart',
       'FUNC_CL_id_cycle', 'FUNC_CL_periode_cle', 'FUNC_CL_periode_debut', 'FUNC_CL_periode_fin', 'FUNC_CL_periode_rang',
       'FUNC_MB_fenetre_debut', 'FUNC_MB_fenetre_fin', 'FUNC_MQ_montant_affiche', 'FUNC_MB_moyenne_mensuelle', 'FUNC_MB_nature_charge', 'FUNC_MB_occurrences', 'FUNC_MB_poste_standard', 'FUNC_MB_ref_poste',
@@ -641,7 +641,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       const { rows: profils } = await pool.query(`SELECT DISTINCT user_id FROM "M_cycle_links" WHERE state='active' ORDER BY 1 LIMIT 2`);
       assert.ok(profils.length > 0);
       for (const { user_id: profil } of profils) {
-        await pool.query('DELETE FROM \"M_empreintes\" WHERE user_id=$1', [profil]);
+        await pool.query('DELETE FROM \"M_fingerprints\" WHERE user_id=$1', [profil]);
         const calcule = await appel(profil, '2026-11-06', 'total');
         assert.equal(calcule.issue, 'recalcule');
         assert.ok(calcule.lignes.length > 0);
@@ -659,7 +659,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         assert.equal(entrees.issue, 'entrees');
         assert.equal(entrees.empreinte, calcule.empreinte);
         assert.ok(entrees.lignes.length >= 2, 'les dépendances versionnées sont restituées');
-        const { rows: [emp] } = await pool.query('SELECT "empreinteEntrees" FROM "M_empreintes" WHERE procedure = $1 AND user_id = $2', ['PROC_CL_periodes', profil]);
+        const { rows: [emp] } = await pool.query('SELECT "empreinteEntrees" FROM "M_fingerprints" WHERE procedure = $1 AND user_id = $2', ['PROC_CL_periodes', profil]);
         assert.equal(emp.empreinteEntrees, entrees.empreinte, 'l’empreinte des entrées est enregistrée');
         const client = await pool.connect();
         try {
@@ -673,12 +673,12 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       await assert.rejects(appel(profils[0].user_id, '2026-11-06', 'nimporte'), /Mode de lancement inconnu/);
 
       // Lecture d'écran : la première recalcule et enregistre en arrière-plan, la suivante réutilise.
-      const { enArrierePlan } = await import('../src/moteur/m_stockage/m_ecrans.mjs');
+      const { enArrierePlan } = await import('../../m_moteur/api/m_storage/m_screens.mjs');
       const profil = profils[0].user_id;
       // Écritures d'arrière-plan des lectures précédentes terminées avant de repartir d'un journal vide.
       await Promise.allSettled([...enArrierePlan]);
-      await pool.query('DELETE FROM \"M_empreintes\" WHERE user_id=$1', [profil]);
-      await pool.query('DELETE FROM \"M_lancements\"');
+      await pool.query('DELETE FROM \"M_fingerprints\" WHERE user_id=$1', [profil]);
+      await pool.query('DELETE FROM \"M_runs\"');
       const { rows: [{ revision }] } = await pool.query('SELECT revision FROM \"M_partitions\" WHERE user_id=$1', [profil]);
       const engine = socle.store.engine;
       const premier = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
@@ -686,7 +686,7 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       const second = await engine.readScreens(profil, Number(revision), '2026-11-06', ['periodes']);
       await Promise.allSettled([...enArrierePlan]);
       assert.deepEqual([...second.periodes], [...premier.periodes]);
-      const { rows: journal } = await pool.query('SELECT procedure, mode, issue, "dureeMs" IS NOT NULL AS avec_duree FROM \"M_lancements\" ORDER BY id');
+      const { rows: journal } = await pool.query('SELECT procedure, mode, issue, "dureeMs" IS NOT NULL AS avec_duree FROM \"M_runs\" ORDER BY id');
       assert.deepEqual(journal, [
         { procedure: 'PROC_CL_periodes', mode: 'total', issue: 'recalcule', avec_duree: true },
         { procedure: 'PROC_CL_periodes', mode: 'enregistrer', issue: 'enregistre', avec_duree: true },
@@ -703,14 +703,14 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         await cMemo.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
         const rFin = (await cMemo.query('CALL "PROC_FN_enveloppes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rFin.resultat}"`);
-        const guc = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
+        const guc = (await cMemo.query(`SELECT current_setting('m_inputs.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
         assert.match(guc ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu en READ ONLY : ${guc}`);
         const rAbandon = (await cMemo.query('CALL "PROC_FN_abandon"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rAbandon.resultat}"`);
         assert.equal(rAbandon.empreinte, rFin.empreinte, 'mêmes tables versionnées FN_ (enveloppes/abandon) : empreinte identique');
         const rTaches = (await cMemo.query('CALL "PROC_FN_ventilations"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${rTaches.resultat}"`);
-        const gucVent = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_FN_ventilations', true) AS v`)).rows[0].v;
+        const gucVent = (await cMemo.query(`SELECT current_setting('m_inputs.PROC_FN_ventilations', true) AS v`)).rows[0].v;
         assert.match(gucVent ?? '', /\|ro\|[0-9a-f]{32}$/, `GUC mémoïsé attendu sur PROC_FN_ventilations : ${gucVent}`);
         assert.equal(rTaches.empreinte, rFin.empreinte, 'enveloppes et ventilations lisent les mêmes tables, comportements compris : empreinte identique');
         const rSources = (await cMemo.query('CALL "PROC_FN_sources"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
@@ -719,20 +719,20 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
         await cMemo.query('COMMIT');
 
         await cMemo.query('BEGIN');
-        assert.equal((await cMemo.query('SELECT "M_FUNC_jeton_memoisation"() AS j')).rows[0].j, null);
+        assert.equal((await cMemo.query('SELECT "M_FUNC_memoization_token"() AS j')).rows[0].j, null);
         const sAvant = (await cMemo.query('CALL "PROC_MB_sommes_periodes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${sAvant.resultat}"`);
-        assert.equal((await cMemo.query(`SELECT coalesce(current_setting('m_entrees.PROC_MB_sommes_periodes', true), '') AS v`)).rows[0].v, '');
+        assert.equal((await cMemo.query(`SELECT coalesce(current_setting('m_inputs.PROC_MB_sommes_periodes', true), '') AS v`)).rows[0].v, '');
         // Lot 1 (jeton lot:1), puis UPDATE intercalé, puis Lot 2 (jeton lot:2) : l'empreinte doit changer.
         await cMemo.query('CALL "PROC_MB_lot"($1::text, $2::date, $3::text)', [profil, '2026-11-06', 'total']);
-        const guc1 = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_MB_sommes_periodes', true) AS v`)).rows[0].v;
+        const guc1 = (await cMemo.query(`SELECT current_setting('m_inputs.PROC_MB_sommes_periodes', true) AS v`)).rows[0].v;
         assert.match(guc1 ?? '', /\|lot:1\|/);
         await cMemo.query(`UPDATE "MQ_operations" SET "amountCents" = "amountCents" + 1 WHERE id = (SELECT id FROM "MQ_operations" WHERE user_id = $1 LIMIT 1)`, [profil]);
         const sApresLibre = (await cMemo.query('CALL "PROC_MB_sommes_periodes"($1::text, $2::date, $3::text, NULL, NULL, NULL)', [profil, '2026-11-06', 'total'])).rows[0];
         await cMemo.query(`CLOSE "${sApresLibre.resultat}"`);
         assert.notEqual(sApresLibre.empreinte, sAvant.empreinte, 'en écriture libre, un UPDATE change tout de suite l’empreinte');
         await cMemo.query('CALL "PROC_MB_lot"($1::text, $2::date, $3::text)', [profil, '2026-11-06', 'total']);
-        const guc2 = (await cMemo.query(`SELECT current_setting('m_entrees.PROC_MB_sommes_periodes', true) AS v`)).rows[0].v;
+        const guc2 = (await cMemo.query(`SELECT current_setting('m_inputs.PROC_MB_sommes_periodes', true) AS v`)).rows[0].v;
         assert.match(guc2 ?? '', /\|lot:2\|/);
         assert.notEqual(guc2.slice(-32), guc1.slice(-32), 'le second lot dans la même transaction repart avec un jeton neuf');
         await cMemo.query('ROLLBACK');
@@ -749,27 +749,27 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
       // Évolution 4 : préparation de nuit (base:preparer) — chauffe les 29 procédures actives (24 CL/MB/MP + 5 FN) pour une
       // date donnée afin que la première lecture d'écran du matin réutilise 29/29 lectures actives sans recalculer.
       await Promise.allSettled([...enArrierePlan]);
-      await pool.query('DELETE FROM \"M_empreintes\"');
-      await pool.query('DELETE FROM \"M_lancements\"');
+      await pool.query('DELETE FROM \"M_fingerprints\"');
+      await pool.query('DELETE FROM \"M_runs\"');
       const prep = await preparer(url, { jour: '2026-12-20' });
       assert.ok(prep.profils >= 2);
       assert.equal(prep.empreintes, prep.profils * 29);
       const { rows: [{ revision: revPrep }] } = await pool.query('SELECT revision FROM \"M_partitions\" WHERE user_id=$1', [profil]);
       await engine.readScreens(profil, Number(revPrep), '2026-12-20', null);
       await Promise.allSettled([...enArrierePlan]);
-      const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM \"M_lancements\" ORDER BY id');
+      const { rows: matinal } = await pool.query('SELECT procedure, mode, issue FROM \"M_runs\" ORDER BY id');
       assert.equal(matinal.length, 29);
       assert.ok(matinal.every((r) => r.mode === 'total' && r.issue === 'reutilise'), 'après preparer(), 29/29 lectures actives réutilisées sans recalcul');
 
       // Évolution 7 : nettoyage périodique du cache (journal + lignes orphelines d'un profil supprimé).
-      await pool.query(`INSERT INTO \"M_empreintes\" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
+      await pool.query(`INSERT INTO \"M_fingerprints\" (procedure, user_id, parametres, "empreinteEntrees", "empreinteResultat", lignes)
         VALUES ('PROC_CL_periodes', 'user_fantome', 'jour=2026-12-20', 'a', 'a', 0)`);
       await pool.query(`INSERT INTO "CL_res_periodes" (user_id, id, "cycleLinkId", "periodKey", "periodStart", "periodEnd", rank, opened, "current")
         VALUES ('user_fantome', 'fantome@2026-12', 'fantome', '2026-12', '2026-12-01', '2026-12-31', 0, true, true)`);
       const net = await nettoyerCache(url, { retentionJours: 0 });
       assert.ok(net.lancementsSupprimes >= 29, `journal purgé : ${net.lancementsSupprimes}`);
       assert.ok(net.orphelinsSupprimes >= 2, `orphelins purgés : ${net.orphelinsSupprimes}`);
-      const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM \"M_empreintes\"');
+      const { rows: [restEmp] } = await pool.query('SELECT count(*)::int AS n FROM \"M_fingerprints\"');
       assert.equal(restEmp.n, prep.profils * 29, 'les profils actifs gardent leurs empreintes');
 
       // Évolution 6 : préfixes resserrés — les écrans sans procédure ne déclenchent plus les 13 lots BPM.
@@ -799,17 +799,17 @@ test('sgbd · lectures nommées : chaque lot est calculé par la base, règles e
     assert.match(index?.indexdef ?? '', /\(user_id, "budgetId"\)/);
 
     // Des parcours complets ne laissent aucun lien cassé ; un lien cassé à la main est relevé.
-    assert.deepEqual((await pool.query('SELECT user_id, collection, champ, id, cible FROM "M_VIEW_orphelins"')).rows, []);
+    assert.deepEqual((await pool.query('SELECT user_id, collection, champ, id, cible FROM "M_VIEW_orphans"')).rows, []);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(`UPDATE "MQ_operations" SET "budgetId"='bud_disparu' WHERE id=(SELECT id FROM "MQ_operations" LIMIT 1)`);
-      const { rows } = await client.query('SELECT collection, champ, cible FROM "M_VIEW_orphelins"');
+      const { rows } = await client.query('SELECT collection, champ, cible FROM "M_VIEW_orphans"');
       assert.deepEqual(rows, [{ collection: 'operations', champ: 'budgetId', cible: 'bud_disparu' }]);
     } finally { await client.query('ROLLBACK'); client.release(); }
 
     // Garanties : toutes posées et validées sur des données produites par l'application ; une valeur hors règle est refusée.
-    const garanties = (await pool.query('SELECT "table", garantie, validee, regle FROM "M_VIEW_garanties"')).rows;
+    const garanties = (await pool.query('SELECT "table", garantie, validee, regle FROM "M_VIEW_guarantees"')).rows;
     assert.ok(garanties.length > 15, `trop peu de garanties : ${garanties.length}`);
     assert.deepEqual(garanties.filter((g) => !g.validee), []);
     for (const [sql, garantie] of [
@@ -856,7 +856,7 @@ test('sgbd · suppression atomique des objets et métadonnées dans la seule par
     await supprimer([['operations', premier.id]]);
     assert.equal(await moteur.findObject('operations', premier.id), null);
     assert.deepEqual(await moteur.findObject('operations', second.id), second);
-    const { rows } = await moteur.pool.query('SELECT object_id FROM \"M_objet_meta\" WHERE table_name=$1 AND object_id=ANY($2::text[])',
+    const { rows } = await moteur.pool.query('SELECT object_id FROM \"M_object_meta\" WHERE table_name=$1 AND object_id=ANY($2::text[])',
       ['MQ_operations', [premier.id, second.id]]);
     assert.deepEqual(rows, [{ object_id: second.id }]);
   } finally { await socle.close(); }

@@ -1,6 +1,6 @@
 // Ce que Budget Famille dit de ses projets aux middlewares Budget et Patrimoine : reconnaître un projet ou un lot, garder
 // leurs soldes après une écriture, ajouter une somme à une enveloppe, et ce que les projets réservent de l'épargne.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 export function createProjetsLies(socle, financement) {

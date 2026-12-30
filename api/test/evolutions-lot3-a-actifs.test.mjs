@@ -5,12 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { cle as cleMoteur, ouvrirMoteur } from './f-moteur-outils.mjs';
@@ -177,7 +177,7 @@ test('Évolution A · Les 3 modes de financement (patrimoine seul, budget seul, 
   assert.equal(dApresCloture.patrimoineTotalCents, dApresCloture.liquiditesCents + dApresCloture.actifsValeurActuelleCents);
 
   // --- Valorisation SQL signée à +1 an exact (2027-11-15) ---
-  // M_FUNC_valeur_actif : immobilier +2 % → 20 400 € ; informatique −25 % → 1 125 € ; véhicule −15 % → 8 500 €.
+  // M_FUNC_asset_value : immobilier +2 % → 20 400 € ; informatique −25 % → 1 125 € ; véhicule −15 % → 8 500 €.
   const { rows: val1an } = await c.query(`
     SELECT id, "currentValueCents"::bigint AS v, "effectiveAnnualRateBps" AS bps
     FROM "FUNC_PT_actifs"($1::text, '2027-11-15'::date) ORDER BY "acquisitionDate", id
@@ -283,8 +283,8 @@ test('Évolution A · Moteur F_ autonome supporte projectKind et rechargement de
     const { rows: [counts] } = await c.query(`
       SELECT (SELECT count(*)::int FROM "PT_assets") AS assets,
              (SELECT count(*)::int FROM "PT_asset_valuations") AS vals,
-             (SELECT count(*)::int FROM "M_VIEW_garanties" WHERE NOT validee) AS ko,
-             (SELECT count(*)::int FROM "M_VIEW_orphelins") AS orph
+             (SELECT count(*)::int FROM "M_VIEW_guarantees" WHERE NOT validee) AS ko,
+             (SELECT count(*)::int FROM "M_VIEW_orphans") AS orph
     `);
     assert.deepEqual(counts, { assets: 1, vals: 1, ko: 0, orph: 0 });
   } finally {

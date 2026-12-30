@@ -28,12 +28,12 @@ le métier utilise `data_id`.
 | Quel flux dans le cycle ? | "FUNC_CL_flux_cycle", "FUNC_MP_imputations" (profil seul) | Les encaissements et dépenses suivent realizedDate. Pour l'imputation, effectiveAccountingDate privilégie accountingDate. |
 | Quel financement des projets ? | "FUNC_MP_projets", "FUNC_MP_taches", "FUNC_MP_depassements" | Les tâches sont agrégées par projet et les dépassements par budget avant rapprochement. |
 | Quelle trace dans le patrimoine ? | "FUNC_CL_clotures", "FUNC_PT_capitalisations", "FUNC_CL_resultats" | Le résultat moins la capitalisation donne transferGapCents. Le cumul suit les capitalisations. Le bilan statistique porte sur le lien de cycle. |
-| Un lien pointe-t-il dans le vide ? | "M_VIEW_orphelins" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
+| Un lien pointe-t-il dans le vide ? | "M_VIEW_orphans" | Un lien cassé : collection, champ, identifiant de l'objet et identifiant visé introuvable chez le même utilisateur. Aucune ligne = modèle sain. |
 
 ## Standard d'accès dans les modules
 
 Un module lit une collection par Object Management (`om.get`, `om.owned`, `om.list`, `om.by`), par les index
-mémorisés du socle (`objectsWith`, `indexBy`, `tous` de `api/src/moteur/m_stockage/m_index_memoire.mjs`, recalculés seulement quand la partition change)
+mémorisés du socle (`objectsWith`, `indexBy`, `tous` de `m_moteur/api/m_storage/m_memory_index.mjs`, recalculés seulement quand la partition change)
 ou par une lecture nommée (`socle.lecture`). `npm run controle:acces` compte les accès directs restants
 (`Object.values(state.<collection>)`, `tx.draft.<collection>[id]`) ; la CI refuse tout dépassement du plafond
 (`scripts/controle-acces-plafond.json`), qu'on abaisse avec `-- --abaisser` à chaque migration.
@@ -69,7 +69,7 @@ déclarées, même inutilisées.
 
 Chaque condition métier qui choisit des lignes est écrite une seule fois, sous un nom, dans
 [00-filtres.sql](../base-de-donnees/objets/00-filtres.sql) (13 filtres métier `FUNC_*`) ; la primitive moteur
-`"M_FUNC_dans_periode"` est quant à elle définie dans [m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql) (les objets
+`"M_FUNC_in_period"` est quant à elle définie dans [m_core.sql](../m_moteur/base-de-donnees/m_core.sql) (les objets
 `M_*` sont interdits dans `objets/` par `controle:moteur`). Les fonctions et procédures de section ainsi que les lectures
 nommées les appellent par leur nom : changer un filtre à cet endroit change toutes les requêtes.
 
@@ -78,7 +78,7 @@ nommées les appellent par leur nom : changer un filtre à cet endroit change to
 | `"FUNC_MQ_mouvement_compte"(statut)` | `00-filtres.sql` | le mouvement n'est pas annulé |
 | `"FUNC_MQ_mouvement_regle"(statut)` | `00-filtres.sql` | le mouvement est réglé |
 | `"FUNC_MB_budget_de_projet"(role)` | `00-filtres.sql` | le budget est celui d'un projet de la vie |
-| `"M_FUNC_dans_periode"(jour, debut, fin)` | `m_noyau.sql` *(moteur `M_`)* | le jour est dans la période, bornes incluses |
+| `"M_FUNC_in_period"(jour, debut, fin)` | `m_core.sql` *(moteur `M_`)* | le jour est dans la période, bornes incluses |
 | `"FUNC_MB_recurrence_annulee"(annulee)` | `00-filtres.sql` | la récurrence est annulée |
 | `"FUNC_MB_recurrence_active"(annulee, fin, jour)` | `00-filtres.sql` | la récurrence n'est ni annulée ni terminée au jour donné |
 | `"FUNC_MB_echeance_depassee"(echeance, jour)` | `00-filtres.sql` | l'échéance est passée au jour donné |
@@ -149,10 +149,10 @@ lisent l'identifiant et l'ouverture des périodes par la lecture nommée `period
 
 Toutes les tables, fonctions, vues, procédures et pistons du moteur portent le préfixe absolu **`M_`** sur le schéma
 courant (zéro schéma `outils`, zéro table `PARAM_*`) :
-- **Catalogues, infrastructure et applications (`M1`–`M5`, `28` tables)** : `M_tables`, `M_entites`, `M_relations`,
-  `M_colonnes`, `M_details`, `M_objet_meta`, `M_store`, `M_partitions`, `M_journal`, `M_limites`, `M_objets_sql`,
-  `M_lectures`, `M_formules`, `M_reglages`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_listes`, `M_versions`,
-  `M_traitements`, `M_procedures`, `M_empreintes`, `M_lancements`, `M_interfaces`, `M_app_signatures`,
+- **Catalogues, infrastructure et applications (`M1`–`M5`, `28` tables)** : `M_tables`, `M_entities`, `M_relations`,
+  `M_columns`, `M_details`, `M_object_meta`, `M_store`, `M_partitions`, `M_journal`, `M_limits`, `M_sql_objects`,
+  `M_readings`, `M_formulas`, `M_settings`, `M_states`, `M_transitions`, `M_diagnostics`, `M_lists`, `M_versions`,
+  `M_treatments`, `M_procedures`, `M_fingerprints`, `M_runs`, `M_interfaces`, `M_app_signatures`,
   `M_app_module_params`, `M_app_groups`, `M_app_group_members` ;
 - **Organes métier-agnostiques (`M6`–`M9`, `14` tables)** : `M_calendar_preferences` (M6), `M_cycle_links`, `M_cycles`,
   `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` (M7), `M_envelopes`, `M_envelope_requests`,
@@ -162,7 +162,7 @@ courant (zéro schéma `outils`, zéro table `PARAM_*`) :
 Voir le guide complet dans [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
 
 ```sql
-SELECT sorte, nom, fichier FROM "M_objets_sql" ORDER BY fichier, sorte, nom;
+SELECT sorte, nom, fichier FROM "M_sql_objects" ORDER BY fichier, sorte, nom;
 ```
 
 ## Architecture multi-schémas PostgreSQL 17 (V2.0 — `5` schémas actifs)
@@ -182,11 +182,11 @@ La base live PostgreSQL 17 `rjs_forecast` héberge **`5` schémas actifs** clois
 Tout calcul en base est une procédure de section (`PROC_CL_periodes`, `PROC_CL_lot`…) au mécanisme commun : invalidation
 O(1) via `M_versions`, empreinte, résultat enregistré dans `<SEC>_res_*` réutilisé tant que les entrées ne changent pas,
 enregistrement en arrière-plan sinon. Boîte à outils commune : fonctions et procédures moteur `M_FUNC_*` / `M_PROC_*` sur
-`current_schema()` (zéro schéma `outils`). Traces : `M_empreintes`, `M_lancements`.
+`current_schema()` (zéro schéma `outils`). Traces : `M_fingerprints`, `M_runs`.
 Détail et marche à suivre : [PROCEDURES.md](PROCEDURES.md).
 
 ```sql
-SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "M_lancements" ORDER BY id DESC LIMIT 20;
+SELECT procedure, issue, "lanceLe", "dureeMs", lignes FROM "M_runs" ORDER BY id DESC LIMIT 20;
 ```
 
 ## Règles en base
@@ -218,7 +218,7 @@ L'installateur pose les contrôles `CHECK` (`declaredChecksOf`), les clés étra
   un seul cycle par `(cycleLinkId, periodKey)` différable, une seule demande ouverte par `(envelopeId, taskId)`).
 
 Chaque garantie (`CHECK` et `FOREIGN KEY`) est posée `NOT VALID`, puis validée sur les lignes rechargées. Si une ligne
-ancienne déroge, elle reste `NOT VALID` sans bloquer le rechargement et apparaît dans `"M_VIEW_garanties"`
+ancienne déroge, elle reste `NOT VALID` sans bloquer le rechargement et apparaît dans `"M_VIEW_guarantees"`
 (`validee = false`) jusqu'à correction. Une nouvelle écriture refusée remonte comme une erreur de validation.
 
 ## Étendre les lectures
@@ -230,7 +230,7 @@ s'installent si les tables correspondantes sont présentes. Une procédure peut 
 diagnostic sans être chargée par le site : elle n'a alors pas de `p_lecture`.
 
 Le site lit les données préparées par la base d'une seule façon : les **lectures nommées**
-([m_lectures.mjs](../api/src/moteur/m_lectures/m_lectures.mjs)). Une lecture se déclare une fois, dans le
+([m_readings.mjs](../m_moteur/api/m_readings/m_readings.mjs)). Une lecture se déclare une fois, dans le
 fichier `lectures.mjs` du module qui en possède les règles (`modules/<module>/lectures.mjs`) :
 son nom, sa clé et les pages de l'API qui en ont besoin. Elle n'a aucun calcul en JavaScript.
 Elle est toujours servie par une procédure de section, qui porte son nom dans `p_lecture`

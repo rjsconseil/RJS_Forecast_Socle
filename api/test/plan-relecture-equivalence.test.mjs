@@ -1,5 +1,5 @@
 // Suite automatisée d'équivalence stricte de `planRelecture` (Tome 10 §19.4 · Chantier P6.2).
-// Prouve qu'une relecture sélective pilotée par le graphe PostgreSQL (`M_FUNC_graphe_sql`) produit
+// Prouve qu'une relecture sélective pilotée par le graphe PostgreSQL (`M_FUNC_sql_graph`) produit
 // 100 % des réponses CHUB bit-à-bit identiques à une reconstruction complète à froid sur les 5 scénarios :
 //   1. Mutation locale (création/règlement opération, projet, part de tâche, objectif)
 //   2. Changement de jour (`SOCLE_TODAY` avancé → `planRelecture` invalide et relit intégralement)
@@ -9,10 +9,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 

@@ -1,12 +1,12 @@
 // Tests CHUB — table SQL statique `M_interfaces` (id entier >= 1, actif booléen défaut 0, contrainte unique),
-// procédure `M_PROC_activer_interface`, paramètre `chub.interfaceActive` et route `GET /api/chub/interface`.
+// procédure `M_PROC_activate_interface`, paramètre `chub.interfaceActive` et route `GET /api/chub/interface`.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
@@ -32,7 +32,7 @@ async function startTestServer(t, { authMode = 'local' } = {}) {
   return { socle, base, chub };
 }
 
-test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unicité 1 seul actif, M_PROC_activer_interface et bascule SQL directe', async (t) => {
+test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unicité 1 seul actif, M_PROC_activate_interface et bascule SQL directe', async (t) => {
   const { socle, chub } = await startTestServer(t, { authMode: 'local' });
   const pool = socle.store.engine.pool;
 
@@ -43,8 +43,8 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
     ...CHUB_INTERFACES.slice(1).map(({ id, code }) => ({ id, code, role: 'specifique', actif: false })),
   ]);
 
-  // 2. M_FUNC_interface_active() renvoie la ligne de l'interface standard (id = 2) quand aucune ligne n'est à actif = true.
-  const { rows: [fnInit] } = await pool.query('SELECT id, code, actif FROM "M_FUNC_interface_active"()');
+  // 2. M_FUNC_active_interface() renvoie la ligne de l'interface standard (id = 2) quand aucune ligne n'est à actif = true.
+  const { rows: [fnInit] } = await pool.query('SELECT id, code, actif FROM "M_FUNC_active_interface"()');
   assert.deepEqual(fnInit, { id: 2, code: 'mon-projet-de-vie', actif: false });
 
   // 3. Contrainte CHECK (id >= 1) refuse id = 0.
@@ -57,12 +57,12 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
   await pool.query('UPDATE "M_interfaces" SET actif = true WHERE id = 2');
   await assert.rejects(
     () => pool.query('UPDATE "M_interfaces" SET actif = true WHERE id = 3'),
-    /M_interfaces_un_seul_actif_uniq|unique/i,
+    /M_interfaces_single_active_uniq|unique/i,
   );
 
-  // 5. Procédure atomique M_PROC_activer_interface(3) bascule proprement de 2 vers 3 et est immédiatement visible via API sans redémarrage.
-  await pool.query('CALL "M_PROC_activer_interface"(3)');
-  const { rows: [fnAfter] } = await pool.query('SELECT id, code, actif FROM "M_FUNC_interface_active"()');
+  // 5. Procédure atomique M_PROC_activate_interface(3) bascule proprement de 2 vers 3 et est immédiatement visible via API sans redémarrage.
+  await pool.query('CALL "M_PROC_activate_interface"(3)');
+  const { rows: [fnAfter] } = await pool.query('SELECT id, code, actif FROM "M_FUNC_active_interface"()');
   assert.deepEqual(fnAfter, { id: 3, code: 'famille', actif: true });
 
   const liveRes = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
@@ -73,10 +73,10 @@ test('CHUB · table SQL M_interfaces : id entier >= 1, actif défaut false, unic
   assert.equal(liveRes.origin, 'base');
 
   // 6. Procédure refuse un id inconnu.
-  await assert.rejects(() => pool.query('CALL "M_PROC_activer_interface"(999)'), /inconnu/i);
+  await assert.rejects(() => pool.query('CALL "M_PROC_activate_interface"(999)'), /inconnu/i);
 
   // 7. Remise à zéro SQL (NULL) → toutes les lignes à actif = false → repli immédiat sur id = 2 (mon-projet-de-vie).
-  await pool.query('CALL "M_PROC_activer_interface"(NULL)');
+  await pool.query('CALL "M_PROC_activate_interface"(NULL)');
   const fallbackRes = (await chub.demande('CHUB.INTERFACE.RESOUDRE')).donnees;
   assert.equal(fallbackRes.activeId, 2);
   assert.equal(fallbackRes.active, 'mon-projet-de-vie');
@@ -171,7 +171,7 @@ test('CHUB · U6 : réinitialiser l’interface désactive aussi une activation 
   });
 
   // 1. Activation SQL directe de l'interface 3, sans aucune surcharge dans REG_parameters (origin = 'base', revision = 0).
-  await pool.query('CALL "M_PROC_activer_interface"(3)');
+  await pool.query('CALL "M_PROC_activate_interface"(3)');
   const before = await (await callChub({ demande: 'CHUB.INTERFACE.RESOUDRE' })).json();
   assert.equal(before.donnees.activeId, 3);
   assert.equal(before.donnees.active, 'famille');

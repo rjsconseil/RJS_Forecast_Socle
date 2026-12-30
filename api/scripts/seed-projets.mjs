@@ -6,8 +6,8 @@
 //   SOCLE_PG_URL_ESSAIS=postgres://… npm run seed:projets -- [--nom "TEST PROJETS · Famille Laurent"]
 // Le jeu s'écrit dans un schéma d'essai neuf, gardé à la fin (son adresse est affichée), sauf --jetable ;
 // --base <adresse> écrit dans un schéma d'essai déjà ouvert (celui d'une API de recette arrêtée).
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { ouvrirBaseEssai, reprendreBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { ouvrirBaseEssai, reprendreBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { runProjectScenarios } from './project-scenarios.mjs';
 

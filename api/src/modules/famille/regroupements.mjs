@@ -1,7 +1,7 @@
 // Les mouvements d'un cycle réunis comme on veut les lire : par jour, poste, personne ou projet. Ici on choisit des lignes, on les
 // range et on les compte ; leurs sous-totaux viennent toujours de la base (`familleRegroupements`). Une dépense privée est à part,
 // dans un groupe que seul son propriétaire reçoit.
-import { oneOf } from '../../moteur/m_validation.mjs';
+import { oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 const estDeNature = (e, groupe) => estDansGroupe('MQ_operations', 'nature', e.nature, groupe);

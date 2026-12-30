@@ -14,14 +14,14 @@ export const statutDuDepassement = (statut) => STATUTS_DEPASSEMENT.find((s) => s
 
 export const familleFinancementSql = [
   {
-    bus: 'M_EXT_0_liens_enveloppes',
+    bus: 'M_EXT_0_envelope_links',
     tablesRequises: ['FB_projets'],
     sql: `SELECT p.user_id, p."envelopeId" AS enveloppe_id, p.id AS conteneur_id, true AS partage
           FROM "FB_projets" p`,
   },
   {
     // La part d'un lot est son montant prévu ; un lot n'a ni heures ni jauge.
-    bus: 'M_EXT_0_elements',
+    bus: 'M_EXT_0_items',
     tablesRequises: ['FB_projets', 'FB_lots'],
     sql: `SELECT p.user_id, p."envelopeId" AS enveloppe_id, 'ligne'::text AS element_type, l.id AS element_id,
                  l."montantCents" AS part_allouee, NULL::numeric AS unite_prevue, NULL::numeric AS unite_passee,

@@ -84,7 +84,7 @@ RETURNS TABLE (
   FROM base b
   ORDER BY b.code, b.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'livrables_scores', 1, 'programme-moteur2.sql', 'prgLivrablesScores');
+CALL "M_PROC_declare_procedure"('PRG', 'livrables_scores', 1, 'programme-moteur2.sql', 'prgLivrablesScores');
 
 -- 2. Feuille de route par vague / chantier (avancement % et dépendances bloquantes).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_feuille_route"(profil text, jour date)
@@ -131,7 +131,7 @@ RETURNS TABLE (
   GROUP BY s.id, s."programId", s.code, s.title, s.nature, s."waveOrder", s.status
   ORDER BY coalesce(s."waveOrder", 0), s.code
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'feuille_route', 2, 'programme-moteur2.sql', 'prgFeuilleRoute');
+CALL "M_PROC_declare_procedure"('PRG', 'feuille_route', 2, 'programme-moteur2.sql', 'prgFeuilleRoute');
 
 -- 3. Statistiques Exploitation, Tickets/Incidents, MCO, Base de Connaissance et Supervision (inter-schémas Program + Operations).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_exploitation_stats"(profil text, jour date)
@@ -235,7 +235,7 @@ RETURNS TABLE (
     coalesce(sup.dernier, 'ok')::text AS "dernierStatutSupervision"
   FROM tck, kb, mco_t, mco_r, tol, sup
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'exploitation_stats', 3, 'programme-moteur2.sql', 'prgExploitationStats');
+CALL "M_PROC_declare_procedure"('PRG', 'exploitation_stats', 3, 'programme-moteur2.sql', 'prgExploitationStats');
 
 -- 4. Synthèse Cockpit par programme (maturité globale, projets, livrables, arbitrages, lacunes et auto-évolution).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_cockpit"(profil text, jour date)
@@ -290,7 +290,7 @@ RETURNS TABLE (
   WHERE p.user_id = profil
   ORDER BY p.code, p.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'cockpit', 4, 'programme-moteur2.sql', 'prgCockpit');
+CALL "M_PROC_declare_procedure"('PRG', 'cockpit', 4, 'programme-moteur2.sql', 'prgCockpit');
 
 -- 5. Carnet dédié d'auto-évolution de l'outil Pilotage Programme (`category = 'evolution_outil_prg'`).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_auto_evolution"(profil text, jour date)
@@ -327,7 +327,7 @@ RETURNS TABLE (
   GROUP BY p.id
   ORDER BY p.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'auto_evolution', 5, 'programme-moteur2.sql', 'prgAutoEvolution');
+CALL "M_PROC_declare_procedure"('PRG', 'auto_evolution', 5, 'programme-moteur2.sql', 'prgAutoEvolution');
 
 -- 6. Chemin critique & santé projet (avancement pondéré par tâches/jalons, blocages amont et exposition risques).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_chemin_critique"(profil text, jour date)
@@ -416,7 +416,7 @@ RETURNS TABLE (
   FROM base b
   ORDER BY b.code, b.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'chemin_critique', 6, 'programme-moteur2.sql', 'prgCheminCritique');
+CALL "M_PROC_declare_procedure"('PRG', 'chemin_critique', 6, 'programme-moteur2.sql', 'prgCheminCritique');
 
 -- 7. Matrice des risques 5x5 et synthèse d'exposition par programme (PRG_risks).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_risques_matrice"(profil text, jour date)
@@ -461,4 +461,4 @@ RETURNS TABLE (
   GROUP BY p.id
   ORDER BY p.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'risques_matrice', 7, 'programme-moteur2.sql', 'prgRisquesMatrice');
+CALL "M_PROC_declare_procedure"('PRG', 'risques_matrice', 7, 'programme-moteur2.sql', 'prgRisquesMatrice');

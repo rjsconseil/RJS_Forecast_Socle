@@ -1,4 +1,4 @@
--- Lectures simples : une fonction de calcul par lecture, déclarée au mécanisme commun ("M_PROC_declarer_procedure").
+-- Lectures simples : une fonction de calcul par lecture, déclarée au mécanisme commun ("M_PROC_declare_procedure").
 -- `p_enregistrer => false` : ces lectures relisent des lignes déjà en base ; garder leur résultat dans une table
 -- coûterait, à chaque écriture, plus que de les relire. Les calculs longs, eux, gardent leur résultat (11 à 18).
 -- Les filtres et règles viennent de 00-filtres.sql et 00-regles.sql, les relations communes de 01-relations.sql.
@@ -21,18 +21,18 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "MP_tasks" t ON (t.user_id, t.id) = (profil, o."taskId")
   WHERE o.user_id = profil AND o.shared IS NOT TRUE AND "FUNC_MQ_mouvement_compte"(o.status) $$;
 
-CALL "M_PROC_declarer_procedure"('MQ', 'mouvements', 10, '02-lectures.sql', p_lecture => 'operations',
+CALL "M_PROC_declare_procedure"('MQ', 'mouvements', 10, '02-lectures.sql', p_lecture => 'operations',
   p_enregistrer => false);
 
--- Calendrier : les événements datés du profil, lus dans le moteur (`M_VIEW_calendrier`).
+-- Calendrier : les événements datés du profil, lus dans le moteur (`M_VIEW_calendar`).
 CREATE OR REPLACE FUNCTION "FUNC_MQ_calendrier"(profil text, jour date)
 RETURNS TABLE (id text, kind text, date date, label text, status text, "budgetId" text, "taskId" text, "displayAmountCents" bigint)
 LANGUAGE sql STABLE AS $$
   SELECT c.id, c.sorte, c.date_evt, c.libelle, c.statut, c.conteneur_id, c.element_id, c.montant
-  FROM "M_VIEW_calendrier" c
+  FROM "M_VIEW_calendar" c
   WHERE c.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('MQ', 'calendrier', 20, '02-lectures.sql',
+CALL "M_PROC_declare_procedure"('MQ', 'calendrier', 20, '02-lectures.sql',
   p_enregistrer => false);
 
 -- Récurrences actives au jour lu (ni annulées, ni terminées) : moyenne mensuelle de chacune, chaque cadence ramenée à un
@@ -51,7 +51,7 @@ LANGUAGE sql STABLE AS $$
   FROM r
   WINDOW w AS (PARTITION BY r."budgetId") $$;
 
-CALL "M_PROC_declarer_procedure"('MB', 'recurrences', 70, '02-lectures.sql', p_lecture => 'monthly',
+CALL "M_PROC_declare_procedure"('MB', 'recurrences', 70, '02-lectures.sql', p_lecture => 'monthly',
   p_enregistrer => false);
 
 -- Parts des tâches : la part d'enveloppe accordée à chaque tâche, avec le budget de son projet. Une part n'a de sens
@@ -64,7 +64,7 @@ LANGUAGE sql STABLE AS $$
   JOIN "MB_budgets" b ON (b.user_id, b."coreProjectId") = (profil, t."projectId") AND "FUNC_MB_budget_de_projet"(b.role)
   WHERE t.user_id = profil AND t."allocatedShareCents" IS NOT NULL $$;
 
-CALL "M_PROC_declarer_procedure"('MB', 'parts', 80, '02-lectures.sql',
+CALL "M_PROC_declare_procedure"('MB', 'parts', 80, '02-lectures.sql',
   p_enregistrer => false);
 
 -- Projets : nombre de tâches, tâches estimées et heures prévues (en centièmes d'heure). Un projet sans tâche reste listé
@@ -79,11 +79,11 @@ LANGUAGE sql STABLE AS $$
   WHERE p.user_id = profil
   GROUP BY p.id $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'projets', 40, '02-lectures.sql', p_lecture => 'projects',
+CALL "M_PROC_declare_procedure"('MP', 'projets', 40, '02-lectures.sql', p_lecture => 'projects',
   p_enregistrer => false);
 
 -- Tâches : son projet et le titre de ce projet. Toute tâche reste listée, même sans projet lisible (le contrôle
--- "M_VIEW_orphelins" le signale).
+-- "M_VIEW_orphans" le signale).
 CREATE OR REPLACE FUNCTION "FUNC_MP_taches"(profil text, jour date)
 RETURNS TABLE (id text, "projectId" text, "projectTitle" text)
 LANGUAGE sql STABLE AS $$
@@ -92,7 +92,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "MP_core_projects" p ON (p.user_id, p.id) = (profil, t."projectId")
   WHERE t.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'taches', 50, '02-lectures.sql', p_lecture => 'tasks',
+CALL "M_PROC_declare_procedure"('MP', 'taches', 50, '02-lectures.sql', p_lecture => 'tasks',
   p_enregistrer => false);
 
 -- Règlements validés des projets de la vie : date d'imputation, source de financement et coût signé.
@@ -102,7 +102,7 @@ LANGUAGE sql STABLE AS $$
   SELECT i.id, i."budgetId", i."effectiveAccountingDate", i."effectiveFundingSource", i."projectMoveCents"
   FROM "FUNC_MP_imputations"(profil) i $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'reglements_projets', 60, '02-lectures.sql', p_lecture => 'postings',
+CALL "M_PROC_declare_procedure"('MP', 'reglements_projets', 60, '02-lectures.sql', p_lecture => 'postings',
   p_enregistrer => false);
 
 -- Dépassements demandés sur l'enveloppe d'un budget, selon leur avancement : en attente de décision, accordés pas encore
@@ -119,7 +119,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "M_envelope_overruns" o ON (o.user_id, o."envelopeId") = (profil, b."envelopeId")
   GROUP BY b.id $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'depassements', 70, '02-lectures.sql', p_lecture => 'overruns',
+CALL "M_PROC_declare_procedure"('MP', 'depassements', 70, '02-lectures.sql', p_lecture => 'overruns',
   p_enregistrer => false);
 
 -- Demandes de budget sur une enveloppe : le budget du projet, la tâche demandeuse et, si la demande dépasse l'enveloppe,
@@ -137,7 +137,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "M_envelope_overruns" o ON (o.user_id, o.id) = (profil, d."overrunId") AND o."envelopeId" = d."envelopeId"
   WHERE d.user_id = profil AND d.shared IS NOT TRUE $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'demandes', 80, '02-lectures.sql',
+CALL "M_PROC_declare_procedure"('MP', 'demandes', 80, '02-lectures.sql',
   p_enregistrer => false);
 
 -- Patrimoine : stock de départ, total versé et stock courant. Un patrimoine sans versement reste listé (total versé à
@@ -152,7 +152,7 @@ LANGUAGE sql STABLE AS $$
   WHERE p.user_id = profil AND p.shared IS NOT TRUE
   GROUP BY p.id, p."openingStockCents" $$;
 
-CALL "M_PROC_declarer_procedure"('PT', 'patrimoine', 10, '02-lectures.sql', p_lecture => 'wealth',
+CALL "M_PROC_declare_procedure"('PT', 'patrimoine', 10, '02-lectures.sql', p_lecture => 'wealth',
   p_enregistrer => false);
 
 -- Capitalisations : le cumul des versements d'un patrimoine jusqu'à chacun d'eux (par date, puis ordre d'écriture, puis
@@ -164,7 +164,7 @@ LANGUAGE sql STABLE AS $$
   FROM "PT_capitalizations" k
   WHERE k.user_id = profil AND k.shared IS NOT TRUE $$;
 
-CALL "M_PROC_declarer_procedure"('PT', 'capitalisations', 20, '02-lectures.sql', p_lecture => 'running',
+CALL "M_PROC_declare_procedure"('PT', 'capitalisations', 20, '02-lectures.sql', p_lecture => 'running',
   p_enregistrer => false);
 
 -- Objectifs datés : chacun se mesure au stock courant du patrimoine qu'il vise, en valeur d'aujourd'hui et au coût futur
@@ -179,7 +179,7 @@ LANGUAGE sql STABLE AS $$
     SELECT g.id, g."patrimoineId", g."coreProjectId", coalesce(g.label, g.title) AS label,
            coalesce(g.date, g."targetDate") AS date, coalesce(g."targetTodayCents", g."targetCents") AS cible,
            coalesce(g.type, g.status) AS type, g.removed,
-           coalesce(p."inflationPct", "M_FUNC_reglage_nombre"('defaut.projection.inflation'), 2.0)::double precision AS inflation
+           coalesce(p."inflationPct", "M_FUNC_setting_number"('defaut.projection.inflation'), 2.0)::double precision AS inflation
     FROM "PT_life_goals" g
     LEFT JOIN "PT_patrimoines" p ON (p.user_id, p.id) = (profil, g."patrimoineId")
     WHERE g.user_id = profil AND g.shared IS NOT TRUE
@@ -197,7 +197,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "FUNC_PT_patrimoine"(profil, jour) s ON s.id = c."patrimoineId"
   LEFT JOIN "MP_core_projects" pr ON (pr.user_id, pr.id) = (profil, c."coreProjectId") $$;
 
-CALL "M_PROC_declarer_procedure"('PT', 'objectifs', 30, '02-lectures.sql',
+CALL "M_PROC_declare_procedure"('PT', 'objectifs', 30, '02-lectures.sql',
   p_enregistrer => false);
 
 -- Actifs patrimoniaux (Évolution A) : valorisation déterministe à la date lue à partir de la dernière réévaluation
@@ -229,12 +229,12 @@ LANGUAGE sql STABLE AS $$
            coalesce(a."budgetContributionCents", 0)::bigint AS part_bud,
            coalesce(
              a."annualRateBps",
-             round("M_FUNC_reglage_nombre"('patrimoine.tauxActif.' || a."assetType") * 100)::integer,
+             round("M_FUNC_setting_number"('patrimoine.tauxActif.' || a."assetType") * 100)::integer,
              0
            ) AS taux_bps,
            coalesce(
              a."valuationMethod",
-             "M_FUNC_reglage"('patrimoine.methodeValorisationActifs') #>> '{}',
+             "M_FUNC_setting"('patrimoine.methodeValorisationActifs') #>> '{}',
              'compound'
            ) AS methode,
            coalesce(a."residualValueCents", 0)::bigint AS plancher,
@@ -252,7 +252,7 @@ LANGUAGE sql STABLE AS $$
   evalue AS (
     SELECT b.*,
            CASE WHEN b.status = 'disposed' THEN 0::bigint
-                ELSE "M_FUNC_valeur_actif"(b.val_base, b.date_base, jour, b.taux_bps, b.methode, b.plancher) END AS valeur_courante
+                ELSE "M_FUNC_asset_value"(b.val_base, b.date_base, jour, b.taux_bps, b.methode, b.plancher) END AS valeur_courante
     FROM base b
   )
   SELECT e.id, e."patrimoineId", e.label, e."assetType", e.status, e."acquisitionDate",
@@ -266,7 +266,7 @@ LANGUAGE sql STABLE AS $$
   FROM evalue e
   ORDER BY e."acquisitionDate", e.id $$;
 
-CALL "M_PROC_declarer_procedure"('PT', 'actifs', 40, '02-lectures.sql', p_lecture => 'assets',
+CALL "M_PROC_declare_procedure"('PT', 'actifs', 40, '02-lectures.sql', p_lecture => 'assets',
   p_enregistrer => false);
 
 -- Détail du patrimoine (Évolution A) : sépare explicitement les liquidités (stock de départ + capitalisations)
@@ -300,7 +300,7 @@ LANGUAGE sql STABLE AS $$
   FROM "FUNC_PT_patrimoine"(profil, jour) w
   LEFT JOIN a ON a."patrimoineId" = w.id $$;
 
-CALL "M_PROC_declarer_procedure"('PT', 'detail', 50, '02-lectures.sql', p_lecture => 'wealthDetail',
+CALL "M_PROC_declare_procedure"('PT', 'detail', 50, '02-lectures.sql', p_lecture => 'wealthDetail',
   p_enregistrer => false);
 
 -- Cycles : chaque période enregistrée, avec le budget de vie et le patrimoine que suit sa liaison. Une période reste
@@ -319,7 +319,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN "PT_patrimoines" p ON (p.user_id, p.id) = (profil, m."patrimoineId")
   WHERE c.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('CL', 'cycles', 50, '02-lectures.sql',
+CALL "M_PROC_declare_procedure"('CL', 'cycles', 50, '02-lectures.sql',
   p_enregistrer => false);
 
 -- Résultats des clôtures d'une liaison de cycle (id = la liaison) : cumul, nombre de résultats positifs, négatifs et
@@ -335,7 +335,7 @@ LANGUAGE sql STABLE AS $$
   WHERE c.user_id = profil AND c.shared IS NOT TRUE
   GROUP BY c."cycleLinkId" $$;
 
-CALL "M_PROC_declarer_procedure"('CL', 'resultats', 60, '02-lectures.sql', p_lecture => 'cycles',
+CALL "M_PROC_declare_procedure"('CL', 'resultats', 60, '02-lectures.sql', p_lecture => 'cycles',
   p_enregistrer => false);
 
 -- Clôtures. Une clôture verse le résultat du cycle au patrimoine par une capitalisation : l'écart entre les deux doit
@@ -361,7 +361,7 @@ LANGUAGE sql STABLE AS $$
   ) AS d
   WHERE c.user_id = profil AND c.shared IS NOT TRUE $$;
 
-CALL "M_PROC_declarer_procedure"('CL', 'clotures', 70, '02-lectures.sql', p_lecture => 'allocations',
+CALL "M_PROC_declare_procedure"('CL', 'clotures', 70, '02-lectures.sql', p_lecture => 'allocations',
   p_enregistrer => false);
 
 -- Flux du cycle. Chaque période de cycle croisée avec chaque budget du profil, puis les paiements de ce budget tombés dans
@@ -377,9 +377,9 @@ LANGUAGE sql STABLE AS $$
   FROM "M_cycles" c
   JOIN "MB_budgets" b ON b.user_id = profil AND b.shared IS NOT TRUE
   LEFT JOIN "FUNC_MQ_flux_jour"(profil) d ON d."budgetId" = b.id
-   AND "M_FUNC_dans_periode"(d."realizedDate", c."periodStart", c."periodEnd")
+   AND "M_FUNC_in_period"(d."realizedDate", c."periodStart", c."periodEnd")
   WHERE c.user_id = profil
   GROUP BY c.id, c."cycleLinkId", c."periodStart", c."periodEnd", b.id $$;
 
-CALL "M_PROC_declarer_procedure"('CL', 'flux_cycle', 80, '02-lectures.sql', p_lecture => 'payments',
+CALL "M_PROC_declare_procedure"('CL', 'flux_cycle', 80, '02-lectures.sql', p_lecture => 'payments',
   p_enregistrer => false);

@@ -40,7 +40,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           └──▶ server.mjs #2 (port 3411, SOCLE_INSTANCE_ID=api-2)
                                        │
                                        ▼
-                                 PostgreSQL 17 (SOCLE_PG_URL, LISTEN/NOTIFY + M_limites)
+                                 PostgreSQL 17 (SOCLE_PG_URL, LISTEN/NOTIFY + M_limits)
 ```
 
 Le site et l'API sont servis sous **la même origine** : le cookie de session (`HttpOnly`, `SameSite=Lax`) et le
@@ -100,7 +100,7 @@ Le site (`scripts/site-server.mjs`) :
   - Les deux serveurs règlent `keepAliveTimeout = 65 s` / `headersTimeout = 66 s` (au-dessus du défaut 60 s de nginx/Caddy/ALB) et exemptent `/api/chub/flux` des timeouts socket.
 - **Journaux** : sortie standard et erreur, avec identifiant `x-request-id` par requête (format JSON structuré si `SOCLE_LOG_JSON=1`).
 - **Sécurité des pages** : le site envoie une CSP (scripts, styles, appels et cadres du site seul), `X-Frame-Options`,
-  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `api/src/moteur/m_services/m_http.mjs`).
+  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `m_moteur/api/m_services/m_http.mjs`).
   Aucun script en ligne n'est accepté : le seul, celui de l'aperçu de la navigation, est autorisé par son empreinte
   SHA-256 (`shared/navigation-preview-csp.json`, partagé entre `scripts/site-server.mjs` et Angular). Si le proxy
   d'hébergement pose sa propre CSP, il doit reprendre celle de `site-server.mjs` telle quelle (empreinte comprise),
@@ -111,7 +111,7 @@ Le site (`scripts/site-server.mjs`) :
   `style` restent permis (`style-src-attr`). Derrière un proxy HTTPS (`X-Forwarded-Proto: https`), le site envoie
   aussi `Strict-Transport-Security` (un an).
 - **Connexion** : 8 échecs par identifiant ou par adresse en 15 minutes bloquent les essais suivants ; avec PostgreSQL,
-  les compteurs sont dans la base (`M_limites`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
+  les compteurs sont dans la base (`M_limits`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
   l'appareil ; « se déconnecter partout » révoque tous les jetons du compte.
 
 ## 5. Vérifications avant ouverture
@@ -149,7 +149,7 @@ Le site (`scripts/site-server.mjs`) :
   - Sur le Mac : `npm run base:sauvegarder` (aussi lancé à chaque déploiement) produit un `.dump` et son empreinte. `npm run base:eprouver` en restaure un dans une base jetable et compare toutes les tables. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée (`npm run base:copier` rattrape les copies manquées). Restaurer ou annuler une mise à jour : [guide de sauvegarde et de retour arrière](SAUVEGARDE-ET-RETOUR-ARRIERE.md). Le format est celui de `restore-pg.sh`.
   - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
   - Restauration vers une cible dédiée (fichier compagnon `.sha256` obligatoire, transaction unique, contrôle `M_tables`/`M_partitions` + `base:verifier`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
-  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_lancements` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd`).
+  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_runs` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd`).
   - Sur le Mac, `npm run mac:automatismes -- --installer` pose deux agents `launchd` de session, aux chemins du poste : l'ouverture du site à l'ouverture de session, et le travail de la nuit (`npm run nuit`, 3 h 30) qui sauvegarde, restaure la sauvegarde dans une base jetable, compare toutes les tables, contrôle l'intégrité de tous les profils et prépare les calculs. Bilan dans `api/data/nuit.json`, lu par Réglages › État du site. Journaux dans `~/Library/Logs/rjs-forecast/`.
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :

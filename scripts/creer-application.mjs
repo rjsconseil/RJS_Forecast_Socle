@@ -14,7 +14,7 @@
 //   npm run app:creer -- --id demo --libelle "Démo" --prefix DM --cible /tmp/essai
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { FICHES, normaliserFiche, verifierEnsemble } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES, normaliserFiche, verifierEnsemble } from '../m_moteur/shared/m_registrations.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PREFIXES_RESERVES = new Set(['CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG', 'SY', 'AA', 'OM', 'DB', 'PG']);
@@ -173,7 +173,7 @@ export function resoudreOptionsApplication(brut, { fichesExistantes = FICHES } =
     },
   };
 
-  // Validation stricte par les mêmes règles que le socle réel (`m_inscriptions.mjs`).
+  // Validation stricte par les mêmes règles que le socle réel (`m_registrations.mjs`).
   const fiche = normaliserFiche(ficheBrute, id, `shared/applications/${id}.json`);
   verifierEnsemble([...fichesExistantes, fiche]);
 
@@ -338,7 +338,7 @@ export async function scenario${pascal}({ parler, cookie, requestKey }) {
   if (!sansSql && etatsPath && sqlPath) {
     const tableSql = `${prefix}_${collection}`;
     fichiers[etatsPath] = `// États et transitions de l'application ${libelle}.
-import { m_etat as etat } from '../moteur/m_etats.mjs';
+import { m_state as etat } from '../moteur/m_states.mjs';
 
 export const etats = Object.freeze([
   Object.freeze({
@@ -362,9 +362,9 @@ export const transitions = Object.freeze([
 `;
 
     fichiers[sqlPath] = `-- ${libelle} (section ${prefix}_) — générée par \`npm run app:creer\`.
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_${prefix}_element_ouvert', 'statut', '${tableSql}', 'statut', 'ouvert');
+CALL "M_PROC_sync_state_filter"('FUNC_${prefix}_element_ouvert', 'statut', '${tableSql}', 'statut', 'ouvert');
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_${prefix}_elements',
   'profil text, jour date',
   $r$TABLE (id text, titre text, note text, statut text, ouvert boolean)$r$,
@@ -377,7 +377,7 @@ CALL "M_PROC_declarer_traitement"(
   '${sqlPath.split('/').pop()}'
 );
 
-CALL "M_PROC_declarer_procedure"('${prefix}', 'elements', 10, '${sqlPath.split('/').pop()}', p_lecture => '${lectureNom}', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('${prefix}', 'elements', 10, '${sqlPath.split('/').pop()}', p_lecture => '${lectureNom}', p_enregistrer => false);
 `;
   }
 

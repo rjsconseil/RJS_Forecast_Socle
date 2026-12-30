@@ -1,10 +1,10 @@
 // Lot 2C & 2D — Parité des seuils de jauge SQL (`seuil.jauges`) dans `budget-partage` / `famille`
-// et garde PostgreSQL natif sur `M_transitions` (`M_PROC_attacher_triggers_transitions`).
+// et garde PostgreSQL natif sur `M_transitions` (`M_PROC_attach_transition_triggers`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { makeUser } from './helpers.mjs';
 import { creerFoyer, servirSite } from './famille-support.mjs';

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer, planDInstallation } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer, planDInstallation } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 
 test('Entités · mêmes relations dans le catalogue, les clés et le contrôle des orphelins', async t => {
   const base = await ouvrirBaseEssai();
@@ -18,12 +18,12 @@ test('Entités · mêmes relations dans le catalogue, les clés et le contrôle 
     assert.equal(liens.length, plan.flatMap(t => t.foreignKeys).length);
     assert.ok(liens.every(l => l.nom === l.conname && l.convalidated && l.condeferrable && l.condeferred && l.cible));
     const { rows: champs } = await c.query(`SELECT e.table_name, f.nom, a.attnotnull
-      FROM \"M_entites\" e CROSS JOIN LATERAL unnest(e.obligatoires) f(nom)
+      FROM \"M_entities\" e CROSS JOIN LATERAL unnest(e.obligatoires) f(nom)
       LEFT JOIN pg_attribute a ON a.attrelid = to_regclass(quote_ident(e.table_name)) AND a.attname = f.nom`);
     assert.ok(champs.length > 20 && champs.every(r => r.attnotnull));
     await c.query('BEGIN');
     await c.query(`INSERT INTO "M_envelope_returns" (id,user_id,revision,"envelopeId") VALUES ('r','u',1,'introuvable')`);
-    assert.deepEqual((await c.query('SELECT collection, champ, cible FROM "M_VIEW_orphelins"')).rows,
+    assert.deepEqual((await c.query('SELECT collection, champ, cible FROM "M_VIEW_orphans"')).rows,
       [{ collection: 'envelopeReturns', champ: 'envelopeId', cible: 'introuvable' }]);
     await c.query('ROLLBACK');
   } finally { await c.end(); }

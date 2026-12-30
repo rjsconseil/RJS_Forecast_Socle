@@ -175,35 +175,35 @@ La base PostgreSQL est le cœur de cette organisation. Elle conserve les faits, 
 
 Une fonction mérite d’entrer dans le moteur si l’on peut remplacer les noms du produit par des entrées explicites et tester le comportement séparément. Répartir une enveloppe entre des éléments est réutilisable. Reconnaître qu’ici ces éléments sont des tâches d’un projet de la vie, et que le financeur est le budget de vie, relève de l’adaptation à Forecast.
 
-**Convention retenue.** Dans le [tome 5](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), le récit commence par le registre en M1 et traite les calculs en M4. Le [manifeste exécutable](../../api/src/moteur/m_manifeste_moteur.mjs) place le noyau SQL et la précompilation en M1, le registre et les réglages en M4. On conserve les deux ensembles du tome et les identifiants du manifeste. Une formule fait ainsi intervenir M4 pour sa définition et M1 pour son exécution SQL.
+**Convention retenue.** Dans le [tome 5](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md), le récit commence par le registre en M1 et traite les calculs en M4. Le [manifeste exécutable](../../m_moteur/api/m_engine_manifest.mjs) place le noyau SQL et la précompilation en M1, le registre et les réglages en M4. On conserve les deux ensembles du tome et les identifiants du manifeste. Une formule fait ainsi intervenir M4 pour sa définition et M1 pour son exécution SQL.
 
 ### 1.2 Le Moteur Général et son code · M1 à M5
 
-**M1 · Qu’est-ce qui a changé et que faut-il calculer ?** Le [noyau SQL](../../base-de-donnees/moteur/m_noyau.sql) reçoit des modèles, des paramètres et les versions des données. Il prépare les calculs, compare les empreintes et ouvre les lectures de résultats. Si une formule de marge change, c’est ici qu’on cherche les traitements SQL qui l’utilisent.
+**M1 · Qu’est-ce qui a changé et que faut-il calculer ?** Le [noyau SQL](../../m_moteur/base-de-donnees/m_core.sql) reçoit des modèles, des paramètres et les versions des données. Il prépare les calculs, compare les empreintes et ouvre les lectures de résultats. Si une formule de marge change, c’est ici qu’on cherche les traitements SQL qui l’utilisent.
 
-**M2 · Pour qui et à quelle révision travaille-t-on ?** Le [gestionnaire de données](../../api/src/moteur/m_stockage/m_gestionnaire.mjs) tient les vues en mémoire, les files d’écriture et les révisions. L’[adaptateur PostgreSQL](../../api/src/moteur/m_stockage/m_sgbd.mjs) lit et persiste les partitions. Deux profils peuvent avoir chacun un projet *Cuisine* sans partager le moindre règlement. Une session qui revient après une modification doit retrouver une vue à jour.
+**M2 · Pour qui et à quelle révision travaille-t-on ?** Le [gestionnaire de données](../../m_moteur/api/m_storage/m_manager.mjs) tient les vues en mémoire, les files d’écriture et les révisions. L’[adaptateur PostgreSQL](../../m_moteur/api/m_storage/m_sgbd.mjs) lit et persiste les partitions. Deux profils peuvent avoir chacun un projet *Cuisine* sans partager le moindre règlement. Une session qui revient après une modification doit retrouver une vue à jour.
 
-**M3 · Qui peut changer cet objet ?** [Object Management](../../api/src/moteur/m_objets/m_om.mjs), abrégé OM, identifie la nature, le propriétaire, les références et la révision. Il suit les objets créés ou modifiés et rassemble la commande, le reçu éventuel et son journal. Un formulaire d’édition de tâche ne peut pas s’attribuer le droit d’écrire directement une opération.
+**M3 · Qui peut changer cet objet ?** [Object Management](../../m_moteur/api/m_objects/m_om.mjs), abrégé OM, identifie la nature, le propriétaire, les références et la révision. Il suit les objets créés ou modifiés et rassemble la commande, le reçu éventuel et son journal. Un formulaire d’édition de tâche ne peut pas s’attribuer le droit d’écrire directement une opération.
 
-**M4 · Quelles règles et quels acteurs sont disponibles ?** Le [registre](../../api/src/moteur/m_registre.mjs) vérifie les dépendances, les natures, les rôles et les extensions. La [gestion des règles](../../api/src/moteur/m_reglages/) fournit les paramètres effectifs, métriques, droits et conventions d’affichage. Un changement d’objectif et une modification de la formule commune d’un indicateur n’ont ni la même portée ni le même circuit de validation.
+**M4 · Quelles règles et quels acteurs sont disponibles ?** Le [registre](../../m_moteur/api/m_registry.mjs) vérifie les dépendances, les natures, les rôles et les extensions. La [gestion des règles](../../m_moteur/api/m_settings/) fournit les paramètres effectifs, métriques, droits et conventions d’affichage. Un changement d’objectif et une modification de la formule commune d’un indicateur n’ont ni la même portée ni le même circuit de validation.
 
-**M5 · Comment l’extérieur accède-t-il au travail ?** Les [services](../../api/src/moteur/m_services/) accueillent les requêtes, appliquent les contrôles de transport et de session, construisent le bus générique et annoncent les changements. La liste des demandes Forecast leur est fournie par le produit. Cette injection rend possible un autre catalogue sans intégrer de règle « cuisine » ou « budget de vie » dans le transport.
+**M5 · Comment l’extérieur accède-t-il au travail ?** Les [services](../../m_moteur/api/m_services/) accueillent les requêtes, appliquent les contrôles de transport et de session, construisent le bus générique et annoncent les changements. La liste des demandes Forecast leur est fournie par le produit. Cette injection rend possible un autre catalogue sans intégrer de règle « cuisine » ou « budget de vie » dans le transport.
 
 ### 1.3 Le Moteur Forecast et son code · M6 à M10
 
-**M6 · Quand un fait doit-il apparaître ?** Le [temps civil](../../base-de-donnees/moteur/m_temps.sql) transforme une série et une fenêtre de dates en occurrences. La série « loyer mensuel » n’est créée qu’une fois. Une occurrence réglée ou écartée possède une trace spécifique. La clé de rapprochement doit rester celle de l’échéance, même quand le paiement est décalé. Générer douze lignes définitives à chaque affichage ferait perdre cette distinction.
+**M6 · Quand un fait doit-il apparaître ?** Le [temps civil](../../m_moteur/base-de-donnees/m_time.sql) transforme une série et une fenêtre de dates en occurrences. La série « loyer mensuel » n’est créée qu’une fois. Une occurrence réglée ou écartée possède une trace spécifique. La clé de rapprochement doit rester celle de l’échéance, même quand le paiement est décalé. Générer douze lignes définitives à chaque affichage ferait perdre cette distinction.
 
-**M7 · Quelle version du passé conserver ?** Les [périodes, décisions et instantanés](../../api/src/moteur/m_cycles/) distinguent ce qui évolue encore et ce qui a été certifié. La [partie SQL](../../base-de-donnees/moteur/m_cycles_clotures.sql) rapproche les points ouverts des décisions. Le projet de vie choisit quels points sont pertinents. Une clôture ne prend son sens que si on peut encore expliquer, trois mois plus tard, les moyens disponibles et les reports décidés ce jour-là.
+**M7 · Quelle version du passé conserver ?** Les [périodes, décisions et instantanés](../../m_moteur/api/m_cycles/) distinguent ce qui évolue encore et ce qui a été certifié. La [partie SQL](../../m_moteur/base-de-donnees/m_cycle_closures.sql) rapproche les points ouverts des décisions. Le projet de vie choisit quels points sont pertinents. Une clôture ne prend son sens que si on peut encore expliquer, trois mois plus tard, les moyens disponibles et les reports décidés ce jour-là.
 
-**M8 · Que peut-on engager ?** Une enveloppe porte une cible, des moyens et une date d’attribution. Les [primitives](../../api/src/moteur/m_enveloppes/m_regles.mjs) traduisent les notions génériques de financeur et de mode de coût. Les [calculs SQL](../../base-de-donnees/moteur/m_enveloppes.sql) rapprochent moyens et flux. La zone FN décide ensuite comment instruire une demande. L’enveloppe de 1 200 € et l’achat de 60 € ont deux identités et deux cycles de vie.
+**M8 · Que peut-on engager ?** Une enveloppe porte une cible, des moyens et une date d’attribution. Les [primitives](../../m_moteur/api/m_envelopes/m_rules.mjs) traduisent les notions génériques de financeur et de mode de coût. Les [calculs SQL](../../m_moteur/base-de-donnees/m_envelopes.sql) rapprochent moyens et flux. La zone FN décide ensuite comment instruire une demande. L’enveloppe de 1 200 € et l’achat de 60 € ont deux identités et deux cycles de vie.
 
-**M9 · Où se situe la limite ?** Le [référentiel des postes et plafonds](../../base-de-donnees/moteur/m_plafonds.sql) rassemble les postes communs et personnels. Le [service de jauges](../../api/src/moteur/m_services/m_plafonds.mjs) traduit un rapport de consommation en niveau de vigilance. Un plafond de poste peut avertir. Une limite de financement peut exiger une décision avant de payer. Les présenter avec le même message conduirait à une mauvaise action.
+**M9 · Où se situe la limite ?** Le [référentiel des postes et plafonds](../../m_moteur/base-de-donnees/m_caps.sql) rassemble les postes communs et personnels. Le [service de jauges](../../m_moteur/api/m_services/m_caps.mjs) traduit un rapport de consommation en niveau de vigilance. Un plafond de poste peut avertir. Une limite de financement peut exiger une décision avant de payer. Les présenter avec le même message conduirait à une mauvaise action.
 
-**M10 · Comment lire la suite ?** La [hiérarchie](../../api/src/moteur/m_services/m_hierarchie.mjs) agrège des éléments et dérive un état parent. Le [simulateur](../../api/src/moteur/m_services/m_simulateur.mjs) déroule les échéances et les hypothèses. Les [signaux](../../api/src/moteur/m_services/m_signaux.mjs) classent les points à traiter. Une trajectoire dépend de ses hypothèses. Elle ne doit ni créer un paiement ni faire passer un objectif futur pour du patrimoine acquis.
+**M10 · Comment lire la suite ?** La [hiérarchie](../../m_moteur/api/m_services/m_hierarchy.mjs) agrège des éléments et dérive un état parent. Le [simulateur](../../m_moteur/api/m_services/m_simulator.mjs) déroule les échéances et les hypothèses. Les [signaux](../../m_moteur/api/m_services/m_signals.mjs) classent les points à traiter. Une trajectoire dépend de ses hypothèses. Elle ne doit ni créer un paiement ni faire passer un objectif futur pour du patrimoine acquis.
 
 ### 1.4 La preuve utile de réutilisation
 
-Trois répertoires contiennent les fonctions portables du moteur. [base-de-donnees/moteur](../../base-de-donnees/moteur/) installe les objets PostgreSQL. [api/src/moteur](../../api/src/moteur/) les exploite et assemble les modules. [shared/moteur](../../shared/moteur/) partage les conventions nécessaires sans les redéfinir de chaque côté.
+Trois répertoires contiennent les fonctions portables du moteur. [m_moteur/base-de-donnees](../../m_moteur/base-de-donnees/) installe les objets PostgreSQL. [m_moteur/api](../../m_moteur/api/) les exploite et assemble les modules. [m_moteur/shared](../../m_moteur/shared/) partage les conventions nécessaires sans les redéfinir de chaque côté.
 
 Pour une application de suivi d’interventions, M1 à M5 suffisent à identifier les opérations, contrôler les droits et tenir le journal. Pour une application d’entretien périodique dotée d’un budget, les échéances de M6 et les moyens de M8 s’ajoutent. Les ordres d’intervention et leurs décisions restent propres au produit. Ces exemples illustrent une possibilité. Les essais [moteur autonome](../../api/test/moteur-autonome.test.mjs) et [extraction hors dépôt](../../api/test/moteur-extraction.test.mjs) vérifient réellement l’exécution d’une application tierce sans les modules Forecast.
 
@@ -213,32 +213,32 @@ Pour une application de suivi d’interventions, M1 à M5 suffisent à identifie
 
 ### 2.1 Avant qu’un utilisateur ouvre la page
 
-L’[installation](../../base-de-donnees/moteur/m_installer.mjs) et le [démarrage de l’API](../../api/src/moteur/m_index.mjs) ont des missions distinctes. L’installateur crée le schéma à partir des déclarations, installe les objets compatibles avec les modules présents, assemble les extensions SQL et prépare les catalogues. Le site ouvre une base déjà installée. Le moteur ne doit pas improviser la structure manquante au milieu d’une commande.
+L’[installation](../../m_moteur/base-de-donnees/m_installer.mjs) et le [démarrage de l’API](../../m_moteur/api/m_index.mjs) ont des missions distinctes. L’installateur crée le schéma à partir des déclarations, installe les objets compatibles avec les modules présents, assemble les extensions SQL et prépare les catalogues. Le site ouvre une base déjà installée. Le moteur ne doit pas improviser la structure manquante au milieu d’une commande.
 
 À l’ouverture, `createSocle` assemble les modules. Le gestionnaire vérifie la présence des tables, charge la partition système et rend les catalogues disponibles dans le contexte de cette instance. Les données des profils sont chargées selon les besoins. Le serveur compose les routes et lie les demandes CHUB aux acteurs effectivement présents. Sans table de calcul il manque une capacité de la base. Sans acteur il manque une cible du bus. Repeindre le bouton ne résout aucun de ces deux cas.
 
-Un changement de schéma passe par l’installation et la [reprise des données](../../base-de-donnees/moteur/m_recharger.mjs). La révision étudiée a déjà remplacé de nombreux noms `PARAM_*` par `M_*`. Les noms historiques persistent dans certains commentaires. Les noms actifs sont ceux du schéma installé. Le test de migration n’autorise aucune réinstallation sur la base d’un utilisateur pendant une recette.
+Un changement de schéma passe par l’installation et la [reprise des données](../../m_moteur/base-de-donnees/m_reload.mjs). La révision étudiée a déjà remplacé de nombreux noms `PARAM_*` par `M_*`. Les noms historiques persistent dans certains commentaires. Les noms actifs sont ceux du schéma installé. Le test de migration n’autorise aucune réinstallation sur la base d’un utilisateur pendant une recette.
 
 ### 2.2 Lire la base selon ce que l’on cherche
 
 **Le fait.** `MQ_operations` contient une opération. `MP_tasks` porte sa tâche éventuelle. `MB_budgets` identifie le budget auquel l’opération est attachée. Ces tables répondent à « que s’est-il passé ? ». Un libellé commun ne suffit jamais à joindre deux objets. Les identifiants et la portée du profil sont essentiels.
 
-**La structure.** Les [tables du moteur](../../base-de-donnees/moteur/m_tables.mjs) décrivent les collections dans `M_tables`, les objets et leurs liens dans `M_entites` et `M_relations`, les champs et les détails normalisés dans `M_colonnes` et `M_details`. Un détail relationnel absent doit rester détectable. Recréer silencieusement une valeur vide ferait passer une anomalie pour une décision de l’utilisateur.
+**La structure.** Les [tables du moteur](../../m_moteur/base-de-donnees/m_tables.mjs) décrivent les collections dans `M_tables`, les objets et leurs liens dans `M_entities` et `M_relations`, les champs et les détails normalisés dans `M_columns` et `M_details`. Un détail relationnel absent doit rester détectable. Recréer silencieusement une valeur vide ferait passer une anomalie pour une décision de l’utilisateur.
 
-**Les règles.** `M_etats` donne le vocabulaire et les groupes, `M_transitions` encadre les passages d’un état à un autre, `M_listes` donne les choix, `M_diagnostics` les situations à signaler. `M_reglages` porte les définitions et valeurs d’origine. `REG_parameters` et `REG_profile_parameters` portent les personnalisations selon la portée admise. L’interface montre la valeur effective et, si nécessaire, son origine.
+**Les règles.** `M_states` donne le vocabulaire et les groupes, `M_transitions` encadre les passages d’un état à un autre, `M_lists` donne les choix, `M_diagnostics` les situations à signaler. `M_settings` porte les définitions et valeurs d’origine. `REG_parameters` et `REG_profile_parameters` portent les personnalisations selon la portée admise. L’interface montre la valeur effective et, si nécessaire, son origine.
 
-**Le calcul.** `M_formules` décrit les expressions. `M_traitements` décrit les modèles SQL qui les emploient. `M_procedures` relie une fonction de calcul, son résultat et sa lecture. `M_lectures` est le répertoire des jeux de données accessibles aux modules. Le résultat technique d’une procédure reste distinct du dossier métier.
+**Le calcul.** `M_formulas` décrit les expressions. `M_treatments` décrit les modèles SQL qui les emploient. `M_procedures` relie une fonction de calcul, son résultat et sa lecture. `M_readings` est le répertoire des jeux de données accessibles aux modules. Le résultat technique d’une procédure reste distinct du dossier métier.
 
-**La preuve et la fraîcheur.** `M_objet_meta` conserve des métadonnées d’objet. `M_journal` retrace la commande. `SY_creation_requests` permet de reconnaître une création rejouée. `M_partitions` indique quelle révision est publiée. `M_versions`, `M_empreintes` et `M_lancements` servent à établir la validité ou à expliquer l’exécution d’un calcul. `M_snapshots` et `M_snapshot_items` conservent l’état retenu lors d’un événement tel qu’une clôture. Le cache peut être recalculé. L’instantané témoigne d’une décision passée.
+**La preuve et la fraîcheur.** `M_object_meta` conserve des métadonnées d’objet. `M_journal` retrace la commande. `SY_creation_requests` permet de reconnaître une création rejouée. `M_partitions` indique quelle révision est publiée. `M_versions`, `M_fingerprints` et `M_runs` servent à établir la validité ou à expliquer l’exécution d’un calcul. `M_snapshots` et `M_snapshot_items` conservent l’état retenu lors d’un événement tel qu’une clôture. Le cache peut être recalculé. L’instantané témoigne d’une décision passée.
 
 ### 2.3 De la formule au chiffre
 
 Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventilation](../../base-de-donnees/objets/10-financement-fn.sql), le modèle appelle `@formule(financement.tresorerieRestante | part => x.part, paye => x.paye)`. La ligne donne des valeurs à deux entrées nommées. Le sens du calcul reste décrit par la formule. Le modèle sait sur quelles lignes travailler.
 
 1. Le produit déclare ses [calculs](../../api/src/produit/calculs/) et ses [métriques BPM](../../api/src/modules/mon-projet-de-vie/metrics.mjs). Le moteur distingue notamment un calcul sur des entrées, un agrégat sur des lignes et une métrique qui peut dépendre d’autres chiffres.
-2. L’[analyse de l’expression](../../shared/moteur/m_formules.mjs) et sa [traduction SQL](../../shared/moteur/m_formules_sql.mjs) structurent la règle. Le modèle réutilise les entrées autorisées. Le navigateur n’envoie pas de SQL.
-3. `M_PROC_declarer_traitement` enregistre le modèle. `M_FUNC_resoudre_macros_formule` remplace les appels par les expressions attendues. `M_PROC_compiler_calculs` prépare les fonctions de calcul. Les dépendances permettent de cibler les recompilations lorsqu’une formule évolue.
-4. `M_PROC_declarer_procedure` organise la lecture du résultat. Pour la ventilation, suivre `FUNC_FN_ventilations` → `FN_res_ventilations` lorsque le résultat est enregistré → `PROC_FN_ventilations` → lecture `fnVentilations`. La procédure peut aussi calculer et rendre un résultat sans le conserver. La table de résultat n’a pas vocation à recevoir une saisie utilisateur.
+2. L’[analyse de l’expression](../../m_moteur/shared/m_formulas.mjs) et sa [traduction SQL](../../m_moteur/shared/m_formulas_sql.mjs) structurent la règle. Le modèle réutilise les entrées autorisées. Le navigateur n’envoie pas de SQL.
+3. `M_PROC_declare_treatment` enregistre le modèle. `M_FUNC_resolve_formula_macros` remplace les appels par les expressions attendues. `M_PROC_compile_treatments` prépare les fonctions de calcul. Les dépendances permettent de cibler les recompilations lorsqu’une formule évolue.
+4. `M_PROC_declare_procedure` organise la lecture du résultat. Pour la ventilation, suivre `FUNC_FN_ventilations` → `FN_res_ventilations` lorsque le résultat est enregistré → `PROC_FN_ventilations` → lecture `fnVentilations`. La procédure peut aussi calculer et rendre un résultat sans le conserver. La table de résultat n’a pas vocation à recevoir une saisie utilisateur.
 5. Le serveur restitue le montant, son contexte et, si le contrat le prévoit, ses entrées. Le composant applique le format choisi. Le montant de 6 000 centimes se lit 60 €. Une métrique déjà exprimée en euros, telle la valeur de `bpm.resultatPeriode`, ne doit pas subir une deuxième conversion.
 
 **À contrôler lors d’une modification.** Changer la définition d’un libellé, changer la formule et corriger une ligne sont trois actions distinctes. La première modifie la lecture humaine. La deuxième peut modifier les résultats recalculables pour plusieurs profils. La troisième touche un fait d’un profil. Une modification de réglage ne doit pas écrire de nouveaux mouvements pour simuler son effet.
@@ -251,19 +251,19 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 |---|---:|---|
 | `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 6 | Six interfaces enregistrées (`id = 2..7` : `mon-projet-de-vie` standard, `famille`, `financement`, `programme`, `exploitation`, `forge`) |
-| `M_formules` | 203 | Expressions déclarées dans cette installation |
-| `M_reglages` | 937 | Définitions de réglages |
-| `M_listes` | 135 | Lignes de listes, plusieurs codes possibles par liste |
-| `M_etats` et `M_transitions` | 190 et 82 | Valeurs et transitions déclarées |
+| `M_formulas` | 203 | Expressions déclarées dans cette installation |
+| `M_settings` | 937 | Définitions de réglages |
+| `M_lists` | 135 | Lignes de listes, plusieurs codes possibles par liste |
+| `M_states` et `M_transitions` | 190 et 82 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
-| `M_traitements` | 33 | Modèles de traitement enregistrés |
-| `M_lectures` | 76 | toutes rattachées à une procédure (`0` lecture directe sans procédure) |
+| `M_treatments` | 33 | Modèles de traitement enregistrés |
+| `M_readings` | 76 | toutes rattachées à une procédure (`0` lecture directe sans procédure) |
 
 On peut vérifier les deux derniers chemins avec cette requête de lecture, sur un schéma de recette déjà sélectionné. Les guillemets conservent la casse des noms PostgreSQL.
 
 ```sql
 SELECT l.nom AS lecture, l.procedure, p."fonctionCalcul", p."tableResultat"
-FROM "M_lectures" AS l
+FROM "M_readings" AS l
 JOIN "M_procedures" AS p ON p.nom = l.procedure
 ORDER BY l.nom;
 ```
@@ -280,7 +280,7 @@ La lecture « Règlements par cycle » choisit le profil, la période et le nomb
 
 Un **lot** est ici un ensemble nommé de lignes nécessaires au serveur. Les 13 lots déclarés pour `/api/mon-projet-de-vie/reglements-par-cycle` ne représentent donc ni 13 clics, ni 13 requêtes HTTP, ni nécessairement 13 calculs relancés. On y trouve notamment `projects`, `fnEnveloppes`, `fnVentilations`, `operations`, `postings`, `periodes` et `reglementsCycles`. Ce dernier est calculé par [PROC_MP_reglements_cycles](../../base-de-donnees/objets/18-reglements-cycles.sql). [BPM](../../api/src/modules/mon-projet-de-vie/reglements-par-cycle.mjs) range ensuite les lignes par projet, source et période.
 
-Lorsque les lectures ne sont pas immédiatement disponibles, [le lecteur SQL](../../api/src/moteur/m_stockage/m_ecrans.mjs) vérifie la révision et travaille sur une image cohérente en `REPEATABLE READ READ ONLY`. `M_PROC_ouvrir_lots` groupe l’ouverture des procédures. Le client enchaîne ensuite les récupérations de curseurs et les fermetures. **Deux allers-retours** désignent le principe de regroupement de cette partie du protocole. Les contrôles de révision, les limites de transaction et le trajet navigateur–serveur s’ajoutent. Une lecture peut aussi laisser des traces techniques de cache ou de lancement sans modifier de fait financier.
+Lorsque les lectures ne sont pas immédiatement disponibles, [le lecteur SQL](../../m_moteur/api/m_storage/m_screens.mjs) vérifie la révision et travaille sur une image cohérente en `REPEATABLE READ READ ONLY`. `M_PROC_open_batches` groupe l’ouverture des procédures. Le client enchaîne ensuite les récupérations de curseurs et les fermetures. **Deux allers-retours** désignent le principe de regroupement de cette partie du protocole. Les contrôles de révision, les limites de transaction et le trajet navigateur–serveur s’ajoutent. Une lecture peut aussi laisser des traces techniques de cache ou de lancement sans modifier de fait financier.
 
 Trois notions de durée coexistent. La vue en mémoire dépend du profil, du jour et de sa fraîcheur. Les résultats SQL réutilisables dépendent des entrées versionnées et des paramètres. Les instantanés historiques sont reliés à une décision. Vider le premier niveau ne doit pas changer le dernier.
 
@@ -288,8 +288,8 @@ Trois notions de durée coexistent. La vue en mémoire dépend du profil, du jou
 
 1. **Entrée.** HTTP identifie la session et la cible, vérifie les droits et la portée. Le module valide les champs de son ressort. Un identifiant reçu dans un formulaire ne donne aucun droit sur l’objet.
 2. **Création ou édition.** Une création protégée par OM exige une `requestKey` stable de 8 à 200 caractères. L’empreinte porte sur la commande, le profil logique et le contenu. Même clé et même empreinte permettent de retrouver le résultat. Une clé déjà utilisée pour un autre contenu donne `IDEMPOTENCY_CONFLICT`. Pour une édition, la révision attendue concerne l’objet désigné par la commande.
-3. **Brouillon.** [OM](../../api/src/moteur/m_objets/m_om.mjs) ouvre un état de travail à partir d’une vue publiée immuable. Le propriétaire crée ou modifie l’objet, contrôle les références, appelle les gardes et les réactions prévues. Une seule demande peut produire plusieurs objets suivis dans le même brouillon.
-4. **Vérification des conséquences.** Quand une garde a besoin du nouveau total, [les passes de calcul](../../api/src/moteur/m_stockage/m_changements.mjs) font évaluer le brouillon par PostgreSQL. Une projection intermédiaire utilise `SAVEPOINT rjs_apercu`. Le retour au point de sauvegarde annule ces écritures d’essai avant la poursuite. Un aperçu utilisateur utilise le même principe d’annulation et n’acquiert aucune charge.
+3. **Brouillon.** [OM](../../m_moteur/api/m_objects/m_om.mjs) ouvre un état de travail à partir d’une vue publiée immuable. Le propriétaire crée ou modifie l’objet, contrôle les références, appelle les gardes et les réactions prévues. Une seule demande peut produire plusieurs objets suivis dans le même brouillon.
+4. **Vérification des conséquences.** Quand une garde a besoin du nouveau total, [les passes de calcul](../../m_moteur/api/m_storage/m_changes.mjs) font évaluer le brouillon par PostgreSQL. Une projection intermédiaire utilise `SAVEPOINT rjs_apercu`. Le retour au point de sauvegarde annule ces écritures d’essai avant la poursuite. Un aperçu utilisateur utilise le même principe d’annulation et n’acquiert aucune charge.
 5. **Différence et propriété.** Le gestionnaire compare l’avant et l’après. Il vérifie les modifications suivies, les partitions et les références. Une commande sans changement peut rendre `written: false`. Le refus d’une garde doit laisser intact l’état publié.
 6. **Persistance.** La tentative utilise une unité SQL en `REPEATABLE READ`. Le moteur vérifie les versions, écrit les changements et leurs compléments, puis relit les résultats nécessaires avant validation. Si une partie échoue, la transaction est annulée. Le reçu d’une création, le journal et ses objets doivent raconter la même histoire.
 7. **Publication.** Après le succès SQL, le gestionnaire publie la nouvelle révision et rattache les lots conservés ou recalculés. L’API répond. Si une révision a changé, le canal de notification peut prévenir les autres vues. Un écran qui ne se rafraîchit pas ne suffit pas à conclure à une écriture perdue.
@@ -306,7 +306,7 @@ Dans le code étudié, la limite interne de relectures d’un brouillon est de 2
 
 ### 3.4 Pourquoi réutiliser un résultat est une décision contrôlée
 
-[`planRelecture`](../../api/src/moteur/m_lectures/m_relecture.mjs) n’autorise une reprise partielle que si le changement local est démontrable. Une seule partition de profil, un pas de révision, le même jour, des lots complets et un graphe connu permettent d’identifier les lectures à reprendre. Une nouvelle capture implique de tenir compte des tables d’instantanés. Une table inconnue, un changement système ou des réglages transverses conduisent au chemin conservateur.
+[`planRelecture`](../../m_moteur/api/m_readings/m_reread.mjs) n’autorise une reprise partielle que si le changement local est démontrable. Une seule partition de profil, un pas de révision, le même jour, des lots complets et un graphe connu permettent d’identifier les lectures à reprendre. Une nouvelle capture implique de tenir compte des tables d’instantanés. Une table inconnue, un changement système ou des réglages transverses conduisent au chemin conservateur.
 
 **Test mental.** Modifier un libellé de tâche peut laisser intacts certains agrégats. Changer le mode de financement peut déplacer une charge entre résultat et stock. Changer une formule de portée globale peut concerner plusieurs profils. Une optimisation doit démontrer l’équivalence avec une relecture complète dans ces trois situations.
 
@@ -333,36 +333,36 @@ flowchart LR
     R --> V["Composition et restitution"]
 ```
 
-Le dessin montre des chemins possibles. La règle de [compilation](../../base-de-donnees/moteur/m_extensions_sql.mjs) impose qu’une dépendance entre étages aille d’un numéro inférieur vers un numéro supérieur. Un étage 2 peut utiliser directement l’étage 0. Il n’existe aucune obligation de lire l’étage 1. `M_VIEW_calendrier` lit directement les événements admis. La boucle de vie « budget → dépenses → patrimoine → nouveau budget » s’étend dans le temps et ne crée pas de boucle de calcul SQL.
+Le dessin montre des chemins possibles. La règle de [compilation](../../m_moteur/base-de-donnees/m_extensions_sql.mjs) impose qu’une dépendance entre étages aille d’un numéro inférieur vers un numéro supérieur. Un étage 2 peut utiliser directement l’étage 0. Il n’existe aucune obligation de lire l’étage 1. `M_VIEW_calendar` lit directement les événements admis. La boucle de vie « budget → dépenses → patrimoine → nouveau budget » s’étend dans le temps et ne crée pas de boucle de calcul SQL.
 
 ### 4.2 Les douze entrées et transformations SQL
 
-Les sept entrées possèdent un schéma connu par `M_EXT_C_contratsEtage0`. Des producteurs peuvent s’ajouter par `M_EXT_sql`. Si aucun n’est disponible, le compilateur sait fournir une vue vide typée. Cela permet d’installer un ensemble de modules plus petit. Une vue vide valide ne prouve toutefois pas qu’une source attendue a été correctement raccordée.
+Les sept entrées possèdent un schéma connu par `M_EXT_C_stage0Contracts`. Des producteurs peuvent s’ajouter par `M_EXT_sql`. Si aucun n’est disponible, le compilateur sait fournir une vue vide typée. Cela permet d’installer un ensemble de modules plus petit. Une vue vide valide ne prouve toutefois pas qu’une source attendue a été correctement raccordée.
 
 | Contrat | Qui apporte quoi | Question à laquelle il contribue |
 |---|---|---|
-| `M_EXT_0_mouvements` | Budget projette les opérations datées | Qu’est-ce qui est déjà enregistré ? |
+| `M_EXT_0_movements` | Budget projette les opérations datées | Qu’est-ce qui est déjà enregistré ? |
 | `M_EXT_0_series` | Budget décrit les récurrences | Quelles occurrences peuvent exister ? |
-| `M_EXT_0_elements` | Adaptation Budget des tâches et de leurs parts | Sur quel élément imputer ce coût ? |
-| `M_EXT_0_liens_enveloppes` | Budget relie conteneur, enveloppe et parent | Quel financeur porte le projet ? |
-| `M_EXT_0_taxonomie` | Budget apporte les postes personnalisés | À quel poste rattacher la ligne ? |
-| `M_EXT_0_evenements` | Noyau, Budget et Patrimoine déclarent des branches | Quel fait est daté et présentable ? |
+| `M_EXT_0_items` | Adaptation Budget des tâches et de leurs parts | Sur quel élément imputer ce coût ? |
+| `M_EXT_0_envelope_links` | Budget relie conteneur, enveloppe et parent | Quel financeur porte le projet ? |
+| `M_EXT_0_taxonomy` | Budget apporte les postes personnalisés | À quel poste rattacher la ligne ? |
+| `M_EXT_0_events` | Noyau, Budget et Patrimoine déclarent des branches | Quel fait est daté et présentable ? |
 | `M_EXT_0_points` | BPM prépare échéances, demandes et dépassements | Que reste-t-il à décider ? |
-| `M_EXT_1_flux` | M6 rapproche séries et mouvements matérialisés | Quelles lignes restent une fois les doubles comptes écartés ? |
-| `M_EXT_1_taxonomie` | M9 réunit standard et postes personnels | Quel catalogue employer pour ce profil ? |
-| `M_EXT_2_enveloppes` | M8 croise enveloppe, liens, éléments et flux | Quelle marge et quel engagement ? |
+| `M_EXT_1_flows` | M6 rapproche séries et mouvements matérialisés | Quelles lignes restent une fois les doubles comptes écartés ? |
+| `M_EXT_1_taxonomy` | M9 réunit standard et postes personnels | Quel catalogue employer pour ce profil ? |
+| `M_EXT_2_envelopes` | M8 croise enveloppe, liens, éléments et flux | Quelle marge et quel engagement ? |
 | `M_EXT_2_points` | M7 rapproche points et décisions | Traité, encore ouvert ou reporté ? |
-| `M_EXT_2_plafonds` | M9 choisit les plafonds actifs ou figés | Quelle limite vaut pour cette période ? |
+| `M_EXT_2_caps` | M9 choisit les plafonds actifs ou figés | Quelle limite vaut pour cette période ? |
 
 ### 4.3 Les quatorze pièces JavaScript et le point de raccordement
 
-La [grammaire](../../shared/moteur/m_grammaire.mjs) distingue les contrats numérotés, les familles typées et `M_EXT_sql`. On retrouve ainsi les **27 identifiants** signalés par le contrôle moteur, soit 12 noms d’étages, 14 noms typés et le nom de raccordement SQL.
+La [grammaire](../../m_moteur/shared/m_grammar.mjs) distingue les contrats numérotés, les familles typées et `M_EXT_sql`. On retrouve ainsi les **27 identifiants** signalés par le contrôle moteur, soit 12 noms d’étages, 14 noms typés et le nom de raccordement SQL.
 
-- **C · Déclarer.** `M_EXT_C_schema` décrit le schéma et sert à la validation. `M_EXT_C_contratsEtage0` fixe les colonnes d’entrée. L’enjeu est de refuser un contrat incompatible au montage.
-- **G · Garder.** `M_EXT_G_DeplacementTacheFinancee` retient une tâche liée financièrement. `M_EXT_G_CategorieChargeValide` contrôle une catégorie dans son périmètre. `M_EXT_G_PointDepartFige` préserve le point de départ patrimonial.
-- **H · Réagir.** `M_EXT_H_SyncNomBudgetSurProjet` propage le changement de nom. `M_EXT_H_RetourTacheTerminee` déclenche le retour prévu d’une tâche terminée si les conditions sont réunies. Une réaction transactionnelle fait partie de l’écriture en cours. Un signal SSE vient après.
-- **T · Traduire.** `M_EXT_T_enveloppe` définit la traduction bidirectionnelle. `M_EXT_T_enveloppeProjet` adapte au produit les mots du financeur et des modes de coût.
-- **L · Agir.** `M_EXT_L_muter` encadre une mutation, `M_EXT_L_reporter` enregistre une décision, `M_EXT_L_cloturer` l’applique, `M_EXT_L_figer` fixe la mémoire et `M_EXT_L_plafond` traite la limite d’un poste.
+- **C · Déclarer.** `M_EXT_C_schema` décrit le schéma et sert à la validation. `M_EXT_C_stage0Contracts` fixe les colonnes d’entrée. L’enjeu est de refuser un contrat incompatible au montage.
+- **G · Garder.** `M_EXT_G_FundedTaskMove` retient une tâche liée financièrement. `M_EXT_G_ValidExpenseCategory` contrôle une catégorie dans son périmètre. `M_EXT_G_FrozenStartPoint` préserve le point de départ patrimonial.
+- **H · Réagir.** `M_EXT_H_SyncBudgetNameToProject` propage le changement de nom. `M_EXT_H_ReturnOnTaskDone` déclenche le retour prévu d’une tâche terminée si les conditions sont réunies. Une réaction transactionnelle fait partie de l’écriture en cours. Un signal SSE vient après.
+- **T · Traduire.** `M_EXT_T_envelope` définit la traduction bidirectionnelle. `M_EXT_T_projectEnvelope` adapte au produit les mots du financeur et des modes de coût.
+- **L · Agir.** `M_EXT_L_mutate` encadre une mutation, `M_EXT_L_carryOver` enregistre une décision, `M_EXT_L_close` l’applique, `M_EXT_L_freeze` fixe la mémoire et `M_EXT_L_cap` traite la limite d’un poste.
 
 Pour contrôler un raccordement, suivre le nom depuis sa déclaration jusqu’à son appel, puis tester la conséquence attendue avec et sans fournisseur. Un identifiant repéré par un contrôle statique ne suffit pas à démontrer que la bonne colonne arrive en production. Le [cas des objectifs datés](#ecart-objectif) en donne un exemple concret.
 
@@ -376,7 +376,7 @@ Pour contrôler un raccordement, suivre le nom depuis sa déclaration jusqu’à
 
 ### 5.1 La personne et sa partition
 
-[Users](../../api/src/modules/users/index.mjs) connaît l’utilisateur et ses moyens de connexion. [Le service HTTP](../../api/src/moteur/m_services/m_http.mjs) résout la session avant de confier le travail à l’acteur. En mode `required`, une session authentifiée établit l’identité du profil. Les choix de profil permis en mode local de recette ne constituent pas un contrat d’authentification de production.
+[Users](../../api/src/modules/users/index.mjs) connaît l’utilisateur et ses moyens de connexion. [Le service HTTP](../../m_moteur/api/m_services/m_http.mjs) résout la session avant de confier le travail à l’acteur. En mode `required`, une session authentifiée établit l’identité du profil. Les choix de profil permis en mode local de recette ne constituent pas un contrat d’authentification de production.
 
 La partition système porte notamment les informations communes. Une commande de profil travaille sur la vue autorisée de ce profil avec les éléments système nécessaires. Le système ne doit pas charger indistinctement les comptes pour répondre à une simple question publique. La résolution anonyme de l’interface en donne un exemple vérifié par [les tests d’interface CHUB](../../api/test/chub-interface.test.mjs).
 
@@ -400,9 +400,9 @@ Le nombre de lignes SQL nécessaires à ces responsabilités varie selon le parc
 
 [Administration](../../api/src/modules/administration/index.mjs) fournit le démarrage de l’écran, les droits par famille, les réglages, l’état de CHUB et les textes applicables. Le site peut spécialiser un texte pour l’interface courante, puis revenir au standard. L’en-tête `x-interface` contribue à ce choix. Il ne donne pas le rôle d’administrateur.
 
-Le réglage effectif d’une préférence doit être recherché dans sa portée, globale ou individuelle. Une valeur de profil admise peut remplacer la valeur du site. Une réinitialisation supprime l’effet de la surcharge dans le circuit prévu. Une formule ou un seuil partagé peut avoir des conséquences au-delà de la page qui a déclenché le changement. Le [catalogue chargé à l’ouverture](../../api/src/moteur/m_stockage/m_catalogues.mjs) et le [paramètre résolu à l’usage](../../api/src/moteur/m_reglages/m_parametres.mjs) ne sont pas interchangeables. Ne pas supposer que toute modification SQL est observée à chaud.
+Le réglage effectif d’une préférence doit être recherché dans sa portée, globale ou individuelle. Une valeur de profil admise peut remplacer la valeur du site. Une réinitialisation supprime l’effet de la surcharge dans le circuit prévu. Une formule ou un seuil partagé peut avoir des conséquences au-delà de la page qui a déclenché le changement. Le [catalogue chargé à l’ouverture](../../m_moteur/api/m_storage/m_catalogs.mjs) et le [paramètre résolu à l’usage](../../m_moteur/api/m_settings/m_parameters.mjs) ne sont pas interchangeables. Ne pas supposer que toute modification SQL est observée à chaud.
 
-L’[inspecteur](../../api/src/moteur/m_objets/m_inspecteur.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` dans [l’inspection BPM](../../api/src/modules/mon-projet-de-vie/inspection.mjs) reste `not-run` tant que `budget.consolidationActive` vaut `false` (défaut) ; une fois activée pour l'application, elle vérifie la cohérence des deux consolidations SQL (`PROC_MB_impact_consolidation`) et l'isolement explicite des projets sans enveloppe.
+L’[inspecteur](../../m_moteur/api/m_objects/m_inspector.mjs) rassemble les contrôles fournis par les modules. Un contrôle non exécuté, une alerte et une erreur ne donnent pas la même assurance. La règle `C05` dans [l’inspection BPM](../../api/src/modules/mon-projet-de-vie/inspection.mjs) reste `not-run` tant que `budget.consolidationActive` vaut `false` (défaut) ; une fois activée pour l'application, elle vérifie la cohérence des deux consolidations SQL (`PROC_MB_impact_consolidation`) et l'isolement explicite des projets sans enveloppe.
 
 **Vers N1 et CHUB.** N1 reçoit un titulaire et une portée. CHUB atteint N0 pour la sélection d’interface, et dépend des contrôles de N0 pour les autres demandes. Une connexion, une gestion des droits ou un chargement des textes reste accessible par les services de plateforme.
 
@@ -449,7 +449,7 @@ Le service est technique. Budget et Patrimoine utilisent ses règles, chacun dan
 
 ### 7.2 Les quatre services transverses
 
-**Calendrier.** [`calendar`](../../api/src/modules/calendar/index.mjs) assemble des configurations `calendarDefaults`, des natures et des fournisseurs `calendarSources`. Il projette une fenêtre de dates, avec ses préférences. Cocher une source change une présentation. Valider une échéance appelle la commande de son propriétaire. La vue SQL `M_VIEW_calendrier` offre une autre projection des événements. Les chemins doivent être comparés avant d’affirmer qu’ils sont équivalents.
+**Calendrier.** [`calendar`](../../api/src/modules/calendar/index.mjs) assemble des configurations `calendarDefaults`, des natures et des fournisseurs `calendarSources`. Il projette une fenêtre de dates, avec ses préférences. Cocher une source change une présentation. Valider une échéance appelle la commande de son propriétaire. La vue SQL `M_VIEW_calendar` offre une autre projection des événements. Les chemins doivent être comparés avant d’affirmer qu’ils sont équivalents.
 
 **Navigation.** [`navigation`](../../api/src/modules/navigation/index.mjs) fournit sections et réglages de navigation. Une cible décrit l’intention « ouvrir cette tâche ». Chaque interface lui associe un chemin. Masquer l’accès à une page n’annule aucune échéance et ne remplace pas un contrôle d’accès côté serveur.
 
@@ -489,7 +489,7 @@ Le fichier [routes.mjs](../../api/src/modules/mon-projet-de-vie/routes.mjs) donn
 
 ### 8.3 Les six règles qui empêchent les raccourcis
 
-Les [principes exécutables](../../api/src/moteur/m_principes.mjs), le [registre](../../api/src/moteur/m_registre.mjs) et la [portée par module](../../api/src/moteur/m_portee.mjs) sont les références à employer pour une revue.
+Les [principes exécutables](../../m_moteur/api/m_principles.mjs), le [registre](../../m_moteur/api/m_registry.mjs) et la [portée par module](../../m_moteur/api/m_scope.mjs) sont les références à employer pour une revue.
 
 | Principe | Application au cas Cuisine | Signal d’une violation |
 |---|---|---|
@@ -650,13 +650,13 @@ L’écran doit pouvoir expliquer ce qui a changé entre deux projections. A-t-o
 
 1. La [coquille neutre](../../web/src/app/chub/forecast-host.page.ts) isole le sous-chemin `bilans`. Elle conserve les paramètres et le fragment de l’adresse.
 2. Le [service d’interface](../../web/src/app/core/chub-interface.ts) obtient la sélection par `GET /api/chub/interface`. Le démarrage des réglages peut également fournir cet état. La résolution publique est accessible avant connexion.
-3. [Administration](../../api/src/modules/administration/index.mjs) lit la sélection disponible en base et s’appuie sur la [règle de résolution](../../api/src/moteur/m_reglages/m_chub.mjs). Une ligne active de `M_interfaces` a priorité. En l’absence de ligne active, le paramètre `chub.interfaceActive` applicable est considéré, puis le standard. Le [catalogue produit](../../api/src/produit/chub-interfaces.mjs) inscrit **6 interfaces (`id = 2..7`)** : `2` pour `mon-projet-de-vie` (`role: 'standard'`, repli garanti), `3` pour `famille`, `4` pour `financement`, `5` pour `programme`, `6` pour `exploitation` et `7` pour `forge` *(l'ancienne interface `bpm-astra`, ancien `id = 1`, a été supprimée)*.
+3. [Administration](../../api/src/modules/administration/index.mjs) lit la sélection disponible en base et s’appuie sur la [règle de résolution](../../m_moteur/api/m_settings/m_chub.mjs). Une ligne active de `M_interfaces` a priorité. En l’absence de ligne active, le paramètre `chub.interfaceActive` applicable est considéré, puis le standard. Le [catalogue produit](../../api/src/produit/chub-interfaces.mjs) inscrit **6 interfaces (`id = 2..7`)** : `2` pour `mon-projet-de-vie` (`role: 'standard'`, repli garanti), `3` pour `famille`, `4` pour `financement`, `5` pour `programme`, `6` pour `exploitation` et `7` pour `forge` *(l'ancienne interface `bpm-astra`, ancien `id = 1`, a été supprimée)*.
 4. L’interface résout la cible sémantique « bilans » avec le [registre du site](../../web/src/app/platform/applications.ts). Un lien projet peut transporter `coreProjectId` et un lien mouvement l’identité de la ligne. Sans résolution, la coque retombe sur l’accueil prévu. Les paramètres explicitement présents dans le lien prévalent sur ceux de la cible résolue.
 5. Les [gardes de routage](../../web/src/app/chub/chub-route.guard.ts) peuvent rediriger un accès à une interface inactive ou à une vue de recette désactivée. L’API garde le dernier mot sur les droits de lire et de modifier.
 
 **Nommage stabilisé (U6 · `[En place]`).** Dans la réponse HTTP et dans le service Angular [`ChubInterfaceService`](../../web/src/app/core/chub-interface.ts), les deux identités sont explicitement séparées : `interfaceId()` porte l'identifiant entier (`2`, `3`, …, `7`) et `interfaceCode()` porte le code texte (`'mon-projet-de-vie'`, `'famille'`, `'financement'`, `'programme'`, `'exploitation'`, `'forge'`), en plus des accesseurs rétrocompatibles.
 
-**Bascule contrôlée.** `CHUB.INTERFACE.CONFIGURER` et `CHUB.INTERFACE.REINITIALISER` visent le paramètre fixe `chub.interfaceActive`. Le changement de paramètre peut générer dans la même transaction un appel à `M_PROC_activer_interface`. Le champ `origin` explique la source retenue. Pour vérifier une bascule, observer le résultat de la commande, relire la résolution et ouvrir une adresse neutre. Un simple succès HTTP ne démontre pas qu’un ancien choix en base a disparu.
+**Bascule contrôlée.** `CHUB.INTERFACE.CONFIGURER` et `CHUB.INTERFACE.REINITIALISER` visent le paramètre fixe `chub.interfaceActive`. Le changement de paramètre peut générer dans la même transaction un appel à `M_PROC_activate_interface`. Le champ `origin` explique la source retenue. Pour vérifier une bascule, observer le résultat de la commande, relire la résolution et ouvrir une adresse neutre. Un simple succès HTTP ne démontre pas qu’un ancien choix en base a disparu.
 
 ### 12.2 Une seule entrée, plusieurs propriétaires
 
@@ -693,11 +693,11 @@ L’avis distant ne contient pas la nouvelle vérité comptable. Il signale qu�
 
 **Décrire.** [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) donne pour chaque demande le domaine, l’acteur, la méthode logique, le modèle de route, les noms de paramètres, les alias éventuels, l’exposition et les indicateurs de protection. L’extension `chubCatalogue` apporte cette liste au moteur.
 
-**Résoudre.** [`createChubBus`](../../api/src/moteur/m_services/m_chub_bus.mjs) construit un index des couples méthode–route et un index des noms de demandes. Un doublon de demande est refusé au montage. Une entrée dont la cible manque peut apparaître avec `disponible: false`. Un nom inconnu et une cible absente donnent tous deux `NOT_FOUND` avec des détails différents.
+**Résoudre.** [`createChubBus`](../../m_moteur/api/m_services/m_chub_bus.mjs) construit un index des couples méthode–route et un index des noms de demandes. Un doublon de demande est refusé au montage. Une entrée dont la cible manque peut apparaître avec `disponible: false`. Un nom inconnu et une cible absente donnent tous deux `NOT_FOUND` avec des détails différents.
 
-**Autoriser et exécuter.** [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) gère la session, le format, la garde de la cible, les droits d’administration, le contexte d’interface et la partition. La cible est une fonction déjà enregistrée. Le serveur n’émet pas une seconde requête HTTP vers sa propre API. La même fonction de traitement est accessible par le chemin direct.
+**Autoriser et exécuter.** [`m_http.mjs`](../../m_moteur/api/m_services/m_http.mjs) gère la session, le format, la garde de la cible, les droits d’administration, le contexte d’interface et la partition. La cible est une fonction déjà enregistrée. Le serveur n’émet pas une seconde requête HTTP vers sa propre API. La même fonction de traitement est accessible par le chemin direct.
 
-**Restituer.** Le bus applique [`separerFluxReponse`](../../shared/moteur/m_flux.mjs), conserve la réponse métier dans `donnees` et ajoute au résultat les métadonnées du protocole. Une erreur HTTP suit le contrat d’erreur du serveur. Il faut donc traiter aussi les réponses non réussies en dehors de l’enveloppe de succès.
+**Restituer.** Le bus applique [`separerFluxReponse`](../../m_moteur/shared/m_flows.mjs), conserve la réponse métier dans `donnees` et ajoute au résultat les métadonnées du protocole. Une erreur HTTP suit le contrat d’erreur du serveur. Il faut donc traiter aussi les réponses non réussies en dehors de l’enveloppe de succès.
 
 ```mermaid
 sequenceDiagram
@@ -1170,7 +1170,7 @@ Un chiffre diffère entre deux onglets. Si une relecture explicite CHUB corrige 
 
 ### 18.2 Ce que le site doit proposer face à une erreur
 
-La [table des erreurs](../../api/src/moteur/m_erreurs.mjs) donne le code précis. Un statut commun à plusieurs refus ne suffit pas à choisir la résolution.
+La [table des erreurs](../../m_moteur/api/m_errors.mjs) donne le code précis. Un statut commun à plusieurs refus ne suffit pas à choisir la résolution.
 
 | Retour du serveur | Réaction recommandée |
 |---|---|
@@ -1251,8 +1251,8 @@ Un transport n’a pas de règles à lui. Les trois passent par la même sélect
 
 | Pièce | Ce qu’elle garantit |
 |---|---|
-| [Catalogue produit](../../api/src/produit/chub-catalogue.mjs) et [bus](../../api/src/moteur/m_services/m_chub_bus.mjs) | Nom, acteur, effet et transport de chaque demande. Un nom en double empêche le serveur de démarrer. Un client ne choisit jamais une adresse cible |
-| `executeModuleRoute` dans le [serveur HTTP](../../api/src/moteur/m_services/m_http.mjs) | Un seul traitement pour la session, les droits, le profil visé, l’exécution et l’avis de changement. Y compris les trois cas particuliers : annuaire limité au profil connecté quand la connexion est exigée, choix d’un autre profil réservé à l’administration, fichiers |
+| [Catalogue produit](../../api/src/produit/chub-catalogue.mjs) et [bus](../../m_moteur/api/m_services/m_chub_bus.mjs) | Nom, acteur, effet et transport de chaque demande. Un nom en double empêche le serveur de démarrer. Un client ne choisit jamais une adresse cible |
+| `executeModuleRoute` dans le [serveur HTTP](../../m_moteur/api/m_services/m_http.mjs) | Un seul traitement pour la session, les droits, le profil visé, l’exécution et l’avis de changement. Y compris les trois cas particuliers : annuaire limité au profil connecté quand la connexion est exigée, choix d’un autre profil réservé à l’administration, fichiers |
 | [Client CHUB](../../web/src/app/chub/chub-client.service.ts) et ses [types générés](../../web/src/app/chub/chub-contrats.gen.ts) | Seul transport du site. La [connexion BPM](../../web/src/app/mon-projet-de-vie/tampon/mpv-acces.ts) et les [services communs](../../web/src/app/core/api.service.ts) l’appellent. Deux lectures identiques en cours n’en font qu’une |
 | [Démarrage](../../web/src/app/core/site-bootstrap.ts) et [session](../../web/src/app/core/auth-session.ts) | Un démarrage public ne charge aucun profil. Si CHUB ne répond pas, le site le dit et propose de réessayer, sans ancienne adresse de secours |
 
@@ -1290,7 +1290,7 @@ Le [tome 3](./Tome3-DOCUMENTATION-CHUB-CANAL-ET-SERVICES-SOCLE.md) les décrit. 
 
 ### 19.3 L’objectif daté, une seule définition (`[En place]`)
 
-Un objectif créé par CHUB pouvait manquer au calendrier SQL : la table `PT_life_goals` portait deux jeux de champs, et la base lisait l’autre. Les champs sont unifiés. L’objet, [`FUNC_PT_objectifs`](../../base-de-donnees/objets/02-lectures.sql), `M_VIEW_calendrier`, le calendrier du patrimoine, la liste et les provisions donnent le même libellé et la même date. Le montant d’aujourd’hui et le coût futur après inflation restent deux valeurs distinctes.
+Un objectif créé par CHUB pouvait manquer au calendrier SQL : la table `PT_life_goals` portait deux jeux de champs, et la base lisait l’autre. Les champs sont unifiés. L’objet, [`FUNC_PT_objectifs`](../../base-de-donnees/objets/02-lectures.sql), `M_VIEW_calendar`, le calendrier du patrimoine, la liste et les provisions donnent le même libellé et la même date. Le montant d’aujourd’hui et le coût futur après inflation restent deux valeurs distinctes.
 
 [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs) rejoue le cas « Vélo » (1 200 €, 1ᵉʳ septembre 2027) avec deux profils qui ont le même libellé, et compare tous ces chemins.
 
@@ -1357,8 +1357,8 @@ Chaque mécanisme du tome 8 est gouverné par un ou plusieurs réglages explicit
 - **D · Consolidation de plusieurs budgets *(livré, `budget.consolidationActive = false` par défaut)*.** À `false`, `CHUB.PILOTAGE.IMPACT_BUDGETS.LIRE` rend `consolidated.status = 'not-defined'` et `C05` reste `not-run`. À `true`, `PROC_MB_impact_consolidation` (`impactConsolidation`) publie deux consolidations distinctes — `bankTreasury` (tous budgets à `realizedDate`, rapprochable du relevé) et `cycleAccounting` (budget de vie + projets `cycle` à `accountingDate`, égal à `bpm.resultatPeriode`, avec `patrimoineWithdrawnCents` isolé) — plus le périmètre `excluded` des projets sans enveloppe, vérifié par [le contrôle C05](../../api/src/modules/mon-projet-de-vie/inspection.mjs).
 - **B · Réservation prévisionnelle d'enveloppe *(livré, `financement.reserverEnveloppeSurPrevu = false` par défaut)*.** À `false`, `bpm.enveloppesReservees` (`projets.enveloppesReserveesCycle`) vaut `0 €` et `bpm.soldeAttendu` reste inchangé. À `true`, `PROC_MB_sommes_periodes` calcule `projectEnvelopeReservedCents` — le seul reliquat non payé ni déjà engagé dans les achats à payer de la période sur chaque enveloppe active financée par le cycle — garantissant zéro double comptage à la saisie puis au règlement et aucun impact sur `bpm.resultatPeriode` ni sur la clôture.
 - **C · Étalement d’un gros projet *(livré, `financement.etalementActif = false` par défaut)*.** À `false`, tout étalement est refusé et directives/clôtures sont inchangées. À `true`, une enveloppe (`M_envelopes` / `F_envelopes`) peut être étalée sur `provisionPeriods` périodes (`spread: { periods, startKey?, perPeriod? }` sur `CHUB.PROJET.ENVELOPPE.ALLOUER`) : SQL (`FUNC_FN_enveloppes` et `F_EXT_4_envelopes`) distingue l'effort périodique souhaité (`periodProvisionCents`), l'épargne réellement affectée (`earmarkedCents`) et les règlements (`paidCents`) ; `CHUB.PILOTAGE.DIRECTIVES.LIRE` inclut cet effort dans `provisions` (`spreadProvisions`) ; la clôture consigne `epargneAffecteeProjetsCents` et `M_snapshot_items (kind = 'provision')` sans jamais déformer `resultCents` ni `PT_capitalizations`, et l'épargne affectée se libère automatiquement au fil des règlements réels.
-- **A · Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(livré, `patrimoine.actifsActifs = false` et `financement.modeInvestissementActif = false` par défaut)*.** Tant que les deux réglages restent à `false`, le patrimoine demeure en mode liquidités seul (`detailActifs` absent de `CHUB.PILOTAGE.GESTION_VIE.LIRE`, aucune série d'actifs dans `M10b`, création d'actif et `projectKind = 'investment'` refusés en `FORBIDDEN_BY_RULE`). Une fois activé sur une application dans `/admin/Patrimoine` (et `/admin/Financement`), `CHUB.PATRIMOINE.ACTIFS.CREER` gère en une transaction atomique les **3 modes** : (1) *patrimoine seul* (`−P` sur `PT_capitalizations`, `+P` en `PT_assets` → opération blanche à `t0` sur le patrimoine total), (2) *budget seul* (`MQ_operations.assetId` de `B` dans le cycle → bilan `investments`, moindre capitalisation de `B` à la clôture compensée par l'actif), (3) *mixte* (`−P` immédiat en liquidités + dépense budgétaire `B` liée à `assetId`, sans mécanisme parallèle). `FUNC_PT_actifs` / `FUNC_PT_detail` et la primitive `M_FUNC_valeur_actif` séparent **Liquidités**, **Valeur des actifs** et **Patrimoine total**, appliquent des taux annuels signés par type réglables dans `/admin/Patrimoine` (appréciation positive ou dépréciation négative, composé ou linéaire, plancher résiduel, surcharge par actif), ainsi que les réévaluations manuelles (`PT_asset_valuations`) et cessions (sans jamais créer de revenu de cycle) ; le simulateur `M10b` projette les deux courbes (liquidités et patrimoine total).
-- **E · Fréquences de cycle et catégories *(livré : `cycle.cadenceCycleDefaut = 'monthly'`, `cycle.cadencesAutorisees = 'monthly'`, `budget.categoriesChargesActives = false`)*.** L'arithmétique `M7` SQL (`M_FUNC_periode_*`, `M_FUNC_cle_rang`, `M_FUNC_id_cycle`) et JS (`m_periodes.mjs`) prend en charge `monthly`, `quarterly`, `weekly` et `biweekly` avec gel irrévocable de la cadence dès la première clôture (`assertCycleChange`). Les catégories `MB_charge_categories` restent conservées derrière `budget.categoriesChargesActives` : inactives par défaut dans BPM/Famille, activables par application dans `/admin/Budget` (avec exposition dans `CHUB.PLAFONDS.LIRE` et garde `M_EXT_G_CategorieChargeValide`).
+- **A · Actifs patrimoniaux, 3 modes de financement et valorisation signée par type *(livré, `patrimoine.actifsActifs = false` et `financement.modeInvestissementActif = false` par défaut)*.** Tant que les deux réglages restent à `false`, le patrimoine demeure en mode liquidités seul (`detailActifs` absent de `CHUB.PILOTAGE.GESTION_VIE.LIRE`, aucune série d'actifs dans `M10b`, création d'actif et `projectKind = 'investment'` refusés en `FORBIDDEN_BY_RULE`). Une fois activé sur une application dans `/admin/Patrimoine` (et `/admin/Financement`), `CHUB.PATRIMOINE.ACTIFS.CREER` gère en une transaction atomique les **3 modes** : (1) *patrimoine seul* (`−P` sur `PT_capitalizations`, `+P` en `PT_assets` → opération blanche à `t0` sur le patrimoine total), (2) *budget seul* (`MQ_operations.assetId` de `B` dans le cycle → bilan `investments`, moindre capitalisation de `B` à la clôture compensée par l'actif), (3) *mixte* (`−P` immédiat en liquidités + dépense budgétaire `B` liée à `assetId`, sans mécanisme parallèle). `FUNC_PT_actifs` / `FUNC_PT_detail` et la primitive `M_FUNC_asset_value` séparent **Liquidités**, **Valeur des actifs** et **Patrimoine total**, appliquent des taux annuels signés par type réglables dans `/admin/Patrimoine` (appréciation positive ou dépréciation négative, composé ou linéaire, plancher résiduel, surcharge par actif), ainsi que les réévaluations manuelles (`PT_asset_valuations`) et cessions (sans jamais créer de revenu de cycle) ; le simulateur `M10b` projette les deux courbes (liquidités et patrimoine total).
+- **E · Fréquences de cycle et catégories *(livré : `cycle.cadenceCycleDefaut = 'monthly'`, `cycle.cadencesAutorisees = 'monthly'`, `budget.categoriesChargesActives = false`)*.** L'arithmétique `M7` SQL (`M_FUNC_period_*`, `M_FUNC_key_rank`, `M_FUNC_cycle_id`) et JS (`m_periods.mjs`) prend en charge `monthly`, `quarterly`, `weekly` et `biweekly` avec gel irrévocable de la cadence dès la première clôture (`assertCycleChange`). Les catégories `MB_charge_categories` restent conservées derrière `budget.categoriesChargesActives` : inactives par défaut dans BPM/Famille, activables par application dans `/admin/Budget` (avec exposition dans `CHUB.PLAFONDS.LIRE` et garde `M_EXT_G_ValidExpenseCategory`).
 
 ### 20.4 Ce qui est vérifié et verrouillé en CI
 
@@ -1368,11 +1368,11 @@ Les règles des chapitres 17, 18 et 19 sont **protégées par 7 portes CI bloqua
 |---|---|---|
 | **Porte #1 · Contrat serveur 100 %** | [`controle-chub.mjs`](../../scripts/controle-chub.mjs) + [`chub-catalogue.mjs`](../../api/src/produit/chub-catalogue.mjs) + [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) | **563/563 demandes** en bijection mécanique (**304 routes modules** Jambe 1, 547 Bi-Jambe + **14 cibles HTTP** + **2 alias**), 0 orpheline |
 | **Porte #2 · Zéro fuite front** | `scannerCodeFrontChub` dans `controle-chub.mjs` + test négatif dans [`chub-bus.test.mjs`](../../api/test/chub-bus.test.mjs) | Tout le code du site scanné, **0** `HttpClient` / `EventSource` / `fetch` / `XMLHttpRequest` / `/api/` hors `web/src/app/chub/` |
-| **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
+| **Porte #3 · Fermeture routes directes** | [`m_http.mjs`](../../m_moteur/api/m_services/m_http.mjs) + [`chub-fermeture-routes.test.mjs`](../../api/test/chub-fermeture-routes.test.mjs) | **`404 horsChub: true`** sur 21 routes historiques testées en modes `local` et `required` (y compris admin) ; autonomie moteur `M1`–`M5` préservée |
 | **Porte #4 & #6 · E2E 100 % CHUB + panne 503** | [`chub-integral.e2e.mjs`](../../e2e/chub-integral.e2e.mjs) + espions réseau sur toute la suite E2E | **0 appel hors CHUB** sur `/forecast`, MPV, Réglages, exports `/api/chub/telecharger`, SSE 2ᵉ onglet `/api/chub/flux` ; brouillon préservé et reprise propre sur panne 503 |
 | **Porte #5 · Cas témoin 60 € & matrice 4 rôles** | [`chub-cas-temoin-60e.test.mjs`](../../api/test/chub-cas-temoin-60e.test.mjs) | **« Colle · 60 € · Cuisine »** (`cycle` → 4 940 € vs `patrimoine` → cycle intact) + visiteur / User A / User B isolé / Admin `SEC-07` 100 % via CHUB |
-| **Porte #7 · Observabilité & Prometheus** | [`m_http.mjs`](../../api/src/moteur/m_services/m_http.mjs) + [`m_prometheus.mjs`](../../api/src/moteur/m_services/m_prometheus.mjs) | Journaux structurés (`chub.demande`, `chub.hors_chub_rejected`), compteurs `rjs_chub_*`, bloc `chub` dans `CHUB.ADMIN.RUNTIME.LIRE` |
-| **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendrier` & `FUNC_PT_objectifs`, 0 divergence `planRelecture`, durées tenues par `chub:bench` (§ 19.4) |
+| **Porte #7 · Observabilité & Prometheus** | [`m_http.mjs`](../../m_moteur/api/m_services/m_http.mjs) + [`m_prometheus.mjs`](../../m_moteur/api/m_services/m_prometheus.mjs) | Journaux structurés (`chub.demande`, `chub.hors_chub_rejected`), compteurs `rjs_chub_*`, bloc `chub` dans `CHUB.ADMIN.RUNTIME.LIRE` |
+| **U1–U6, `PT_life_goals`, UX MPV & `P6`** | [`chub-transports-et-u2-u5.test.mjs`](../../api/test/chub-transports-et-u2-u5.test.mjs), [`patrimoine-objectifs-unifies.test.mjs`](../../api/test/patrimoine-objectifs-unifies.test.mjs), [`plan-relecture-equivalence.test.mjs`](../../api/test/plan-relecture-equivalence.test.mjs), [`bench-chub.mjs`](../../scripts/bench-chub.mjs), `BpmPostingImpact` 3 axes, `projectBudgetTiles` 3 soldes, `MetricTilesComponent` 3 états, `BpmFigureTrace` | **100 % vert** : U1–U6 résolues, objectif « Vélo » unifié dans `M_VIEW_calendar` & `FUNC_PT_objectifs`, 0 divergence `planRelecture`, durées tenues par `chub:bench` (§ 19.4) |
 
 ```sh
 npm run controle:moteur -- --verifier

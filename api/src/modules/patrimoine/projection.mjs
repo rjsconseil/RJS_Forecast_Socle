@@ -1,7 +1,7 @@
-// Projection patrimoniale (simulation, aucune écriture) — façade produit adossée à l'organe moteur M10 `m_simulateur.mjs`.
+// Projection patrimoniale (simulation, aucune écriture) — façade produit adossée à l'organe moteur M10 `m_simulator.mjs`.
 // Branche les types d'objectifs patrimoniaux et les formules administrées du produit sur le moteur pur de trajectoire.
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
-import { m_simulerTrajectoire } from '../../moteur/m_services/m_simulateur.mjs';
+import { m_simulateTrajectory } from '../../../../m_moteur/api/m_services/m_simulator.mjs';
 
 export const GOAL_TYPES = {
   etudes: { label: 'Études', consumes: true },
@@ -28,7 +28,7 @@ const FORMULES_PATRIMOINE = {
 };
 
 export function project({ startCents, startYear, horizonYears, ratePct, inflationPct, contributionCents, perYear, goals = [], assets = [], timeline = null }) {
-  return m_simulerTrajectoire({
+  return m_simulateTrajectory({
     startCents,
     startYear,
     horizonYears,

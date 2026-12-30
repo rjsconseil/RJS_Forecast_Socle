@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { ENVELOPE_BEHAVIOURS } from '../src/modules/financement/api.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -97,7 +97,7 @@ test('Pureté Moteur V3+ · migration sans perte V3 → V3+ (M_envelopes → FN_
       c.query(`INSERT INTO "PT_capitalizations" (id, user_id, revision, "patrimoineId", label, "amountCents", date, "sourceKind", "sourceId") VALUES ('cap_dup', 'usr_1', 1, 'pat_1', 'Doublon', 100, '2026-11-30', 'closure', 'clo_1')`),
       (err) => err.code === '23505' && err.constraint === 'PT_capitalizations_closure_uniq',
     );
-    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphans"')).rows, []);
   });
 
   // 3. Ouverture complète du socle et lecture via les modules (0 perte fonctionnelle).

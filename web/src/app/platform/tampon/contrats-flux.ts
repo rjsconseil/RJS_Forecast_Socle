@@ -14,7 +14,7 @@ import {
   type ClasseChampReponse,
   type CodeClasseFlux,
   type CodeSousTypePilotage,
-} from '../../../../../shared/moteur/m_flux.mjs';
+} from '../../../../../m_moteur/shared/m_flows.mjs';
 
 export {
   CHAMPS_CLASSE_3,

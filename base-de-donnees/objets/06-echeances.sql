@@ -1,10 +1,10 @@
--- Échéances : délègue les fenêtres et occurrences au moteur M6 (base-de-donnees/moteur/m_temps.sql).
+-- Échéances : délègue les fenêtres et occurrences au moteur M6 (m_moteur/base-de-donnees/m_time.sql).
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_fenetre_debut"(jour date) RETURNS date
-LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT "M_FUNC_fenetre_debut"(jour) $$;
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT "M_FUNC_window_start"(jour) $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_fenetre_fin"(jour date) RETURNS date
-LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT "M_FUNC_fenetre_fin"(jour) $$;
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT "M_FUNC_window_end"(jour) $$;
 
 CREATE OR REPLACE FUNCTION "FUNC_MB_occurrences"(premiere date, cadence text, fin date, debut date, jusqua date)
 RETURNS SETOF date LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
@@ -24,7 +24,7 @@ LANGUAGE sql STABLE PARALLEL SAFE AS $$
          coalesce(o."standardCostCenter", r."standardCostCenter"),
          coalesce(o."categoryId", r."categoryId"),
          f.element_id, f.depassee
-  FROM "M_EXT_1_flux"(profil, debut, jusqua, aujourdhui) f
+  FROM "M_EXT_1_flows"(profil, debut, jusqua, aujourdhui) f
   LEFT JOIN "MQ_operations" o ON f.sorte = 'mouvement' AND o.user_id = profil AND o.id = f.mouvement_id
   LEFT JOIN "MB_recurrences" r ON f.sorte = 'occurrence' AND r.user_id = profil AND r.id = f.serie_id $$;
 
@@ -37,5 +37,5 @@ LANGUAGE sql STABLE AS $$
   WHERE e.kind = 'occurrence'
   ORDER BY e."recurrenceId", e."occurrenceDate" $$;
 
-CALL "M_PROC_declarer_procedure"('MB', 'echeances_attendues', 90, '06-echeances.sql', p_lecture => 'echeances',
+CALL "M_PROC_declare_procedure"('MB', 'echeances_attendues', 90, '06-echeances.sql', p_lecture => 'echeances',
   p_enregistrer => false);

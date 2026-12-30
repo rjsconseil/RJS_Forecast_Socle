@@ -12,14 +12,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PLAFOND_PATH = path.join(root, 'scripts/controle-formats-plafond.json');
-const FORMATEURS = ['web/src/app/core/format.ts', 'api/src/moteur/m_reglages/m_format_chiffres.mjs'];
+const FORMATEURS = ['web/src/app/core/format.ts', 'm_moteur/api/m_settings/m_number_format.mjs'];
 const MOTIF = /\.toLocale(?:Date|Time)?String\(|\bIntl\.(?:NumberFormat|DateTimeFormat)\(|\.getHours\(\)/g;
 
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
 
 /** Les écritures de chiffres ou de dates hors des deux formateurs réglés. */
 export function releveFormats() {
-  const files = [...walk(path.join(root, 'web/src/app')), ...walk(path.join(root, 'api/src'))]
+  const files = [...walk(path.join(root, 'web/src/app')), ...walk(path.join(root, 'api/src')), ...walk(path.join(root, 'm_moteur'))]
     .filter((f) => /\.(ts|mjs)$/.test(f) && !f.endsWith('.spec.ts'));
   const out = [];
   for (const file of files) {

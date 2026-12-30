@@ -1,6 +1,6 @@
 // Sous-module EP_INC_ : Catalogue des 12 runbooks I-01..I-12, Incidents, Exercices Game Day & Post-mortems.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { genererPostmortemMarkdown } from '../utilitaires.mjs';
 
@@ -80,7 +80,7 @@ export function ep_inc_creerServiceIncidents({ om, stateOf, lecture, exige }) {
 
     avancerEtape(ctx, id, input) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.incidents.ticket.avancer_etape', ctx, input, {
+      return om.M_EXT_L_mutate('exp.incidents.ticket.avancer_etape', ctx, input, {
         kind: 'ep_inc_ticket',
         mode: 'update',
         id,
@@ -121,7 +121,7 @@ export function ep_inc_creerServiceIncidents({ om, stateOf, lecture, exige }) {
 
     cloturerTicket(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.incidents.ticket.cloturer', ctx, input, {
+      return om.M_EXT_L_mutate('exp.incidents.ticket.cloturer', ctx, input, {
         kind: 'ep_inc_ticket',
         mode: 'update',
         id,

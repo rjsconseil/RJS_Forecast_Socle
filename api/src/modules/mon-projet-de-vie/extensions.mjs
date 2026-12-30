@@ -1,10 +1,10 @@
 // BPM — ce que l'application apporte aux niveaux du dessous (P1 : le dessus enrichit le dessous par extension) :
 // contexte des métriques, sources du calendrier, parcours sur les projets noyau, gardes du cycle sur les écritures du
 // Budget, résumé d'un user ; et la composition initiale d'un user (user → projet noyau → Budget → Patrimoine → BPM).
-import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { allocationDateOf, assertOpenDates, closuresOf, cycleFields, inRegime } from '../budget/api.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { money } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { money } from '../../../../m_moteur/api/m_validation.mjs';
 import { cents } from './format.mjs';
 import { CALENDAR_BUDGET_PATRIMOINE } from './calendar-default.mjs';
 import { calendarSources } from './calendar-sources.mjs';

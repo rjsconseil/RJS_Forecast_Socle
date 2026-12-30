@@ -11,9 +11,9 @@ import { join } from 'node:path';
 import { apiWriteContracts } from './ecritures-contrat.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { occurrenceKey } from '../src/modules/budget/recurrence.mjs';
-import { FICHES, chargerPiece } from '../../shared/moteur/m_inscriptions.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
-import { totpCode } from '../src/moteur/m_services/m_totp.mjs';
+import { FICHES, chargerPiece } from '../../m_moteur/shared/m_registrations.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
+import { totpCode } from '../../m_moteur/api/m_services/m_totp.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';

@@ -4,18 +4,18 @@
 // administrée (`metric.<clé>`) et dont l'explication remonte jusqu'aux objets sources.
 import { BPM_VARIABLES } from './variables.mjs';
 import { bpmConsommationsLectures, bpmLectures } from './lectures.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { M_EXT_L_figer, m_lignesInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { M_EXT_L_freeze, m_snapshotRows } from '../../../../m_moteur/api/m_cycles/m_snapshots.mjs';
 import { budgetOfEnvelope, closuresOf, cyclePeriodsOf, exigerRelecture, today } from '../budget/api.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
-import { joursRestants } from '../../moteur/m_horloge.mjs';
+import { joursRestants } from '../../../../m_moteur/api/m_clock.mjs';
 import { cents, euros } from './format.mjs';
 import { createReads } from './reads.mjs';
 import { createLife } from './life.mjs';
 import { createBilans } from './bilans.mjs';
 import { createMeteo } from './meteo.mjs';
 import { createImportBancaire } from './import-bancaire.mjs';
-import { seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
+import { seuilOf } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { createCalendarSources } from './calendar-sources.mjs';
 import { closureCapitalizationOf, closureSnapshotOf, compositionOf, cycleOf } from './composition.mjs';
 import { DEFAULT_DASHBOARD, METRICS, RESULT_METRIC } from './metrics.mjs';
@@ -32,9 +32,9 @@ import { principalCommands } from './principal.mjs';
 import { bpmInspection } from './inspection.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';
-import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+import { m_declareFamilyParameter } from '../../../../m_moteur/api/m_settings/m_rights.mjs';
 
-m_declarerParametreFamille('bpm.chargesIndispensables', 'formats');
+m_declareFamilyParameter('bpm.chargesIndispensables', 'formats');
 
 /** Calcul pur de la dotation de clôture d'une enveloppe étalée (formules administrées Financement). */
 function dotationEtalement(ligne, doter) {
@@ -231,7 +231,7 @@ export default {
     function closureCapsMapOf(state, closureId) {
       if (!closureId) return {};
       const out = {};
-      for (const row of m_lignesInstantane(state, 'closure', closureId, 'cap')) {
+      for (const row of m_snapshotRows(state, 'closure', closureId, 'cap')) {
         if (row.payload?.capCents != null) out[row.item_key] = row.payload.capCents;
       }
       return out;
@@ -414,7 +414,7 @@ export default {
         label: `Résultat ${period.label}`,
         source: { kind: 'closure', id: closure.id },
       });
-      M_EXT_L_figer(tx, {
+      M_EXT_L_freeze(tx, {
         id: closure.id,
         scope: 'closure',
         entityId: closure.id,

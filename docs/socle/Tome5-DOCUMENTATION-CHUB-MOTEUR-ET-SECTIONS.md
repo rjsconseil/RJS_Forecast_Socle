@@ -17,12 +17,12 @@
 | **1.0** | 2026-12-21 | Création initiale du tome dans la Bible `1 + 9` (frontière `M_` vs métier, organes `M1`–`M10`, pistons `M_EXT_`, 5 sections et 9 flux). |
 | **1.1** | 2026-12-21 | Refonte éditoriale : corps intégralement rédigé en sections/sous-sections, déplacement de toutes les matrices techniques en Annexes, préfixage `Tome5-`. |
 | **2.0** | 2026-12-22 | **Refonte conceptuelle et didactique majeure** : séparation explicite en **Deux Moteurs** (*Moteur Général* `M1`–`M5` + *Moteur Orienté Forecast* `M6`–`M10`), définition de la **Transmission Générale (`M_EXT_`)** comme technologie autonome à frontière hermétique, distinction entre principes génériques et implémentation Forecast, standardisation des principes d'intégration des sections (nombre accessoire), éclairage stratégique sur les **4 zones techniques** et la trajectoire d'extraction de **`FN_`** (financement → futur moteur de facturation), ajout de **7 schémas didactiques**. |
-| **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_RetourTacheTerminee`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
-| **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_manifeste_moteur.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_evenements` + `FUNC_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
+| **2.1** | 2026-12-22 | **Ajout de 3 nouveaux chapitres autonomes et approfondis (sans modification des chapitres 1 à 4)** : **Chapitre 5** (*Les Sections métier* — origine historique `BPM-Astra`, symétrie de nommage `MQ_`/`MP_`/`MB_`/`PT_`/`CL_` de l'écran aux tables et aux procédures SQL, anatomie complète de chaque section), **Chapitre 6** (*Les 4 Zones techniques* — typologie radicalement différenciée de `M_`, `SY_`, `REG_`, `FN_`, 6 critères communs d'éligibilité, arbre de décision et processus d'homologation en 7 étapes pour créer une nouvelle zone technique), **Chapitre 7** (*Le Module Moteur de Financement `FN_`* — anatomie complète de bout en bout : modèle relationnel `M8` + `FN_`, naissance et régime des enveloppes, parts & modes de coût, workflow croisé demandes ↔ `awaiting-life` ↔ dépassements ↔ facturation, retours automatiques `M_EXT_H_ReturnOnTaskDone`, protocole d'abandon `FUNC_FN_abandon`, 4 procédures `PROC_FN_*` et trajectoire vers un moteur autonome de facturation) + **14 nouveaux schémas Mermaid** (21 au total) et **Annexes F & G**. |
+| **2.2** | 2026-12-22 | **Alignement complet Tome 10 (Lots 1–5)** : numérotation `m_engine_manifest.mjs` alignée sur `M1`–`M5` du Moteur Général ; zone technique `SY_` marquée explicitement `technique: true` dans `shared/sections.json` ; unification `PT_life_goals` (`M_EXT_0_events` + `FUNC_PT_objectifs`) ; bus CHUB moteur (`m_chub_bus.mjs` + `m_http.mjs` à 3 transports et fermeture des routes HTTP directes lorsque `chubCatalogue` est monté, en préservant l'autonomie du moteur générique `M1`–`M5` seul) ; suite automatisée d'équivalence bit-à-bit de `planRelecture` (`api/test/plan-relecture-equivalence.test.mjs`) sur les 5 scénarios (§19.4). |
 | **2.3** | 2026-12-25 | **Vocabulaire fixé par Roosevelt** : « le Moteur » a deux couches, la partie de la base préfixée `M_` et le « m_shell », sa couche JavaScript ; « Moteur Orienté Forecast » devient « Moteur Forecast ». Aucun code ne change. |
 | **2.4** | 2026-12-26 | **Lot 4 — Banc d'épreuve autonome complet sur base vierge (Chapitre 8)** : extraction boîte noire hors dépôt des 3 dossiers moteur (`109` fichiers), installation fraîche sur PostgreSQL 17.12 isolé en deux montages (**Moteur Général `M1`–`M5`** + 6 tables `REG_*`/`SY_*` + `m_shell`/`CHUB`/`M_app_*` puis **Moteur Complet `M1`–`M10`** avec 6/6 organes SQL et 12/12 pistons `M_EXT_`), banc de charge/LRU/concurrence (**11/11 batteries PASS, 0 échec**), observations terrain et notation de robustesse (**9,5 / 10**). |
-| **2.5** | 2026-12-26 | **Clôture des 3 axes d'autonomie `M_` (§8.4–§8.5)** : découplage intégral de `base-de-donnees/moteur/m_recharger.mjs` via `base-de-donnees/moteur/m_introspection.mjs` (`110/111` fichiers autonomes, verrouillé en CI), options déclaratives complètes dans `m_installerAutonome` (`etats`, `transitions`, `diagnostics`, `listes`, `reglages`, `interfaces`, `applications`, `groupesApplications`, `recharger`, `restaurerCode`, `verifierTransitionsSql`), désinstallateur symétrique `m_desinstallerAutonome` (`base-de-donnees/moteur/m_desinstaller.mjs`, 2 temps, anti-`CASCADE` `SQLSTATE 2BP01`) et trigger SQL optionnel sur `M_transitions` (`M_PROC_attacher_triggers_transitions` / `M_PROC_detacher_triggers_transitions`). Note d'autonomie portée à **9,8 / 10**. |
-| **2.6** | 2026-12-26 | **Lot 2 — Exploitation `M_`, parité jauges SQL, garde `M_transitions` actif & alignement PostgreSQL 17** : alignement complet des 4 jobs CI sur `postgres:17` ; ajout de la procédure `M_PROC_archiver_journal(retention_jours, dry_run, INOUT supprimees)` dans `m_noyau.sql`, du réglage `moteur.journalRetentionJours` (défaut `0` = tout garder, ou `≥ 7` jours) et de son branchement dans `scripts/exploitation/nuit.mjs` ; parité des seuils de jauge SQL `seuil.jauges` via `M_FUNC_reglage` dans `19-budget-partage.sql` et `20-famille.sql` ; activation permanente des 16 triggers `M_TRIG_transition_*` sur Forecast (`M_PROC_attacher_triggers_transitions` qualifié sans régression, +0,02 ms médian) ; purge des commentaires résiduels `PARAM_*` / `outils`. Note portée à **9,9 / 10**. |
+| **2.5** | 2026-12-26 | **Clôture des 3 axes d'autonomie `M_` (§8.4–§8.5)** : découplage intégral de `m_moteur/base-de-donnees/m_reload.mjs` via `m_moteur/base-de-donnees/m_introspection.mjs` (`110/111` fichiers autonomes, verrouillé en CI), options déclaratives complètes dans `m_installStandalone` (`etats`, `transitions`, `diagnostics`, `listes`, `reglages`, `interfaces`, `applications`, `groupesApplications`, `recharger`, `restaurerCode`, `verifierTransitionsSql`), désinstallateur symétrique `m_uninstallStandalone` (`m_moteur/base-de-donnees/m_uninstall.mjs`, 2 temps, anti-`CASCADE` `SQLSTATE 2BP01`) et trigger SQL optionnel sur `M_transitions` (`M_PROC_attach_transition_triggers` / `M_PROC_detach_transition_triggers`). Note d'autonomie portée à **9,8 / 10**. |
+| **2.6** | 2026-12-26 | **Lot 2 — Exploitation `M_`, parité jauges SQL, garde `M_transitions` actif & alignement PostgreSQL 17** : alignement complet des 4 jobs CI sur `postgres:17` ; ajout de la procédure `M_PROC_archive_journal(retention_jours, dry_run, INOUT supprimees)` dans `m_core.sql`, du réglage `moteur.journalRetentionJours` (défaut `0` = tout garder, ou `≥ 7` jours) et de son branchement dans `scripts/exploitation/nuit.mjs` ; parité des seuils de jauge SQL `seuil.jauges` via `M_FUNC_setting` dans `19-budget-partage.sql` et `20-famille.sql` ; activation permanente des 16 triggers `M_TRIG_transition_*` sur Forecast (`M_PROC_attach_transition_triggers` qualifié sans régression, +0,02 ms médian) ; purge des commentaires résiduels `PARAM_*` / `outils`. Note portée à **9,9 / 10**. |
 
 ---
 
@@ -50,7 +50,7 @@ Pour éviter que ce Moteur ne redevienne un fourre-tout au fil des évolutions, 
 
 1. **Règle de marquage absolu (`M_` / `m_`)** : tout ce qui appartient au Moteur porte le préfixe `M_` dans la base (qui surpasse même les préfixes de sorte `FUNC_`, `PROC_`, `VIEW_`, `TRIG_`) et `m_` en JavaScript. Dans PostgreSQL, tous les objets cohabitent dans le schéma courant unique (`current_schema()`) : un simple tri alphabétique regroupe immédiatement 100 % du Moteur en un seul bloc visuel. Réciproquement, il est formellement interdit à tout objet produit ou métier de commencer par `M_` ou `m_`.
 2. **Règle d'indépendance descendante totale** : le Moteur ne sait jamais quelle application ni quelle interface tourne au-dessus de lui. Il n'importe aucun module métier (`api/src/modules/`), aucun fichier produit (`api/src/produit/`), aucune table métier (`MQ_`, `MP_`, `MB_`, `PT_`, `CL_`, `FN_`) et aucun nom d'interface (`bpm-astra`, `mon-projet-de-vie`).
-3. **Règle d'extractibilité prouvée en boîte noire** : le Moteur n'est pas « théoriquement » isolé — il est **physiquement extractible**. Les tests automatisés copient les trois seuls dossiers moteur (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`) hors du dépôt, sans aucun fichier produit, et prouvent qu'ils démarrent et font tourner une application tierce autonome (`M_ENGINE_VERSION = '3.0.0'`).
+3. **Règle d'extractibilité prouvée en boîte noire** : le Moteur n'est pas « théoriquement » isolé — il est **physiquement extractible**. Les tests automatisés copient les trois seuls dossiers moteur (`m_moteur/base-de-donnees/`, `m_moteur/shared/`, `m_moteur/api/`) hors du dépôt, sans aucun fichier produit, et prouvent qu'ils démarrent et font tourner une application tierce autonome (`M_ENGINE_VERSION = '3.0.0'`).
 
 ## 1.2 La coupure fondamentale : Deux Moteurs complémentaires
 
@@ -90,26 +90,26 @@ flowchart TB
 Le **Moteur Général**, avec son m_shell, est le châssis industriel qui rend une application rapide, sûre, gouvernable et impossible à corrompre, **quel que soit son domaine métier**. Chaque organe y joue un rôle simple et irremplaçable :
 
 ### 1.3.1 `M1` — Le chef d'orchestre et le garde-frontière (Noyau, Registre & Isolation)
-Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'ordre strict des niveaux (`N0 → N3`), vérifie qu'aucun module ne dépend d'un niveau supérieur et met en place la **portée d'isolation (`m_portee`)** qui interdit en direct toute lecture non déclarée ou toute écriture hors domaine. Il centralise aussi l'horloge système, les validations élémentaires et le catalogue normalisé des **41 codes d'erreur (`DomainError`)**.
+Avant qu'une application ne s'exécute, `M1` enregistre tous ses modules dans l'ordre strict des niveaux (`N0 → N3`), vérifie qu'aucun module ne dépend d'un niveau supérieur et met en place la **portée d'isolation (`m_scope`)** qui interdit en direct toute lecture non déclarée ou toute écriture hors domaine. Il centralise aussi l'horloge système, les validations élémentaires et le catalogue normalisé des **41 codes d'erreur (`DomainError`)**.
 
 ### 1.3.2 `M2` — La salle des machines PostgreSQL (Stockage partitionné & Performance O(1))
 `M2` transforme PostgreSQL en moteur multi-utilisateur ultra-rapide. Il cloisonne chaque profil par `user_id`, exécute chaque transaction en isolation `REPEATABLE READ`, prépare les mutations sur un brouillon isolé avant validation, et maintient le **compteur de versions O(1) (`M_versions`)** : chaque table porte un déclencheur qui incrémente un simple entier dès qu'elle bouge, ce qui permet de savoir en une fraction de milliseconde si un calcul déjà en cache est encore frais sans jamais rescanner les données. Il porte aussi l'installation automatique et le **rechargement sans perte** des bases vivantes lors des mises à jour.
 
 ### 1.3.3 `M3` — Le garant d'intégrité des écritures (Object Management & Flux)
-`M3` interdit toute modification sauvage des données. Chaque création ou modification passe par une **commande contrôlée** : une création exige une clé d'idempotence (`requestKey`) pour qu'un double-clic ou une coupure réseau ne crée jamais de doublon ; une modification exige le numéro de version connu (`expectedRevision`) pour qu'un onglet n'écrase jamais silencieusement le travail d'un autre. `M3` vérifie aussi que chaque objet suit uniquement les **transitions d'état autorisées** (`M_etats`, `M_transitions`), contrôle en permanence l'absence d'orphelins (`M_VIEW_orphelins`, `M_VIEW_garanties`), et fournit la grammaire universelle des **4 classes de flux** (`m_flux`) et des **cibles neutres** (`m_cibles`) qui séparent ce que l'utilisateur voit de la plomberie technique.
+`M3` interdit toute modification sauvage des données. Chaque création ou modification passe par une **commande contrôlée** : une création exige une clé d'idempotence (`requestKey`) pour qu'un double-clic ou une coupure réseau ne crée jamais de doublon ; une modification exige le numéro de version connu (`expectedRevision`) pour qu'un onglet n'écrase jamais silencieusement le travail d'un autre. `M3` vérifie aussi que chaque objet suit uniquement les **transitions d'état autorisées** (`M_states`, `M_transitions`), contrôle en permanence l'absence d'orphelins (`M_VIEW_orphans`, `M_VIEW_guarantees`), et fournit la grammaire universelle des **4 classes de flux** (`m_flows`) et des **cibles neutres** (`m_targets`) qui séparent ce que l'utilisateur voit de la plomberie technique.
 
 ### 1.3.4 `M4` — L'usine de calculs pré-compilés et de réglages
-`M4` évite le piège classique des applications où les formules sont codées en dur un peu partout. Il pré-compile les formules métier (`@formule`) directement en fonctions PostgreSQL ultra-rapides (`STABLE`, plans génériques en cache), génère automatiquement les procédures et tables de cache résultat (`M_PROC_declarer_procedure`) et relie dynamiquement les dépendances entre tables (`M_procedures`). C'est aussi lui qui gouverne les paramètres du site, les listes administrables et les **droits RBAC** (qui peut voir ou régler quelle famille).
+`M4` évite le piège classique des applications où les formules sont codées en dur un peu partout. Il pré-compile les formules métier (`@formule`) directement en fonctions PostgreSQL ultra-rapides (`STABLE`, plans génériques en cache), génère automatiquement les procédures et tables de cache résultat (`M_PROC_declare_procedure`) et relie dynamiquement les dépendances entre tables (`M_procedures`). C'est aussi lui qui gouverne les paramètres du site, les listes administrables et les **droits RBAC** (qui peut voir ou régler quelle famille).
 
 ### 1.3.5 `M5` — La façade extérieure sécurisée (HTTP, Temps réel, `CHUB` générique & Textes)
-`M5` assure tout le dialogue avec le monde extérieur : sécurité HTTP (CSRF, hôtes autorisés, limitation de requêtes `M_limites`), sessions authentifiées, diffusion temps réel **SSE** relayée entre serveurs par PostgreSQL `LISTEN/NOTIFY`, moteur pur de gestion de textes à trous (sans texte codé en dur), chargeur générique d'applications autonomes, table statique **`M_interfaces`** et bus générique **`m_chub_bus`**, ainsi que l'outillage d'introspection dédié aux applications Angular.
+`M5` assure tout le dialogue avec le monde extérieur : sécurité HTTP (CSRF, hôtes autorisés, limitation de requêtes `M_limits`), sessions authentifiées, diffusion temps réel **SSE** relayée entre serveurs par PostgreSQL `LISTEN/NOTIFY`, moteur pur de gestion de textes à trous (sans texte codé en dur), chargeur générique d'applications autonomes, table statique **`M_interfaces`** et bus générique **`m_chub_bus`**, ainsi que l'outillage d'introspection dédié aux applications Angular.
 
 ## 1.4 Le Moteur Forecast (`M6` à `M9`) et l'organe `M10` : la mécanique de prévision financière
 
 Posé sur le Moteur Général, le **Moteur Forecast** assemble, avec `M10`, cinq organes dédiés à la maîtrise du temps, de l'argent engagé et des trajectoires. Aucun de ces cinq organes ne connaît l'interface « Mon projet de vie » : ils offrent des primitives universelles que n'importe quel produit Forecast (budget personnel, trésorerie d'entreprise, gestion associative, suivi de chantiers…) peut activer.
 
 ### 1.4.1 `M6` — Le temps civil et les répétitions (Récurrences O(1) & Calendrier)
-`M6` manipule le temps calendaire de manière exacte (UTC, fins de mois de 28/29/30/31 jours), déplie en O(1) n'importe quelle série récurrente (`M_FUNC_occurrences`), fusionne flux passés et échéances futures sans jamais compter deux fois une échéance déjà réglée (`M_EXT_1_flux`), et projette l'ensemble dans une vue calendrier paramétrable (`M_VIEW_calendrier`, `M_calendar_preferences`).
+`M6` manipule le temps calendaire de manière exacte (UTC, fins de mois de 28/29/30/31 jours), déplie en O(1) n'importe quelle série récurrente (`M_FUNC_occurrences`), fusionne flux passés et échéances futures sans jamais compter deux fois une échéance déjà réglée (`M_EXT_1_flows`), et projette l'ensemble dans une vue calendrier paramétrable (`M_VIEW_calendar`, `M_calendar_preferences`).
 
 ### 1.4.2 `M7` — Les cycles bornés et la mémoire figée (Clôtures & Live-or-Frozen)
 `M7` découpe le temps en périodes ancrées (`M_cycle_links`, `M_cycles`), rassemble tous les points en suspens avant fermeture (`M_EXT_2_points`), enregistre les reports vers les périodes futures (`M_closing_decisions`), puis scelle définitivement une période close (`M_closures`). Sa pièce maîtresse est le mécanisme **Live-or-Frozen** : au moment de clôturer, `M7` fige une photographie complète dans `M_snapshots` et `M_snapshot_items`. Conséquence capitale : **une période ouverte se calcule en direct ; une période close relit sa photographie figée** — ainsi, modifier une règle ou un plafond aujourd'hui ne réécrit jamais l'histoire passée.
@@ -118,10 +118,10 @@ Posé sur le Moteur Général, le **Moteur Forecast** assemble, avec `M10`, cinq
 `M8` fournit une mécanique générique complète d'allocation de moyens (`M_envelopes`) : demandes de financement (`M_envelope_requests`), autorisations et facturations de dépassement (`M_envelope_overruns`), retours programmés (`M_envelope_returns`) et abandons tracés (`M_envelope_abandonments`). À ce niveau moteur, une enveloppe est purement abstraite : elle ne sait pas s'il s'agit d'un projet personnel, d'une ligne de crédit ou d'un chantier — ce sont les couches supérieures qui lui donnent son sens métier.
 
 ### 1.4.4 `M9` — La taxonomie hybride et les plafonds non bloquants
-`M9` permet de combiner des catégories standard fournies par le produit et des catégories créées par l'utilisateur (`M_EXT_1_taxonomie`), d'y attacher des plafonds à trois états (`active`, `pending`, `removed` dans `M_budget_caps`) qui passent automatiquement en mode Live-or-Frozen sur les cycles clos (`M_EXT_2_plafonds`), et d'évaluer des tendances glissantes (`M_FUNC_tendance_glissante`) et des jauges de grand livre.
+`M9` permet de combiner des catégories standard fournies par le produit et des catégories créées par l'utilisateur (`M_EXT_1_taxonomy`), d'y attacher des plafonds à trois états (`active`, `pending`, `removed` dans `M_budget_caps`) qui passent automatiquement en mode Live-or-Frozen sur les cycles clos (`M_EXT_2_caps`), et d'évaluer des tendances glissantes (`M_FUNC_rolling_trend`) et des jauges de grand livre.
 
 ### 1.4.5 `M10` — Hiérarchies, simulateur de trajectoire et signaux
-`M10` n'a aucun objet en base : il vit entièrement dans le m_shell. Il regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchie`), le **simulateur pluriannuel composé (`M10b`, `m_simulateur`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital, d'objectifs qui réservent du capital (avec vérification arrière LIFO) et — lorsque `patrimoine.actifsActifs` est activé — de la valorisation signée des actifs (`m_valeurActifDate`, symétrique de `M_FUNC_valeur_actif` en SQL) pour exposer liquidités et patrimoine total, ainsi que le moteur générique d'évaluation de signaux et de parcours (`m_signaux`).
+`M10` n'a aucun objet en base : il vit entièrement dans le m_shell. Il regroupe trois briques d'intelligence transverse : la gestion d'arbres parent ← enfants (`m_hierarchy`), le **simulateur pluriannuel composé (`M10b`, `m_simulator`)** capable de projeter un stock sur plusieurs décennies en tenant compte d'inflation, de rendement, d'objectifs qui consomment le capital, d'objectifs qui réservent du capital (avec vérification arrière LIFO) et — lorsque `patrimoine.actifsActifs` est activé — de la valorisation signée des actifs (`m_assetValueAt`, symétrique de `M_FUNC_asset_value` en SQL) pour exposer liquidités et patrimoine total, ainsi que le moteur générique d'évaluation de signaux et de parcours (`m_signals`).
 
 ## 1.5 Deux scénarios concrets de réutilisation boîte noire
 
@@ -180,9 +180,9 @@ flowchart TB
 ```
 
 Cette frontière obéit à trois propriétés fondamentales :
-1. **Le Moteur + son premier étage de transmission forment un bloc hermétique** : le premier étage (`M_EXT_C_contratsEtage0` et les contrats d'admission `M_EXT_0_*`) définit la **prise standard** du Moteur — exactement comme les cosses d'un faisceau automobile. Le Moteur ne regarde jamais au-delà de cette prise ; le monde applicatif ne plonge jamais la main en dessous.
+1. **Le Moteur + son premier étage de transmission forment un bloc hermétique** : le premier étage (`M_EXT_C_stage0Contracts` et les contrats d'admission `M_EXT_0_*`) définit la **prise standard** du Moteur — exactement comme les cosses d'un faisceau automobile. Le Moteur ne regarde jamais au-delà de cette prise ; le monde applicatif ne plonge jamais la main en dessous.
 2. **Tout le reste de la transmission descend mécaniquement de cette racine `M_EXT_`** : chaque étage supérieur (`M_EXT_1_*`, `M_EXT_2_*`) et chaque extension typée (`M_EXT_C_*`, `M_EXT_G_*`, `M_EXT_H_*`, `M_EXT_T_*`, `M_EXT_L_*`) est une **déclinaison de la Transmission Générale `M_EXT_`**. Si l'on déplace en bloc « le Moteur + son premier étage de transmission », l'architecture complète des étages supérieurs suit naturellement sans perdre de pièce.
-3. **Démarrage garanti à vide (le « moteur au point mort »)** : si l'on déplace ce bloc hermétique dans un projet neuf où aucun module métier n'est encore branché sur les bus `M_EXT_0_*`, le compilateur de transmission (`m_compilerExtensionsSql`) génère automatiquement pour chaque bus une **vue SQL vide mais exactement typée** (`SELECT NULL::<type> ... WHERE false`). Résultat : tous les étages supérieurs (`M_EXT_1_*`, `M_EXT_2_*`) compilent et répondent proprement zéro ligne, sans jamais planter.
+3. **Démarrage garanti à vide (le « moteur au point mort »)** : si l'on déplace ce bloc hermétique dans un projet neuf où aucun module métier n'est encore branché sur les bus `M_EXT_0_*`, le compilateur de transmission (`m_compileExtensionsSql`) génère automatiquement pour chaque bus une **vue SQL vide mais exactement typée** (`SELECT NULL::<type> ... WHERE false`). Résultat : tous les étages supérieurs (`M_EXT_1_*`, `M_EXT_2_*`) compilent et répondent proprement zéro ligne, sans jamais planter.
 
 ## 2.3 Les quatre principes génériques de la Transmission Générale (réutilisables partout)
 
@@ -230,14 +230,14 @@ flowchart LR
   end
 
   subgraph E1["Étage 1 · 2 Projections + Vue M6"]
-    P_FLUX["M_EXT_1_flux\n(Réel + Récurrences sans doublon)"]
-    P_TAX["M_EXT_1_taxonomie\n(Postes standard + perso)"]
-    V_CAL["M_VIEW_calendrier (M6)\n(Agenda unifié)"]
+    P_FLUX["M_EXT_1_flows\n(Réel + Récurrences sans doublon)"]
+    P_TAX["M_EXT_1_taxonomy\n(Postes standard + perso)"]
+    V_CAL["M_VIEW_calendar (M6)\n(Agenda unifié)"]
   end
 
   subgraph E2["Étage 2 · 3 Agrégations prêtes"]
-    A_ENV["M_EXT_2_enveloppes"]
-    A_PLA["M_EXT_2_plafonds\n(Live-or-Frozen SQL)"]
+    A_ENV["M_EXT_2_envelopes"]
+    A_PLA["M_EXT_2_caps\n(Live-or-Frozen SQL)"]
     A_PTS["M_EXT_2_points"]
   end
 
@@ -256,8 +256,8 @@ flowchart LR
 ```
 
 Concrètement, voici comment le mouvement s'opère dans RJS Forecast :
-- **Côté SQL (`1` racine `M_EXT_sql` + `12` pistons SQL)** : `budget` déverse ses faits dans 5 bus dédiés (`mouvements`, `series`, `elements`, `liens`, `taxonomie`) ainsi que ses opérations dans `evenements` ; `core` (échéances de tâches `MP_tasks`) et `patrimoine` (jalons `PT_life_goals`, unifiés en Lot 2) alimentent également `evenements` qui irrigue directement la vue calendrier `M_VIEW_calendrier` (`M6`) ; enfin `bpm` réunit les 3 sources de points ouverts dans `points` (opérations non réglées/écartées, dépassements ouverts et demandes de tâches non déjà liées à un dépassement). À l'Étage 1, `M_EXT_1_flux` produit une chronologie unifiée sans double comptage et `M_EXT_1_taxonomie` normalise tous les postes. À l'Étage 2, `M_EXT_2_enveloppes` calcule plafonds et consommés d'enveloppes, `M_EXT_2_points` croise les points de clôture avec les décisions de report, et `M_EXT_2_plafonds` bascule nativement entre plafonds vivants (`M_budget_caps`) et plafonds figés (`M_snapshot_items`) selon que le cycle est ouvert ou clos.
-- **Côté JS** : **2 contrats** (`schema`, `M_EXT_C_contratsEtage0`) cadrent l'installation, **3 gardes** protègent le déplacement des tâches financées, le point de départ patrimonial figé et les catégories de charge, **2 hooks** synchronisent le nom des budgets avec les projets et déclenchent le revenu promis quand une tâche passe à `done`, **2 traducteurs** habillent les enveloppes génériques en enveloppes projet enrichies, et **5 leviers** (`muter`, `figer`, `reporter`, `cloturer`, `plafond`) exécutent de façon atomique les écritures majeures du système.
+- **Côté SQL (`1` racine `M_EXT_sql` + `12` pistons SQL)** : `budget` déverse ses faits dans 5 bus dédiés (`mouvements`, `series`, `elements`, `liens`, `taxonomie`) ainsi que ses opérations dans `evenements` ; `core` (échéances de tâches `MP_tasks`) et `patrimoine` (jalons `PT_life_goals`, unifiés en Lot 2) alimentent également `evenements` qui irrigue directement la vue calendrier `M_VIEW_calendar` (`M6`) ; enfin `bpm` réunit les 3 sources de points ouverts dans `points` (opérations non réglées/écartées, dépassements ouverts et demandes de tâches non déjà liées à un dépassement). À l'Étage 1, `M_EXT_1_flows` produit une chronologie unifiée sans double comptage et `M_EXT_1_taxonomy` normalise tous les postes. À l'Étage 2, `M_EXT_2_envelopes` calcule plafonds et consommés d'enveloppes, `M_EXT_2_points` croise les points de clôture avec les décisions de report, et `M_EXT_2_caps` bascule nativement entre plafonds vivants (`M_budget_caps`) et plafonds figés (`M_snapshot_items`) selon que le cycle est ouvert ou clos.
+- **Côté JS** : **2 contrats** (`schema`, `M_EXT_C_stage0Contracts`) cadrent l'installation, **3 gardes** protègent le déplacement des tâches financées, le point de départ patrimonial figé et les catégories de charge, **2 hooks** synchronisent le nom des budgets avec les projets et déclenchent le revenu promis quand une tâche passe à `done`, **2 traducteurs** habillent les enveloppes génériques en enveloppes projet enrichies, et **5 leviers** (`muter`, `figer`, `reporter`, `cloturer`, `plafond`) exécutent de façon atomique les écritures majeures du système.
 
 ---
 
@@ -287,22 +287,22 @@ flowchart TB
   CYC["5 · CYCLES (CL_)\nValider & clôturer : checklist,\nreports, bilans figés (M7)"]
   PAT["4 · PATRIMOINE (PT_)\nAccumuler & fixer le cap :\nstock figé, objectifs, projection (M10b)"]
 
-  BUD -->|"1 · Échéances prévues (M_EXT_1_flux)"| QUO
-  BUD -->|"2 · Enveloppes & parts (M_EXT_2_enveloppes)"| PRJ
+  BUD -->|"1 · Échéances prévues (M_EXT_1_flows)"| QUO
+  BUD -->|"2 · Enveloppes & parts (M_EXT_2_envelopes)"| PRJ
   PRJ -->|"3 · Flux des projets (accountingDate)"| QUO
   QUO -->|"4 · Réel du cycle (M_EXT_0_points)"| CYC
-  BUD -->|"5 · Prévisions & plafonds (M_EXT_2_plafonds)"| CYC
+  BUD -->|"5 · Prévisions & plafonds (M_EXT_2_caps)"| CYC
   PRJ -->|"6 · Décisions & dépassements (M_EXT_0_points)"| CYC
-  CYC -->|"7 · Résultat capitalisé (M_EXT_L_figer)"| PAT
+  CYC -->|"7 · Résultat capitalisé (M_EXT_L_freeze)"| PAT
   PAT -->|"8 · Épargne visée"| BUD
   PAT -->|"9 · Financement hors cycle"| PRJ
 ```
 
 On lit immédiatement la cohérence de toute la chaîne :
-1. **Mon budget (`MB_` — *« prévoir »*)** pose le cadre structurel (récurrences, budgets, postes, plafonds délégués à `M9`) : il alimente **Mon quotidien** en échéances attendues (`Flux 1`) via `M_EXT_1_flux` et dote **Mes projets** en enveloppes (`Flux 2`) via `M_EXT_2_enveloppes`.
+1. **Mon budget (`MB_` — *« prévoir »*)** pose le cadre structurel (récurrences, budgets, postes, plafonds délégués à `M9`) : il alimente **Mon quotidien** en échéances attendues (`Flux 1`) via `M_EXT_1_flows` et dote **Mes projets** en enveloppes (`Flux 2`) via `M_EXT_2_envelopes`.
 2. **Mes projets (`MP_` — *« réaliser »*)** pilote les projets noyau et leurs tâches, puis injecte les dépenses et revenus validés des tâches dans **Mon quotidien** à leur date comptable (`Flux 3`).
 3. **Mon quotidien (`MQ_` — *« vivre le cycle »*)** enregistre la réalité effective (ce qui a vraiment été payé ou reçu, à quelle date et pour quel montant).
-4. En fin de période, **Mon quotidien**, **Mon budget** et **Mes projets** convergent tous trois vers **Cycles (`CL_` — *« valider et clôturer »*)** (`Flux 4, 5 et 6`) : `M_EXT_0_points` et `M_EXT_2_plafonds` permettent à `M7` de vérifier la cohérence, d'exécuter les reports et de figer un bilan immuable dans `M_snapshots`.
+4. En fin de période, **Mon quotidien**, **Mon budget** et **Mes projets** convergent tous trois vers **Cycles (`CL_` — *« valider et clôturer »*)** (`Flux 4, 5 et 6`) : `M_EXT_0_points` et `M_EXT_2_caps` permettent à `M7` de vérifier la cohérence, d'exécuter les reports et de figer un bilan immuable dans `M_snapshots`.
 5. **Cycles** verse alors le résultat réel signé dans **Patrimoine (`PT_` — *« accumuler et fixer le cap »*)** (`Flux 7`), qui capitalise l'épargne, projette l'avenir via le simulateur `M10b`, et referme la boucle en fixant l'épargne visée de **Mon budget** (`Flux 8`) et en finançant hors cycle les grands **Projets** prélevés directement sur le patrimoine (`Flux 9`).
 
 > **Croisement avec le [Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)** : sur chacune de ces 5 sections peut aussi venir se greffer une **Application Autonome hors-socle** (`AA_<SEC>_*`, comme *Mes projets PRINCE2* sur `/mes-projets`). Ces applications autonomes sont **hors du socle** : elles consomment le socle en entrée comme rampe de démarrage et lui restituent des sorties encadrées sans jamais contraindre ni polluer le Moteur.
@@ -325,7 +325,7 @@ Aujourd'hui, le financement des projets s'articule en **deux étages complément
 ```mermaid
 flowchart LR
   subgraph J1["JAMBE 1 (Atomicité transactionnelle BPM)"]
-    M8_1["M8 · Enveloppes génériques\n(M_envelopes*)"] <-->|"M_EXT_2_enveloppes\n& M_EXT_T_enveloppe"| FN_1["Zone FN_ (Middleware N2)\nFN_envelope_rules + 5 PROC_FN_*\n(Financement projets & tâches)"]
+    M8_1["M8 · Enveloppes génériques\n(M_envelopes*)"] <-->|"M_EXT_2_envelopes\n& M_EXT_T_envelope"| FN_1["Zone FN_ (Middleware N2)\nFN_envelope_rules + 5 PROC_FN_*\n(Financement projets & tâches)"]
   end
 
   subgraph AUTO["LIVRÉ · OPTION 3A (:3440 · Tome 11)"]
@@ -383,7 +383,7 @@ Face à n'importe quelle règle ou nouvelle idée fonctionnelle (voir aussi le g
 
 ## 4.3 Les 6 principes d'isolation (`P1` à `P6`) expliqués concrètement
 
-Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **m_shell (`M1`, `m_portee`)** impose **6 principes d'isolation vérifiés en direct à chaque exécution** (complétés par les **20 garde-fous automatisés** détaillés au [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)) :
+Pour que cette architecture tienne dans la durée sans jamais se fissurer, le **m_shell (`M1`, `m_scope`)** impose **6 principes d'isolation vérifiés en direct à chaque exécution** (complétés par les **20 garde-fous automatisés** détaillés au [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md)) :
 
 1. **`P1` — On ne lit que ce qu'on a déclaré** : un module ne peut pas fouiller en douce dans les données d'un voisin ; il déclare explicitement ce qu'il lit (`reads` / `dependsOn`), sinon le Moteur coupe immédiatement (`500 LAYER_VIOLATION`).
 2. **`P2` — Seul le propriétaire écrit, et rien n'est détruit physiquement** : un seul module a le droit d'écrire dans ses tables via Object Management (`500 WRITE_OUTSIDE_DOMAIN` / `UNTRACKED_WRITE`). De plus, aucune donnée métier utilisateur n'est effacée physiquement par `DELETE` : elle est annulée ou retirée logiquement (`cancelled` / `removed`) pour préserver toute la traçabilité historique.
@@ -427,7 +427,7 @@ flowchart LR
   end
 
   subgraph CODE["3 · PROJECTION DIRECTE DANS TOUT LE CODE (Direction assistée)"]
-    DB["Modèle de données PostgreSQL\nMQ_* · MP_* · MB_* · PT_* · CL_*\n(calculé par m_tables_noms.mjs)"]
+    DB["Modèle de données PostgreSQL\nMQ_* · MP_* · MB_* · PT_* · CL_*\n(calculé par m_table_names.mjs)"]
     SQL["Traitements SQL dédiés\nFUNC_{SEC}_*\nPROC_{SEC}_* · {SEC}_res_*"]
     API["Couche serveur N1–N3\nModules core / budget / patrimoine / cycle / bpm\n+ 11 branches M_EXT_sql"]
     MPV["Interface active (S6)\nMon projet de vie (id=2, standard)\nou interfaces spécifiques (id=3..7) via CHUB"]
@@ -446,8 +446,8 @@ La grande force de l'architecture RJS Forecast — ce que nous appelons la **« 
 
 À la seconde où l'on ouvre PostgreSQL ou le dossier `base-de-donnees/objets/`, le préfixe indique immédiatement quelle partie de l'application Astra / Forecast est concernée, et réciproquement, modifier une fonctionnalité dans une partie du site pointe sans ambiguïté vers son territoire en base :
 
-1. **Modèle de données — Tables de collections (`<SEC>_<collection_snake>`)** : le moteur de nommage (`api/src/moteur/m_stockage/m_tables_noms.mjs`) lit `shared/sections.json` et dérive automatiquement le nom physique de chaque table en combinant le préfixe de la section et le nom de la collection en `snake_case` (`operations` → `MQ_operations`, `coreProjects` → `MP_core_projects`, `costCenters` → `MB_cost_centers`, `lifeGoals` → `PT_life_goals`, `bpmCompositions` → `CL_bpm_compositions`). Lorsque l'une des collections possède une table détail normalisée (`base-de-donnees/schema/details.mjs`), elle conserve exactement le même préfixe (ex. `PT_corrections` sur `PT_patrimoines`).
-2. **Modèle de données — Tables de résultats pré-calculés (`<SEC>_res_<traitement>`)** : chaque traitement lourd enregistré par `M_PROC_declarer_procedure('<SEC>', '<traitement>', ...)` génère automatiquement (sauf `p_enregistrer => false`) une table de cache résultat préfixée par sa section (`MP_res_vie_financement`, `MB_res_postes`, `CL_res_bilans`, etc.), invalidée en O(1) via `M_versions`.
+1. **Modèle de données — Tables de collections (`<SEC>_<collection_snake>`)** : le moteur de nommage (`m_moteur/api/m_storage/m_table_names.mjs`) lit `shared/sections.json` et dérive automatiquement le nom physique de chaque table en combinant le préfixe de la section et le nom de la collection en `snake_case` (`operations` → `MQ_operations`, `coreProjects` → `MP_core_projects`, `costCenters` → `MB_cost_centers`, `lifeGoals` → `PT_life_goals`, `bpmCompositions` → `CL_bpm_compositions`). Lorsque l'une des collections possède une table détail normalisée (`base-de-donnees/schema/details.mjs`), elle conserve exactement le même préfixe (ex. `PT_corrections` sur `PT_patrimoines`).
+2. **Modèle de données — Tables de résultats pré-calculés (`<SEC>_res_<traitement>`)** : chaque traitement lourd enregistré par `M_PROC_declare_procedure('<SEC>', '<traitement>', ...)` génère automatiquement (sauf `p_enregistrer => false`) une table de cache résultat préfixée par sa section (`MP_res_vie_financement`, `MB_res_postes`, `CL_res_bilans`, etc.), invalidée en O(1) via `M_versions`.
 3. **Traitements SQL — Fonctions et Procédures (`FUNC_<SEC>_*`, `PROC_<SEC>_*`)** :
    - Les règles de calcul unitaires et filtres portent `FUNC_<SEC>_*` (ex. `FUNC_MQ_tresorerie`, `FUNC_MP_cout_projet`, `FUNC_MB_echeances`, `FUNC_PT_objectif_visible`, `FUNC_CL_cloture`) ;
    - Les relations communes à plusieurs calculs sont des fonctions qui prennent le profil (`FUNC_MB_budgets`, `FUNC_MB_plafonds`, `FUNC_MQ_flux_jour`, `FUNC_MP_imputations`) ; les sections n'ont aucune vue ;
@@ -469,7 +469,7 @@ flowchart TB
   end
 
   subgraph EXT["TRANSMISSION GÉNÉRALE (M_EXT_)"]
-    BUS["Admission M_EXT_0_{series,taxonomie,...}\nProjection M_EXT_1_{flux,taxonomie} · Agrégation M_EXT_2_plafonds"]
+    BUS["Admission M_EXT_0_{series,taxonomie,...}\nProjection M_EXT_1_{flux,taxonomie} · Agrégation M_EXT_2_caps"]
   end
 
   subgraph S1["STRATE 1 · BASE DE DONNÉES POSTGRESQL (Zone de nommage MB_)"]
@@ -494,8 +494,8 @@ flowchart TB
   - **`MQ_operations`** : table centrale des mouvements financiers (`planned`, `realized`, `cancelled`), portant la date prévue, la date effective (`realizedDate`), la date d'imputation comptable (`accountingDate`), le montant prévu/réalisé, le lien éventuel à une récurrence (`recurrenceId` + `occurrenceDate`), à une tâche (`taskId`), à un poste (`costCenterId` / `standardCostCenter`), et toute la traçabilité de report (`carriedFrom*` / `carriedTo*`).
 - **Traitements SQL et branchements Moteur** :
   - Fonctions unitaires (`00-regles.sql`) : `FUNC_MQ_date_imputation`, `FUNC_MQ_montant_affiche`, `FUNC_MQ_ecart`, `FUNC_MQ_tresorerie`.
-  - Relation commune `FUNC_MQ_flux_jour` (`01-relations.sql`) et 2 lectures simples (`02-lectures.sql`) : `PROC_MQ_mouvements` et `PROC_MQ_calendrier` (qui lit le calendrier moteur `M6` `M_VIEW_calendrier`).
-  - Branchement Transmission Générale : `MQ_operations` alimente directement deux bus d'étage 0 — **`M_EXT_0_mouvements`** (vers `M_EXT_1_flux` et `M_FUNC_enveloppe_flux`) et **`M_EXT_0_evenements`** (sorte `'operation'` vers `M_VIEW_calendrier`). `MQ_` n'a pas besoin de table `MQ_res_*` propre car ses agrégations de cycle sont portées par `CL_` (`CL_res_vie_*`) et `MB_` (`MB_res_sommes_periodes`).
+  - Relation commune `FUNC_MQ_flux_jour` (`01-relations.sql`) et 2 lectures simples (`02-lectures.sql`) : `PROC_MQ_mouvements` et `PROC_MQ_calendrier` (qui lit le calendrier moteur `M6` `M_VIEW_calendar`).
+  - Branchement Transmission Générale : `MQ_operations` alimente directement deux bus d'étage 0 — **`M_EXT_0_movements`** (vers `M_EXT_1_flows` et `M_FUNC_envelope_flow`) et **`M_EXT_0_events`** (sorte `'operation'` vers `M_VIEW_calendar`). `MQ_` n'a pas besoin de table `MQ_res_*` propre car ses agrégations de cycle sont portées par `CL_` (`CL_res_vie_*`) et `MB_` (`MB_res_sommes_periodes`).
 
 ### 5.3.2 Section 2 — `MP_` : Mes projets (*« réaliser »*)
 - **Promesse et périmètre de décision** : sortir de la routine pour mener ses projets de bout en bout — les structurer, suivre l'avancement de leurs tâches et, quand on choisit de les financer, répartir leur enveloppe sur leurs tâches (en s'appuyant sur la zone technique `FN_`).
@@ -506,7 +506,7 @@ flowchart TB
 - **Traitements SQL et branchements Moteur** :
   - Fonctions (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-lectures.sql`, `04-application-projets.sql`) : `FUNC_MP_mouvement_valide`, `FUNC_MP_cout_projet`, `FUNC_MP_source_financement` ; `FUNC_MP_imputations` ; lectures simples `PROC_MP_taches`, `PROC_MP_demandes`, `PROC_MP_projets`, `PROC_MP_depassements`, `PROC_MP_reglements_projets`, et les 3 lectures de pont vers l'application autonome PRINCE2 (`PROC_MP_dossiers`, `PROC_MP_qualite`, `PROC_MP_livrables`).
   - **3 procédures auto-générées & caches `MP_res_*`** (`15-projets-finances.sql`, `18-reglements-cycles.sql`) : `PROC_MP_vie_synthese` (`MP_res_vie_synthese`), `PROC_MP_vie_financement` (`MP_res_vie_financement`) et `PROC_MP_reglements_cycles` (`MP_res_reglements_cycles`), groupées par `PROC_MP_lot`.
-  - Branchement Transmission Générale : `MP_tasks` alimente `M_EXT_0_evenements` (échéances `dueDate` via `core`) et `M_EXT_0_elements` (parts et heures vers `M_EXT_2_enveloppes` et `PROC_FN_ventilations`) ; protégé par la garde `M_EXT_G_DeplacementTacheFinancee` et animé par les deux hooks `M_EXT_H_SyncNomBudgetSurProjet` et `M_EXT_H_RetourTacheTerminee`.
+  - Branchement Transmission Générale : `MP_tasks` alimente `M_EXT_0_events` (échéances `dueDate` via `core`) et `M_EXT_0_items` (parts et heures vers `M_EXT_2_envelopes` et `PROC_FN_ventilations`) ; protégé par la garde `M_EXT_G_FundedTaskMove` et animé par les deux hooks `M_EXT_H_SyncBudgetNameToProject` et `M_EXT_H_ReturnOnTaskDone`.
 
 ### 5.3.3 Section 3 — `MB_` : Mon budget (*« prévoir »*)
 - **Promesse et périmètre de décision** : poser le cadre budgétaire de chaque cycle avant de le vivre — définir les budgets (budget de vie et budgets de projets), les échéances récurrentes, les postes de dépenses/revenus, les catégories de charge, les plafonds mensuels et l'épargne ou l'excédent visé.
@@ -514,10 +514,10 @@ flowchart TB
 - **Modèle de données (`MB_*`)** :
   - **`MB_budgets`** : budget racine du projet de vie (`role = 'life'`) et budgets associés à chaque projet (`role = 'standard'`, liés 1-à-1 à `coreProjectId` et rattachés à `parentBudgetId`), portant `savingsTargetCents` et les objectifs d'excédent (`surplusTargetCents`, `surplusPeriods`, `surplusStartKey`).
   - **`MB_recurrences`** : règles répétitives (`weekly`, `monthly`, `yearly`, `firstDate`, `endDate`, `cancelledAt`, `essential`) dépliées à la volée en O(1) par `M6` (`M_FUNC_occurrences`).
-  - **`MB_cost_centers`** : postes personnalisés créés par l'utilisateur (`direction`, `archived`, `essential`, `order`) qui fusionnent avec les postes standard du `userType` dans `M_EXT_1_taxonomie`.
-  - **`MB_charge_categories`** : sous-catégories de charges rattachées à un poste (`costCenterRef`, validées par `M_EXT_G_CategorieChargeValide`).
+  - **`MB_cost_centers`** : postes personnalisés créés par l'utilisateur (`direction`, `archived`, `essential`, `order`) qui fusionnent avec les postes standard du `userType` dans `M_EXT_1_taxonomy`.
+  - **`MB_charge_categories`** : sous-catégories de charges rattachées à un poste (`costCenterRef`, validées par `M_EXT_G_ValidExpenseCategory`).
   - **Budget à plusieurs (`budget.ouvrirPartage`, `partage/`)** : les mêmes tables, dont les lignes portent `shared`, plus `MB_budget_participants`, `MB_budget_shares`, `MB_budget_closure_dues` et `MB_operation_attachments`. Cadre des cycles, clôtures et plafonds vivent dans `M_cycle_links`, `M_closures` et `M_budget_caps`, comme pour une personne. Chaque geste n'existe qu'une fois (`budget/gestes.mjs`, `patrimoine/gestes.mjs`) ; ce qui change d'un budget à l'autre est une option de sa portée (`personnel.mjs`, `partage/portee.mjs`). L'application de niveau 3 apporte ses droits ; le budget personnel du même compte ne voit pas ces lignes, et inversement (`reserve` sur la nature). Lectures `PROC_MB_partage_*` (`19-budget-partage.sql`).
-  - *(Les plafonds eux-mêmes vivent désormais dans la table moteur générique `M_budget_caps` de `M9`, accessibles via `M_EXT_2_plafonds`.)*
+  - *(Les plafonds eux-mêmes vivent désormais dans la table moteur générique `M_budget_caps` de `M9`, accessibles via `M_EXT_2_caps`.)*
 - **Traitements SQL et branchements Moteur** :
   - Fonctions (`00-filtres.sql`, `00-regles.sql`, `01-relations.sql`, `02-lectures.sql`, `06-echeances.sql`, `11-budget.sql`, `16-postes.sql`, `17-perspectives.sql`) : `FUNC_MB_echeances`, `FUNC_MB_postes_profil`, `FUNC_MB_budgets_cycle`, `FUNC_MB_lignes_reglees`, `FUNC_MB_lignes_prevues_cadre`, `FUNC_MB_sommes_periodes`, `FUNC_MB_postes_totaux`, `FUNC_MB_impact` ; `FUNC_MB_budgets`, `FUNC_MB_plafonds` ; lectures simples `PROC_MB_recurrences`, `PROC_MB_parts`, `PROC_MB_echeances_attendues`.
   - **6 procédures auto-générées & caches `MB_res_*`** : `PROC_MB_sommes_periodes`, `PROC_MB_progression_excedent`, `PROC_MB_postes`, `PROC_MB_postes_totaux`, `PROC_MB_impact`, `PROC_MB_perspectives` (groupées par `PROC_MB_lot`).
@@ -527,21 +527,21 @@ flowchart TB
 - **Promesse et périmètre de décision** : incarner la finalité de long terme de Forecast — poser le point de départ patrimonial, capitaliser l'épargne issue des cycles clos, fixer des objectifs de vie datés (`etudes`, `retraite`, `achat`, `securite`, `transmission`, `autre`) et projeter la trajectoire sur plusieurs décennies.
 - **Origine Astra et écrans** : teinte `astra-patrimoine` ; regroupe `Patrimoine` (`/patrimoine`), `Objectif et projection` (`/objectif`) et `Objectifs datés` (`/objectif/echeances`).
 - **Modèle de données (`PT_*`)** :
-  - **`PT_patrimoines`** : stock initial (`openingStockCents`, `openingDate` — champs figés protégés après pose initiale par `M_EXT_G_PointDepartFige`), hypothèses de simulation (`horizonYears`, `annualReturnPct`, `inflationPct`, `contributionCents`, `contributionCadence`) et objectif global (`objectiveCents`).
+  - **`PT_patrimoines`** : stock initial (`openingStockCents`, `openingDate` — champs figés protégés après pose initiale par `M_EXT_G_FrozenStartPoint`), hypothèses de simulation (`horizonYears`, `annualReturnPct`, `inflationPct`, `contributionCents`, `contributionCadence`) et objectif global (`objectiveCents`).
   - **`PT_corrections`** (table détail 1-à-N déclarée dans `details.mjs`) : journal immuable et horodaté de toute correction exceptionnelle apportée à `openingStock` ou `openingDate` (ancienne valeur, nouvelle valeur, motif obligatoire, auteur).
   - **`PT_capitalizations`** : mouvements de capitalisation réels alimentant le stock (notamment à chaque clôture de cycle depuis `CL_`).
   - **`PT_life_goals`** : objectifs datés de vie (`targetCents`, `targetTodayCents`, `targetDate`, `type`, `priority`, `coreProjectId` quand un objectif est transformé en projet financé hors cycle).
   - **Épargne à plusieurs (`patrimoine.ouvrirPartage`)** : les mêmes tables, lignes `shared`, alimentées par la clôture d'un budget partagé ; lectures `PROC_PT_partage_epargne` et `PROC_PT_partage_objectifs`.
 - **Traitements SQL et branchements Moteur** :
   - Fonctions (`00-filtres.sql`, `02-lectures.sql`) : `FUNC_PT_objectif_visible` ; lectures simples `PROC_PT_capitalisations`, `PROC_PT_patrimoine`, `PROC_PT_objectifs`.
-  - Branchement Moteur : alimente `M_EXT_0_evenements` (jalons datés), s'appuie sur le garde `M_EXT_G_PointDepartFige` et exécute sa projection pluriannuelle composée (inflation, rendement, consommation vs réservation LIFO) sur l'organe moteur **`M10b` (`m_simulateur`)**.
+  - Branchement Moteur : alimente `M_EXT_0_events` (jalons datés), s'appuie sur le garde `M_EXT_G_FrozenStartPoint` et exécute sa projection pluriannuelle composée (inflation, rendement, consommation vs réservation LIFO) sur l'organe moteur **`M10b` (`m_simulator`)**.
 
 ### 5.3.5 Section 5 — `CL_` : Cycles (*« valider et clôturer »*)
 - **Promesse et périmètre de décision** : rythmer et sceller la vie financière — ancrer le cycle périodique (jour 1 à 28), vérifier l'exhaustivité des règlements et des décisions de financement avant de passer au cycle suivant, exécuter les reports glissants, verrouiller la période et produire des bilans historiques immuables.
 - **Origine Astra et écrans** : teinte `astra-cycles` ; regroupe `Clôture du cycle` (`/cloture`), `Bilans` (`/bilans`) et `Réglages du cycle` (`/cloture/reglages`).
 - **Modèle de données (`CL_*` + délégation `M7`)** :
   - **`CL_bpm_compositions`** : table pivot qui relie en un seul nœud le projet de vie complet d'un utilisateur (`budgetId`, `patrimoineId`, `coreProjectId`, `principalBudgetId`, `cycleId`).
-  - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_reporter`, `M_EXT_L_cloturer` et `M_EXT_L_figer`.
+  - Toute la mécanique générique de périodes, décisions et photographies figées a été hissée dans le **Moteur Forecast `M7`** (`M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items`), pilotée par les leviers atomiques `M_EXT_L_carryOver`, `M_EXT_L_close` et `M_EXT_L_freeze`.
 - **Traitements SQL et branchements Moteur** :
   - **`CL_` concentre à elle seule 14 des procédures à résultat gardé du socle** (et 4 lectures simples : `PROC_CL_cycles`, `PROC_CL_resultats`, `PROC_CL_clotures`, `PROC_CL_flux_cycle`) (avec leurs 14 caches `CL_res_*` et `PROC_CL_lot`) :
     - Périodes (`07-cycles.sql`) : `PROC_CL_periodes` ;
@@ -604,18 +604,18 @@ sequenceDiagram
   Note over MP,MB: MP_core_projects.envelopeId lié 1-à-1 à M_envelopes
 
   U->>MQ: 2. Règle un billet d'avion de 400 € sur le projet
-  MQ->>MP: M_EXT_0_mouvements → PROC_FN_enveloppes met à jour payé=400 €, reste=800 €
-  MQ->>MB: M_EXT_1_flux & PROC_MB_postes mettent à jour la jauge de poste
+  MQ->>MP: M_EXT_0_movements → PROC_FN_enveloppes met à jour payé=400 €, reste=800 €
+  MQ->>MB: M_EXT_1_flows & PROC_MB_postes mettent à jour la jauge de poste
 
   U->>CL: 3. Ouvre la clôture du mois
   CL->>MQ: Lit les points non réglés (M_EXT_0_points branche 1)
-  CL->>MB: Lit l'état Live des plafonds (M_EXT_2_plafonds)
+  CL->>MB: Lit l'état Live des plafonds (M_EXT_2_caps)
   CL->>MP: Vérifie les dépassements / demandes ouverts (M_EXT_0_points branches 2 & 3)
   U->>CL: 4. Finalise la clôture du cycle
-  CL->>CL: M_EXT_L_figer scelle M_snapshots & M_snapshot_items (Live → Frozen)
+  CL->>CL: M_EXT_L_freeze scelle M_snapshots & M_snapshot_items (Live → Frozen)
 
   CL->>PT: 5. Verse l'excédent réel du mois dans PT_capitalizations (Flux 7)
-  PT->>PT: Recalcule la trajectoire long terme via M10b (m_simulateur)
+  PT->>PT: Recalcule la trajectoire long terme via M10b (m_simulator)
   PT-->>MB: Recalibre l'épargne visée des prochains cycles (Flux 8)
 ```
 
@@ -686,8 +686,8 @@ Un piège fréquent consiste à croire que toutes les zones techniques se ressem
 - **Nature profonde** : ce n'est pas un module applicatif, c'est **la technologie centrale** qui fait tourner l'application (Moteur Général `M1`–`M5` + Moteur Forecast `M6`–`M9` + Transmission Générale `M_EXT_`).
 - **Spécificités uniques** :
   - Seule zone autorisée à porter un **préfixe d'une seule lettre (`M_`)** qui surpasse tous les préfixes de sorte (`M_FUNC_*`, `M_PROC_*`, `M_VIEW_*`, `M_TRIG_*`, `M_EXT_*`) ;
-  - Regroupe **26 tables d'infrastructure** (`M_tables`, `M_colonnes`, `M_versions`, `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_listes`, `M_lectures`, `M_etats`, `M_transitions`, `M_snapshots`, `M_snapshot_items`, `M_interfaces`, `M_journal`, `M_limites`, …) et **10 collections génériques** (`M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`) ;
-  - **Zéro dépendance vers le produit** : ses trois dossiers (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`) s'extraient physiquement dans un autre dépôt et démarrent à vide.
+  - Regroupe **26 tables d'infrastructure** (`M_tables`, `M_columns`, `M_versions`, `M_treatments`, `M_procedures`, `M_formulas`, `M_settings`, `M_lists`, `M_readings`, `M_states`, `M_transitions`, `M_snapshots`, `M_snapshot_items`, `M_interfaces`, `M_journal`, `M_limits`, …) et **10 collections génériques** (`M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_calendar_preferences`) ;
+  - **Zéro dépendance vers le produit** : ses trois dossiers (`m_moteur/base-de-donnees/`, `m_moteur/shared/`, `m_moteur/api/`) s'extraient physiquement dans un autre dépôt et démarrent à vide.
 
 ### 6.2.2 `SY_` — Zone technique de type « Infrastructure système & Identité » (`N0`, `order: 99`)
 - **Nature profonde** : les fondations vitales sans lesquelles personne ne peut se connecter ni créer une donnée de façon fiable — **strictement zéro logique métier financière ni règle de pilotage**.
@@ -695,7 +695,7 @@ Un piège fréquent consiste à croire que toutes les zones techniques se ressem
   - `SY_users` : existence de chaque profil (`label`, `userType`, `fictitious`) ;
   - `SY_credentials` : identifiants de connexion (`login` unique global, empreinte mot de passe `auth`, rôle `admin`/`member`, horodatage `sessionsFrom`), complétée par la table détail `SY_revoked_sessions` ;
   - `SY_creation_requests` : mémoire technique d'idempotence (`requestKey`, `fingerprint`, résultat mémorisé) empêchant tout doublon réseau.
-- **Spécificités uniques** : `SY_` est la **zone de repli par défaut** du résolveur de noms (`m_tables_noms.mjs` : toute collection non déclarée ailleurs tombe dans `SY_`). Elle est quasi invisible du métier : les autres modules ne lisent jamais `SY_credentials` (qui n'expose qu'une extension contrôlée `compteDuUser` pour les droits RBAC).
+- **Spécificités uniques** : `SY_` est la **zone de repli par défaut** du résolveur de noms (`m_table_names.mjs` : toute collection non déclarée ailleurs tombe dans `SY_`). Elle est quasi invisible du métier : les autres modules ne lisent jamais `SY_credentials` (qui n'expose qu'une extension contrôlée `compteDuUser` pour les droits RBAC).
 
 ### 6.2.3 `REG_` — Zone technique de type « Gouvernance & Pilotage transverse à chaud » (`N0`, `order: 90`)
 - **Nature profonde** : le **poste de commande vivant** du site entier — rien à voir avec `SY_` (qui gère les comptes) ni avec `FN_` (qui gère de l'argent). `REG_` gouverne *comment* l'application calcule, formate, nomme, affiche et autorise ses réglages, **une seule fois pour toutes les pages**.
@@ -729,7 +729,7 @@ flowchart LR
   ZREG -->|"Pilote formules M4 &\nM_interfaces"| ZM
   ZSY -->|"Fournit user_id (P5) &\nauth HTTP (M5)"| ZM
   ZSY -.->|"compteDuUser (rôle RBAC)"| ZREG
-  ZFN -->|"S'appuie sur M8 (M_envelopes*)\n& M_EXT_2_enveloppes"| ZM
+  ZFN -->|"S'appuie sur M8 (M_envelopes*)\n& M_EXT_2_envelopes"| ZM
   ZREG -.->|"Seuils (ex. seuil.horizon.engage)\n& formules financement.*"| ZFN
 ```
 
@@ -741,7 +741,7 @@ Malgré leurs quatre natures très différentes, `M_`, `SY_`, `REG_` et `FN_` pa
 2. **Absence d'identité de section utilisateur (`technique: true`, `tone: null`)** : elle ne correspond pas à une grande promesse utilisateur autonome de type Astra ; ses effets apparaissent *à travers* les sections métier ou dans l'espace d'administration.
 3. **Inversion de dépendance stricte (`P3`)** : les sections métier peuvent dépendre de la zone technique (ou s'y enregistrer par extension), mais **la zone technique n'importe jamais de code d'une section métier consommatrice**.
 4. **Souveraineté propre en données et/ou en traitements (`P2`)** : elle dispose de son propre préfixe de nommage réservé (`<ZONE>_*`, et le cas échéant `PROC_<ZONE>_*` / `<ZONE>_res_*`), dans lequel elle seule écrit.
-5. **Contrat d'interface explicite et découplé** : les consommateurs dialoguent avec elle par des contrats nommés stables (extensions déclaratives comme `financementTargets`, bus `M_EXT_`, lectures nommées `M_lectures` ou routes dédiées).
+5. **Contrat d'interface explicite et découplé** : les consommateurs dialoguent avec elle par des contrats nommés stables (extensions déclaratives comme `financementTargets`, bus `M_EXT_`, lectures nommées `M_readings` ou routes dédiées).
 6. **Gouvernance et auditabilité autonomes** : son intégrité est vérifiable indépendamment des écrans (ex. `controle:moteur` pour `M_`, `FN-01` pour `FN_`, `REG_settings_journal` pour `REG_`, vérifications de session et d'idempotence pour `SY_`).
 
 ## 6.4 Détecter très tôt si une évolution exige une nouvelle zone technique
@@ -786,8 +786,8 @@ Créer une nouvelle zone technique est un acte structurant d'architecture. Pour 
    - Trancher explicitement le partitionnement : **partitionné par `user_id`** (cas standard multi-utilisateur, `P5`) ou **système pur (`PURE_SYSTEM_COLLECTIONS`, `user_id IS NULL`)** si la donnée gouverne tout le site.
    - Déclarer les listes d'états fermées et transitions légales dans `shared/produit/etats.mjs` (qui génère automatiquement les `CHECK` PostgreSQL et `M_transitions`).
 5. **Étape 5 — Branchement au Moteur et à la Transmission Générale (`M_EXT_`)** :
-   - Si la zone effectue des calculs SQL : créer son fichier numéroté dans `base-de-donnees/objets/`, écrire les traitements pré-compilés via `M_PROC_declarer_traitement` (`@formule`), et déclarer chaque procédure via `M_PROC_declarer_procedure('<ZONE>', '<nom>', ...)` — ce qui génère automatiquement `PROC_<ZONE>_<nom>`, `<ZONE>_res_<nom>`, `PROC_<ZONE>_lot` et l'entrée `M_lectures` (invalidation O(1) via `M_versions`).
-   - Si la zone consomme ou enrichit un organe moteur : passer exclusivement par les bus `M_EXT_0_*` / étages `M_EXT_1..2_*` et extensions `M_EXT_<C|G|H|T|L>_*` (jamais de SQL métier dans `base-de-donnees/moteur/`).
+   - Si la zone effectue des calculs SQL : créer son fichier numéroté dans `base-de-donnees/objets/`, écrire les traitements pré-compilés via `M_PROC_declare_treatment` (`@formule`), et déclarer chaque procédure via `M_PROC_declare_procedure('<ZONE>', '<nom>', ...)` — ce qui génère automatiquement `PROC_<ZONE>_<nom>`, `<ZONE>_res_<nom>`, `PROC_<ZONE>_lot` et l'entrée `M_readings` (invalidation O(1) via `M_versions`).
+   - Si la zone consomme ou enrichit un organe moteur : passer exclusivement par les bus `M_EXT_0_*` / étages `M_EXT_1..2_*` et extensions `M_EXT_<C|G|H|T|L>_*` (jamais de SQL métier dans `m_moteur/base-de-donnees/`).
 6. **Étape 6 — Sonde d'intégrité, garde-fous et certification complète** :
    - Écrire une sonde `checks()` dédiée dans le module (ex. `XX-01`) vérifiant ses invariants de cohérence.
    - Vérifier la compatibilité de `controle:moteur`, `controle:chub`, `controle:calculs-js`, `base:verifier`, et passer `livrer:certifier` (incluant test d'isolation `P1`–`P6` et rechargement sans perte d'une base existante).
@@ -818,13 +818,13 @@ flowchart LR
 Le financement est l'un des mécanismes les plus puissants et les plus originaux de RJS Forecast : il permet de **donner un cadre financier vivant et gouverné à n'importe quel objet éligible** (aujourd'hui chaque *Projet de la vie*, demain potentiellement d'autres cibles), sans jamais mélanger les comptes du projet avec la trésorerie quotidienne ni perdre la maîtrise du budget global.
 
 Pour obtenir à la fois une **puissance maximale** et un **découplage total**, le financement est bâti sur une **architecture bicouche** :
-- **Couche basse — L'organe `M8` dans le Moteur Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_enveloppe_active`, `M_FUNC_enveloppe_flux`, étage 2 **`M_EXT_2_enveloppes`**) et l'adaptateur terminologique **`M_EXT_T_enveloppe`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
+- **Couche basse — L'organe `M8` dans le Moteur Forecast (`M_`)** : fournit le stockage générique réutilisable (`M_envelopes`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_envelope_abandonments`), les primitives SQL pures (`M_FUNC_envelope_active`, `M_FUNC_envelope_flow`, étage 2 **`M_EXT_2_envelopes`**) et l'adaptateur terminologique **`M_EXT_T_envelope`**. À cet étage, il n'existe aucun mot produit : ni « projet », ni « tâche », ni `'cycle'`, ni `'patrimoine'`, ni `'awaiting-life'`.
 - **Couche haute — Le middleware transverse `FN_` (`api/src/modules/financement/`, niveau `N2`, `role: 'transverse'`)** : spécialise `M8` pour l'univers Forecast. Il ajoute la table détail 1-à-1 **`FN_envelope_rules`**, les **4 procédures pré-compilées** (`10-financement-fn.sql` → `PROC_FN_enveloppes`, `PROC_FN_ventilations`, `PROC_FN_abandon`, `PROC_FN_reglements` et leurs caches `FN_res_*`), **15 routes HTTP** propres (`/api/financement/*`) et la sonde d'intégrité permanente **`FN-01`**.
 
 Fait architectural capital : **`financement` ne dépend que d'un seul module : `users` (`dependsOn: ['users']`)**. Il n'importe ni `core`, ni `budget`, ni `patrimoine`, ni `cycle`, ni `bpm`. Tout dialogue avec les projets et les périodes passe par **deux points d'extension par inversion de contrôle** :
 - **`financementTargets`** : chaque consommateur déclare son adaptateur de cible. Pour les *Projets de la vie*, c'est `api/src/modules/budget/funding-fn-bridge.mjs` qui enregistre la cible **`targetType: 'coreProject'`** avec ses 6 callbacks (`resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), ainsi que l'extension `provisionProjectEnvelope` appelée par `core.buildProject`.
 - **`financementPeriod`** : fourni par `bpm/project-figures.mjs` pour résoudre la période active d'un utilisateur et fixer automatiquement la date de facturation (`billingDate = period.end`) d'un dépassement autorisé.
-- **`M_EXT_T_enveloppeProjet`** : instanciation du traducteur moteur `M_EXT_T_enveloppe` qui traduit en continu le vocabulaire neutre de `M8` (`'awaiting-funder'`, `'remaining'`, `'spent'`) vers le vocabulaire Forecast (`'awaiting-life'`, `'time-left'`, `'time-spent'`).
+- **`M_EXT_T_projectEnvelope`** : instanciation du traducteur moteur `M_EXT_T_envelope` qui traduit en continu le vocabulaire neutre de `M8` (`'awaiting-funder'`, `'remaining'`, `'spent'`) vers le vocabulaire Forecast (`'awaiting-life'`, `'time-left'`, `'time-spent'`).
 
 ## 7.2 Modèle de données complet du financement (`M8` + `FN_` + ancrage métier)
 
@@ -923,7 +923,7 @@ sequenceDiagram
   PG-->>U: COMMIT atomique · Projet, budget et enveloppe prêts ensemble
 ```
 
-### 7.3.2 Hors régime vs En régime (`M_FUNC_enveloppe_active`) et états de santé
+### 7.3.2 Hors régime vs En régime (`M_FUNC_envelope_active`) et états de santé
 Une distinction fondamentale structure tout le module `FN_` :
 - **Enveloppe hors régime (`regime = false`, `state = 'unallocated'`)** : créée sans montant attribué (`amountCents IS NULL` ou `allocationDate IS NULL`). Un projet peut ainsi exister et s'organiser librement avant d'être financé. **Règle d'or** : il est strictement interdit de poser une enveloppe à **`0 €`** (`409 FORBIDDEN_BY_RULE`) — soit l'enveloppe reste hors régime (`null`), soit elle reçoit un montant strictement positif.
 - **Enveloppe en régime (`regime = true`)** : dès qu'un montant `> 0` et une `allocationDate` sont posés (à la création ou plus tard via `updateEnvelope`), l'enveloppe active tous ses contrôles et calcule son **plafond effectif** : `ceilingCents = allocationCents + approvedOverrunCents`. PostgreSQL classe alors en permanence sa santé dans l'un de ces trois états :
@@ -948,11 +948,11 @@ Toute enveloppe obéit à un graphe de transitions verrouillé dans `M_transitio
 
 Une fois l'enveloppe en régime, son montant peut être **ventilé en parts** sur des sous-éléments (les tâches `MP_tasks.allocatedShareCents`). La somme des parts ne peut jamais dépasser le plafond effectif (`availableCents = ceilingCents - sharesCents`), et toute modification de part passe par `syncTaskShareAndGauge` qui relit directement `PROC_FN_ventilations` (lecture `fnVentilations`) pour maintenir à jour les **3 colonnes financières** de chaque tâche : `allocatedShareCents`, `effectiveSpentCents` et `budgetGaugeCents` (jauge signée non bornée : `part - payé`).
 
-De plus, `FN_envelope_rules` gouverne finement la manière dont le temps de travail se traduit en consommation budgétaire via deux modes traduits par `M_EXT_T_enveloppeProjet` :
+De plus, `FN_envelope_rules` gouverne finement la manière dont le temps de travail se traduit en consommation budgétaire via deux modes traduits par `M_EXT_T_projectEnvelope` :
 - **Mode `'time-left'` (*Temps restant* — moteur `'remaining'`, mode par défaut)** : valorise la part restante à proportion des heures restantes par rapport aux heures prévues (`@formule(financement.resteSelonLeTemps)`), et calcule la valeur du temps consommé ainsi que l'équivalent heures des achats réels.
 - **Mode `'time-spent'` (*Temps passé* — moteur `'spent'`)** : calcule le coût du temps passé directement en multipliant `spentHours` par `FN_envelope_rules.hourlyRateCents` (`@formule(financement.coutDuTempsPasse)`).
 
-Enfin, pour empêcher qu'une tâche financée ne quitte son enveloppe en cassant la comptabilité, la garde déclarative **`M_EXT_G_DeplacementTacheFinancee`** bloque toute tentative de changer le `projectId` d'une tâche qui porte un financement.
+Enfin, pour empêcher qu'une tâche financée ne quitte son enveloppe en cassant la comptabilité, la garde déclarative **`M_EXT_G_FundedTaskMove`** bloque toute tentative de changer le `projectId` d'une tâche qui porte un financement.
 
 ## 7.5 Demandes de part, Dépassements, bascule `awaiting-life` et Facturation
 
@@ -1016,7 +1016,7 @@ Un projet financé ne consomme pas seulement de l'argent : l'achèvement d'une t
 
 Le cycle complet d'un retour programmé comporte trois temps :
 1. **Paramétrage (`setReturn`)** : une promesse de retour par `(envelopeId, sourceType, sourceId)` dans `M_envelope_returns`, avec son `label`, son `amountCents > 0` et sa **`cadence`** (`'once'` ponctuel, ou `'weekly'` / `'monthly'` / `'yearly'`). Passer `amount: null` annule proprement le retour (`cancelledAt = today`) tant qu'il n'a pas encore été déclenché.
-2. **Déclenchement automatique dans la même transaction** : dès qu'une tâche passe au statut **`'done'`**, le hook déclaratif **`M_EXT_H_RetourTacheTerminee`** (ou un appel explicite `POST /api/financement/returns/:id/trigger`) invoque le callback **`onReturnTriggered`** de l'adaptateur `coreProject` :
+2. **Déclenchement automatique dans la même transaction** : dès qu'une tâche passe au statut **`'done'`**, le hook déclaratif **`M_EXT_H_ReturnOnTaskDone`** (ou un appel explicite `POST /api/financement/returns/:id/trigger`) invoque le callback **`onReturnTriggered`** de l'adaptateur `coreProject` :
    - Si `cadence === 'once'` : crée un mouvement de revenu planifié (`MQ_operations`, `direction: 'income'`) dans le budget parent (`parentBudgetId`), classé sur `std:autresRevenus` ;
    - Si `cadence` est récurrente : crée une récurrence de revenu (`MB_recurrences`) démarrant à la date du jour dans le budget parent.
 3. **Scellement anti-doublon définitif** : `FN_` inscrit `createdEntryType`, `createdEntryId` et `triggeredAt` sur `M_envelope_returns`. Une fois déclenché (`isTriggeredReturn`), le retour devient **strictement immuable** : impossible de le modifier, de le supprimer ou de le déclencher une seconde fois.
@@ -1025,7 +1025,7 @@ Le cycle complet d'un retour programmé comporte trois temps :
 sequenceDiagram
   actor U as Utilisateur
   participant CR as Module core (MP_tasks)
-  participant HK as Hook M_EXT_H_RetourTacheTerminee
+  participant HK as Hook M_EXT_H_ReturnOnTaskDone
   participant FN as Module financement (M_envelope_returns)
   participant BR as Adaptateur budget (onReturnTriggered)
   participant PG as PostgreSQL (MQ_ / MB_ / M8)
@@ -1057,7 +1057,7 @@ Abandonner un projet en cours de route est l'une des opérations comptables les 
      - **`kept`** : conservé intégralement car nécessaire pour couvrir les paiements déjà effectués ;
      - **`trimmed`** : retaillé exactement au centime près (`keptCents`) s'il chevauche la frontière de `abandonNeedCents` ;
      - **`cancelled`** : annulé intégralement car devenu inutile après arrêt du projet.
-2. **Exécution atomique en 7 gestes synchronisés (`abandonEnvelope` via `M_EXT_L_muter`)** : dans une seule transaction `REPEATABLE READ`, `FN_` annule les demandes ouvertes (`cancelled`), refuse les dépassements `'pending'` (`refused`), annule les dépassements excédentaires (`cancelled`), retaille l'éventuel dépassement pivot (`amountCents = trimmed.amountCents`), annule les retours non encore déclenchés (`cancelledAt = today`), ramène `M_envelopes.amountCents` à `allocationAfterCents` avec `status = 'abandoned'` et sauvegarde l'aperçu complet dans `M_envelope_abandonments`, puis notifie `syncEnvelope` et `onEnvelopeAbandoned`.
+2. **Exécution atomique en 7 gestes synchronisés (`abandonEnvelope` via `M_EXT_L_mutate`)** : dans une seule transaction `REPEATABLE READ`, `FN_` annule les demandes ouvertes (`cancelled`), refuse les dépassements `'pending'` (`refused`), annule les dépassements excédentaires (`cancelled`), retaille l'éventuel dépassement pivot (`amountCents = trimmed.amountCents`), annule les retours non encore déclenchés (`cancelledAt = today`), ramène `M_envelopes.amountCents` à `allocationAfterCents` avec `status = 'abandoned'` et sauvegarde l'aperçu complet dans `M_envelope_abandonments`, puis notifie `syncEnvelope` et `onEnvelopeAbandoned`.
 
 ```mermaid
 flowchart LR
@@ -1070,9 +1070,9 @@ flowchart LR
 
 ## 7.8 Les 5 moteurs de calcul SQL `PROC_FN_*`, caches `FN_res_*` et sonde `FN-01`
 
-Le fichier `base-de-donnees/objets/10-financement-fn.sql` illustre parfaitement la pureté de la Transmission Générale : **il ne contient aucune mention directe des tables `MP_`, `MB_` ou `MQ_`**. Il consomme exclusivement les primitives moteur `M8` (`M_EXT_2_enveloppes`, `M_FUNC_enveloppe_flux`), le bus d'admission `M_EXT_0_elements`, la table détail `FN_envelope_rules`, les tables `M_envelope_*` et les formules pré-compilées `@formule(financement.*)` de `M4`.
+Le fichier `base-de-donnees/objets/10-financement-fn.sql` illustre parfaitement la pureté de la Transmission Générale : **il ne contient aucune mention directe des tables `MP_`, `MB_` ou `MQ_`**. Il consomme exclusivement les primitives moteur `M8` (`M_EXT_2_envelopes`, `M_FUNC_envelope_flow`), le bus d'admission `M_EXT_0_items`, la table détail `FN_envelope_rules`, les tables `M_envelope_*` et les formules pré-compilées `@formule(financement.*)` de `M4`.
 
-Cinq procédures auto-générées (enregistrées par `M_PROC_declarer_procedure`, ouvertes en un seul lot 2-RTT `PROC_FN_lot` et invalidées en O(1) via `M_versions`) fournissent 100 % des chiffres de financement du site :
+Cinq procédures auto-générées (enregistrées par `M_PROC_declare_procedure`, ouvertes en un seul lot 2-RTT `PROC_FN_lot` et invalidées en O(1) via `M_versions`) fournissent 100 % des chiffres de financement du site :
 1. **`PROC_FN_enveloppes` → `FN_res_enveloppes` (lecture `fnEnveloppes`)** : **39 colonnes** par enveloppe (régime, source, `fundingSourceLocked`, dotation initiale, dépassements accordés/facturés, plafond, parts, disponible, engagé, payé, reste, à payer, non engagé, demandes en attente, état `'unallocated'|'ok'|'at-risk'|'deficit'`, et les **12 gardes de commande** utilisées par `f_envelopes.mjs`, `f_decisions.mjs` et `abandonPlan`).
 2. **`PROC_FN_ventilations` → `FN_res_ventilations` (lecture `fnVentilations`)** : **33 colonnes** par couple `(envelopeId, requesterId)` — part, engagé, payé, ouvert, sans fin, mode de coût `'time-left'`/`'time-spent'`, coût du temps passé, pourcentages temps/achats, équivalent heures achats, jauge calculée (`computedGaugeCents`), et les deux gardes de sur-plafond (`requestOverCeilingCents`, `requestTopUpOverCeilingCents`).
 3. **`PROC_FN_abandon` → `FN_res_abandon` (lecture `fnAbandon`)** : plan chronologique `kept / trimmed / cancelled / keptCents` pour chaque dépassement autorisé de chaque enveloppe en régime.
@@ -1084,12 +1084,12 @@ En complément, la **sonde d'intégrité permanente `FN-01`** (`api/src/modules/
 ```mermaid
 flowchart LR
   subgraph ENT["ENTRÉES NEUTRES (Étage 0 · 0 fuite MP_/MB_/MQ_)"]
-    E0["M_EXT_0_mouvements\nM_EXT_0_series\nM_EXT_0_liens_enveloppes\nM_EXT_0_elements"]
+    E0["M_EXT_0_movements\nM_EXT_0_series\nM_EXT_0_liens_enveloppes\nM_EXT_0_elements"]
     MT["Tables M8 + FN_\nM_envelopes* + FN_envelope_rules"]
   end
 
   subgraph M8["MOTEUR FORECAST M8"]
-    MF["M_FUNC_enveloppe_flux\nM_EXT_2_enveloppes"]
+    MF["M_FUNC_envelope_flow\nM_EXT_2_enveloppes"]
   end
 
   subgraph PFN["5 PROCÉDURES PRÉ-COMPILÉES FN_ (10-financement-fn.sql · @formule)"]
@@ -1133,26 +1133,26 @@ Parce que `FN_` était déjà rigoureusement isolé en deux étages (`M8` géné
 Pour prouver que le Moteur du site peut réellement alimenter une application tierce (générique ou financière) sans emporter aucune pièce métier de RJS Forecast, la sortie boîte noire suit **six étapes strictes** :
 
 1. **Copier exclusivement les trois dossiers moteur (`109` fichiers)** dans un répertoire vierge hors dépôt :
-   - `base-de-donnees/moteur/` (**18 fichiers** : installateur autonome `base-de-donnees/moteur/m_autonome.mjs`, noyau SQL `base-de-donnees/moteur/m_noyau.sql`, 6 fichiers d'organes SQL `m_primitives.sql`, `m_temps.sql`, `m_enveloppes.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`, `m_plafonds.sql`, compilateurs de schéma/extensions/versions, `base-de-donnees/moteur/m_installer_applications.mjs`),
-   - `shared/moteur/` (**15 fichiers** : grammaire `shared/moteur/m_grammaire.mjs`, compilateur `@formule`, flux 4 classes, états/diagnostics/listes, temps civil, inscriptions),
-   - `api/src/moteur/` (**76 fichiers** : manifeste `api/src/moteur/m_manifeste_moteur.mjs`, assemblage `api/src/moteur/m_index.mjs`, registre, portées `api/src/moteur/m_portee.mjs`, stockage partitionné/LRU, Object Management, réglages `REG_*` et `M_app_*`, lectures 2-RTT, HTTP `api/src/moteur/m_services/m_http.mjs`, bus CHUB `api/src/moteur/m_services/m_chub_bus.mjs`, organes `M6`–`M10`).
+   - `m_moteur/base-de-donnees/` (**18 fichiers** : installateur autonome `m_moteur/base-de-donnees/m_standalone.mjs`, noyau SQL `m_moteur/base-de-donnees/m_core.sql`, 6 fichiers d'organes SQL `m_primitives.sql`, `m_time.sql`, `m_envelopes.sql`, `m_cycles.sql`, `m_cycle_closures.sql`, `m_caps.sql`, compilateurs de schéma/extensions/versions, `m_moteur/base-de-donnees/m_application_installer.mjs`),
+   - `m_moteur/shared/` (**15 fichiers** : grammaire `m_moteur/shared/m_grammar.mjs`, compilateur `@formule`, flux 4 classes, états/diagnostics/listes, temps civil, inscriptions),
+   - `m_moteur/api/` (**76 fichiers** : manifeste `m_moteur/api/m_engine_manifest.mjs`, assemblage `m_moteur/api/m_index.mjs`, registre, portées `m_moteur/api/m_scope.mjs`, stockage partitionné/LRU, Object Management, réglages `REG_*` et `M_app_*`, lectures 2-RTT, HTTP `m_moteur/api/m_services/m_http.mjs`, bus CHUB `m_moteur/api/m_services/m_chub_bus.mjs`, organes `M6`–`M10`).
    - **Zéro fichier produit Forecast** : absence vérifiée de `shared/sections.json`, `shared/produit/`, `shared/applications/`, `api/src/modules/`, `api/src/produit/`, `base-de-donnees/schema/`, `base-de-donnees/objets/`, `base-de-donnees/installation/`, `web/` et `f_moteur/`.
-2. **Installer l'unique dépendance externe (`pg`)** : dans le dossier extrait, un `package.json` ESM minimal et une copie physique de `pg` (sans aucun lien symbolique vers le dépôt). L'audit statique des imports confirme que **107 des 109 fichiers** n'importent rien hors des trois dossiers moteur, `node:*` et `pg` ; seuls `base-de-donnees/moteur/m_installer.mjs` et `base-de-donnees/moteur/m_recharger.mjs` (réservés au site Forecast complet) référencent le produit et ne sont jamais importés en mode autonome.
-3. **Vérifier le repli autonome du catalogue des sections** : en l'absence de `shared/sections.json`, `api/src/moteur/m_services/m_sections.mjs` bascule automatiquement sur `M_CATALOGUE_SECTIONS_AUTONOME` qui définit uniquement les 3 sections techniques (`moteur:M_`, `reglages:REG_`, `systeme:SY_`).
+2. **Installer l'unique dépendance externe (`pg`)** : dans le dossier extrait, un `package.json` ESM minimal et une copie physique de `pg` (sans aucun lien symbolique vers le dépôt). L'audit statique des imports confirme que **107 des 109 fichiers** n'importent rien hors des trois dossiers moteur, `node:*` et `pg` ; seuls `m_moteur/base-de-donnees/m_installer.mjs` et `m_moteur/base-de-donnees/m_reload.mjs` (réservés au site Forecast complet) référencent le produit et ne sont jamais importés en mode autonome.
+3. **Vérifier le repli autonome du catalogue des sections** : en l'absence de `shared/sections.json`, `m_moteur/api/m_services/m_sections.mjs` bascule automatiquement sur `M_STANDALONE_SECTIONS_CATALOG` qui définit uniquement les 3 sections techniques (`moteur:M_`, `reglages:REG_`, `systeme:SY_`).
 4. **Initialiser un cluster PostgreSQL 17 vierge et un schéma vide** (`initdb`, `pg_ctl start`, `createdb`, `CREATE SCHEMA`). Aucune extension PostgreSQL particulière ni aucune table préalable n'est requise.
-5. **Installer la base en une seule transaction** via `m_installerAutonome(pgUrl, { modules, formules, sqlScripts, lectures, extensionsSql })` (`base-de-donnees/moteur/m_autonome.mjs`) :
+5. **Installer la base en une seule transaction** via `m_installStandalone(pgUrl, { modules, formules, sqlScripts, lectures, extensionsSql })` (`m_moteur/base-de-donnees/m_standalone.mjs`) :
    - vérifie que le schéma cible est strictement vide (refus explicite sinon),
-   - crée les **30 tables techniques `M_*`** (`M_TABLES_BASE`), les **6 tables de paramétrage/idempotence** (`REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`, `REG_settings_snapshots`, `REG_settings_rights`, `SY_creation_requests`) et les tables des collections déclarées par les modules hôtes via `M_EXT_C_schema` (avec colonnes techniques OM, contraintes `CHECK`, clés étrangères `DEFERRABLE INITIALLY DEFERRED` et index),
-   - compile les **7 vues d'admission `M_EXT_0_*`** (branches fournies par `M_EXT_sql` ou vues vides typées) et installe automatiquement chaque organe SQL de `M_FICHIERS_ORGANES` dont toutes les tables requises existent,
-   - exécute `sqlScripts`, attache les triggers O(1) `M_TRIG_ver_*` et les triggers de recompilation `@formule` (`M_PROC_attacher_triggers_versions`), et enregistre l'empreinte `@installation` dans `M_store`.
-   - En présence d'applications `N3` déclarant des services `N2`, `installerApplications(client, applicationsDeclarees(registry, parameters))` (`base-de-donnees/moteur/m_installer_applications.mjs`) initialise `M_app_signatures` et `M_app_module_params`.
-6. **Monter le `m_shell` et la couche HTTP** via `m_creerMoteur({ pgUrl, modules, partitionCache })` (`api/src/moteur/m_index.mjs`) puis `createHttpHandler(socle, { authMode })` (`api/src/moteur/m_services/m_http.mjs`).
+   - crée les **30 tables techniques `M_*`** (`M_BASE_TABLES`), les **6 tables de paramétrage/idempotence** (`REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`, `REG_settings_snapshots`, `REG_settings_rights`, `SY_creation_requests`) et les tables des collections déclarées par les modules hôtes via `M_EXT_C_schema` (avec colonnes techniques OM, contraintes `CHECK`, clés étrangères `DEFERRABLE INITIALLY DEFERRED` et index),
+   - compile les **7 vues d'admission `M_EXT_0_*`** (branches fournies par `M_EXT_sql` ou vues vides typées) et installe automatiquement chaque organe SQL de `M_ORGAN_FILES` dont toutes les tables requises existent,
+   - exécute `sqlScripts`, attache les triggers O(1) `M_TRIG_ver_*` et les triggers de recompilation `@formule` (`M_PROC_attach_version_triggers`), et enregistre l'empreinte `@installation` dans `M_store`.
+   - En présence d'applications `N3` déclarant des services `N2`, `installerApplications(client, applicationsDeclarees(registry, parameters))` (`m_moteur/base-de-donnees/m_application_installer.mjs`) initialise `M_app_signatures` et `M_app_module_params`.
+6. **Monter le `m_shell` et la couche HTTP** via `m_createEngine({ pgUrl, modules, partitionCache })` (`m_moteur/api/m_index.mjs`) puis `createHttpHandler(socle, { authMode })` (`m_moteur/api/m_services/m_http.mjs`).
 
 ```mermaid
 flowchart LR
-  EXT["Extraction boîte noire\n3 dossiers M_ (109 fichiers)\n+ pg uniquement"] --> INST["m_installerAutonome()\n1 transaction sur schéma vide\n(51 ms général / 60 ms complet)"]
+  EXT["Extraction boîte noire\n3 dossiers M_ (109 fichiers)\n+ pg uniquement"] --> INST["m_installStandalone()\n1 transaction sur schéma vide\n(51 ms général / 60 ms complet)"]
   INST --> PG["PostgreSQL 17.12 vierge\n30 tables M_ + 5 REG_ + SY_*\n+ organes SQL auto-sélectionnés\n+ triggers O(1) M_versions"]
-  PG --> SHELL["m_creerMoteur() · m_shell\nP1–P6 · OM · Cache LRU\nREG_* · M_app_* · Lectures 2-RTT"]
+  PG --> SHELL["m_createEngine() · m_shell\nP1–P6 · OM · Cache LRU\nREG_* · M_app_* · Lectures 2-RTT"]
   SHELL --> HTTP["createHttpHandler()\nMode ouvert (sans CHUB)\nou Mode fermé (m_chub_bus)"]
 ```
 
@@ -1163,16 +1163,16 @@ Le banc a installé le moteur sur deux schémas vierges distincts afin de prouve
 | Mesure relevée sur PostgreSQL 17.12 | Montage A · Moteur Général (`M1`–`M5`) | Montage B · Moteur Complet (`M1`–`M10`) |
 | --- | :-: | :-: |
 | Schéma vierge cible & application tierce | `m_general` (« Atelier & Maintenance », non financier, 6 modules `N0`–`N3`) | `m_complet` (« Trésorerie & Cycles Indie », financier complet) |
-| Durée d'installation fraîche (`m_installerAutonome`) | **51,1 ms** | **60,3 ms** |
-| Organes SQL auto-installés (`M_FICHIERS_ORGANES`) | **2 / 6** (`m_primitives`, `m_temps`) | **6 / 6** (`m_primitives`, `m_temps`, `m_enveloppes`, `m_cycles`, `m_cycles_clotures`, `m_plafonds`) |
+| Durée d'installation fraîche (`m_installStandalone`) | **51,1 ms** | **60,3 ms** |
+| Organes SQL auto-installés (`M_ORGAN_FILES`) | **2 / 6** (`m_primitives`, `m_time`) | **6 / 6** (`m_primitives`, `m_time`, `m_envelopes`, `m_cycles`, `m_cycle_closures`, `m_caps`) |
 | Tables totales (`M_` / `REG_` / `SY_` / métier Forecast) | **40** (`30` `M_` · `5` `REG_` · `5` `SY_` · **`0` métier Forecast**) | **51** (`39` `M_` · `5` `REG_` · `7` `SY_` · **`0` métier Forecast**) |
-| Vues SQL | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendrier`, `M_VIEW_garanties`, `M_VIEW_orphelins`) | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendrier`, `M_VIEW_garanties`, `M_VIEW_orphelins`) |
+| Vues SQL | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendar`, `M_VIEW_guarantees`, `M_VIEW_orphans`) | **10** (`7` `M_EXT_0_*` + `M_VIEW_calendar`, `M_VIEW_guarantees`, `M_VIEW_orphans`) |
 | Fonctions SQL | **54** | **62** (inclut les 5 pistons fonctionnels `M_EXT_1/2_*`) |
 | Procédures SQL | **17** | **17** |
 | Triggers actifs (`M_TRIG_ver_*` + `M_TRIG_*_recompile`) | **60** | **104** |
 | **Total objets SQL installés** | **181** | **244** |
-| Pistons SQL `M_EXT_0/1/2_*` opérationnels | 8 (`7` Étage 0 + `M_EXT_1_flux`) | **12 / 12** (`7` Étage 0 + `2` Étage 1 + `3` Étage 2) |
-| Contrôle `M_VIEW_garanties` / `M_VIEW_orphelins` | **4 validées, `0` ko / `0` orphelin** | **28 validées, `0` ko / `0` orphelin** |
+| Pistons SQL `M_EXT_0/1/2_*` opérationnels | 8 (`7` Étage 0 + `M_EXT_1_flows`) | **12 / 12** (`7` Étage 0 + `2` Étage 1 + `3` Étage 2) |
+| Contrôle `M_VIEW_guarantees` / `M_VIEW_orphans` | **4 validées, `0` ko / `0` orphelin** | **28 validées, `0` ko / `0` orphelin** |
 
 ## 8.3 Protocole d'épreuve et résultats des 11 batteries (11 / 11 PASS, 0 échec)
 
@@ -1180,42 +1180,42 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 
 | Batterie | Montage & périmètre éprouvé | Résultat | Durée | Faits vérifiés |
 | :-: | --- | :-: | :-: | --- |
-| **B0** | Audit d'extraction boîte noire & frontière produit | **PASS** | `4,98 ms` | `109` fichiers (`18 + 15 + 76`), `107/109` 100 % autonomes, `0` fichier produit Forecast, `0` symlink, `M_ENGINE_VERSION = 3.0.0`, `10` organes, `M_CATALOGUE_SECTIONS_AUTONOME`, grammaire `M_EXT_*`. |
-| **B1** | Montage A · Installation fraîche Moteur Général `M1`–`M5` | **PASS** | `63,70 ms` | `m_installerAutonome` (`51,1 ms`), `181` objets SQL, `5` tables `REG_*` + `SY_creation_requests`, `0` table Forecast, refus sur schéma non vide, `0` garantie ko, `0` orphelin. |
-| **B2** | Montage A · `m_shell` (`M1`–`M3`) : `P1`–`P6`, OM, gardes/hooks, transitions | **PASS** | `24,97 ms` | Refus P1 (`N1 → N2`), idempotence `SY_creation_requests` (`replayed: true` + `IDEMPOTENCY_CONFLICT`), garde `M_EXT_G_*`, hook `M_EXT_H_*`, `M_objet_meta.null_fields` (`M_FUNC_champ_efface`), `STALE_VERSION`, `M_etats`/`M_transitions` (`ouvert → en_cours → clos` accepté, `clos → ouvert` refusé), `M_FUNC_transition_permise`, `M_FUNC_etat_dans_groupe`, `M_PROC_synchroniser_filtre_etat`, refus `UNTRACKED_WRITE` (P2) et `LAYER_VIOLATION` (P4). |
-| **B3** | Montage A · 6 tables `REG_*`/`SY_*`, `M_interfaces` et `M_app_*` | **PASS** | `17,84 ms` | Cycle complet sur les 5 tables `REG_*` (`REG_parameters` write/reset + `M_FUNC_reglage_entier`, `REG_profile_parameters` override/fallback/restauration, `REG_settings_journal`, `REG_settings_snapshots` put/remove, `REG_settings_rights` + `droitsEffectifs`/`permet`) et `SY_creation_requests` ; `M_interfaces` (`M_PROC_activer_interface`, unicité `M_interfaces_un_seul_actif_uniq`, repli standard) ; appels signés `N3 → N2` (`portail: 10 % → 15 %`, `mobile: 25 %`), `M_PROC_regler_profil_application`, `N3 → N3` intra-groupe autorisé vs hors groupe refusé, usurpation de signature refusée. |
-| **B4** | Montage A · `@formule`, recompilation à chaud, 2-RTT et `M_versions` O(1) | **PASS** | `7,99 ms` | Lecture froide `0,36 ms` (`enregistre`) → chaude `0,21 ms` (`reutilise`, **−42 %**) ; mutation à chaud `calcul.atelier.cout` (`21 000 → 23 100 → 21 000`) via `M_formules` + `M_TRIG_formules_recompile` ; `INSERT` SQL brut incrémentant `M_versions` en O(1) et invalidant aussitôt le cache ; `M_PROC_nettoyer_cache`. |
+| **B0** | Audit d'extraction boîte noire & frontière produit | **PASS** | `4,98 ms` | `109` fichiers (`18 + 15 + 76`), `107/109` 100 % autonomes, `0` fichier produit Forecast, `0` symlink, `M_ENGINE_VERSION = 3.0.0`, `10` organes, `M_STANDALONE_SECTIONS_CATALOG`, grammaire `M_EXT_*`. |
+| **B1** | Montage A · Installation fraîche Moteur Général `M1`–`M5` | **PASS** | `63,70 ms` | `m_installStandalone` (`51,1 ms`), `181` objets SQL, `5` tables `REG_*` + `SY_creation_requests`, `0` table Forecast, refus sur schéma non vide, `0` garantie ko, `0` orphelin. |
+| **B2** | Montage A · `m_shell` (`M1`–`M3`) : `P1`–`P6`, OM, gardes/hooks, transitions | **PASS** | `24,97 ms` | Refus P1 (`N1 → N2`), idempotence `SY_creation_requests` (`replayed: true` + `IDEMPOTENCY_CONFLICT`), garde `M_EXT_G_*`, hook `M_EXT_H_*`, `M_object_meta.null_fields` (`M_FUNC_field_cleared`), `STALE_VERSION`, `M_states`/`M_transitions` (`ouvert → en_cours → clos` accepté, `clos → ouvert` refusé), `M_FUNC_transition_allowed`, `M_FUNC_state_in_group`, `M_PROC_sync_state_filter`, refus `UNTRACKED_WRITE` (P2) et `LAYER_VIOLATION` (P4). |
+| **B3** | Montage A · 6 tables `REG_*`/`SY_*`, `M_interfaces` et `M_app_*` | **PASS** | `17,84 ms` | Cycle complet sur les 5 tables `REG_*` (`REG_parameters` write/reset + `M_FUNC_setting_integer`, `REG_profile_parameters` override/fallback/restauration, `REG_settings_journal`, `REG_settings_snapshots` put/remove, `REG_settings_rights` + `droitsEffectifs`/`permet`) et `SY_creation_requests` ; `M_interfaces` (`M_PROC_activate_interface`, unicité `M_interfaces_single_active_uniq`, repli standard) ; appels signés `N3 → N2` (`portail: 10 % → 15 %`, `mobile: 25 %`), `M_PROC_set_app_profile`, `N3 → N3` intra-groupe autorisé vs hors groupe refusé, usurpation de signature refusée. |
+| **B4** | Montage A · `@formule`, recompilation à chaud, 2-RTT et `M_versions` O(1) | **PASS** | `7,99 ms` | Lecture froide `0,36 ms` (`enregistre`) → chaude `0,21 ms` (`reutilise`, **−42 %**) ; mutation à chaud `calcul.atelier.cout` (`21 000 → 23 100 → 21 000`) via `M_formulas` + `M_TRIG_formulas_recompile` ; `INSERT` SQL brut incrémentant `M_versions` en O(1) et invalidant aussitôt le cache ; `M_PROC_clean_cache`. |
 | **B5** | Montage A · `m_http` ouvert (sans CHUB) puis `m_chub_bus` fermé | **PASS** | `24,39 ms` | Sans catalogue CHUB : `GET /api/health` (`200`) et routes directes ouvertes (`200`). Avec `chubCatalogue` : fermeture stricte des routes directes (`404`, `horsChub: true`), `POST /api/chub/demande` complet (`vueUtilisateur` + `pilotage['4d'].ecritureEffective`), enveloppe compacte (`x-chub-enveloppe: compacte`), rejet U2 des doublons `entree`/`contexte` (`400`), mutation `x-chub-written: 1`. |
 | **B6** | Montage B · Installation complète `M1`–`M10` + garde DAG `M_EXT_` | **PASS** | `67,42 ms` | Garde statique DAG (`Violation DAG M_EXT_` sur `j >= k`), installation complète en `60,3 ms`, **6/6 organes SQL**, **12/12 pistons `M_EXT_0/1/2_*`**, `244` objets SQL, `0` table métier Forecast, `28` garanties validées, `0` orphelin. |
-| **B7** | Montage B · Organe `M6` (temps, occurrences, flux, calendrier, 4 cadences) | **PASS** | `15,16 ms` | `M_FUNC_occurrences` fin de mois (`01-31 → 02-28 → 03-31 → 04-30`), `M_EXT_1_flux` sans double comptage sur occurrence matérialisée + cloisonnement `partages = false/true`, `M_VIEW_calendrier`, 4 cadences (`monthly`/`quarterly`/`weekly`/`biweekly`) et parité exacte SQL/JS sur `idCycle` (`NOV26_00002`). |
-| **B8** | Montage B · Organe `M7` (cycles, checklist, reports, clôture, instantanés) | **PASS** | `20,61 ms` | `M_FUNC_cycle_periodes`, `M_FUNC_cycle_cadre` (`to_close` → `running`), `M_EXT_2_points` (`open` → `deferred` via `M_EXT_L_reporter`), clôture atomique `M_EXT_L_cloturer` + `M_EXT_L_figer` (`M_snapshots`/`M_snapshot_items`), parité SQL/JS (`M_FUNC_est_fige` / `m_estFige`, `M_FUNC_instantane_lignes` / `m_lignesInstantane`), `m_reconstituerActions`, `m_syntheseControlesCloture`. |
-| **B9** | Montage B · Organes `M8` (enveloppes), `M9` (taxonomie, plafonds, actifs) & `M10` | **PASS** | `21,45 ms` | `M_EXT_2_enveloppes` exact sur 13 colonnes (`ceilingCents` `550 000`, `remainingCents` `430 000`, `paidBeforeAllocationCents` `15 000`, `pendingRequestsCents` `50 000`, `returnsCount` `1`, `deficit`) + `M_EXT_T_enveloppe` ; `M_EXT_1_taxonomie` hybride ; `M_EXT_2_plafonds` Live (`150 000`) vs Frozen (`130 000`) + `M_EXT_L_plafond` ; `M_FUNC_valeur_actif` (appréciation composée `10 608 797` > linéaire `10 599 789`, dépréciation et plancher `500 000`) ; `M10` (`m_deriverEtatParent`, `m_agregerUnites`, `m_simulerTrajectoire`, `m_agregerSignaux`, `m_parcoursPriorise`). |
+| **B7** | Montage B · Organe `M6` (temps, occurrences, flux, calendrier, 4 cadences) | **PASS** | `15,16 ms` | `M_FUNC_occurrences` fin de mois (`01-31 → 02-28 → 03-31 → 04-30`), `M_EXT_1_flows` sans double comptage sur occurrence matérialisée + cloisonnement `partages = false/true`, `M_VIEW_calendar`, 4 cadences (`monthly`/`quarterly`/`weekly`/`biweekly`) et parité exacte SQL/JS sur `idCycle` (`NOV26_00002`). |
+| **B8** | Montage B · Organe `M7` (cycles, checklist, reports, clôture, instantanés) | **PASS** | `20,61 ms` | `M_FUNC_cycle_periods`, `M_FUNC_cycle_frame` (`to_close` → `running`), `M_EXT_2_points` (`open` → `deferred` via `M_EXT_L_carryOver`), clôture atomique `M_EXT_L_close` + `M_EXT_L_freeze` (`M_snapshots`/`M_snapshot_items`), parité SQL/JS (`M_FUNC_is_frozen` / `m_isFrozen`, `M_FUNC_snapshot_rows` / `m_snapshotRows`), `m_rebuildActions`, `m_closureChecksSummary`. |
+| **B9** | Montage B · Organes `M8` (enveloppes), `M9` (taxonomie, plafonds, actifs) & `M10` | **PASS** | `21,45 ms` | `M_EXT_2_envelopes` exact sur 13 colonnes (`ceilingCents` `550 000`, `remainingCents` `430 000`, `paidBeforeAllocationCents` `15 000`, `pendingRequestsCents` `50 000`, `returnsCount` `1`, `deficit`) + `M_EXT_T_envelope` ; `M_EXT_1_taxonomy` hybride ; `M_EXT_2_caps` Live (`150 000`) vs Frozen (`130 000`) + `M_EXT_L_cap` ; `M_FUNC_asset_value` (appréciation composée `10 608 797` > linéaire `10 599 789`, dépréciation et plancher `500 000`) ; `M10` (`m_deriveParentState`, `m_aggregateUnits`, `m_simulateTrajectory`, `m_aggregateSignals`, `m_prioritizedPath`). |
 | **B10** | Montage C · Stress `30 × 20 = 600` mouvements, LRU serré (`12`) et concurrence | **PASS** | `350,10 ms` | `600` créations (`631` commits, `651` entrées `M_journal`) par `10` workers en `209,95 ms` : **écriture p50 `3,06 ms` / p95 `6,21 ms`**, **lecture p50 `2,18 ms` / p95 `2,69 ms`** ; cache LRU strictement borné à `12/12` partitions (`80` évictions réelles, `723` chargements, `0` perte de données) ; 5 mises à jour concurrentes sur `expectedRevision: 1` → **1 succès + 4 `STALE_VERSION`** ; `0` garantie ko, `0` orphelin. |
 
 ## 8.4 Observations terrain et clôture des 3 axes de finition (v2.5)
 
 À la suite de la campagne hors dépôt du 26 décembre 2026, les **trois principaux axes de finition** relevés sur banc ont été **implémentés, verrouillés en CI et prouvés en boîte noire hors dépôt** (`api/test/moteur-autonome-complet.test.mjs`) :
 
-1. **Découplage intégral du rechargement base à base (`m_recharger.mjs`) — CLOS (`110 / 111` fichiers autonomes)** : les primitives d'introspection PostgreSQL vivent désormais dans `base-de-donnees/moteur/m_introspection.mjs`, `base-de-donnees/moteur/m_recharger.mjs` (`m_rechargerDepuis`, `m_collecterAutorisationsMigrations`) n'importe plus aucun fichier produit (verrouillé par la règle 4 de `scripts/controle-moteur.mjs`), et le site Forecast passe par la façade `base-de-donnees/installation/recharger.mjs`. Seul `base-de-donnees/moteur/m_installer.mjs` reste dédié à l'assemblage Forecast.
-2. **Options déclaratives complètes dans `m_installerAutonome` — CLOS** : `base-de-donnees/moteur/m_autonome.mjs` accepte désormais nativement `etats`, `transitions`, `diagnostics`, `listes`, `reglages` (fusionné automatiquement avec les paramètres simples déclarés sur `modules`), `interfaces`, `applications` (auto-dérivées des modules signés), `groupesApplications`, `recharger` (couplé à `m_rechargerDepuis` + `ANALYZE`), `restaurerCode` (réinstallation du code sur données conservées) et `verifierTransitionsSql`.
+1. **Découplage intégral du rechargement base à base (`m_reload.mjs`) — CLOS (`110 / 111` fichiers autonomes)** : les primitives d'introspection PostgreSQL vivent désormais dans `m_moteur/base-de-donnees/m_introspection.mjs`, `m_moteur/base-de-donnees/m_reload.mjs` (`m_reloadFrom`, `m_collectMigrationAllowances`) n'importe plus aucun fichier produit (verrouillé par la règle 4 de `scripts/controle-moteur.mjs`), et le site Forecast passe par la façade `base-de-donnees/installation/recharger.mjs`. Seul `m_moteur/base-de-donnees/m_installer.mjs` reste dédié à l'assemblage Forecast.
+2. **Options déclaratives complètes dans `m_installStandalone` — CLOS** : `m_moteur/base-de-donnees/m_standalone.mjs` accepte désormais nativement `etats`, `transitions`, `diagnostics`, `listes`, `reglages` (fusionné automatiquement avec les paramètres simples déclarés sur `modules`), `interfaces`, `applications` (auto-dérivées des modules signés), `groupesApplications`, `recharger` (couplé à `m_reloadFrom` + `ANALYZE`), `restaurerCode` (réinstallation du code sur données conservées) et `verifierTransitionsSql`.
 3. **Désinstallateur symétrique à `f_uninstall` et garde SQL permanent sur `M_transitions` — CLOS** :
-   - `base-de-donnees/moteur/m_desinstaller.mjs` (`m_desinstallerAutonome` / `m_desinstaller`, ré-exporté par `api/src/moteur/m_manifeste_moteur.mjs`) retire le moteur en **2 temps** (`data: false` retire triggers, procédures, vues, fonctions, caches `*_res_*` et tables de code en préservant **100 % des données** ; `data: true` retire aussi les données et supprime le schéma s'il est vide et différent de `public`), sous verrou consultatif exclusif et **sans aucun `CASCADE`** (blocage garanti en `SQLSTATE 2BP01` face à toute vue ou clé étrangère externe).
-   - `base-de-donnees/moteur/m_noyau.sql` expose le trigger `M_FUNC_trig_transition_etat` piloté par `M_PROC_attacher_triggers_transitions(p_table)` et `M_PROC_detacher_triggers_transitions(p_table)`. Au **Lot 2**, l'attachement des 16 triggers `M_TRIG_transition_*` a été qualifié sur l'intégralité des tests, jeux d'essai et du banc CHUB (+0,02 ms médian, 0 régression) puis **activé par défaut sur Forecast** dans `m_installer.mjs` (`api/test/m-transitions-trigger-forecast.test.mjs`).
+   - `m_moteur/base-de-donnees/m_uninstall.mjs` (`m_uninstallStandalone` / `m_uninstall`, ré-exporté par `m_moteur/api/m_engine_manifest.mjs`) retire le moteur en **2 temps** (`data: false` retire triggers, procédures, vues, fonctions, caches `*_res_*` et tables de code en préservant **100 % des données** ; `data: true` retire aussi les données et supprime le schéma s'il est vide et différent de `public`), sous verrou consultatif exclusif et **sans aucun `CASCADE`** (blocage garanti en `SQLSTATE 2BP01` face à toute vue ou clé étrangère externe).
+   - `m_moteur/base-de-donnees/m_core.sql` expose le trigger `M_FUNC_trig_state_transition` piloté par `M_PROC_attach_transition_triggers(p_table)` et `M_PROC_detach_transition_triggers(p_table)`. Au **Lot 2**, l'attachement des 16 triggers `M_TRIG_transition_*` a été qualifié sur l'intégralité des tests, jeux d'essai et du banc CHUB (+0,02 ms médian, 0 régression) puis **activé par défaut sur Forecast** dans `m_installer.mjs` (`api/test/m-transitions-trigger-forecast.test.mjs`).
 4. **Rétention maîtrisée de `M_journal` & parité PostgreSQL 17 / jauges SQL — CLOS (Lot 2)** :
-   - `M_PROC_archiver_journal(retention_jours, dry_run, INOUT supprimees)` dans `m_noyau.sql` (0 = tout garder, `< 7` refusé en `22023`, `dry_run` sans suppression), couplée à `archiverJournal()` (`m_preparer.mjs`), au réglage `moteur.journalRetentionJours` (défaut `0`, administrable dans Réglages › Paramètres du site) et au travail de nuit (`scripts/exploitation/nuit.mjs`), testée par `api/test/m-journal-retention.test.mjs`.
-   - Parité intégrale des seuils de jauge `seuil.jauges` en SQL via `M_FUNC_reglage('seuil.jauges', profil)` dans `19-budget-partage.sql` et `20-famille.sql` (zéro dérive entre `Mon projet de vie` et `Budget Famille`).
+   - `M_PROC_archive_journal(retention_jours, dry_run, INOUT supprimees)` dans `m_core.sql` (0 = tout garder, `< 7` refusé en `22023`, `dry_run` sans suppression), couplée à `archiverJournal()` (`m_prepare.mjs`), au réglage `moteur.journalRetentionJours` (défaut `0`, administrable dans Réglages › Paramètres du site) et au travail de nuit (`scripts/exploitation/nuit.mjs`), testée par `api/test/m-journal-retention.test.mjs`.
+   - Parité intégrale des seuils de jauge `seuil.jauges` en SQL via `M_FUNC_setting('seuil.jauges', profil)` dans `19-budget-partage.sql` et `20-famille.sql` (zéro dérive entre `Mon projet de vie` et `Budget Famille`).
    - Alignement des 4 jobs CI (`.github/workflows/ci.yml`) sur **PostgreSQL 17** et purge des commentaires résiduels `PARAM_*` / `outils`.
-5. **Repli autonome exemplaire de `m_sections.mjs` et `m_http.mjs`** : basculement automatique sur `M_CATALOGUE_SECTIONS_AUTONOME` dès l'absence de `shared/sections.json`, et double comportement de `createHttpHandler` (routes directes ouvertes pour une application générique `M1`–`M5`, fermeture hermétique automatique dès qu'un catalogue CHUB est branché).
+5. **Repli autonome exemplaire de `m_sections.mjs` et `m_http.mjs`** : basculement automatique sur `M_STANDALONE_SECTIONS_CATALOG` dès l'absence de `shared/sections.json`, et double comportement de `createHttpHandler` (routes directes ouvertes pour une application générique `M1`–`M5`, fermeture hermétique automatique dès qu'un catalogue CHUB est branché).
 
 ## 8.5 Notation de la robustesse du processus et du fonctionnement autonome (`M_` + `m_shell`)
 
 | Critère évalué | Banc initial | Après Lot 2 (v2.6) | Justification factuelle (26 décembre 2026) |
 | --- | :-: | :-: | --- |
-| **Extractibilité boîte noire et frontière produit** | `9,2 / 10` | **9,9 / 10** | `111` fichiers au Lot 2 (**`114` fichiers moteur actuels** : `20` `base-de-donnees/moteur/`, `15` `shared/moteur/`, `79` `api/src/moteur/`), unique dépendance externe `pg`, `m_recharger.mjs` découplé et verrouillé en CI, commentaires `PARAM_*`/`outils` purgés. Seul `m_installer.mjs` reste assumé côté site. |
-| **Installation vierge, mise à jour et retrait (`M1`–`M10`)** | `9,3 / 10` | **9,9 / 10** | `51,1 ms` (général) / `60,3 ms` (complet), déclaratif complet, rechargement autonome `m_rechargerDepuis`, désinstallateur 2 temps `m_desinstallerAutonome` anti-`CASCADE` (`2BP01`) + `restaurerCode: true`, CI alignée sur **PostgreSQL 17**. |
-| **Intégrité SQL, `@formule`, cache 2-RTT et `M_versions` O(1)** | `9,5 / 10` | **10,0 / 10** | `0` garantie ko, `0` orphelin, recompilation à chaud, cache 2-RTT (`−42 %`), invalidation O(1) sur SQL brut, 16 triggers `M_TRIG_transition_*` (`23514`) **actifs par défaut** sur Forecast et politique de rétention `M_PROC_archiver_journal` + `moteur.journalRetentionJours`. |
+| **Extractibilité boîte noire et frontière produit** | `9,2 / 10` | **9,9 / 10** | `111` fichiers au Lot 2 (**`114` fichiers moteur actuels** : `20` `m_moteur/base-de-donnees/`, `15` `m_moteur/shared/`, `79` `m_moteur/api/`), unique dépendance externe `pg`, `m_reload.mjs` découplé et verrouillé en CI, commentaires `PARAM_*`/`outils` purgés. Seul `m_installer.mjs` reste assumé côté site. |
+| **Installation vierge, mise à jour et retrait (`M1`–`M10`)** | `9,3 / 10` | **9,9 / 10** | `51,1 ms` (général) / `60,3 ms` (complet), déclaratif complet, rechargement autonome `m_reloadFrom`, désinstallateur 2 temps `m_uninstallStandalone` anti-`CASCADE` (`2BP01`) + `restaurerCode: true`, CI alignée sur **PostgreSQL 17**. |
+| **Intégrité SQL, `@formule`, cache 2-RTT et `M_versions` O(1)** | `9,5 / 10` | **10,0 / 10** | `0` garantie ko, `0` orphelin, recompilation à chaud, cache 2-RTT (`−42 %`), invalidation O(1) sur SQL brut, 16 triggers `M_TRIG_transition_*` (`23514`) **actifs par défaut** sur Forecast et politique de rétention `M_PROC_archive_journal` + `moteur.journalRetentionJours`. |
 | **Complétude `m_shell` (`P1`–`P6`, `REG_*`/`SY_*`, `M_app_*`, `CHUB`)** | `9,6 / 10` | **9,8 / 10** | 6/6 tables `REG_*`/`SY_*` vérifiées, isolation `P1`–`P6` sans faille, appels signés `N3 → N2` et groupes `N3 → N3` actifs, `M_interfaces` atomique, dual-mode `m_http` ouvert ↔ fermé par `m_chub_bus`. |
-| **Richesse et parité du Moteur Forecast (`M6`–`M10`)** | `9,5 / 10` | **9,8 / 10** | 6/6 organes SQL et 12/12 pistons `M_EXT_0/1/2_*` prouvés sur base vierge, parité SQL/JS complète y compris sur `seuil.jauges` (Mon projet de vie + Budget Famille), valorisation d'actifs `M_FUNC_valeur_actif` et primitives `M10`. |
+| **Richesse et parité du Moteur Forecast (`M6`–`M10`)** | `9,5 / 10` | **9,8 / 10** | 6/6 organes SQL et 12/12 pistons `M_EXT_0/1/2_*` prouvés sur base vierge, parité SQL/JS complète y compris sur `seuil.jauges` (Mon projet de vie + Budget Famille), valorisation d'actifs `M_FUNC_asset_value` et primitives `M10`. |
 | **Charge, cache LRU borné et concurrence optimiste** | `9,6 / 10` | **9,6 / 10** | `600` mouvements / `10` workers en `209,95 ms` (`p95` écriture `6,21 ms`, lecture `2,69 ms`), LRU borné à `12` (`80` évictions, `0` perte), `1` gagnant / `4` `STALE_VERSION` en course réelle. |
 | **Note globale — robustesse et autonomie `M_` + `m_shell`** | `9,5 / 10` | **9,9 / 10** | **Cycle de vie autonome complet, garde `M_transitions` actif en SQL, rétention maîtrisée `M_journal`, parité jauges SQL et CI PostgreSQL 17.** |
 
@@ -1227,52 +1227,52 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 
 | Partie | Organe | Service générique rendu | **En base** : objets `M_` principaux (`S1`) | **Dans le m_shell** : code `m_` (`S2`) | Reste hors moteur (`N0`–`N3`) |
 | --- | :-: | --- | --- | --- | --- |
-| **Moteur Général** | **M1** | Registre, isolation `P1`–`P6`, 41 codes d'erreur, validation, horloge | `M_tables`, `M_colonnes` | `m_registre`, `m_portee`, `m_erreurs`, `m_validation` | Déclarations des modules métier |
-| **Moteur Général** | **M2** | Stockage partitionné PG, ACID, CoW, `M_versions` O(1), rechargement | `M_store`, `M_partitions`, `M_versions`, `M_empreintes`, `M_lancements` | `m_sgbd`, `m_gestionnaire`, `m_brouillon`, `m_changements` | Schémas métier `<SEC>_*` |
-| **Moteur Général** | **M3** | Object Management, idempotence, `M_transitions`, flux 4 classes, cibles | `M_objet_meta`, `M_details`, `M_etats`, `M_transitions`, `M_diagnostics`, `M_VIEW_{orphelins,garanties}` | `m_om`, `m_inspecteur`, `m_flux`, `m_cibles` | 19 listes d'états produit (`shared/produit/etats.mjs`) |
-| **Moteur Général** | **M4** | Pré-compilateur `@formule`, auto-génération `PROC_*`, réglages, RBAC | `M_traitements`, `M_procedures`, `M_formules`, `M_reglages`, `M_listes`, `M_lectures` | `m_formules`, `m_reglages/*`, `m_lectures/*` | 39 métriques `bpm.*` et 99 calculs produit |
-| **Moteur Général** | **M5** | HTTP, CSRF, SSE/`LISTEN`, auth, RJSF Texte, `CHUB` générique, introspection | `M_interfaces`, `M_journal`, `M_limites` | `m_http`, `m_auth`, `m_chub_bus`, `m_chub`, `m_texte`, `m_applications`, `m_introspection/*` | `CHUB_CATALOGUE` (563), `CHUB_INTERFACES`, textes RJSF TM |
-| **Moteur Forecast** | **M6** | Temps civil UTC, récurrences O(1), calendrier unifié | `M_calendar_preferences`, `M_EXT_1_flux`, `M_VIEW_calendrier` | `m_temps`, `m_calendrier/*` | Sources calendrier métier |
-| **Moteur Forecast** | **M7** | Cycles ancrés `1..28`, clôture atomique, reports, instantanés Live-or-Frozen | `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` | `m_periodes`, `m_snapshots`, `m_cloture` | `bpm.verrouCycleSuivant`, 6 `closingChecks`, bilans |
-| **Moteur Forecast** | **M8** | Enveloppes génériques, demandes, dépassements, retours, abandons | `M_envelopes`, `M_envelope_{requests,overruns,returns,abandonments}` | `m_enveloppes/m_regles` | `FN_envelope_rules`, `PROC_FN_*` |
-| **Moteur Forecast** | **M9** | Taxonomie hybride, plafonds Live-or-Frozen, grand livre & tendances | `M_budget_caps`, `M_EXT_1_taxonomie`, `M_EXT_2_plafonds`, `M_FUNC_tendance_glissante` | `m_plafonds` | Postes standard (`userType`), `withCapAlerts` |
-| m_shell seul | **M10** | Hiérarchie parent ← enfants, simulateur `M10b`, signaux & parcours | — | `m_hierarchie`, `m_simulateur`, `m_signaux` | Types d'objectifs, 6 volets `sante`, 15 signaux météo |
+| **Moteur Général** | **M1** | Registre, isolation `P1`–`P6`, 41 codes d'erreur, validation, horloge | `M_tables`, `M_columns` | `m_registry`, `m_scope`, `m_errors`, `m_validation` | Déclarations des modules métier |
+| **Moteur Général** | **M2** | Stockage partitionné PG, ACID, CoW, `M_versions` O(1), rechargement | `M_store`, `M_partitions`, `M_versions`, `M_fingerprints`, `M_runs` | `m_sgbd`, `m_manager`, `m_draft`, `m_changes` | Schémas métier `<SEC>_*` |
+| **Moteur Général** | **M3** | Object Management, idempotence, `M_transitions`, flux 4 classes, cibles | `M_object_meta`, `M_details`, `M_states`, `M_transitions`, `M_diagnostics`, `M_VIEW_{orphelins,garanties}` | `m_om`, `m_inspector`, `m_flows`, `m_targets` | 19 listes d'états produit (`shared/produit/etats.mjs`) |
+| **Moteur Général** | **M4** | Pré-compilateur `@formule`, auto-génération `PROC_*`, réglages, RBAC | `M_treatments`, `M_procedures`, `M_formulas`, `M_settings`, `M_lists`, `M_readings` | `m_formulas`, `m_settings/*`, `m_readings/*` | 39 métriques `bpm.*` et 99 calculs produit |
+| **Moteur Général** | **M5** | HTTP, CSRF, SSE/`LISTEN`, auth, RJSF Texte, `CHUB` générique, introspection | `M_interfaces`, `M_journal`, `M_limits` | `m_http`, `m_auth`, `m_chub_bus`, `m_chub`, `m_text`, `m_applications`, `m_introspection/*` | `CHUB_CATALOGUE` (563), `CHUB_INTERFACES`, textes RJSF TM |
+| **Moteur Forecast** | **M6** | Temps civil UTC, récurrences O(1), calendrier unifié | `M_calendar_preferences`, `M_EXT_1_flows`, `M_VIEW_calendar` | `m_time`, `m_calendar/*` | Sources calendrier métier |
+| **Moteur Forecast** | **M7** | Cycles ancrés `1..28`, clôture atomique, reports, instantanés Live-or-Frozen | `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots`, `M_snapshot_items` | `m_periods`, `m_snapshots`, `m_closure` | `bpm.verrouCycleSuivant`, 6 `closingChecks`, bilans |
+| **Moteur Forecast** | **M8** | Enveloppes génériques, demandes, dépassements, retours, abandons | `M_envelopes`, `M_envelope_{requests,overruns,returns,abandonments}` | `m_envelopes/m_rules` | `FN_envelope_rules`, `PROC_FN_*` |
+| **Moteur Forecast** | **M9** | Taxonomie hybride, plafonds Live-or-Frozen, grand livre & tendances | `M_budget_caps`, `M_EXT_1_taxonomy`, `M_EXT_2_caps`, `M_FUNC_rolling_trend` | `m_caps` | Postes standard (`userType`), `withCapAlerts` |
+| m_shell seul | **M10** | Hiérarchie parent ← enfants, simulateur `M10b`, signaux & parcours | — | `m_hierarchy`, `m_simulator`, `m_signals` | Types d'objectifs, 6 volets `sante`, 15 signaux météo |
 
 ## Annexe B — Spécification des 12 pistons SQL (`M_EXT_0/1/2_*`)
 
 | Étage | Piston SQL exact | Producteur (`S3` / `S1`) | Contrat & rôle | Consommateurs (`S1` / `S3`) |
 | :-: | --- | --- | --- | --- |
-| **0** | `M_EXT_0_mouvements` | `budget` (`MQ_operations`) | Mouvements ponctuels et règlements matérialisés | `M_EXT_1_flux`, `M_FUNC_enveloppe_flux` |
-| **0** | `M_EXT_0_series` | `budget` (`MB_recurrences`) | Définitions récurrentes actives | `M_EXT_1_flux` (`M_FUNC_occurrences`) |
-| **0** | `M_EXT_0_elements` | `budget` (`MP_tasks`) | Éléments financés (part, heures, statut) | `M_EXT_2_enveloppes`, `PROC_FN_ventilations` |
-| **0** | `M_EXT_0_liens_enveloppes` | `budget` (`MB_budgets` ↔ `M_envelopes`) | Lien enveloppe ↔ entité consommatrice et parent | `M_EXT_2_enveloppes`, `M_FUNC_enveloppe_*` |
-| **0** | `M_EXT_0_taxonomie` | `budget` (`MB_cost_centers` + std) | Référentiel des postes (`std:*` + `cc_*`) et sens | `M_EXT_1_taxonomie` |
-| **0** | `M_EXT_0_evenements` | `core` (`MP_tasks`), `budget` (`MQ_operations`), `patrimoine` (`PT_life_goals`) | Événements et jalons datés vers le calendrier *(3 branches `M_EXT_sql` ; unifié sur `PT_life_goals` en Lot 2)* | `M_VIEW_calendrier` |
+| **0** | `M_EXT_0_movements` | `budget` (`MQ_operations`) | Mouvements ponctuels et règlements matérialisés | `M_EXT_1_flows`, `M_FUNC_envelope_flow` |
+| **0** | `M_EXT_0_series` | `budget` (`MB_recurrences`) | Définitions récurrentes actives | `M_EXT_1_flows` (`M_FUNC_occurrences`) |
+| **0** | `M_EXT_0_items` | `budget` (`MP_tasks`) | Éléments financés (part, heures, statut) | `M_EXT_2_envelopes`, `PROC_FN_ventilations` |
+| **0** | `M_EXT_0_envelope_links` | `budget` (`MB_budgets` ↔ `M_envelopes`) | Lien enveloppe ↔ entité consommatrice et parent | `M_EXT_2_envelopes`, `M_FUNC_envelope_*` |
+| **0** | `M_EXT_0_taxonomy` | `budget` (`MB_cost_centers` + std) | Référentiel des postes (`std:*` + `cc_*`) et sens | `M_EXT_1_taxonomy` |
+| **0** | `M_EXT_0_events` | `core` (`MP_tasks`), `budget` (`MQ_operations`), `patrimoine` (`PT_life_goals`) | Événements et jalons datés vers le calendrier *(3 branches `M_EXT_sql` ; unifié sur `PT_life_goals` en Lot 2)* | `M_VIEW_calendar` |
 | **0** | `M_EXT_0_points` | `bpm` (3 branches `UNION ALL`) | Opérations/échéances ouvertes/écartées + overruns + requests (`overrunId IS NULL`) | `M_EXT_2_points` |
-| **1** | `M_EXT_1_flux` | Moteur `M6` | Chronologie unifiée réel + projeté sans double comptage | `M_VIEW_calendrier`, `PROC_MB_echeances_attendues` |
-| **1** | `M_EXT_1_taxonomie` | Moteur `M9` | Taxonomie normalisée des postes par partition | `M_EXT_2_plafonds`, `PROC_MB_postes` |
-| **2** | `M_EXT_2_enveloppes` | Moteur `M8` | Plafond effectif, consommé, disponible, dépassements | `PROC_FN_{enveloppes,ventilations,reglements,abandon}` |
+| **1** | `M_EXT_1_flows` | Moteur `M6` | Chronologie unifiée réel + projeté sans double comptage | `M_VIEW_calendar`, `PROC_MB_echeances_attendues` |
+| **1** | `M_EXT_1_taxonomy` | Moteur `M9` | Taxonomie normalisée des postes par partition | `M_EXT_2_caps`, `PROC_MB_postes` |
+| **2** | `M_EXT_2_envelopes` | Moteur `M8` | Plafond effectif, consommé, disponible, dépassements | `PROC_FN_{enveloppes,ventilations,reglements,abandon}` |
 | **2** | `M_EXT_2_points` | Moteur `M7` | Points de clôture croisés avec `M_closing_decisions` | `PROC_CL_cloture_points`, `PROC_CL_cloture` |
-| **2** | `M_EXT_2_plafonds` | Moteur `M9` | Live-or-Frozen SQL (`M_budget_caps` vs `M_snapshot_items` `'cap'`) | `PROC_MB_postes`, `PROC_MB_postes_totaux`, `withCapAlerts` |
+| **2** | `M_EXT_2_caps` | Moteur `M9` | Live-or-Frozen SQL (`M_budget_caps` vs `M_snapshot_items` `'cap'`) | `PROC_MB_postes`, `PROC_MB_postes_totaux`, `withCapAlerts` |
 
 ## Annexe C — Inventaire des 14 extensions JS typées (`M_EXT_<C|G|H|T|L>_*`)
 
 | Famille | Identifiant exact | Rôle précis | Geste / appel déclencheur |
 | :-: | --- | --- | --- |
 | `C` | `M_EXT_C_schema` | Déclaration du schéma SQL de module (tables, index, `CHECK`, FK) | Installation / mise à jour base |
-| `C` | `M_EXT_C_contratsEtage0` | Contrats de types SQL des 7 bus `M_EXT_0_*` | Démarrage & `controle:moteur` |
-| `G` | `M_EXT_G_DeplacementTacheFinancee` | Bloque changement de `projectId` sur tâche financée | `N1 core` (`CHUB.NOYAU.TACHES.MODIFIER`, cible interne `PUT /api/tasks/:id`) |
-| `G` | `M_EXT_G_CategorieChargeValide` | Valide les catégories `MB_charge_categories` | Mutations `N2 budget` *(ignoré par BPM)* |
-| `G` | `M_EXT_G_PointDepartFige` | Interdit modification de `openingStock`/`openingDate` déjà posés (`409 FROZEN_FIELD`) | `PATRIMOINE.MODIFIER`, `DEMARRAGE.EXECUTER` |
-| `H` | `M_EXT_H_SyncNomBudgetSurProjet` | Synchronise le renommage d'un projet noyau vers son budget | `N1 core` (`CHUB.NOYAU.PROJETS.MODIFIER`, cible interne `PUT /api/projects/:id`) |
-| `H` | `M_EXT_H_RetourTacheTerminee` | Déclenche `M_envelope_returns` en revenu dès `task.status = 'done'` | `N1 core` (`done`) ou `TACHE.RETOUR.CONFIGURER` |
-| `T` | `M_EXT_T_enveloppe` | Projection enrichie d'une enveloppe moteur | Lectures `financement` / `bpm` |
-| `T` | `M_EXT_T_enveloppeProjet` | Enveloppe enrichie de `FN_envelope_rules` et des tâches | `PROJETS.{VUE_ENSEMBLE,DETAIL}`, `TACHES.VUE_ENSEMBLE` |
-| `L` | `M_EXT_L_muter` | Mutation atomique standardisée OM | 16+ commandes d'édition (`A5`/`A6`/`A7`) |
-| `L` | `M_EXT_L_figer` | Persistance atomique `M_snapshots` + `M_snapshot_items` au `COMMIT` | `CLOTURE.FINALISER`, `CLOTURE.DIRECTE` |
-| `L` | `M_EXT_L_reporter` | Écriture / annulation d'une décision de report dans `M_closing_decisions` | `CLOTURE.DECIDER` |
-| `L` | `M_EXT_L_cloturer` | Exécution des reports glissants (`carried:true`) et passage à `'applied'` | `CLOTURE.FINALISER` |
-| `L` | `M_EXT_L_plafond` | Écriture atomique d'état dans `M_budget_caps` (`active`/`pending`/`removed`) | `PLAFONDS.DEFINIR`, `initRecurringCaps` |
+| `C` | `M_EXT_C_stage0Contracts` | Contrats de types SQL des 7 bus `M_EXT_0_*` | Démarrage & `controle:moteur` |
+| `G` | `M_EXT_G_FundedTaskMove` | Bloque changement de `projectId` sur tâche financée | `N1 core` (`CHUB.NOYAU.TACHES.MODIFIER`, cible interne `PUT /api/tasks/:id`) |
+| `G` | `M_EXT_G_ValidExpenseCategory` | Valide les catégories `MB_charge_categories` | Mutations `N2 budget` *(ignoré par BPM)* |
+| `G` | `M_EXT_G_FrozenStartPoint` | Interdit modification de `openingStock`/`openingDate` déjà posés (`409 FROZEN_FIELD`) | `PATRIMOINE.MODIFIER`, `DEMARRAGE.EXECUTER` |
+| `H` | `M_EXT_H_SyncBudgetNameToProject` | Synchronise le renommage d'un projet noyau vers son budget | `N1 core` (`CHUB.NOYAU.PROJETS.MODIFIER`, cible interne `PUT /api/projects/:id`) |
+| `H` | `M_EXT_H_ReturnOnTaskDone` | Déclenche `M_envelope_returns` en revenu dès `task.status = 'done'` | `N1 core` (`done`) ou `TACHE.RETOUR.CONFIGURER` |
+| `T` | `M_EXT_T_envelope` | Projection enrichie d'une enveloppe moteur | Lectures `financement` / `bpm` |
+| `T` | `M_EXT_T_projectEnvelope` | Enveloppe enrichie de `FN_envelope_rules` et des tâches | `PROJETS.{VUE_ENSEMBLE,DETAIL}`, `TACHES.VUE_ENSEMBLE` |
+| `L` | `M_EXT_L_mutate` | Mutation atomique standardisée OM | 16+ commandes d'édition (`A5`/`A6`/`A7`) |
+| `L` | `M_EXT_L_freeze` | Persistance atomique `M_snapshots` + `M_snapshot_items` au `COMMIT` | `CLOTURE.FINALISER`, `CLOTURE.DIRECTE` |
+| `L` | `M_EXT_L_carryOver` | Écriture / annulation d'une décision de report dans `M_closing_decisions` | `CLOTURE.DECIDER` |
+| `L` | `M_EXT_L_close` | Exécution des reports glissants (`carried:true`) et passage à `'applied'` | `CLOTURE.FINALISER` |
+| `L` | `M_EXT_L_cap` | Écriture atomique d'état dans `M_budget_caps` (`active`/`pending`/`removed`) | `PLAFONDS.DEFINIR`, `initRecurringCaps` |
 
 ## Annexe D — Souveraineté des 5 sections, des 4 zones techniques & convention de préfixes SQL
 
@@ -1281,10 +1281,10 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 | 1 · Mon quotidien | `MQ_` | Section métier | `MQ_operations` *(+ imports)* | Temps/occurrences `M6`, calendrier `M6`, OM `M3` |
 | 2 · Mes projets | `MP_` | Section métier | `MP_core_projects`, `MP_tasks` | Hiérarchie `M10`, enveloppes `M8`, hooks `M_EXT_H_*` |
 | 3 · Mon budget | `MB_` | Section métier | `MB_budgets`, `MB_recurrences`, `MB_cost_centers`, `MB_charge_categories` | Plafonds `M_budget_caps` (`M9`), occurrences (`M6`) |
-| 4 · Patrimoine | `PT_` | Section métier | `PT_patrimoines`, `PT_capitalizations`, `PT_corrections`, `PT_life_goals`, `PT_assets`, `PT_asset_valuations` | `M_EXT_G_PointDepartFige`, `M_FUNC_valeur_actif`, simulateur `M10b` |
+| 4 · Patrimoine | `PT_` | Section métier | `PT_patrimoines`, `PT_capitalizations`, `PT_corrections`, `PT_life_goals`, `PT_assets`, `PT_asset_valuations` | `M_EXT_G_FrozenStartPoint`, `M_FUNC_asset_value`, simulateur `M10b` |
 | 5 · Cycles | `CL_` | Section métier | `CL_bpm_compositions` | `M_cycle_links`, `M_cycles`, `M_closures`, `M_closing_decisions`, `M_snapshots*` (`M7`) |
 | 6 · Financement | `FN_` | Zone technique `N2` *(doublée du moteur autonome `F_` `:3440`)* | `FN_envelope_rules`, `FN_res_{enveloppes,ventilations,abandon,reglements,sources}` | Stockage générique `M_envelopes*` (`M8`) |
-| 7 · Moteur | `M_` | Zone technique `S1/S2` *(Moteur Général + Forecast)* | `M_interfaces`, `M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_snapshots*`, `M_versions`, `M_formules`, `M_traitements`, … | — *(est le Moteur)* |
+| 7 · Moteur | `M_` | Zone technique `S1/S2` *(Moteur Général + Forecast)* | `M_interfaces`, `M_envelopes*`, `M_cycle*`, `M_closures`, `M_closing_decisions`, `M_budget_caps`, `M_snapshots*`, `M_versions`, `M_formulas`, `M_treatments`, … | — *(est le Moteur)* |
 | 8 · Réglages | `REG_` | Zone technique `N0` | `REG_parameters`, `REG_profile_parameters`, `REG_settings_{journal,rights,snapshots}` | Pré-compilateur `M4`, sync `M_interfaces` |
 | 9 · Système | `SY_` | Zone technique `N0` | `SY_users`, `SY_credentials`, `SY_creation_requests` | Auth `M5`, idempotence `M3` |
 | *(App `N3`)* Budget Famille | `FB_` | Application `N3` inscrite | 11 tables `FB_*` + `PROC_FB_*` (partition partagée) | Middlewares `N2` Budget & Patrimoine (`ouvrirPartage`) |
@@ -1295,11 +1295,11 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 
 | # | De → Vers | Flux officiel | Demandes `CHUB` / Pistons clés |
 | :-: | --- | --- | --- |
-| 1 | Budget → Quotidien | Échéances prévues | `M_EXT_0_series → M_EXT_1_flux` · `RECURRENCE.{REGLER,ECARTER,RETABLIR}` |
-| 2 | Budget → Projets | Enveloppes | `M_EXT_T_enveloppeProjet` · `PROJET.ENVELOPPE.ALLOUER`, `TACHE.PART.*`, `DEPASSEMENT.*` |
+| 1 | Budget → Quotidien | Échéances prévues | `M_EXT_0_series → M_EXT_1_flows` · `RECURRENCE.{REGLER,ECARTER,RETABLIR}` |
+| 2 | Budget → Projets | Enveloppes | `M_EXT_T_projectEnvelope` · `PROJET.ENVELOPPE.ALLOUER`, `TACHE.PART.*`, `DEPASSEMENT.*` |
 | 3 | Projets → Quotidien | Flux des projets | `FUNC_MP_imputations` · `MOUVEMENTS.{REGISTRE,FLUX_PROJETS}`, `ENTREE.CREER` |
-| 4 | Quotidien → Cycles | Réel du cycle | `M_EXT_0_mouvements`, `M_EXT_0_points` · `CLOTURE.PARCOURS.LIRE` |
-| 5 | Budget → Cycles | Prévisions et plafonds | `M_EXT_2_plafonds` + `M_EXT_L_figer` (`kind='cap'`) · `BILANS.DETAIL.LIRE` |
+| 4 | Quotidien → Cycles | Réel du cycle | `M_EXT_0_movements`, `M_EXT_0_points` · `CLOTURE.PARCOURS.LIRE` |
+| 5 | Budget → Cycles | Prévisions et plafonds | `M_EXT_2_caps` + `M_EXT_L_freeze` (`kind='cap'`) · `BILANS.DETAIL.LIRE` |
 | 6 | Projets → Cycles | Décisions de financement | `M_EXT_0_points` (branches 2 & 3) · `CLOTURE.DECIDER`, `PROJET.DEPASSEMENTS.FACTURER` |
 | 7 | Cycles → Patrimoine | Résultat capitalisé | `CLOTURE.FINALISER` → `PT_capitalizations` |
 | 8 | Patrimoine → Budget | Épargne visée | `VISION.MODIFIER`, `PILOTAGE.DIRECTIVES.LIRE`, `OBJECTIFS.PROVISIONS.LIRE` |
@@ -1321,5 +1321,5 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 | **Tables `M8` + `FN_`** | `M_envelopes` (`env`), `FN_envelope_rules` (1-à-1), `M_envelope_abandonments` (1-à-1), `M_envelope_requests` (`fnr`), `M_envelope_overruns` (`fno`), `M_envelope_returns` (`fnx`) | Stockage générique dans `M8`, règles tâches/horaires dans `FN_` (`ON DELETE CASCADE`) |
 | **5 Procédures & Caches SQL** | `PROC_FN_enveloppes` (`FN_res_enveloppes`, 39 col.), `PROC_FN_ventilations` (`FN_res_ventilations`, 33 col.), `PROC_FN_abandon` (`FN_res_abandon`, 6 col.), `PROC_FN_reglements` (`FN_res_reglements`, 16 col.), `PROC_FN_sources` (`FN_res_sources`) + `PROC_FN_lot` | 0 référence `MP_`/`MB_`/`MQ_` ; pré-compilées `@formule(financement.*)` ; invalidation O(1) `M_versions` |
 | **États & Transitions (`M_transitions`)** | Enveloppe : `active ↔ abandoned → closed` · Demande : `pending → approved / awaiting-life / refused / cancelled` ; `awaiting-life → approved / pending / refused / cancelled` · Dépassement : `pending → approved / refused / cancelled` ; `approved → billed / cancelled` | `closed`, `approved` (demande), `billed`, `refused`, `cancelled` sont terminaux |
-| **Inversion de contrôle & Extensions** | `financementTargets` (`coreProject` : `resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), `financementPeriod`, `provisionProjectEnvelope`, `M_EXT_T_enveloppeProjet`, `M_EXT_H_RetourTacheTerminee`, `M_EXT_G_DeplacementTacheFinancee` | `dependsOn: ['users']` uniquement — 0 dépendance statique vers les consommateurs |
+| **Inversion de contrôle & Extensions** | `financementTargets` (`coreProject` : `resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), `financementPeriod`, `provisionProjectEnvelope`, `M_EXT_T_projectEnvelope`, `M_EXT_H_ReturnOnTaskDone`, `M_EXT_G_FundedTaskMove` | `dependsOn: ['users']` uniquement — 0 dépendance statique vers les consommateurs |
 | **16 Routes HTTP `/api/financement/*`** | `GET /targets` · `GET/POST /envelopes` · `GET/PUT /envelopes/:id` · `POST /envelopes/:id/{abandon,release,resume,close}` · `POST /envelopes/:id/requests` · `POST /requests/:id/decide` · `POST /envelopes/:id/overruns` · `POST /overruns/:id/decide` · `POST /overruns/bill` · `PUT /envelopes/:id/returns` · `POST /returns/:id/trigger` | Façade additive générique pour tout `targetType` + sonde d'intégrité permanente **`FN-01`** ; doublée par le moteur autonome `F_` (`:3440`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) |

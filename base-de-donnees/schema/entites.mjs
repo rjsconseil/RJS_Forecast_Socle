@@ -1,6 +1,6 @@
 // Le plan des entités joint une seule fois les déclarations des modules et du socle.
 // Le catalogue, les contraintes et les contrôles utilisent exactement les mêmes liens.
-import { q } from '../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../m_moteur/api/m_storage/m_table_names.mjs';
 
 const requis = {
   envelopeOverruns: ['envelopeId'], envelopeRequests: ['envelopeId'], envelopeReturns: ['envelopeId'],

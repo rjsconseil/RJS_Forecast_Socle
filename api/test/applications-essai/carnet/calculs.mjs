@@ -1,4 +1,4 @@
-import { declarerCalcul } from '../../../src/moteur/m_reglages/m_calculs.mjs';
+import { declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 
 declarerCalcul({
   key: 'carnet.resteACharge', famille: 'Carnet de santé', label: 'Reste à charge', champs: ['resteAChargeCents'], description: 'Coût de la visite moins ce qui est remboursé.',

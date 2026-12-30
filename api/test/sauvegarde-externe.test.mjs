@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { avecBase, copierHorsDuPoste, eprouver, ficheDitChiffre, ficheDitExterne } from '../../base-de-donnees/scripts/sauvegarde.mjs';
 
 const permis = { chiffre: () => true, autreDisque: () => true };

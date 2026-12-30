@@ -3,11 +3,11 @@
 // - Taux annuel signé par type d'actif réglable dans `/admin/Patrimoine` (positif = appréciation, négatif = dépréciation),
 //   surchargeable par actif, en méthode composée ('compound') ou linéaire ('linear'), avec réévaluations manuelles et cession.
 // - Tous les calculs de valorisation et d'agrégation sont exécutés par PostgreSQL (`FUNC_PT_actifs` / `FUNC_PT_detail`,
-//   primitive `M_FUNC_valeur_actif`) ; aucune règle métier ne se recalcule en JavaScript.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, money, oneOf, percent, text } from '../../moteur/m_validation.mjs';
-import { expectedRevisionOf } from '../../moteur/m_validation.mjs';
-import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
+//   primitive `M_FUNC_asset_value`) ; aucune règle métier ne se recalcule en JavaScript.
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, money, oneOf, percent, text } from '../../../../m_moteur/api/m_validation.mjs';
+import { expectedRevisionOf } from '../../../../m_moteur/api/m_validation.mjs';
+import { seuilEnVigueur } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { patrimoineDe } from './gestes.mjs';
 import { codesDe, ETATS, libellesDe, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
@@ -351,7 +351,7 @@ export function createAssets(socle, gestes) {
     },
 
     async updateAsset(ctx, id, input = {}) {
-      await om.M_EXT_L_muter('updateAsset', ctx, input, {
+      await om.M_EXT_L_mutate('updateAsset', ctx, input, {
         kind: 'asset',
         id,
         expectedRevision: true,

@@ -1,4 +1,4 @@
-import { m_etat as etat } from '../../../../shared/moteur/m_etats.mjs';
+import { m_state as etat } from '../../../../m_moteur/shared/m_states.mjs';
 
 export const etats = Object.freeze([Object.freeze({
   cleListe: 'carnetStatutVisite', entite: 'visite', listeSysteme: null, tables: Object.freeze([{ table: 'CS_visites', champ: 'statut' }]),

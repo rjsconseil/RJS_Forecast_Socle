@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
 const base = process.env.BPM_BASE_URL ?? 'http://localhost:4300';

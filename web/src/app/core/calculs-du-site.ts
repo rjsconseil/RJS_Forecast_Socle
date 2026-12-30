@@ -6,8 +6,8 @@
 // Usage : `calcul('financement.enveloppeAugmentee', { enveloppe, ajout })` → nombre arrondi, ou null si une entrée manque.
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../chub/chub-client.service';
-import { evaluate, parseFormula, type FormulaNode } from '../../../../shared/moteur/m_formules.mjs';
-export { evaluate as evaluer, parseFormula as analyserFormule } from '../../../../shared/moteur/m_formules.mjs';
+import { evaluate, parseFormula, type FormulaNode } from '../../../../m_moteur/shared/m_formulas.mjs';
+export { evaluate as evaluer, parseFormula as analyserFormule } from '../../../../m_moteur/shared/m_formulas.mjs';
 
 /** Un calcul à formule du registre, tel que le site l'évalue. */
 export interface CalculDuSite { key: string; formule: string; decimales: number | null }

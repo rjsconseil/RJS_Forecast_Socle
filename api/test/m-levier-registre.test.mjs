@@ -1,17 +1,17 @@
 // Tests unitaires S04 — Assemblage JS M1→M5 :
 //   1. Garde runtime A1 (M_Registry refuse M_/m_ hors moteur, valide la grammaire M_EXT_*).
-//   2. Cache réactif unifié `m_cacheParametre` (isolation par instance runtime + invalidation par signature).
-//   3. Levier unifié `M_EXT_L_muter` (validation M_EXT_C_schema, gardes M_EXT_G_*, hooks M_EXT_H_* atomiques).
+//   2. Cache réactif unifié `m_settingCache` (isolation par instance runtime + invalidation par signature).
+//   3. Levier unifié `M_EXT_L_mutate` (validation M_EXT_C_schema, gardes M_EXT_G_*, hooks M_EXT_H_* atomiques).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { M_Registry } from '../src/moteur/m_registre.mjs';
-import { createRuntimeContext, m_cacheParametre, runIsolated } from '../src/moteur/m_contexte.mjs';
-import { m_creerMoteur } from '../src/moteur/m_index.mjs';
-import { fail } from '../src/moteur/m_erreurs.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { M_Registry } from '../../m_moteur/api/m_registry.mjs';
+import { createRuntimeContext, m_settingCache, runIsolated } from '../../m_moteur/api/m_context.mjs';
+import { m_createEngine } from '../../m_moteur/api/m_index.mjs';
+import { fail } from '../../m_moteur/api/m_errors.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
-describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_muter', () => {
+describe('S04 · M1→M5 : garde runtime A1, m_settingCache et levier M_EXT_L_mutate', () => {
   it('M_Registry interdit le préfixe M_/m_ sur module, nature, collection et préfixe hors moteur', () => {
     const reg = new M_Registry();
     assert.throws(() => reg.register({ id: 'M_interdit', label: 'X', level: 1 }), /Préfixe réservé au moteur/);
@@ -43,19 +43,19 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
       label: 'Demo',
       level: 1,
       M_EXT_C_schema: { demoCol: { champs: { nom: 'text!' } } },
-      M_EXT_G_Controle: { kind: 'demoKind', mode: 'create', verifier: () => {} },
-      M_EXT_H_Apres: { kind: 'demoKind', mode: '*', apres: () => {} },
+      M_EXT_G_Control: { kind: 'demoKind', mode: 'create', verifier: () => {} },
+      M_EXT_H_After: { kind: 'demoKind', mode: '*', apres: () => {} },
     });
     assert.ok(reg.m_schemas().demoCol);
-    assert.equal(reg.m_gardes('demoKind', 'create').length, 1);
-    assert.equal(reg.m_gardes('demoKind', 'update').length, 0);
+    assert.equal(reg.m_guards('demoKind', 'create').length, 1);
+    assert.equal(reg.m_guards('demoKind', 'update').length, 0);
     assert.equal(reg.m_hooks('demoKind', 'create').length, 1);
     assert.equal(reg.m_hooks('demoKind', 'update').length, 1);
   });
 
-  it('m_cacheParametre isole totalement deux instances runtime et évite les recalculs inutiles', () => {
+  it('m_settingCache isole totalement deux instances runtime et évite les recalculs inutiles', () => {
     let appels = 0;
-    const cache = m_cacheParametre('test_s04_cache', { creer: () => ({ valeur: 0 }) });
+    const cache = m_settingCache('test_s04_cache', { creer: () => ({ valeur: 0 }) });
     const rtA = createRuntimeContext();
     const rtB = createRuntimeContext();
 
@@ -81,15 +81,15 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
     });
   });
 
-  it('M_EXT_L_muter exécute validation micro-DSL, gardes M_EXT_G_* et hooks M_EXT_H_* dans la même transaction', async () => {
+  it('M_EXT_L_mutate exécute validation micro-DSL, gardes M_EXT_G_* et hooks M_EXT_H_* dans la même transaction', async () => {
     const base = await ouvrirBaseEssai();
     const trace = [];
     const moduleHook = {
       id: 'test-ext-s04',
-      label: 'Test M_EXT_L_muter',
+      label: 'Test M_EXT_L_mutate',
       level: 3,
       dependsOn: ['core'],
-      M_EXT_G_NomInterdit: {
+      M_EXT_G_ForbiddenName: {
         kind: 'coreProject',
         mode: 'create',
         verifier: (_tx, donnees) => {
@@ -105,7 +105,7 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
         },
       },
     };
-    const socle = await m_creerMoteur({ pgUrl: base.url, modules: [...SOCLE_MODULES, moduleHook] });
+    const socle = await m_createEngine({ pgUrl: base.url, modules: [...SOCLE_MODULES, moduleHook] });
     try {
       const u = await socle.modules.users.createUser({
         requestKey: 's04-user-levier-1',
@@ -129,7 +129,7 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
 
       // 1. Garde M_EXT_G_ bloque atomiquement la création
       await assert.rejects(
-        () => socle.om.M_EXT_L_muter('test.creer.projet', ctx, { requestKey: 's04-proj-ko-1' }, {
+        () => socle.om.M_EXT_L_mutate('test.creer.projet', ctx, { requestKey: 's04-proj-ko-1' }, {
           kind: 'coreProject',
           mode: 'create',
           schema: schemaProjet,
@@ -141,7 +141,7 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
 
       // 2. Validation micro-DSL rejette un champ manquant avant même les gardes
       await assert.rejects(
-        () => socle.om.M_EXT_L_muter('test.creer.projet', ctx, { requestKey: 's04-proj-ko-2' }, {
+        () => socle.om.M_EXT_L_mutate('test.creer.projet', ctx, { requestKey: 's04-proj-ko-2' }, {
           kind: 'coreProject',
           mode: 'create',
           schema: schemaProjet,
@@ -151,18 +151,18 @@ describe('S04 · M1→M5 : garde runtime A1, m_cacheParametre et levier M_EXT_L_
       );
 
       // 3. Création nominale → garde + create + hook dans la même transaction
-      const cree = await socle.om.M_EXT_L_muter('test.creer.projet', ctx, { requestKey: 's04-proj-ok-1' }, {
+      const cree = await socle.om.M_EXT_L_mutate('test.creer.projet', ctx, { requestKey: 's04-proj-ok-1' }, {
         kind: 'coreProject',
         mode: 'create',
         schema: schemaProjet,
-        fields: { title: 'Projet Levier', status: 'active', description: 'via M_EXT_L_muter' },
+        fields: { title: 'Projet Levier', status: 'active', description: 'via M_EXT_L_mutate' },
       });
       assert.equal(cree.coreProject.title, 'Projet Levier');
       assert.equal(cree.revision, 1);
       assert.equal(trace.at(-1), `hook:${cree.id}:1`);
 
-      // 4. Mise à jour via M_EXT_L_muter avec expectedRevision + hook
-      const maj = await socle.om.M_EXT_L_muter('test.maj.projet', ctx, {}, {
+      // 4. Mise à jour via M_EXT_L_mutate avec expectedRevision + hook
+      const maj = await socle.om.M_EXT_L_mutate('test.maj.projet', ctx, {}, {
         kind: 'coreProject',
         mode: 'update',
         id: cree.id,

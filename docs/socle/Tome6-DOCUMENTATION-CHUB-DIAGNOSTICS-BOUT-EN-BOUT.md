@@ -22,14 +22,14 @@ flowchart TD
   Q4 -->|Oui| S3["STRATE 3 · Règle métier N3 / N2 / N1\nLire error.code + error.details :\nverrou cycle, STALE_VERSION, FROZEN_FIELD, OVERRUN, task-share"]
   Q4 -->|Non| Q5{"5. Données périmées entre onglets ou 500/503 ?"}
   Q5 -->|Oui| S2["STRATE 2 · Moteur N-1 / Cache RAM / SSE\nContrôler /api/chub/flux (CHUB.TEMPS_REEL.ABONNER), buildId, x-client-id,\nM_partitions.revision, LOTS_ABSENTS, connexion PG"]
-  Q5 -->|Non| S1["STRATE 1 · Cœur SQL M_\nContrôler M_versions, M_empreintes, M_snapshots (Live-or-Frozen),\nM_interfaces, M_VIEW_garanties & M_VIEW_orphelins"]
+  Q5 -->|Non| S1["STRATE 1 · Cœur SQL M_\nContrôler M_versions, M_fingerprints, M_snapshots (Live-or-Frozen),\nM_interfaces, M_VIEW_guarantees & M_VIEW_orphans"]
 ```
 
 ### 1.1 Les quatre contrôles réflexes non destructifs
 Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un diagnostic factuel immédiat :
 1. **Santé HTTP et résolution d'interface (`S4/S1`)** : interroger `GET /healthz` et `GET /api/chub/interface` (confirme `activeId`, `origin`, et l'état des verrous `chub.*`).
 2. **Séparation Front vs Back (`S6` vs `S3`)** : rejouer la lecture concernée (avec son `x-request-id`) et inspecter le JSON brut. Si le chiffre ou l'objet est exact dans la réponse serveur, le défaut est purement dans `S6` ou `S5`.
-3. **Intégrité relationnelle et fraîcheur du cache SQL (`S1`)** : interroger `M_VIEW_garanties` et `M_VIEW_orphelins` (qui doivent toujours retourner 0 ligne), puis comparer les compteurs de `M_versions` (`user_id IN ('*', '<usr_id>')`) avec les empreintes de `M_empreintes`.
+3. **Intégrité relationnelle et fraîcheur du cache SQL (`S1`)** : interroger `M_VIEW_guarantees` et `M_VIEW_orphans` (qui doivent toujours retourner 0 ligne), puis comparer les compteurs de `M_versions` (`user_id IN ('*', '<usr_id>')`) avec les empreintes de `M_fingerprints`.
 4. **Distinction direct vs figé (`M7`)** : sur tout écart portant sur une période passée, vérifier l'existence d'un instantané dans `M_snapshots` et la présence éventuelle d'entrées dans `comparison[]`.
 
 ---
@@ -41,7 +41,7 @@ Avant toute hypothèse, quatre vérifications rapides en lecture seule posent un
 #### 2.1.1 Mauvaise interface chargée ou redirection inattendue
 - **Symptôme** : ouvrir `/forecast` charge une autre interface (`id = 3..7`) au lieu de *Mon projet de vie* (`id = 2`, `role: 'standard'`, repli garanti par le moteur si aucune ligne `M_interfaces.actif` n'est activée ; l'ancienne interface `BPM-Astra` `id = 1` a été supprimée).
   - **Analyse** : une autre ligne de la table statique `M_interfaces` (`id ∈ {3..7}`) porte `actif = true` ou `chub.interfaceActive` pointe vers un autre identifiant.
-  - **Résolution** : contrôler `M_interfaces` et activer `id = 2` via Administration › Paramètres ou en SQL direct (`CALL "M_PROC_activer_interface"(2)` — effet immédiat, zéro redémarrage ; `CALL "M_PROC_activer_interface"(NULL)` ramène également au repli standard `id = 2`).
+  - **Résolution** : contrôler `M_interfaces` et activer `id = 2` via Administration › Paramètres ou en SQL direct (`CALL "M_PROC_activate_interface"(2)` — effet immédiat, zéro redémarrage ; `CALL "M_PROC_activate_interface"(NULL)` ramène également au repli standard `id = 2`).
 - **Symptôme** : accéder directement à une interface inactive (ex. `/famille`, `/financement`) ou à `/socle/budget` renvoie immédiatement sur `/forecast`.
   - **Analyse** : c'est le comportement nominal des gardes `chubInterfaceGuard` et `chubMiddlewareGuard` lorsque `chub.verrouillerInterfacesInactives = true` ou `chub.exposerVuesMiddleware = false`.
 
@@ -80,13 +80,13 @@ Lorsqu'une dépense de projet est réglée dans une période mais imputée à un
 - **Approbation d'une demande de tâche rejetée en `409 STALE_VERSION`** : piège `U5` — `decision = 'approve'` contrôle à la fois `M_envelope_requests.revision` et `expectedBudgetRevision` sur `MB_budgets`.
 - **Demande de dépassement rejetée en `409 UNIQUENESS_VIOLATION`** : un dépassement `pending` existe déjà sur cette enveloppe (limite stricte : 1 seul `pending` à la fois).
 - **Facturation de dépassements refusée en `422`** : `billingDate` (fin de cycle) est encore future ; la date d'éligibilité est fournie dans `error.details.nextBillingDate`.
-- **Déplacement d'une tâche bloqué en `422`** : le garde `M_EXT_G_DeplacementTacheFinancee` protège toute tâche portant une part, une demande ouverte ou des dépenses réglées.
+- **Déplacement d'une tâche bloqué en `422`** : le garde `M_EXT_G_FundedTaskMove` protège toute tâche portant une part, une demande ouverte ou des dépenses réglées.
 - **Configuration d'un retour générant immédiatement un revenu** : si la tâche est déjà `done`, le déclenchement est immédiat dans la même transaction (`donnees.effects`).
 
 ### 2.5 Clôture, verrou, patrimoine et concurrence (`M7` / `M10b` / `S2`)
 - **Blocage de toute saisie sur le mois courant (`409 CYCLE_AWAITING_CLOSURE` / `CYCLE_IN_CLOSING`)** : le verrou `bpm.verrouCycleSuivant` protège la cohérence du cycle terminé en attente de clôture ; seules les saisies `realized` dans le cycle terminé restent permises jusqu'à finalisation.
 - **Échec de `FINALISER` en `409 CLOSING_PREVIEW_STALE`** : une écriture concurrente a modifié le résultat depuis le chargement de l'écran ; relire le parcours (ou `details.preview`) et reconfirmer avec une nouvelle `requestKey`.
-- **Modification du stock initial refusée (`409 FROZEN_FIELD`)** : garde `M_EXT_G_PointDepartFige` ; seule l'administration peut enregistrer une correction auditée (`PT_corrections`).
+- **Modification du stock initial refusée (`409 FROZEN_FIELD`)** : garde `M_EXT_G_FrozenStartPoint` ; seule l'administration peut enregistrer une correction auditée (`PT_corrections`).
 - **Objectif `retraite` ou `securite` marqué « révisé »** : la passe LIFO `recheckReservations()` du simulateur `M10b` indique qu'un objectif consommateur postérieur entame la réserve verrouillée.
 
 ---
@@ -95,7 +95,7 @@ Lorsqu'une dépense de projet est réglée dans une période mais imputée à un
 
 Lorsqu'une valeur affichée semble ne pas refléter une écriture récente, il faut toujours inspecter les **trois étages de mémoire du plus permanent au plus volatile** :
 1. **Étage 3 — Instantané figé (`M7` `M_snapshots`)** : vérifier si `recorded: true`. Sur un cycle clos, l'instantané prime volontairement sur tout recalcul vivant (un changement de plafond aujourd'hui ne réécrit jamais un cycle passé).
-2. **Étage 2 — Cache SQL persisté (`M2` `<SEC>_res_*` + `M_versions` + `M_empreintes`)** : vérifier que les triggers `M_TRIG_ver_*` sont bien attachés à la table écrite (une modification manuelle SQL qui contourne les triggers ne bump pas `M_versions`) et que le lot est bien déclaré pour la route dans `lectures.mjs`.
+2. **Étage 2 — Cache SQL persisté (`M2` `<SEC>_res_*` + `M_versions` + `M_fingerprints`)** : vérifier que les triggers `M_TRIG_ver_*` sont bien attachés à la table écrite (une modification manuelle SQL qui contourne les triggers ne bump pas `M_versions`) et que le lot est bien déclaré pour la route dans `lectures.mjs`.
 3. **Étage 1 — Cache RAM serveur et signaux Angular (`S2` / `S5`)** : comparer `M_partitions.revision` en base avec `context.revision` retourné par l'API. Si un second onglet ne se met pas à jour, contrôler la connexion SSE `/api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`, plafond 10 flux/utilisateur ou 1 000 global → `503 TOO_MANY_STREAMS`, attente de `visibilitychange` sur onglet caché, ou événement `resync` après coupure `LISTEN`).
 
 ---
@@ -116,7 +116,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 
 | Symptôme écran (`S6`) | Strate | Cause exacte | Contrôle / Résolution |
 | --- | :-: | --- | --- |
-| `/forecast` ouvre une autre interface (`id = 3..7`) au lieu de MPV (`id = 2`) | `S1`/`N0` | Une autre ligne de `M_interfaces` porte `actif = true` ou `chub.interfaceActive ≠ 2` | `CALL "M_PROC_activer_interface"(2);` (ou `NULL` → repli standard `id = 2`) |
+| `/forecast` ouvre une autre interface (`id = 3..7`) au lieu de MPV (`id = 2`) | `S1`/`N0` | Une autre ligne de `M_interfaces` porte `actif = true` ou `chub.interfaceActive ≠ 2` | `CALL "M_PROC_activate_interface"(2);` (ou `NULL` → repli standard `id = 2`) |
 | Redirection vers `/forecast` sur une interface inactive (ex. `/famille`) ou `/socle/budget` | `S5` | `verrouillerInterfacesInactives = true` / `exposerVuesMiddleware = false` | Comportement nominal des gardes CHUB |
 | Pointage futur en `422 FUTURE_REALIZATION` | `S5`/`N2` | `realizedDate` omis alors que `o.date > today()` | Envoyer `realizedDate = today()` |
 | Montant payé inchangé après `OPERATION.MODIFIER` | `S5`/`N2` | `amount` modifie `amountCents` (prévu), jamais `realizedAmountCents` | Passer `realizedAmount` ou annuler règlement puis re-régler |
@@ -127,9 +127,9 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | Mois précédent affiché par défaut | `N3`/`M7` | Phase `to_close` : `firstOpen` prime sur `current` | Passer `period` ou clôturer le mois terminé |
 | Reste budgétaire tâche inchangé après achat | `N2` | Valorisation temps seul (`FN_envelope_rules`) ≠ jauge trésorerie | Distinguer jauge temps et `budgetGaugeCents` |
 | `TACHE.BUDGET.DECIDER (approve)` en `409` | `S5`/`N2` | `expectedBudgetRevision` manquant/obsolète (`U5`) | Envoyer révision demande + révision budget projet |
-| Déplacement tâche en `422` | `M_EXT_G_` | `M_EXT_G_DeplacementTacheFinancee` actif | Retirer part / clore demande avant déplacement |
+| Déplacement tâche en `422` | `M_EXT_G_` | `M_EXT_G_FundedTaskMove` actif | Retirer part / clore demande avant déplacement |
 | Saisie bloquée `409 CYCLE_AWAITING_CLOSURE` | `N3`/`M7` | Verrou `bpm.verrouCycleSuivant = true` | Clôturer `details.periodKey` |
-| Point de départ refusé `409 FROZEN_FIELD` | `M_EXT_G_` | `M_EXT_G_PointDepartFige` | Correction admin tracée (`PT_corrections`) |
+| Point de départ refusé `409 FROZEN_FIELD` | `M_EXT_G_` | `M_EXT_G_FrozenStartPoint` | Correction admin tracée (`PT_corrections`) |
 | 2e onglet non rafraîchi | `S2`/`S5` | SSE coupé (`503 TOO_MANY_STREAMS`) ou onglet caché | Contrôler `/api/chub/flux` (`CHUB.TEMPS_REEL.ABONNER`) et `visibilitychange` |
 
 ## Annexe B — Lecture rapide des 12 codes `DomainError` majeurs
@@ -162,7 +162,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | | `scripts/mode-pr.mjs` (CI) + `controle:gel-jambe1` & `controle:moteur2iam` | Séparation stricte PR `socle` vs `application autonome`, gel de la Jambe 1 et intégrité du moteur 2IAM (V2.0) |
 | Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 9 familles (`0 / 0` partout, aucun toléré), 0 contrôle type JS |
 | | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
-| | `controle:procedures` | Cadre `M_PROC_executer_traitement`, 0 DDL en `api/src`, plafonds vues/SELECT |
+| | `controle:procedures` | Cadre `M_PROC_run_treatment`, 0 DDL en `api/src`, plafonds vues/SELECT |
 | | `controle:acces` & `controle:etats` | 0 accès hors OM ; 0 comparaison d'état en dur |
 | | `base:champs` & `garanties.test.mjs` | `FORECAST-CHAMPS.csv` exact, 76 FK composites `DEFERRABLE`, 203 `CHECK`, vues garanties/orphelins vides |
 | Zéro constante (`4`) | `controle:textes` & `vocabulaire` | `textesEnDur: 0`, `phrasesCoupees: 0`, verbes écartés |

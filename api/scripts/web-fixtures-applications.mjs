@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FICHES } from '../../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../../m_moteur/shared/m_registrations.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 for (const { essais } of FICHES) {

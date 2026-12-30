@@ -5,7 +5,7 @@
 // (page /admin/Financement). Elle présente ce que le moteur sait faire : ses deux parties, ses organes, ses pistons et ses leviers,
 // puis les enveloppes du compte telles que le moteur les lit. Elle n'écrit rien : les enveloppes s'ouvrent dans les applications
 // qui financent quelque chose (un projet de la vie, un projet du foyer).
-import { FICHES } from '../../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../../../../m_moteur/shared/m_registrations.mjs';
 
 const PAGES = ['/api/financer'];
 

@@ -4,7 +4,7 @@
 // Ce qui dépend de l'application lui est donné par sa « portée » (objectives.mjs pour une personne, partage.mjs pour un groupe) :
 //   patrimoine(tx)               le patrimoine que reçoivent ses objectifs ;
 //   lire.objectif(tx, g, input)  les colonnes que porte une saisie ; `g` : l'objectif modifié, ou `null` à la création.
-import { date, integer, text } from '../../moteur/m_validation.mjs';
+import { date, integer, text } from '../../../../m_moteur/api/m_validation.mjs';
 
 /** Le patrimoine d'un compte : le sien, ou l'épargne partagée qu'il héberge (`shared`). Un seul de chaque. */
 export const patrimoineDe = (om, etat, userId, shared = false) => om.by(etat, 'patrimoine', 'userId', userId).find((p) => Boolean(p.shared) === shared) ?? null;

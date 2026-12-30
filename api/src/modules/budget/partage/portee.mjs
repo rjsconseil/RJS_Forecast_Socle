@@ -1,8 +1,8 @@
 // Budget partagé — portée des gestes communs (../gestes.mjs) quand un budget est tenu à plusieurs : ce que ses saisies apportent,
 // dans les mots de son contrat, ses refus, et les cycles qu'il garde. L'application fournit les droits et ses projets.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { today } from '../../../moteur/m_horloge.mjs';
-import { booleen, date, money, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, money, oneOf, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
 import { etatDe } from '../gestes.mjs';
 import { GROUPES_POSTES } from './postes-standard.mjs';

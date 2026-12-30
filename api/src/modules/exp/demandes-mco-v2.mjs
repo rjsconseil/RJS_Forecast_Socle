@@ -8,7 +8,7 @@
 //   - Zéro calcul métier en JavaScript (`controle:calculs-js` = 0) ;
 //   - Compatible avec délégation P1/P2 via `modules.programme` (quand `exp` déclare `dependsOn: ['programme']`)
 //     et avec exécution OM directe sur le Moteur #2 partagé ("Program" + "Operations").
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { EP_EXP_STATUTS } from './etats.mjs';
 import { genererPostmortemMarkdown } from './utilitaires.mjs';
 
@@ -69,7 +69,7 @@ export function ep_mco_creerServiceMcoV2({ om, exige, stateOf = null, modules = 
       if (input?.secret !== undefined || input?.secretValue !== undefined || input?.value !== undefined) {
         fail('VALIDATION', 'Sécurité : aucune valeur de secret ne peut être transmise ni stockée en base.');
       }
-      return om.M_EXT_L_muter('exp.mco.secret.clore', ctx, input, {
+      return om.M_EXT_L_mutate('exp.mco.secret.clore', ctx, input, {
         kind: 'ep_mco_secret_rotation',
         mode: 'update',
         id,

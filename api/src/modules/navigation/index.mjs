@@ -1,4 +1,4 @@
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 
 // Navigation ne connaît aucun objet métier. Les destinations restent dans le registre du site.
 export function validateNavigation(value) {

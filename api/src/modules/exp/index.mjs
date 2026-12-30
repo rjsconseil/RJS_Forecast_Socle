@@ -12,8 +12,8 @@
 //   - Zéro calcul métier en JavaScript : 100 % des agrégats viennent des procédures/fonctions SQL `PROC_EP_*` / `FUNC_EP_*`.
 //   - 100 % Object Management (OM) + M_transitions verrouillées en base (SQLSTATE 23514).
 //   - Aucune valeur de secret jamais stockée ; aucune exécution shell arbitraire.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { declarerDependancesPoolN2 } from '../../../../shared/produit/pool-n2-exploitation.mjs';
 import { EP_EXP_KINDS, EP_EXP_SCHEMAS } from './schemas.mjs';

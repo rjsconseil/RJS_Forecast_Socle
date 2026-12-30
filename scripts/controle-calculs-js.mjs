@@ -18,12 +18,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../m_moteur/shared/m_registrations.mjs';
 import { F_FORECAST_ORGANS } from '../f_moteur/shared/f_manifest.mjs';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.join(RACINE, 'api/src');
-const SOURCES = [SITE, path.join(RACINE, 'f_moteur')];
+const SOURCES = [SITE, path.join(RACINE, 'm_moteur'), path.join(RACINE, 'f_moteur')];
 /** Chemin d'un fichier dans les familles : depuis api/src pour le site, depuis la racine pour le moteur. */
 const relatif = (chemin) => path.relative(chemin.startsWith(SITE + path.sep) ? SITE : RACINE, chemin).split(path.sep).join('/');
 export const CEILING_PATH = path.join(RACINE, 'scripts/controle-calculs-js-plafond.json');

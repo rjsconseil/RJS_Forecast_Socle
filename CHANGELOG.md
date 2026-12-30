@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Le moteur du site en anglais, rangé dans `m_moteur/` — 30 décembre 2026
+
+- **Un seul dossier** : `api/src/moteur/`, `shared/moteur/` et `base-de-donnees/moteur/` deviennent `m_moteur/api/`, `m_moteur/shared/` et `m_moteur/base-de-donnees/`, comme `f_moteur/`.
+- **Noms en anglais** : tout nom préfixé `M_` ou `m_` (tables, fonctions, procédures, branchements, fichiers, fonctions JavaScript). Correspondance complète : [MOTEUR-NOMS-ANGLAIS.md](docs/socle/MOTEUR-NOMS-ANGLAIS.md). Les tables `REG_*` et `SY_creation_requests` gardent leur nom.
+- **Mise à niveau** : `npm run base:mettre-a-jour` reprend une base aux anciens noms, dans tous ses schémas ; `npm run base:verifier` lit encore une base pas encore mise à niveau. Essai : `api/test/moteur-noms-anglais.test.mjs`.
+- **Aucun calcul, aucune donnée, aucune réponse du site ne change.**
+
 ## Socle — Montée en charge, premier cycle à 1,5 million de profils : performance des trois moteurs — 30 décembre 2026
 
 - **Lire un profil** : ses lignes, son journal et ses instantanés se lisent avec des requêtes préparées une fois par connexion ; `M_objet_meta` est lue une fois au lieu d'être jointe à chaque table. Les contrôles de révision ont leur propre petit groupe de connexions (`SOCLE_PG_FAST_POOL`).

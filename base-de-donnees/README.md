@@ -10,7 +10,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 |---|---|
 | `objets/` | Les objets stockés en base : fonctions `FUNC_`, procédures `PROC_` et déclencheurs `TRIG_`. Chaque lecture du site est servie par une procédure ; les plus simples sont dans `02-lectures.sql`. |
 | `schema/` | La déclaration du schéma : entités, détails, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
-| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_recharger.mjs`), la version de l'installation, les bases d'essai (`m_base_essai.mjs`). |
+| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_reload.mjs`), la version de l'installation, les bases d'essai (`m_test_database.mjs`). |
 | `installation/` | Le registre des changements de noms entre deux versions (`migrations/`), lu par le rechargement. |
 | `scripts/` | Les commandes `npm run base:…`. |
 | `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée. |
@@ -39,7 +39,7 @@ npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
-npm run base:nettoyer         # purge M_lancements (> --retention-jours 30) et lignes de cache orphelines
+npm run base:nettoyer         # purge M_runs (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 

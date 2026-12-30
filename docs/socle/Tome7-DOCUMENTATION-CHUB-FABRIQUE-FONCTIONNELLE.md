@@ -68,8 +68,8 @@ Chaque module respecte les 6 principes `P1`–`P6` : lectures déclarées, écri
 Avant d'ajouter le moindre nouvel objet technique, la conception répond à quatre questions dans l'ordre :
 1. **Quel organe moteur (`M1`–`M10`) porte déjà la mécanique ?** Enveloppe (`M8`), plafond (`M9`), cycle ou instantané (`M7`), récurrence (`M6`), simulation (`M10b`), formule pré-compilée (`M4`), OM (`M3`). On réutilise l'organe au lieu de réinventer un cousin.
 2. **Par quel piston `M_EXT_` raccorder le métier au moteur ?** Schéma déclaré par `M_EXT_C_schema` (avec FK composites multi-tenant `DEFERRABLE` et `CHECK`), admission SQL par bus `M_EXT_0_*` respectant le DAG `j < k`, intégrité transverse par garde `M_EXT_G_*`, réaction inter-modules par hook `M_EXT_H_*`, écriture atomique par levier `M_EXT_L_*`.
-3. **Comment le calcul vit-il en base ?** Toute formule ou agrégation passe par `M_PROC_declarer_traitement` (`@formule`) et `M_PROC_declarer_procedure` (`PROC_<SEC>_*`), ce qui offre gratuitement l'invalidation O(1) via `M_versions`, le protocole 2-RTT et le graphe vivant `M_FUNC_graphe_sql`.
-4. **Quel est le comportement Live-or-Frozen ?** Si la nouvelle donnée apparaît dans un bilan historique, son figeage dans `M_snapshots` / `M_snapshot_items` via `M_EXT_L_figer` doit être spécifié dès le premier jour.
+3. **Comment le calcul vit-il en base ?** Toute formule ou agrégation passe par `M_PROC_declare_treatment` (`@formule`) et `M_PROC_declare_procedure` (`PROC_<SEC>_*`), ce qui offre gratuitement l'invalidation O(1) via `M_versions`, le protocole 2-RTT et le graphe vivant `M_FUNC_sql_graph`.
+4. **Quel est le comportement Live-or-Frozen ?** Si la nouvelle donnée apparaît dans un bilan historique, son figeage dans `M_snapshots` / `M_snapshot_items` via `M_EXT_L_freeze` doit être spécifié dès le premier jour.
 
 ### 2.7 Étage 7 — Boucle d'alignement sur les 20 garde-fous
 Une spécification n'est jugée complète que lorsqu'elle satisfait par construction les 20 garde-fous du [Tome 6](./Tome6-DOCUMENTATION-CHUB-DIAGNOSTICS-BOUT-EN-BOUT.md) : zéro texte, seuil, couleur, format ou état en dur ; zéro calcul JS ou écran ; zéro fuite de nom d'interface sous `S6` ; non-régression additive des contrats et de `FORECAST-CHAMPS.csv`.
@@ -120,11 +120,11 @@ Pour préparer n'importe quelle future fonctionnalité avant toute écriture de 
 | Besoin fonctionnel ou technique | Strate exacte | Mécanisme officiel du socle |
 | --- | :-: | --- |
 | Nouveau champ saisi par l'utilisateur | `S6` + `S4` + `S1` | Saisie Classe `2` (`saisies.mjs`) → champ SQL typé (`M_EXT_C_schema`) → `FORECAST-CHAMPS.csv` |
-| Nouveau calcul financier ou indicateur | `S1` (`M4`) + `N3`/`N2` | Variable source + formule `@formule` (`M_formules` / `metrics.mjs`), exposé en Classe `1` |
+| Nouveau calcul financier ou indicateur | `S1` (`M4`) + `N3`/`N2` | Variable source + formule `@formule` (`M_formulas` / `metrics.mjs`), exposé en Classe `1` |
 | Nouvelle règle bloquante d'intégrité | `S3` (`N2`) + `S1` | `CHECK`/`UNIQUE`/FK + garde `M_EXT_G_*` ou `M_transitions` → code `DomainError` |
 | Nouvelle alerte informative non bloquante | `N3`/`N2` → `S4 (4f)` | Signal/alerte en Classe `4f` (modèle `capAlerts`/`sante`), confirmation côté Tampon `S5` |
 | Nouvel état ou cycle de vie d'objet | `S3` + `S1` (`M3`) | `shared/produit/etats.mjs` + `M_transitions` + `CHECK` SQL + `listes.mjs` |
-| Donnée historique immuable après clôture | `S1` (`M7`) | Levier `M_EXT_L_figer` → `M_snapshots` / `M_snapshot_items` + lecture Live-or-Frozen |
+| Donnée historique immuable après clôture | `S1` (`M7`) | Levier `M_EXT_L_freeze` → `M_snapshots` / `M_snapshot_items` + lecture Live-or-Frozen |
 | Effet automatique déclenché par un autre module | `S3` + `S2` | Hook typé `M_EXT_H_*` dans la même transaction `REPEATABLE READ` |
 | Nouveau paramètre administrable (seuil, verrou) | `N0` (`REG_`) + `S1` | `REG_parameters` (famille RBAC) + SSE global `userId: null` |
 | Nouveau libellé ou variation entre interfaces | `N0` (`RJSF TM`) + `S6` | Clé `standard` (`{terme:TS_*}`) + surcharge éventuelle dans le fork `x-interface` |
@@ -138,7 +138,7 @@ Pour préparer n'importe quelle future fonctionnalité avant toute écriture de 
 | 2 | Convertir silencieusement `null` en `0` | Invariant `null ≠ 0`, `guarded()` | Propager `null` / `unavailable` + `unavailableReason` (`4f`) |
 | 3 | Importer HTTP, `BpmApi` ou ID brut en Présentation pure | `frontiere-presentation.test.mjs` | Classe `1`/`2` et `DirectivesNeutres` via Zone Tampon |
 | 4 | Nommer une interface dans `S5`/`S4`/`S2`/`S1` | `controle:chub`, `controle:moteur` | Résolution dynamique via `M_interfaces` et `resolveTarget` |
-| 5 | `DELETE` physique d'une donnée métier utilisateur | Principe `P2`, `M_VIEW_garanties` | Retrait logique (`status = 'cancelled'` / `removed = true`) |
+| 5 | `DELETE` physique d'une donnée métier utilisateur | Principe `P2`, `M_VIEW_guarantees` | Retrait logique (`status = 'cancelled'` / `removed = true`) |
 | 6 | Mettre une règle produit dans `M_` / `m_` | `controle:moteur`, `moteur-extraction` | Organe générique en `M_`, spécialisation en `<SEC>_` ou `FN_` |
 | 7 | Exposer une route `BPM` hors `CHUB_CATALOGUE` | `controle:chub` (bijection 100 %) | Déclarer toute capacité `N3` comme demande unique `CHUB` |
 | 8 | Comparer des états par chaînes en dur | `controle:etats` | `ETATS.*`, `PREDICATS_ETATS.*` et `M_transitions` |

@@ -1,6 +1,6 @@
 // Lectures BPM — registre des flux : lignes du cycle, flux des projets, perspectives financières, détail d'une ligne.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, entierDAdresse, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, entierDAdresse, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { parseOccurrenceKey } from '../budget/api.mjs';
 import { addDays, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { allocationDateOf, fundingFigures, inRegime, linkedProjectBudgets, isValidatedMove, operationAccountingDateOf, operationRealizedDateOf, projectFundingSource, taskFunding, taskFundingRequiredOf } from '../budget/api.mjs';

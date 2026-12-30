@@ -6,8 +6,8 @@
 //   - Zéro table propre (100 % des 18 tables portées par les 4 N2 propriétaires en P2/P6) ;
 //   - Zéro calcul métier en JavaScript (100 % PostgreSQL 17 via les 9 lectures nommées et 3 fonctions SQL lecture seule) ;
 //   - 100 % des appels N3 → N2 signés (`sig:app:programme` + profils `M_app_module_params`).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
 
 const LECTURES_CONSOMMEES = [

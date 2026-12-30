@@ -4,7 +4,7 @@
 //   postes (M_budget_caps), et ce qui paie une dépense (plannedFundingSource à la saisie, fundingSource au règlement).
 import { existe } from './introspection.mjs';
 import { reprendre } from './budget-partage.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 
 /** Le même numéro, sous le préfixe de la nature d'arrivée. */
 const repris = (vers, de, expression = 'a.id') => `regexp_replace(${expression}, '^${de}_', '${vers}_')`;
@@ -52,9 +52,9 @@ async function executerDonneesUniques({ ancienne, neuve }) {
   }
 
   // Les fiches techniques ne citent plus ni la table ni les colonnes disparues.
-  await neuve.query(`DELETE FROM "M_objet_meta" WHERE table_name = 'MB_budget_closures'`);
+  await neuve.query(`DELETE FROM "M_object_meta" WHERE table_name = 'MB_budget_closures'`);
   for (const [table, colonnes] of COLONNES) {
-    await neuve.query(`UPDATE "M_objet_meta" SET null_fields = ARRAY(SELECT c FROM unnest(null_fields) AS c WHERE c <> ALL($2::text[]))
+    await neuve.query(`UPDATE "M_object_meta" SET null_fields = ARRAY(SELECT c FROM unnest(null_fields) AS c WHERE c <> ALL($2::text[]))
       WHERE table_name = $1 AND null_fields && $2::text[]`, [table, [...colonnes]]);
   }
   return { donneesUniques };

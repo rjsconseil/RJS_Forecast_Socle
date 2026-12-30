@@ -4,13 +4,13 @@
 // mêmes identifiants, révisions, journal et cloisonnement par user que le grand noyau. Les liens vers le noyau
 // (projet, tâche) sont contrôlés à l'écriture. Une collection de catalogue est commune à tous (partition système),
 // remplie depuis la déclaration, et se lit seulement. Les règles d'instanciation créent les lignes d'un projet.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 // Les calculs du produit se déclarent avant ceux des applications autonomes : l'ordre de Réglages › Calculs de base en dépend.
 import '../../produit/calculs/index.mjs';
-import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../moteur/m_services/m_applications.mjs';
-import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { isCalendarDate } from '../../moteur/m_validation.mjs';
+import { COMMON_FIELDS, normalizeApplication, readApplicationData, TYPES_DE_PARAMETRE } from '../../../../m_moteur/api/m_services/m_applications.mjs';
+import { calcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { isCalendarDate } from '../../../../m_moteur/api/m_validation.mjs';
 
 /** Les espaces des applications autonomes sont-ils ouverts sur le site ? */
 export const ESPACES_PARAMETER = 'applications.activerEspacesAutonomes';
@@ -187,7 +187,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
           const { a, c } = collectionOf(app, name);
           writable(c);
           exigerOuverts(socle.stateOf(ctx));
-          const r = await om.M_EXT_L_muter(`aa.${app}.${name}.create`, ctx, input, {
+          const r = await om.M_EXT_L_mutate(`aa.${app}.${name}.create`, ctx, input, {
             kind: c.nature,
             mode: 'create',
             fields: (tx) => {
@@ -204,7 +204,7 @@ export function createApplicationsModule(declarations = readApplicationData()) {
           const { c } = collectionOf(app, name);
           writable(c);
           exigerOuverts(socle.stateOf(ctx));
-          await om.M_EXT_L_muter(`aa.${app}.${name}.update`, ctx, input, {
+          await om.M_EXT_L_mutate(`aa.${app}.${name}.update`, ctx, input, {
             kind: c.nature,
             id,
             expectedRevision: true,

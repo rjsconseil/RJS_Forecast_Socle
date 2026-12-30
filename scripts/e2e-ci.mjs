@@ -1,6 +1,6 @@
 // Tests d'interface en intégration continue (et dans le cloud) : le site construit, servi comme en production
 // (scripts/site-server.mjs, avec ses en-têtes de sécurité et sa CSP), une API de recette sur une base d'essai
-// PostgreSQL jetable (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/moteur/m_base_essai.mjs),
+// PostgreSQL jetable (SOCLE_PG_URL_ESSAIS, voir m_moteur/base-de-donnees/m_test_database.mjs),
 // les jeux d'essai, puis les tests d'interface dans Chromium : réglages de la
 // navigation, cap de Mon projet de vie et scénario des projets de la vie de bout en bout.
 //   npm run build && npm run e2e:ci
@@ -19,8 +19,8 @@ import { checkA11y } from '../e2e/a11y.e2e.mjs';
 import { checkGestes } from '../e2e/gestes.e2e.mjs';
 import { checkChubIntegral } from '../e2e/chub-integral.e2e.mjs';
 import { checkTextes } from '../e2e/textes-par-interface.e2e.mjs';
-import { FICHES, chargerPiece } from '../shared/moteur/m_inscriptions.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { FICHES, chargerPiece } from '../m_moteur/shared/m_registrations.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { etapesDuLotE2e, lireLotE2e } from './e2e-lots.mjs';
 
 const root = resolve(import.meta.dirname, '..');

@@ -9,12 +9,12 @@
 CREATE OR REPLACE FUNCTION "FUNC_MB_libelles_standards"() RETURNS jsonb
 LANGUAGE sql STABLE AS $$
   SELECT coalesce(jsonb_object_agg(s.valeur ->> 'key', s.valeur ->> 'label' ORDER BY s.n DESC), '{}'::jsonb)
-  FROM jsonb_array_elements(coalesce("M_FUNC_reglage"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
+  FROM jsonb_array_elements(coalesce("M_FUNC_setting"('budget.centresStandards'), '[]'::jsonb)) WITH ORDINALITY AS s(valeur, n)
   WHERE s.valeur ->> 'key' IS NOT NULL $$;
 
 -- Références des postes dont la charge est indispensable.
 CREATE OR REPLACE FUNCTION "FUNC_MB_charges_indispensables"() RETURNS jsonb
-LANGUAGE sql STABLE AS $$ SELECT coalesce("M_FUNC_reglage"('bpm.chargesIndispensables'), '[]'::jsonb) $$;
+LANGUAGE sql STABLE AS $$ SELECT coalesce("M_FUNC_setting"('bpm.chargesIndispensables'), '[]'::jsonb) $$;
 
 -- Libellé d'un poste standard : un poste absent du réglage est signalé « (retiré) ».
 CREATE OR REPLACE FUNCTION "FUNC_MB_poste_standard"(cle text, libelles jsonb) RETURNS text
@@ -25,7 +25,7 @@ CREATE OR REPLACE FUNCTION "FUNC_MB_postes_profil"(profil text, sens text DEFAUL
 RETURNS TABLE (ref text, key text, label text, direction text, standard boolean, ordre integer)
 LANGUAGE sql STABLE ROWS 30 AS $$
   SELECT t.ref, t.cle, t.libelle, t.sens, t.standard, t.ordre
-  FROM "M_EXT_1_taxonomie"(
+  FROM "M_EXT_1_taxonomy"(
     profil,
     'budget.centresStandards',
     (SELECT u."userType" FROM "SY_users" u WHERE u.id = profil),
@@ -77,14 +77,14 @@ LANGUAGE sql STABLE ROWS 50 AS $$
            o."standardCostCenter", false AS projet
     FROM "MQ_operations" o
     WHERE o.user_id = profil AND o."budgetId" = vie AND "FUNC_MQ_mouvement_regle"(o.status)
-      AND "M_FUNC_dans_periode"(o."realizedDate", debut, fin)
+      AND "M_FUNC_in_period"(o."realizedDate", debut, fin)
     UNION ALL
     SELECT o.id, o."budgetId", o.direction, o."realizedAmountCents", o."realizedDate", i."effectiveAccountingDate",
            o.label, o."costCenterId", o."standardCostCenter", true
     FROM "FUNC_MP_imputations"(profil) i
     JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, i.id)
     WHERE i."parentBudgetId" = vie AND i."effectiveFundingSource" = 'cycle'
-      AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", debut, fin)
+      AND "M_FUNC_in_period"(i."effectiveAccountingDate", debut, fin)
   )
   SELECT l.id, l."budgetId", l.direction, l.cents, l.reelle, l.choisie, btrim(l.label),
          "FUNC_MB_ref_poste"(l."costCenterId", l."standardCostCenter"),
@@ -123,7 +123,7 @@ LANGUAGE sql STABLE ROWS 50 AS $$
     FROM "FUNC_MB_echeances"(profil, debut, fin, jour) e
     JOIN b ON b.id = e."budgetId"
     LEFT JOIN "MQ_operations" o ON portee <> 'vie' AND (o.user_id, o.id) = (profil, e."operationId")
-    LEFT JOIN "M_objet_meta" om ON portee <> 'vie' AND om.table_name = 'MQ_operations' AND om.object_id = o.id
+    LEFT JOIN "M_object_meta" om ON portee <> 'vie' AND om.table_name = 'MQ_operations' AND om.object_id = o.id
     LEFT JOIN "MB_recurrences" r ON portee <> 'vie' AND (r.user_id, r.id) = (profil, e."recurrenceId")
   )
   SELECT x.id,
@@ -143,7 +143,7 @@ LANGUAGE sql STABLE ROWS 50 AS $$
            NOT (x.projet AND x.source_effective = 'patrimoine')
              AND EXISTS (SELECT 1 FROM "M_closures" k
                          WHERE k.user_id = profil AND k."cycleLinkId" = lien
-                           AND "M_FUNC_dans_periode"(x."plannedDate", k."periodStart", k."periodEnd"))),
+                           AND "M_FUNC_in_period"(x."plannedDate", k."periodStart", k."periodEnd"))),
          x."carriedFromLineId" IS NOT NULL,
          coalesce("FUNC_MQ_ecart"(x.op_status, x.op_realized, x.op_amount),
                   coalesce(x."realizedCents", x."plannedCents") - x."plannedCents")
@@ -183,7 +183,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
            sum(o."realizedAmountCents") FILTER (WHERE o.direction = 'income') AS recu,
            sum(o."realizedAmountCents") FILTER (WHERE o.direction = 'charge') AS paye
     FROM "MQ_operations" o
-    JOIN p ON "M_FUNC_dans_periode"(o."realizedDate", p.debut, p.fin)
+    JOIN p ON "M_FUNC_in_period"(o."realizedDate", p.debut, p.fin)
     WHERE o.user_id = profil AND o.shared IS NOT TRUE AND "FUNC_MQ_mouvement_regle"(o.status)
     GROUP BY o."budgetId", p.debut, p.fin
   ),
@@ -201,7 +201,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
            sum(e."realizedCents") FILTER (WHERE e.direction = 'income' AND e.settled AND e."realizedDate" < p.debut) AS recu_avance,
            sum(e."realizedCents") FILTER (WHERE e.direction = 'charge' AND e.settled AND e."realizedDate" < p.debut) AS paye_avance
     FROM f e
-    JOIN p ON p.debut IS NOT NULL AND "M_FUNC_dans_periode"(e."plannedDate", p.debut, p.fin)
+    JOIN p ON p.debut IS NOT NULL AND "M_FUNC_in_period"(e."plannedDate", p.debut, p.fin)
     GROUP BY e."budgetId", p.debut, p.fin
   ),
   -- Achats et entrées de projet saisis mais pas encore réglés, financés par le cycle : portés par le budget de vie
@@ -216,7 +216,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
            sum(f."plannedCents") FILTER (WHERE f.direction = 'charge') AS paye_reste
     FROM f
     JOIN "FUNC_MB_budgets"(profil) b ON b.id = f."budgetId"
-    JOIN p ON p.debut IS NOT NULL AND "M_FUNC_dans_periode"(f."plannedDate", p.debut, p.fin)
+    JOIN p ON p.debut IS NOT NULL AND "M_FUNC_in_period"(f."plannedDate", p.debut, p.fin)
     LEFT JOIN "MQ_operations" o ON (o.user_id, o.id) = (profil, f."operationId")
     LEFT JOIN "MB_recurrences" r ON (r.user_id, r.id) = (profil, f."recurrenceId")
     WHERE NOT f.settled AND b."parentBudgetId" IS NOT NULL AND "FUNC_MB_budget_de_projet"(b.role)
@@ -252,9 +252,9 @@ LANGUAGE sql STABLE SET jit = off AS $$
   v AS (
     SELECT i."parentBudgetId" AS "budgetId", p.debut, p.fin,
            sum(i."realizedAmountCents") FILTER (WHERE i."effectiveFundingSource" = 'cycle' AND i.direction = 'charge'
-             AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", p.debut, p.fin)) AS charges_projets,
+             AND "M_FUNC_in_period"(i."effectiveAccountingDate", p.debut, p.fin)) AS charges_projets,
            sum(i."realizedAmountCents") FILTER (WHERE i."effectiveFundingSource" = 'cycle' AND i.direction = 'income'
-             AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", p.debut, p.fin)) AS revenus_projets,
+             AND "M_FUNC_in_period"(i."effectiveAccountingDate", p.debut, p.fin)) AS revenus_projets,
            sum(i."projectMoveCents") FILTER (WHERE i."effectiveFundingSource" = 'patrimoine'
              AND i."effectiveAccountingDate" <= p.fin AND (p.debut IS NULL OR i."effectiveAccountingDate" >= p.debut)) AS preleve,
            sum(i."projectMoveCents") FILTER (WHERE i."effectiveFundingSource" = 'patrimoine'
@@ -271,7 +271,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
            count(*) FILTER (WHERE t.id IS NULL)::integer AS sans_tache,
            sum(abs(i."projectMoveCents")) FILTER (WHERE t.id IS NULL) AS sans_tache_cents
     FROM "FUNC_MP_imputations"(profil) i
-    JOIN p ON "M_FUNC_dans_periode"(i."effectiveAccountingDate", p.debut, p.fin)
+    JOIN p ON "M_FUNC_in_period"(i."effectiveAccountingDate", p.debut, p.fin)
     LEFT JOIN "MP_tasks" t ON t.user_id = profil AND t.id = i."taskId" AND t."projectId" = i."coreProjectId"
     GROUP BY i."budgetId", p.debut, p.fin
   )
@@ -293,7 +293,7 @@ LANGUAGE sql STABLE SET jit = off AS $$
   LEFT JOIN m ON (m."budgetId", m.debut, m.fin) IS NOT DISTINCT FROM (b.id, p.debut, p.fin)
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_MB_progression_excedent',
   'profil text, jour date',
   $$TABLE (id text, "budgetId" text, "cycleLinkId" text, "targetCents" bigint, periods integer, "startKey" text,
@@ -344,5 +344,5 @@ CALL "M_PROC_declarer_traitement"(
   '11-budget.sql'
 );
 
-CALL "M_PROC_declarer_procedure"('MB', 'sommes_periodes', 10, '11-budget.sql', p_lecture => 'sommesPeriodes');
-CALL "M_PROC_declarer_procedure"('MB', 'progression_excedent', 20, '11-budget.sql', p_lecture => 'progressionExcedent');
+CALL "M_PROC_declare_procedure"('MB', 'sommes_periodes', 10, '11-budget.sql', p_lecture => 'sommesPeriodes');
+CALL "M_PROC_declare_procedure"('MB', 'progression_excedent', 20, '11-budget.sql', p_lecture => 'progressionExcedent');

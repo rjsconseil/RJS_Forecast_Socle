@@ -1,5 +1,5 @@
-import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { m_syntheseControlesCloture } from '../../moteur/m_cycles/m_cloture.mjs';
+import { objectById } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
+import { m_closureChecksSummary } from '../../../../m_moteur/api/m_cycles/m_closure.mjs';
 import { frDate, plural, fmt } from './format.mjs';
 import { controlesClotureDuCatalogue, NIVEAUX_CONTROLE } from '../../../../shared/produit/diagnostics.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
@@ -223,5 +223,5 @@ export function closingChecks(s, t) {
     more: surplus(late.length),
   });
 
-  return m_syntheseControlesCloture(checks, { levelOrder: LEVEL, stateOrder: RANK });
+  return m_closureChecksSummary(checks, { levelOrder: LEVEL, stateOrder: RANK });
 }

@@ -7,16 +7,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { preparer } from '../../base-de-donnees/moteur/m_preparer.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
 import { avecBase, avecClient } from '../../base-de-donnees/scripts/sauvegarde.mjs';
 import { agents } from '../../scripts/exploitation/automatismes-mac.mjs';
 import { attendreLaBase } from '../../scripts/exploitation/demarrer-site.mjs';
 import { controlerIntegrite, faireTourner, travaillerLaNuit } from '../../scripts/exploitation/nuit.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { etatDesNuits } from '../src/moteur/m_services/m_nuit.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { etatDesNuits } from '../../m_moteur/api/m_services/m_night.mjs';
 import { runBpmFunctionalScenarios } from '../scripts/bpm-functional-scenarios.mjs';
 
 async function avecDossier(fn) {
@@ -48,7 +48,7 @@ test('la nuit · données saines, puis résultat gardé faux et lien métier cas
     const vider = () => avecClient(url, async (c) => {
       const { rows } = await c.query('SELECT "tableResultat" AS t FROM "M_procedures" WHERE "tableResultat" IS NOT NULL');
       for (const { t } of rows) await c.query(`TRUNCATE "${t}"`);
-      await c.query('TRUNCATE "M_empreintes" CASCADE');
+      await c.query('TRUNCATE "M_fingerprints" CASCADE');
     });
     await vider();
     const sansResultat = await nuit();

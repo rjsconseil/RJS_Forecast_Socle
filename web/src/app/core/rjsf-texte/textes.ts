@@ -4,7 +4,7 @@ import { ChubClient, estUrlChub } from '../../chub/chub-client.service';
 // Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
 import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../shared/rjsf-texte/dictionnaire-du-socle.json';
-import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../shared/moteur/m_texte.mjs';
+import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../m_moteur/shared/m_text.mjs';
 import { appliquerLocaleFormat, cents, euros, formatNumber, heure, percentText, shortDate } from '../format';
 import { listeDuSite } from '../listes';
 import { NOMS_D_ORIGINE } from '../noms-des-chiffres';

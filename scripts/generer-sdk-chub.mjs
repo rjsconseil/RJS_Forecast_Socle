@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { lireChampsChub } from '../api/src/produit/chub-champs.mjs';
-import { CHUB_PROTOCOL_VERSION } from '../api/src/moteur/m_services/m_chub_bus.mjs';
+import { CHUB_PROTOCOL_VERSION } from '../m_moteur/api/m_services/m_chub_bus.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_OUT = join(ROOT, 'api/generated/chub-sdk');
