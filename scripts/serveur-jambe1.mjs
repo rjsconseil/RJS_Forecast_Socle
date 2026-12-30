@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig, SITE_CONFIG } from '../api/src/config.mjs';
-import { memeBase } from '../m_engine/base-de-donnees/m_test_database.mjs';
+import { memeBase } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { createIdentityResponder, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
@@ -31,10 +31,10 @@ export async function demarrerServeurJambe1({
   const hostEffectif = host || process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : topo.jambe1.host || '127.0.0.1');
 
   const [{ createSocle }, { SOCLE_MODULES, SOCLE_N0_N2 }, { createHttpHandler }, { logEvent }] = await Promise.all([
-    import('../m_engine/api/m_index.mjs'),
+    import('../m_moteur/api/m_index.mjs'),
     import('../api/src/modules/index.mjs'),
-    import('../m_engine/api/m_services/m_http.mjs'),
-    import('../m_engine/api/m_services/m_journal_log.mjs'),
+    import('../m_moteur/api/m_services/m_http.mjs'),
+    import('../m_moteur/api/m_services/m_journal_log.mjs'),
   ]);
 
   const modules = modulesDuChub ?? (livraison === 'nue' ? SOCLE_N0_N2 : SOCLE_MODULES);

@@ -3,15 +3,15 @@
 - Langue : français ; tutoyer Roosevelt.
 - Annoncer le mode (socle ou section) avant chaque fonctionnalité ; jamais les deux dans une PR (voir docs/sections/).
 - PostgreSQL est le seul moteur. Ne jamais lancer de tests, e2e ou seeds contre la vraie base PostgreSQL de Roosevelt :
-  ils ouvrent des bases d'essai jetables dans `SOCLE_PG_URL_ESSAIS` (base de test, voir `m_engine/base-de-donnees/m_test_database.mjs`).
+  ils ouvrent des bases d'essai jetables dans `SOCLE_PG_URL_ESSAIS` (base de test, voir `m_moteur/base-de-donnees/m_test_database.mjs`).
 - **Installation de la base à part** : tout ce qui met en place la base (objets SQL, déclaration du schéma, installateur,
   sauvegardes) vit dans `base-de-donnees/`. Le site (`api/`) ne fait **aucune DDL**. Quand la base change : modifier
   `base-de-donnees/`, puis réinstaller et recharger (`npm run base:mettre-a-jour`) ; les tests réinstallent tout à chaque
   fois. Voir [base-de-donnees/README.md](base-de-donnees/README.md).
 - **Préfixe absolu du moteur (`M_` / `m_`) et transmission (`M_EXT_`)** : tous les objets du moteur vivent sur le schéma
   courant (`current_schema()`, zéro schéma `outils`) sous le préfixe absolu **`M_`** (`M_tables`, `M_FUNC_*`, `M_PROC_*`,
-  `M_VIEW_*`, `M_TRIG_*`, `M_EXT_*`), qui surpasse les préfixes de sorte. Hors périmètre moteur (`m_engine/api/`,
-  `m_engine/shared/`, `m_engine/base-de-donnees/`), aucun nom custom ne peut commencer par `M_` ou `m_`, et le moteur n'importe
+  `M_VIEW_*`, `M_TRIG_*`, `M_EXT_*`), qui surpasse les préfixes de sorte. Hors périmètre moteur (`m_moteur/api/`,
+  `m_moteur/shared/`, `m_moteur/base-de-donnees/`), aucun nom custom ne peut commencer par `M_` ou `m_`, et le moteur n'importe
   jamais `modules/` ni `produit/`. Ses noms sont **en anglais**, comme ceux du moteur `F_` ; anciens noms français :
   [docs/socle/MOTEUR-NOMS-ANGLAIS.md](docs/socle/MOTEUR-NOMS-ANGLAIS.md). Garde-fou : `npm run controle:moteur -- --verifier`. Voir
   [docs/socle/MOTEUR-M-EXT.md](docs/socle/MOTEUR-M-EXT.md).
