@@ -70,7 +70,7 @@ import { ForgeStore } from '../tampon/forge.store';
           >
             <rjs-suite-badge
               [tone]="conf.conformeGlobal ? 'ok' : 'danger'"
-              [label]="conf.conformeGlobal ? ('libelle.forge.cat.conforme' | texte) : ('libelle.forge.cat.violation' | texte)"
+              [label]="conf.conformeGlobal ? ('libelle.forge.cat.conforme' | texte) : ('libelle.astra.etat-du-site.anomalies' | texte)"
             />
           </div>
         }
@@ -86,7 +86,7 @@ import { ForgeStore } from '../tampon/forge.store';
               <th>{{ 'libelle.forge.cat.col.jambe' | texte }}</th>
               <th>{{ 'libelle.forge.cat.col.lignes' | texte }}</th>
               <th>{{ 'libelle.forge.cat.col.transverses' | texte }}</th>
-              <th>{{ 'libelle.forge.cat.col.actions' | texte }}</th>
+              <th>{{ 'libelle.astra.droits.actions' | texte }}</th>
             </tr>
           </thead>
           <tbody>
@@ -133,7 +133,7 @@ import { ForgeStore } from '../tampon/forge.store';
                       rjs2iamTarget="2"
                       (click)="store.naviguer2iam('6', '2', '/forge/modifier/' + app.code)"
                     >
-                      {{ 'libelle.forge.btn.modifier' | texte }}
+                      {{ 'libelle.commun.modifier' | texte }}
                     </button>
                   }
                 </td>

@@ -137,7 +137,7 @@ test('OPTION B-2 · Moteur 2IAM 100 % agnostique des jambes : J1 seule sans J2 (
   const secretTest = randomBytes(32).toString('hex');
   process.env.SOCLE_AUTH_SECRET = secretTest;
 
-  const baseEssai = await ouvrirBaseEssai();
+  const baseEssai = await ouvrirBaseEssai({ frais: true });
   const { program: schemaProgram } = schemasExploitationDe(baseEssai.schema);
   const schema2iam = schemaMoteur2iamDe(baseEssai.schema);
   const racine = new URL(baseEssai.url);

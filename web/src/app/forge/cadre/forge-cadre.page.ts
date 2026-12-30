@@ -62,7 +62,7 @@ const RUBRIQUES: readonly RubriqueForge[] = [
       [toast]="store.toast()"
       [engines]="engines()"
       backLink="/modules"
-      [backLabel]="'libelle.forge.retour-accueil' | texte"
+      [backLabel]="'libelle.site.app.tous-les-modules' | texte"
       (createSelect)="executerCreationRapide($event)"
       (toastDismiss)="store.effacerToast()"
     >

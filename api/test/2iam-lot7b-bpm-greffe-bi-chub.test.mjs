@@ -48,7 +48,7 @@ test('LOT 7B-1 · Multi-projet SSOT "2IAM" (Forge + BPM), lockfile BPM (115 séq
   assert.equal(Number(lockDisque.checksum.nbActifs), 115);
   assert.equal(Number(lockDisque.checksum.sommeSeq), 6670);
 
-  const baseEssai = await ouvrirBaseEssai();
+  const baseEssai = await ouvrirBaseEssai({ frais: true });
   const schema2iam = schemaMoteur2iamDe(baseEssai.schema);
   const racine = new URL(baseEssai.url);
   racine.searchParams.delete('options');
@@ -113,7 +113,7 @@ test('LOT 7B-2 · Bi-CHUB Cross-Leg Live (CHUB #2 2IAM → CHUB #1 BPM), Campagn
   const secretAvant = process.env.SOCLE_AUTH_SECRET;
   process.env.SOCLE_AUTH_SECRET = randomBytes(32).toString('hex');
 
-  const baseEssai = await ouvrirBaseEssai();
+  const baseEssai = await ouvrirBaseEssai({ frais: true });
   const { program: schemaProgram } = schemasExploitationDe(baseEssai.schema);
   const schema2iam = schemaMoteur2iamDe(baseEssai.schema);
   const racine = new URL(baseEssai.url);

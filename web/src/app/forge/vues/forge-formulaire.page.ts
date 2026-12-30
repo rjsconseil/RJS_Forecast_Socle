@@ -179,7 +179,7 @@ interface LigneDraft {
           @if (lignes().length > 1) {
             <div style="margin-top: 0.6rem;">
               <button type="button" class="forge-btn forge-btn--ghost" (click)="retirerLigne(idx)">
-                {{ 'libelle.forge.btn.retirer-ligne' | texte }}
+                {{ 'libelle.commun.retirer' | texte }}
               </button>
             </div>
           }

@@ -51,7 +51,7 @@ import { ForgeStore } from '../tampon/forge.store';
           <thead>
             <tr>
               <th>{{ 'libelle.forge.2iam.col.horodatage' | texte }}</th>
-              <th>{{ 'libelle.forge.2iam.col.duree' | texte }}</th>
+              <th>{{ 'libelle.astra.etat-du-site.duree' | texte }}</th>
               <th>{{ 'libelle.forge.2iam.col.uiid' | texte }}</th>
               <th>{{ 'libelle.forge.2iam.col.back' | texte }}</th>
               <th>{{ 'libelle.forge.2iam.col.statut' | texte }}</th>

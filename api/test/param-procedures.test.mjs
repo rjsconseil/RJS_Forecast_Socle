@@ -12,7 +12,7 @@ const SANS_LECTURE = [
   'PROC_MQ_calendrier', 'PROC_PT_objectifs',
 ];
 
-test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à résultat gardé, 31 lectures simples), 17 traitements @formule (+ 11 pistons F_ dans Financement), ceux des applications et dépendances O(1) M_versions', async () => {
+test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à résultat gardé, 31 lectures simples), 17 traitements @formule (+ 12 pistons F_ dans Financement), ceux des applications et dépendances O(1) M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
@@ -22,7 +22,7 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
     assert.ok(traitements.every((t) => t.compileLe !== null && t.formules.length > 0));
     const fSchema = `Financement_${essai.schema}`.slice(0, 63);
     const { rows: fTraitements } = await c.query(`SELECT name, hash FROM "${fSchema}"."F_treatments" ORDER BY name`);
-    assert.equal(fTraitements.length, 11);
+    assert.equal(fTraitements.length, 12);
     assert.ok(fTraitements.every((t) => t.hash !== null));
 
     const { rows: procs } = await c.query(`

@@ -79,6 +79,23 @@ export const SAISIES_PRODUIT = avecLesApplications('saisies', {
   valuationDate: s('Date de réévaluation', 'Le jour auquel est constatée une nouvelle valeur d’actif.'),
   valuationMethod: s('Méthode de valorisation', 'Mode de calcul de l’appréciation ou de la dépréciation d’un actif : composée ou linéaire.'),
   value: s('Valeur constatée', 'La nouvelle valeur estimée d’un actif lors d’une réévaluation manuelle, en euros.'),
+  action: s('Action d’exploitation', 'L’action de pilotage demandée sur un service ou ordonnanceur (démarrer, arrêter, déclencher).'),
+  capabilityCode: s('Capacité RBAC', 'Le code de capacité d’exploitation vérifié ou accordé à un rôle.'),
+  channelType: s('Canal d’alerte', 'Le type de canal de notification externe (webhook, courriel, journal).'),
+  entityId: s('Identifiant d’entité', 'L’identifiant unique de l’objet métier ciblé par une pièce jointe ou un lien.'),
+  entityType: s('Type d’entité', 'La catégorie d’objet métier ciblée (projet, risque, décision, ticket, fiche).'),
+  eventCategory: s('Catégorie d’événement', 'La famille fonctionnelle d’un événement opérationnel RJSF-OPS-EVENT.'),
+  filename: s('Nom de fichier', 'Le nom du fichier déposé en pièce jointe ou consulté.'),
+  healthStatus: s('Statut de santé', 'L’état opérationnel remonté par un outil ou une sonde (ok, dégradé, alerte).'),
+  incidentId: s('Identifiant d’incident', 'L’identifiant de l’incident d’exploitation rattaché à un ticket ou runbook.'),
+  lifecyclePhase: s('Phase de cycle de vie', 'L’étape courante du cycle de vie d’un outil ou d’un service d’exploitation.'),
+  path: s('Chemin de document', 'Le chemin relatif autorisé d’un document consulté dans la base documentaire.'),
+  rbacSubjectId: s('Sujet RBAC', 'L’identifiant du compte ou de l’agent auquel un rôle d’exploitation est attribué.'),
+  revisionId: s('Identifiant de révision', 'L’identifiant d’une version historique d’un article de base de connaissances.'),
+  roleCode: s('Code de rôle', 'Le rôle d’exploitation attribué (admin_programme, chef_projet, exploitant_mco, observateur, agent_ia).'),
+  subjectId: s('Identifiant du sujet', 'L’identifiant de l’utilisateur ou de l’entité évaluée lors d’un contrôle d’accès.'),
+  toolCode: s('Code d’outil', 'Le trigramme ou code normalisé d’un outil de la suite d’exploitation.'),
+  toolTitle: s('Libellé d’outil', 'Le nom affiché d’un outil dans le portail pivot d’exploitation.'),
 });
 
 m_enregistrerSaisies(SAISIES_PRODUIT);

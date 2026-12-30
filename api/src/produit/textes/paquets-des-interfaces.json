@@ -229,21 +229,32 @@
   {
    "interfaces": [
     "famille",
-    "financement"
+    "financement",
+    "mon-projet-de-vie"
    ],
    "cles": [
-    "libelle.quotidien.apercu.disponible"
+    "libelle.commun.etat"
    ]
   },
   {
    "interfaces": [
     "famille",
     "financement",
-    "mon-projet-de-vie"
+    "mon-projet-de-vie",
+    "programme"
    ],
    "cles": [
-    "libelle.calendrier.taches.engage",
-    "libelle.commun.etat"
+    "libelle.calendrier.taches.engage"
+   ]
+  },
+  {
+   "interfaces": [
+    "famille",
+    "financement",
+    "programme"
+   ],
+   "cles": [
+    "libelle.quotidien.apercu.disponible"
    ]
   },
   {

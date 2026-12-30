@@ -219,7 +219,7 @@ test('Lot D · manifeste enrichi (requires/database/chubPrefix/basePath) et inst
       moteurSite: '>=3.0.0 <4.0.0',
       moteurFinancement: '>=1.0.0 <2.0.0',
       chubProtocol: '1.0.0',
-      servicesN2: [],
+      servicesN2: ['ops-savoir', 'ops-etats-outils', 'ops-gouvernance', 'ops-tickets', 'ops-mco'],
       groupesN3Optionnels: [],
     });
     assert.deepEqual(prg.manifeste.database, {

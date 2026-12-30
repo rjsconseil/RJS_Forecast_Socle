@@ -67,7 +67,7 @@ test('LOT 4A · Résolution RAM O(1) seqCode ↔ id2iam, seqCode dans les 3 JSON
 });
 
 test('LOT 4B · Façade Live Bi-CHUB (6 demandes CHUB.2IAM.* pures, parcours à la volée, anti-boucle 422 & RBAC)', { skip: !PG_URL }, async (t) => {
-  const baseEssai = await ouvrirBaseEssai();
+  const baseEssai = await ouvrirBaseEssai({ frais: true });
   const { program: schemaProgram } = schemasExploitationDe(baseEssai.schema);
   const schema2iam = schemaMoteur2iamDe(baseEssai.schema);
   const racine = new URL(baseEssai.url);
@@ -97,7 +97,7 @@ test('LOT 4B · Façade Live Bi-CHUB (6 demandes CHUB.2IAM.* pures, parcours à 
   topoTest.jambe2.actif = true;
   topoTest.jambe2.port = j2.port;
   topoTest.jambe2.url = j2.url;
-  if (topoTest.moteursAutonomes?.['2iam']) topoTest.moteursAutonomes['2iam'].actif = false;
+  for (const moteur of Object.values(topoTest.moteursAutonomes ?? {})) moteur.actif = false;
 
   const gw = await demarrerDispatcheurBiChub({ topologie: topoTest, port: 0, host: '127.0.0.1', silencieux: true });
   // Pointer le pont live 2IAM de Jambe 2 directement sur le Dispatcheur Bi-CHUB de test !

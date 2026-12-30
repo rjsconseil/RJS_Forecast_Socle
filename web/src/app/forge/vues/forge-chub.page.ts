@@ -234,7 +234,7 @@ import type {
                 class="forge-btn forge-btn--ghost"
                 (click)="retirerCellule($index)"
               >
-                {{ 'libelle.forge.btn.retirer-ligne' | texte }}
+                {{ 'libelle.commun.retirer' | texte }}
               </button>
             </div>
           }
@@ -305,7 +305,7 @@ import type {
             <strong>{{ 'libelle.forge.chub.resultat.titre' | texte }}</strong>
             <rjs-suite-badge
               [tone]="dry.ok ? (dry.avertissements.length > 0 ? 'warn' : 'ok') : 'danger'"
-              [label]="dry.ok ? ('libelle.forge.cat.conforme' | texte) : ('libelle.forge.cat.violation' | texte)"
+              [label]="dry.ok ? ('libelle.forge.cat.conforme' | texte) : ('libelle.astra.etat-du-site.anomalies' | texte)"
             />
           </div>
 
@@ -328,8 +328,8 @@ import type {
               <thead>
                 <tr>
                   <th>{{ 'libelle.forge.chub.col.nom' | texte }}</th>
-                  <th>{{ 'libelle.forge.chub.diff.avant' | texte }}</th>
-                  <th>{{ 'libelle.forge.chub.diff.apres' | texte }}</th>
+                  <th>{{ 'libelle.astra.historique.avant' | texte }}</th>
+                  <th>{{ 'libelle.astra.historique.apres' | texte }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -390,7 +390,7 @@ import type {
         rjs2iamTarget="40"
       >
         <div class="forge-field">
-          <label for="chub-filtre-cat">{{ 'libelle.forge.chub.filtre.categorie' | texte }}</label>
+          <label for="chub-filtre-cat">{{ 'libelle.object-management.object-management.categorie' | texte }}</label>
           <select id="chub-filtre-cat" [ngModel]="filtreCategorie()" (ngModelChange)="filtreCategorie.set($event)">
             <option value="">{{ 'libelle.forge.chub.filtre.tous' | texte }}</option>
             @for (cat of categories(); track cat) {
@@ -400,7 +400,7 @@ import type {
         </div>
 
         <div class="forge-field">
-          <label for="chub-filtre-orig">{{ 'libelle.forge.chub.filtre.origine' | texte }}</label>
+          <label for="chub-filtre-orig">{{ 'libelle.commun.origine' | texte }}</label>
           <select id="chub-filtre-orig" [ngModel]="filtreOrigine()" (ngModelChange)="filtreOrigine.set($event)">
             <option value="">{{ 'libelle.forge.chub.filtre.tous' | texte }}</option>
             <option value="json">{{ 'libelle.forge.chub.origine.json' | texte }}</option>
@@ -458,7 +458,7 @@ import type {
                 <th>{{ 'libelle.forge.chub.col.amont' | texte }}</th>
                 <th>{{ 'libelle.forge.chub.col.aval' | texte }}</th>
                 <th>{{ 'libelle.forge.chub.col.nom' | texte }}</th>
-                <th>{{ 'libelle.forge.chub.col.valeur' | texte }}</th>
+                <th>{{ 'libelle.object-management.object-management.valeur' | texte }}</th>
               </tr>
             </thead>
             <tbody>

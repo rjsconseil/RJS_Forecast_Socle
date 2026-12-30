@@ -675,9 +675,8 @@ export class ProgrammeCadrePage implements OnInit {
       contexte: { route: this.currentUrl() },
     });
     if (res) {
-      const cle = res.deduplique ? 'libelle.programme.ops.emis-dedup' : 'libelle.programme.ops.emis-nouveau';
       this.store.notifier({
-        text: texteDuSite(cle, { code: res.ticket.code }),
+        text: texteDuSite(res.deduplique ? 'libelle.programme.ops.emis-dedup' : 'libelle.programme.ops.emis-nouveau', { code: res.ticket.code }),
         link: '/programme/tickets',
         linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
       });

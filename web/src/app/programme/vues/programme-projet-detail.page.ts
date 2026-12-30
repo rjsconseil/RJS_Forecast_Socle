@@ -258,11 +258,11 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
                     <dd>{{ b.figures.ceilingCents | cents }}</dd>
                   </div>
                   <div>
-                    <dt>{{ 'libelle.programme.budget.engage' | texte }}</dt>
+                    <dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt>
                     <dd>{{ b.figures.engagedCents | cents }}</dd>
                   </div>
                   <div>
-                    <dt>{{ 'libelle.programme.budget.disponible' | texte }}</dt>
+                    <dt>{{ 'libelle.quotidien.apercu.disponible' | texte }}</dt>
                     <dd>{{ b.figures.availableCents | cents }}</dd>
                   </div>
                   <div>
@@ -288,7 +288,7 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
                     <label class="prg-field-label" for="env-source">{{ 'libelle.programme.budget.source' | texte }}</label>
                     <select id="env-source" class="prg-select" [value]="envSource()" (change)="envSource.set(inputValue($event) === 'patrimoine' ? 'patrimoine' : 'cycle')">
                       <option value="cycle">{{ 'libelle.programme.budget.source-cycle' | texte }}</option>
-                      <option value="patrimoine">{{ 'libelle.programme.budget.source-patrimoine' | texte }}</option>
+                      <option value="patrimoine">{{ 'libelle.bpm.posting-impact.axe-patrimoine' | texte }}</option>
                     </select>
                   </div>
                 </div>
