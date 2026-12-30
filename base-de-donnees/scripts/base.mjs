@@ -11,6 +11,8 @@
 //   eprouver       sauvegarde, copie, restaure la copie dans une base jetable et compare chaque table à l'original ;
 //   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache ;
 //   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
+//   installer-chub installe la pile des CHUB déclarés dans la topologie (--chub <id> : un seul) : leur schéma, leur moteur et leur
+//                  propre moteur de Financement. Un CHUB déjà installé est seulement vérifié, jamais réécrit ;
 //   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,6 +26,8 @@ import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-
 import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
+import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
+import { chubStores, installChub, reloadChubs } from './chubs.mjs';
 import { verifier } from './verifier.mjs';
 
 const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
@@ -71,16 +75,22 @@ async function mettreAJour(url) {
   });
   let compteRendu;
   try {
-    compteRendu = await installer(avecBase(url, neuve), {
+    // Une base peut porter le site, d'autres CHUB, ou les deux : chacun est réinstallé avec ses données.
+    const chubs = chubStores(chargerTopologie(), { principalUrl: adresse() });
+    const siteInstalle = await avecClient(url, async (c) => (await c.query(`SELECT to_regclass('"M_store"') IS NOT NULL OR to_regclass('"PARAM_store"') IS NOT NULL AS ok`)).rows[0].ok);
+    compteRendu = siteInstalle ? await installer(avecBase(url, neuve), {
       ancienneUrl: url,
       recharger: (client, plan) => rechargerDepuis(url, client, plan),
-    });
+    }) : {};
+    const chubsRecharges = await reloadChubs(chubs, { oldDatabase: url, newDatabase: avecBase(url, neuve) });
+    if (!siteInstalle && !chubsRecharges.length) throw new Error('Rien à mettre à jour : ni le site ni un CHUB de la topologie dans cette base.');
+    compteRendu = { ...compteRendu, ...(chubsRecharges.length ? { chubs: chubsRecharges } : {}), siteInstalle };
   } catch (err) {
     await avecClient(maintenance, (c) => c.query(`DROP DATABASE IF EXISTS ${qi(neuve)}`));
     throw err;
   }
-  const controle = await verifier(avecBase(url, neuve));
-  if (!controle.aJour || controle.tablesManquantes.length) throw new Error(`Base neuve incomplète : ${JSON.stringify(controle)}`);
+  const controle = compteRendu.siteInstalle ? await verifier(avecBase(url, neuve)) : null;
+  if (controle && (!controle.aJour || controle.tablesManquantes.length)) throw new Error(`Base neuve incomplète : ${JSON.stringify(controle)}`);
   let gardee = null;
   if (!option('sans-bascule')) {
     gardee = `${nom}_avant_${horodatage().slice(0, 13)}`;
@@ -96,6 +106,14 @@ try {
   const url = adresse();
   let resultat;
   if (commande === 'installer') resultat = await installer(url);
+  else if (commande === 'installer-chub') {
+    const demande = option('chub');
+    const stores = chubStores(chargerTopologie(), { principalUrl: url }).filter((s) => !demande || s.chub.id === demande);
+    if (!stores.length) throw new Error(demande ? `Le CHUB « ${demande} » n’est pas dans la topologie.` : 'Aucun autre CHUB dans la topologie.');
+    resultat = [];
+    for (const store of stores) resultat.push(await installChub(store));
+    if (resultat.some((r) => !r.check.aJour)) process.exitCode = 1;
+  }
   else if (commande === 'installer-jambe2') resultat = await installerMoteurExploitation(url, { hostSchema: 'public' });
   else if (commande === 'installer-2iam') {
     const ver = versionInstallation();
@@ -157,7 +175,7 @@ try {
   } else if (commande === 'nettoyer') {
     resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | mettre-a-jour [--sans-bascule] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
+    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);

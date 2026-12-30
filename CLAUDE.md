@@ -27,6 +27,9 @@
   [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
 - **Inscrire une application (niveau 3) : une seule fiche**, `shared/applications/<app>.json` ; aucune liste centrale ni aucun test ne la nomme.
   Voir [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
+- **Plusieurs CHUB** : un CHUB = un lot d'applications sur sa pile complète (services, moteur du site, copie du moteur de
+  Financement), déclaré dans `chubs` de la topologie. La jambe 2 ne lit jamais les tables d'un CHUB : elle passe par l'annuaire
+  (`shared/exploitation/identity-directory.mjs`). Voir [docs/socle/MULTI-CHUB.md](docs/socle/MULTI-CHUB.md).
 - **Noms des objets métier en base : sorte puis section** — `PROC_<SEC>_…`, `FUNC_<SEC>_…` (aucune vue métier),
   `TRIG_PRE_<SEC>_…` (avant écriture), `TRIG_AFT_<SEC>_…` (après), `TRIG_UPD_<SEC>_…` (sur mise à jour).
 - SQL : jamais de `SELECT *`, paramètres typés (`$2::date`), filtres standard de `base-de-donnees/objets/00-filtres.sql`, `LEFT JOIN`
