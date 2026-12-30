@@ -70,7 +70,12 @@ try {
   const sitePort = await freePort();
   const apiEnv = { J1_API_PORT: String(apiPort), J1_ENABLE_RECETTE_RESET: '1', SOCLE_PG_URL: essai.url, SOCLE_AUTH: 'local', SOCLE_HOST: '127.0.0.1' };
   let api = start(['api/src/server.mjs'], apiEnv);
-  start(['scripts/site-server.mjs'], { J1_API_PORT: String(apiPort), SOCLE_SITE_PORT: String(sitePort), SOCLE_SITE_HOST: '127.0.0.1' });
+  start(['scripts/site-server.mjs'], {
+    J1_API_PORT: String(apiPort),
+    SOCLE_API_UPSTREAMS: `http://127.0.0.1:${apiPort}`,
+    SOCLE_SITE_PORT: String(sitePort),
+    SOCLE_SITE_HOST: '127.0.0.1',
+  });
   // Adresses en IPv4 explicite : sur les machines de CI, « localhost » peut désigner ::1, où rien n'écoute.
   const site = `http://127.0.0.1:${sitePort}`;
   await waitFor(`${site}/api/health`);
