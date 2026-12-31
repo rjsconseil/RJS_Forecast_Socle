@@ -130,12 +130,6 @@
  ],
  "branchements": [],
  "pieces": {
-  "M_etats": [
-   {
-    "num": "2.2",
-    "page": null
-   }
-  ],
   "M_EXT_C_schema": [
    {
     "num": "2.1",
@@ -145,6 +139,12 @@
   "M_EXT_L_muter": [
    {
     "num": "3.1",
+    "page": null
+   }
+  ],
+  "M_states": [
+   {
+    "num": "2.2",
     "page": null
    }
   ],

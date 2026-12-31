@@ -36,16 +36,16 @@ Au démarrage du serveur, `m_chub_schemas.mjs` compile ces schémas en mémoire 
 
 ## 41 codes d'erreur normalisés en 11 familles
 
-Toutes les erreurs remontées par le back-office utilisent l'un des **41 codes d'erreur** définis dans `api/src/moteur/m_erreurs.mjs` (incluant `RATE_LIMITED` en HTTP `429` avec `Retry-After` et `SCHEMA_VALIDATION` sur rejet structurel). La Zone Tampon front traduit ces codes en 11 familles lisibles sans jamais perdre le brouillon en cours de saisie lors d'une panne réseau ou d'un statut `503`.
+Toutes les erreurs remontées par le back-office utilisent l'un des **41 codes d'erreur** définis dans `m_moteur/api/m_errors.mjs` (incluant `RATE_LIMITED` en HTTP `429` avec `Retry-After` et `SCHEMA_VALIDATION` sur rejet structurel). La Zone Tampon front traduit ces codes en 11 familles lisibles sans jamais perdre le brouillon en cours de saisie lors d'une panne réseau ou d'un statut `503`.
 
 :::retenir
 Le contrat CHUB est à la fois documentation vivante et garde-fou d'exécution : la photo relevée contre PostgreSQL 17 alimente TypeScript, OpenAPI 3.1.0, le SDK `@rjs/forecast-chub-sdk`, l'explorateur `/admin/chub-api` et la validation runtime des 320 demandes.
 :::
 
 :::detail
-Scripts et contrats : `scripts/contrat-socle.mjs`, `api/scripts/champs-chub.mjs`, `api/src/moteur/m_services/m_chub_schemas.mjs`, `scripts/generer-contrats-chub.mjs`, `scripts/generer-schemas-chub.mjs`, `scripts/generer-sdk-chub.mjs`.
+Scripts et contrats : `scripts/contrat-socle.mjs`, `api/scripts/champs-chub.mjs`, `m_moteur/api/m_services/m_chub_schemas.mjs`, `scripts/generer-contrats-chub.mjs`, `scripts/generer-schemas-chub.mjs`, `scripts/generer-sdk-chub.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api/src/moteur/m_erreurs.mjs` (`PF-J1S-0035`) ; `scripts/contrat-socle.mjs` (`PF-GOU-0299`) ; `m_chub_schemas.mjs` (`PF-CHS-0003`) ; `scripts/generer-contrats-chub.mjs` (`PF-CHC-0082`) ; `scripts/generer-schemas-chub.mjs` (`PF-CHC-0081`) ; `scripts/generer-sdk-chub.mjs` (`PF-CHC-0078`) — Onglet(s) : `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`, `02b_CHUB_Serveur_Auth`.
+`m_moteur/api/m_errors.mjs` (`PF-J1S-0035`) ; `scripts/contrat-socle.mjs` (`PF-GOU-0299`) ; `m_chub_schemas.mjs` (`PF-CHS-0003`) ; `scripts/generer-contrats-chub.mjs` (`PF-CHC-0082`) ; `scripts/generer-schemas-chub.mjs` (`PF-CHC-0081`) ; `scripts/generer-sdk-chub.mjs` (`PF-CHC-0078`) — Onglet(s) : `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`, `02b_CHUB_Serveur_Auth`.
 :::

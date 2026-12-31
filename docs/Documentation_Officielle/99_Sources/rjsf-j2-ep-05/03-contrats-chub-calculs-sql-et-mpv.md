@@ -18,7 +18,7 @@ pieces: FUNC_EP_MCO_etat, PROC_EP_MCO_etat, EP_res_MCO_etat, FUNC_EP_MCO_cle_ver
 
 ## Calcul 100 % SQL `FUNC_EP_MCO_etat` (`epMcoEtat`)
 
-Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` (`M_PROC_declarer_procedure('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat')`), la fonction **`FUNC_EP_MCO_etat(profil text, jour date)`** alimente `"Program"."EP_res_MCO_etat"` avec 12 indicateurs déterministes par instance :
+Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` (`M_PROC_declare_procedure('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat')`), la fonction **`FUNC_EP_MCO_etat(profil text, jour date)`** alimente `"Program"."EP_res_MCO_etat"` avec 12 indicateurs déterministes par instance :
 
 - **`rpoEffectifHeures`** : écart en heures entières entre `((jour + 1) AT TIME ZONE 'UTC')` et le point sain le plus récent `GREATEST(max(EP_MCO_nights.ranAt WHERE restoreOk), max(EP_MCO_backups.capturedAt WHERE verifiedRestore))`.
 - **`tauxReussiteNuits30jPct`** : `round(nuitsOk30j / nuitsTotal30j * 100)` sur la fenêtre glissante `[jour - 30, jour + 1]` (vaut `100` si aucune nuit n’est encore enregistrée).

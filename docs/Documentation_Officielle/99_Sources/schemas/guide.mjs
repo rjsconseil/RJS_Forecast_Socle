@@ -18,7 +18,7 @@ export function atelierEclate({ clair = false, avant = null } = {}) {
   d.volume(-14, -14, -48, 348, 200, 18, ton('ci', ['#78350f', '#451a03', '#2e1102', '#f59e0b']), { epais: 1 });
   d.texte('gauche', 160, 186, -38, 'CI PG 17 · 33 portes', { taille: 15 * f, graisse: 700, couleur: encre('ci', 0.94) });
 
-  // Étage 1 : Paramétrage dynamique (RJSF TM + M_reglages + M_interfaces).
+  // Étage 1 : Paramétrage dynamique (RJSF TM + M_settings + M_interfaces).
   d.volume(0, 6, 10, 320, 160, 56, ton('param', ['#fcd34d', '#d97706', '#b45309', '#fef3c7']), { epais: 1 });
   d.texte('gauche', 160, 166, 38, 'Paramétrage · RJSF TM · /admin', { taille: 15.5 * f, graisse: 700, couleur: encre('param', 0.96) });
 
@@ -77,7 +77,7 @@ export default () => ({
 
   'anatomie-demande-chub': () => {
     const s = new Scene(627, 214);
-    s.boite('b1', 0, 16, 142, 62, '1. Procédure SQL', '`PROC_<SEC>_*` + `M_lectures`', { ton: 'm', taille: 'mini' });
+    s.boite('b1', 0, 16, 142, 62, '1. Procédure SQL', '`PROC_<SEC>_*` + `M_readings`', { ton: 'm', taille: 'mini' });
     s.boite('b2', 162, 16, 142, 62, '2. Route module', '`modules/<id>/routes.mjs`', { ton: 'n', taille: 'mini' });
     s.boite('b3', 324, 16, 142, 62, '3. Catalogue CHUB', '`chub-catalogue.mjs`', { ton: 'o', plein: true, taille: 'mini' });
     s.boite('b4', 486, 16, 141, 62, '4. Photo contrat', '`contrat -- --maj`', { ton: 'p', taille: 'mini' });
@@ -104,7 +104,7 @@ export default () => ({
 
     s.zone(214, 0, 199, 234, '2. Textes & Seuils RJSF TM', { ton: 'p' });
     s.boite('p2a', 226, 36, 175, 58, '`/reglages/textes` & `/reglages/parametres`', 'Textes, termes, formats, seuils (`seuil.jauges`)', { ton: 'b', taille: 'mini' });
-    s.boite('p2b', 226, 114, 175, 102, 'Catalogues JSON & `M_reglages`', 'Propagation sur les 85 pages reliées par la carte (`0` orphelin)', { ton: 'p', plein: true, taille: 'mini' });
+    s.boite('p2b', 226, 114, 175, 102, 'Catalogues JSON & `M_settings`', 'Propagation sur les 85 pages reliées par la carte (`0` orphelin)', { ton: 'p', plein: true, taille: 'mini' });
     s.fleche('p2a', 'p2b', { par: 'b h', ton: 'p' });
 
     s.zone(429, 0, 198, 234, '3. Interfaces & Groupes N3', { ton: 'v' });

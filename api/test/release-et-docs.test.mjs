@@ -7,7 +7,10 @@ import { MANUELS_OFFICIELS, verifierDocsOfficielles } from '../../scripts/verifi
 
 const ROOT = resolve(import.meta.dirname, '../..');
 
-describe('Chaîne release, SBOM CycloneDX 1.5 et corpus officiel v1.1', () => {
+/** Version attendue de chaque manuel officiel : 1.1, sauf ceux qui ont reçu une version plus récente. */
+const VERSIONS_ATTENDUES = { 'RJSF-MR-01': '1.2', 'RJSF-MR-02': '1.2' };
+
+describe('Chaîne release, SBOM CycloneDX 1.5 et corpus officiel', () => {
   it('génère et valide un SBOM CycloneDX 1.5 complet avec les 3 paquets @rjs/* et pg', () => {
     const bom = genererSbom({ deterministe: true, horodatage: '2026-12-26T00:00:00.000Z' });
     const bilan = verifierSbom(bom);
@@ -26,12 +29,13 @@ describe('Chaîne release, SBOM CycloneDX 1.5 et corpus officiel v1.1', () => {
     assert.ok(invalide.erreurs.length >= 2);
   });
 
-  it('vérifie la synchronisation complète des 4 manuels PDF officiels v1.1 (sources ↔ plan.json ↔ PDF)', async () => {
+  it('vérifie la synchronisation complète des 4 manuels PDF officiels (sources ↔ plan.json ↔ PDF)', async () => {
     const verif = await verifierDocsOfficielles();
     assert.equal(verif.ok, true, `Corpus désynchronisé : ${verif.anomalies.join('; ')}`);
     assert.equal(verif.manuels.length, MANUELS_OFFICIELS.length);
     for (const manuel of verif.manuels) {
-      assert.equal(manuel.version, '1.1', `${manuel.reference} doit être en version 1.1`);
+      const attendue = VERSIONS_ATTENDUES[manuel.reference] ?? '1.1';
+      assert.equal(manuel.version, attendue, `${manuel.reference} doit être en version ${attendue}`);
       assert.ok(manuel.pages > 10, `${manuel.reference} doit avoir un nombre de pages cohérent`);
     }
   });

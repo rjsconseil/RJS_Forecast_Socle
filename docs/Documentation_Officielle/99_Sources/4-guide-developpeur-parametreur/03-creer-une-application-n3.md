@@ -62,9 +62,9 @@ Ne jamais recopier manuellement une application existante : `npm run app:creer` 
 :::
 
 :::detail
-Source de l'usine et fiche de référence : `scripts/creer-application.mjs`, `shared/applications/financer.json`, `shared/moteur/m_inscriptions.mjs`.
+Source de l'usine et fiche de référence : `scripts/creer-application.mjs`, `shared/applications/financer.json`, `m_moteur/shared/m_registrations.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_interfaces` (`PF-J1M-0595`) ; `chub-contrats.gen.ts` (`PF-CHC-0021`) ; `scripts/creer-application.mjs` (`PF-GOU-0167`) ; `shared/applications/financer.json` (`PF-CHC-0012`) ; `shared/moteur/m_inscriptions.mjs` (`PF-J1S-0687`) — Onglet(s) : `03e_J1_Moteur1_public`, `02c_CHUB_Catalogue_Client`, `05_Gouvernance_CI_Liv`.
+`M_interfaces` (`PF-J1M-0595`) ; `chub-contrats.gen.ts` (`PF-CHC-0021`) ; `scripts/creer-application.mjs` (`PF-GOU-0167`) ; `shared/applications/financer.json` (`PF-CHC-0012`) ; `m_moteur/shared/m_registrations.mjs` (`PF-J1S-0687`) — Onglet(s) : `03e_J1_Moteur1_public`, `02c_CHUB_Catalogue_Client`, `05_Gouvernance_CI_Liv`.
 :::

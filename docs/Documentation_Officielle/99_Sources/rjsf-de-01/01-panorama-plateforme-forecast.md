@@ -41,15 +41,15 @@ L’architecture globale empile six strates strictement étanches (`S1` à `S6`)
 
 Toute application développée sur la Plateforme nue — qu’elle soit livrée dans la Jambe 2 d’exploitation ou bâtie par la DSI sur la Jambe 1 — hérite automatiquement de six invariants vérifiés mécaniquement en CI ({{DA-01 § 1.2}}) :
 
-1. **Zéro calcul métier hors PostgreSQL.** Un écran Angular ou un service JavaScript ne calcule jamais une disponibilité, une marge, une enveloppe ou un chemin critique : il appelle une procédure ou lecture SQL déclarée (`M_procedures` / `M_lectures` / `F_EXT_*`).
+1. **Zéro calcul métier hors PostgreSQL.** Un écran Angular ou un service JavaScript ne calcule jamais une disponibilité, une marge, une enveloppe ou un chemin critique : il appelle une procédure ou lecture SQL déclarée (`M_procedures` / `M_readings` / `F_EXT_*`).
 2. **Séparation hermétique des deux familles de moteurs.** Le Moteur du site (`M_`, 3 dossiers) et le Moteur de Financement (`F_`, dossier `f_moteur/`) ne mutualisent aucune ligne de code (`npm run controle:moteur -- --verifier`, 0 anomalie sur 1 217 fichiers `M_` et 1 624 fichiers `F_`).
 3. **Goulet d’étranglement unique `CHUB`.** Aucune route directe `/api/*` n’est exposée (`404`, `horsChub: true`). Le catalogue garantit une bijection de 100 % entre les routes serveur et les demandes `CHUB`.
 4. **Frontière #1 côté interface.** Aucun `@Component` Angular n’importe `HttpClient` ni `ChubClient` : il consomme uniquement les signaux de son relais en Zone Tampon.
-5. **Zéro texte, couleur, format ou seuil en dur.** Tout libellé passe par `RJSF TM`, toute couleur par `_tokens.scss`, tout seuil par `M_reglages` / `REG_parameters`.
+5. **Zéro texte, couleur, format ou seuil en dur.** Tout libellé passe par `RJSF TM`, toute couleur par `_tokens.scss`, tout seuil par `M_settings` / `REG_parameters`.
 6. **Étanchéité par jambe & contrat additif.** Aucune application n’opère à cheval sur les deux moteurs `M_`, et aucune demande CHUB publiée ne disparaît (`npm run contrat`).
 
 :::detail Clés Pivots `PF-*` (section)
-`M_procedures` (`PF-J2M-0660`) ; `M_lectures` (`PF-J2M-0654`) ; `ChubClient` (`PF-CHC-0068`) ; `M_reglages` (`PF-J2M-0661`) ; `REG_parameters` (`PF-J2M-0670`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `02c_CHUB_Catalogue_Client`.
+`M_procedures` (`PF-J2M-0660`) ; `M_readings` (`PF-J2M-0654`) ; `ChubClient` (`PF-CHC-0068`) ; `M_settings` (`PF-J2M-0661`) ; `REG_parameters` (`PF-J2M-0670`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `02c_CHUB_Catalogue_Client`.
 :::
 
 ## Ce que fournit déjà le Moteur du site (`RJSF-MR-01`) aux deux jambes
@@ -59,13 +59,13 @@ Parce que la Jambe 1 et la Jambe 2 embarquent exactement le même **Moteur du si
 | Capacité du Moteur `M_` | Bénéfice immédiat sur Jambe 1 (DSI) et Jambe 2 (Maintenance) | Référence |
 |---|---|---|
 | **Auto-description multi-schéma (`M_tables`, `M_relations`)** | Déclarer un objet métier ou `PRG_*`/`EP_*` crée sa table qualifiée `"<schema>"."<table>"`, ses gardes `CHECK`, ses clés étrangères composites et sa validation serveur. | {{MR-01 § 5}} |
-| **Cartographie & réglages à chaud (`M_reglages`, `REG_*`)** | Tout seuil ou levier de modularité se règle en base sans redéploiement, avec journal d’audit et points de restauration. | {{MR-01 § 6}} |
-| **Cache 2-RTT & compteurs `M_versions` O(1)** | Les cockpits relisent uniquement les lots modifiés (`M_PROC_ouvrir_lots`), tenant `< 18 ms` à 50 400 opérations (`lotsApres`). | {{MR-01 § 8}}, {{MR-01 § 16}} |
+| **Cartographie & réglages à chaud (`M_settings`, `REG_*`)** | Tout seuil ou levier de modularité se règle en base sans redéploiement, avec journal d’audit et points de restauration. | {{MR-01 § 6}} |
+| **Cache 2-RTT & compteurs `M_versions` O(1)** | Les cockpits relisent uniquement les lots modifiés (`M_PROC_open_batches`), tenant `< 18 ms` à 50 400 opérations (`lotsApres`). | {{MR-01 § 8}}, {{MR-01 § 16}} |
 | **Object Management & transitions verrouillées** | Chaque objet bénéficie de la révision optimiste (`STALE_VERSION`), des reçus d’idempotence (`SY_creation_requests`), de `M_journal` et des triggers `M_TRIG_transition_*` (`23514`). | {{MR-01 § 9}}, {{MR-01 § 17}} |
 | **Modularité par signatures & groupes** | Chaque service N2 (historique greffé ou `ops-*`) s’adapte à l’application N3 appelante via `M_app_signatures` et `M_app_module_params`, sans aucun nom d’app en dur. | {{MR-01 § 18}}, {{DA-01 § 4}} |
 
 :::detail Clés Pivots `PF-*` (section)
-`M_tables` (`PF-J2M-0666`) ; `M_relations` (`PF-J2M-0662`) ; `M_reglages` (`PF-J2M-0661`) ; `M_versions` (`PF-J2M-0669`) ; `M_PROC_ouvrir_lots` (`PF-J2M-0457`) ; `SY_creation_requests` (`PF-J2M-0675`) ; `M_journal` (`PF-J2M-0652`) ; `M_app_signatures` (`PF-J2M-0634`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
+`M_tables` (`PF-J2M-0666`) ; `M_relations` (`PF-J2M-0662`) ; `M_settings` (`PF-J2M-0661`) ; `M_versions` (`PF-J2M-0669`) ; `M_PROC_open_batches` (`PF-J2M-0457`) ; `SY_creation_requests` (`PF-J2M-0675`) ; `M_journal` (`PF-J2M-0652`) ; `M_app_signatures` (`PF-J2M-0634`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Relevé chiffré vérifié sur PostgreSQL 17 (27 décembre 2026)

@@ -72,9 +72,9 @@ CHUB n'est pas un simple proxy HTTP : c'est un contrat exécutable, mesuré (p50
 :::
 
 :::detail
-Catalogue et bus : `api/src/produit/chub-catalogue.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `api/src/moteur/m_services/m_chub_client.mjs`, `e2e/chub-integral.e2e.mjs`, `scripts/controle-chub.mjs`.
+Catalogue et bus : `api/src/produit/chub-catalogue.mjs`, `m_moteur/api/m_services/m_chub_bus.mjs`, `m_moteur/api/m_services/m_chub_client.mjs`, `e2e/chub-integral.e2e.mjs`, `scripts/controle-chub.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `api/src/moteur/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_client.mjs` (`PF-CHC-0074`) ; `scripts/controle-chub.mjs` (`PF-GOU-0025`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `02b_CHUB_Serveur_Auth`, `05_Gouvernance_CI_Liv`.
+`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `m_moteur/api/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_client.mjs` (`PF-CHC-0074`) ; `scripts/controle-chub.mjs` (`PF-GOU-0025`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `02b_CHUB_Serveur_Auth`, `05_Gouvernance_CI_Liv`.
 :::

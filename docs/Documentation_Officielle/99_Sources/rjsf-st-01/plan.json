@@ -7,7 +7,7 @@
  "version": "2.0",
  "date": "30 décembre 2026",
  "fichier": "/RJSF-ST-01_Standardisation-Nommage-Objets-et-Variables.pdf",
- "pages": 17,
+ "pages": 16,
  "chapitres": [
   {
    "n": null,
@@ -56,17 +56,17 @@
    "n": 3,
    "partie": "II",
    "titre": "Code lourd de la technologie vs code généré et génération par mots-clés",
-   "page": 14,
+   "page": 13,
    "sections": [
     {
      "num": "3.1",
      "titre": "Distinguer le code lourd de la technologie du code généré réplicable",
-     "page": 14
+     "page": 13
     },
     {
      "num": "3.2",
      "titre": "Le principe génératif par mots-clés",
-     "page": 14
+     "page": 13
     }
    ]
   },
@@ -74,22 +74,22 @@
    "n": 4,
    "partie": "II",
    "titre": "Les 5 chantiers d’arbitrage issus du classeur Excel et les garde-fous CI",
-   "page": 16,
+   "page": 15,
    "sections": [
     {
      "num": "4.1",
      "titre": "Les 5 chantiers concrets repérés dans le code V2.0",
-     "page": 16
+     "page": 15
     },
     {
      "num": "4.2",
      "titre": "Traduction immédiate en garde-fou CI bloquant",
-     "page": 16
+     "page": 15
     },
     {
      "num": "4.3",
      "titre": "Table de correspondance des Clés Pivots (`PF-*`)",
-     "page": 17
+     "page": 16
     }
    ]
   }
@@ -124,7 +124,7 @@
     "page": null
    }
   ],
-  "M_PROC_executer_lot": [
+  "M_PROC_run_batch": [
    {
     "num": "1.2",
     "page": null

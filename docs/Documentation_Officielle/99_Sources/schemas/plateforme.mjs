@@ -90,7 +90,7 @@ export default () => ({
   'bi-moteur-hermetique': () => {
     const s = new Scene(627, 250);
     s.zone(0, 0, 294, 250, 'Moteur du site `M_` (RJSF-MR-01)', { ton: 'm' });
-    s.boite('mshell', 14, 38, 266, 46, 'Enveloppe `m_shell` (`api/src/moteur/`)', '76 fichiers JS · 27 pistons `M_EXT_*`', { ton: 'b' });
+    s.boite('mshell', 14, 38, 266, 46, 'Enveloppe `m_shell` (`m_moteur/api/`)', '76 fichiers JS · 27 pistons `M_EXT_*`', { ton: 'b' });
     s.boite('mgen', 14, 102, 126, 62, 'Moteur Général', 'Organes M1 à M5', { ton: 'm', plein: true });
     s.boite('mfc', 154, 102, 126, 62, 'Moteur Forecast', 'Organes M6 à M9', { ton: 'v', plein: true });
     s.boite('mpg', 14, 182, 266, 54, 'PostgreSQL · schéma `public`', 'Tables `M_*`, `REG_*`, `SY_*` · 16 triggers', { ton: 'm', forme: 'base' });

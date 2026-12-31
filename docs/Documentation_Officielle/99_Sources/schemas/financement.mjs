@@ -9,12 +9,12 @@ export default (fiche) => ({
     const s = new Scene(627, 262);
     s.zone(0, 0, 300, 262, 'Avant : un module qui fait tout', { ton: 'n' });
     s.zone(327, 0, 300, 262, 'Maintenant : un moteur et son relais', { ton: 'f' });
-    s.boite('a1', 14, 34, 272, 36, 'Budget, BPM, Budget Famille', '', { ton: 'b' });
+    s.boite('a1', 14, 34, 272, 36, 'Budget, Mon projet de vie, Famille', '', { ton: 'b' });
     s.boite('m1', 14, 102, 272, 74, 'Module Financement', 'ses adresses, ses règles, ses calculs et ses objets, mêlés à ceux du site', { ton: 'o' });
     s.boite('d1', 60, 206, 180, 46, 'La base du site', '', { ton: 'n', forme: 'base' });
     s.fleche('a1', 'm1', { par: 'b h', double: true });
     s.fleche('m1', 'd1', { par: 'b h', double: true });
-    s.boite('a2', 341, 34, 272, 36, 'Budget, BPM, Budget Famille', '', { ton: 'b' });
+    s.boite('a2', 341, 34, 272, 36, 'Budget, Mon projet de vie, Famille', '', { ton: 'b' });
     s.boite('m2', 341, 102, 272, 42, 'Module Financement', 'branche le moteur et lui transmet', { ton: 'b' });
     s.boite('f2', 341, 176, 272, 74, 'Moteur de Financement', 'les règles, les gestes et les calculs, dans leur dossier et leur schéma', { ton: 'f', plein: true });
     s.fleche('a2', 'm2', { par: 'b h', double: true });
@@ -27,7 +27,7 @@ export default (fiche) => ({
     s.boite('ecrans', 0, 0, 627, 34, 'Écrans et applications', 'ce que la personne voit et touche', { ton: 'b' });
     s.boite('chub', 0, 52, 627, 34, 'CHUB', 'la porte unique entre les écrans et le serveur', { ton: 'o' });
     s.zone(0, 104, 627, 86, 'Les modules du site', { ton: 'n' });
-    s.boite('apps', 12, 132, 160, 46, 'Applications', 'BPM, Budget Famille, Financer', { ton: 'b' });
+    s.boite('apps', 12, 132, 160, 46, 'Applications', 'Mon projet de vie, Famille…', { ton: 'b' });
     s.boite('serv', 190, 132, 150, 46, 'Services', 'Budget, Patrimoine, Cycle…', { ton: 'b' });
     s.zone(372, 124, 249, 208, '', { ton: 'f', tirets: true });
     s.boite('n2', 384, 132, 225, 46, 'Module Financement (N2)', 'le relais', { ton: 'f' });
@@ -83,7 +83,7 @@ export default (fiche) => ({
     s.boite('code', 12, 198, 244, 108, 'Code `f_`', 'Il est livré avec le moteur. Il ouvre, pèse, accorde, facture et arrête, sans connaître son hôte.', { ton: 'f' });
     s.boite('general', 371, 44, 244, 88, 'Partie générale', 'Registre, versions, reçus, réglages et formules d’usine, lectures gardées.', { ton: 'f', plein: true });
     s.boite('forecast', 371, 150, 244, 76, 'Partie orientée Forecast', 'Échéances, enveloppes, parts, dépassements, abandons.', { ton: 'v', plein: true });
-    s.boite('programme', 371, 244, 244, 62, 'Son programme', 'réglages et formules changés, règles gardées par enveloppe, reçus', { ton: 'p' });
+    s.boite('programme', 371, 244, 244, 62, 'Son programme', 'réglages et formules changés, règles gardées par enveloppe, deux carnets', { ton: 'p' });
     s.fleche('n2', 'code', { par: 'b h', double: true, ton: 'f', texte: 'prises et leviers' });
     s.fleche('code', 'general', { par: 'd0.18 g0.6', ton: 'f', via: 313, texte: 'demande' });
     s.fleche('forecast', 'code', { par: 'g d0.42', ton: 'v', via: 334, texte: 'chiffres', dy: 14 });
@@ -122,7 +122,7 @@ export default (fiche) => ({
     s.boite('leviers', 14, 50, 186, 50, 'Ses leviers', 'ce qu’on peut lui demander', { ton: 'b' });
     s.boite('prises', 14, 120, 186, 50, 'Ses prises `F_EXT_`', 'ce qu’on peut lui brancher', { ton: 'b' });
     s.boite('interne', 14, 190, 186, 46, 'Ses imports', 'lui-même et Node, rien d’autre', { ton: 'b' });
-    s.boite('relais', 266, 50, 95, 120, 'Le relais', 'le module N2, seul à le nommer', { ton: 'o', plein: true });
+    s.boite('relais', 266, 50, 95, 120, 'Le relais', 'le module N2, et le pont du côté de la base', { ton: 'o', plein: true });
     s.boite('modules', 427, 50, 186, 50, 'Les autres modules', 'passent par le relais', { ton: 'b' });
     s.boite('donnees', 427, 120, 186, 50, 'Ce que Forecast prête', 'objets, lectures, réglages, cycle', { ton: 'b' });
     s.boite('noms', 427, 190, 186, 46, 'Ses noms', 'jamais `F_` ni `f_`', { ton: 'b' });
@@ -216,7 +216,7 @@ export default (fiche) => ({
   empreinte: () => {
     const s = new Scene(627, 246);
     s.zone(0, 0, 196, 246, 'Ce qui entre', { ton: 'n' });
-    [['e0', 'La version du moteur', '`1.0.0+35f7…`'], ['e1', 'Le jour', '25 décembre 2026'], ['e2', 'Chaque table lue', 'son compteur, dans `F_versions`'], ['e3', 'Chaque piston employé', 'l’empreinte de sa fonction']].forEach(([n, a, b], i) => s.boite(n, 12, 32 + i * 52, 172, 44, a, b, { ton: i === 3 ? 'f' : 'b', align: 'gauche' }));
+    [['e0', 'La version du moteur', '`1.0.0+c9ac…`'], ['e1', 'Le jour', '25 décembre 2026'], ['e2', 'Chaque table lue', 'son compteur, dans `F_versions`'], ['e3', 'Chaque piston employé', 'l’empreinte de sa fonction']].forEach(([n, a, b], i) => s.boite(n, 12, 32 + i * 52, 172, 44, a, b, { ton: i === 3 ? 'f' : 'b', align: 'gauche' }));
     s.boite('emp', 232, 92, 132, 62, 'Empreinte', 'un code court', { ton: 'f', plein: true });
     s.boite('oui', 409, 10, 218, 58, 'La même qu’au dernier calcul', 'on relit les lignes gardées', { ton: 'g' });
     s.boite('garde', 409, 98, 218, 50, '`F_fingerprints`', 'l’empreinte du résultat gardé', { ton: 'f' });
@@ -466,7 +466,7 @@ export default (fiche) => ({
     const niveaux = [
       ['Étages 6 à 9', 'laissés à l’hôte', [], 'n', 0, 40],
       ['Étage 5', 'ce qui dépend de l’enveloppe', ['items', 'abandonment', 'settlements'], 'f', 50, 52],
-      ['Étage 4', 'l’enveloppe et ses sources', ['envelopes', 'sources'], 'f', 112, 52],
+      ['Étage 4', 'l’enveloppe et ses sources', ['envelopes', 'item_balances', 'sources'], 'f', 112, 52],
       ['Étage 3', 'les soldes et les décisions', ['balances', 'decisions', 'returns'], 'v', 174, 52],
       ['Étage 2', 'le rattachement', ['flows'], 'v', 236, 52],
       ['Étage 1', 'la mise en forme', ['movements', 'rules'], 'v', 298, 0],
@@ -548,16 +548,21 @@ export default (fiche) => ({
   }),
 
   leviers: () => {
-    const l = (n) => [`\`${n}\``, ''];
-    return colonnes({
-      haut: 48, carte: 24, ecart: 5,
-      cols: [
-        { titre: 'L’enveloppe', sous: 'cinq leviers', ton: 'f', items: ['createEnvelope', 'readEnvelope', 'updateEnvelope', 'listEnvelopes', 'listTargets'].map(l) },
-        { titre: 'Les décisions', sous: 'cinq leviers', ton: 'v', items: ['createRequest', 'decideRequest', 'createOverrun', 'decideOverrun', 'billOverruns'].map(l) },
-        { titre: 'La suite et la fin', sous: 'six leviers', ton: 'o', items: ['setReturn', 'triggerReturn', 'abandonEnvelope', 'releaseEnvelope', 'resumeEnvelope', 'closeEnvelope'].map(l) },
-        { titre: 'Le moteur', sous: 'huit leviers', ton: 'n', items: ['listSettings', 'changeSetting', 'listFormulas', 'changeFormula', 'describe', 'inspect', 'feed', 'mutate'].map(l) },
-      ],
+    const cols = [
+      ['L’enveloppe', 'cinq leviers', 'f', 121, ['createEnvelope', 'readEnvelope', 'updateEnvelope', 'listEnvelopes', 'listTargets']],
+      ['Les décisions', 'cinq leviers', 'v', 116, ['createRequest', 'decideRequest', 'createOverrun', 'decideOverrun', 'billOverruns']],
+      ['La suite et la fin', 'six leviers', 'o', 129, ['setReturn', 'triggerReturn', 'abandonEnvelope', 'releaseEnvelope', 'resumeEnvelope', 'closeEnvelope']],
+      ['Régler, calculer', 'sept leviers', 'p', 116, ['listSettings', 'changeSetting', 'listFormulas', 'changeFormula', 'compute', 'readResults', 'readResult']],
+      ['Le moteur', 'cinq leviers', 'n', 105, ['feed', 'feedBatch', 'describe', 'inspect', 'mutate']],
+    ];
+    const s = new Scene(627, 259);
+    let x = 0;
+    cols.forEach(([titre, sous, ton, large, noms], i) => {
+      s.zone(x, 0, large, 259, titre, { ton, sous });
+      noms.forEach((n, k) => s.boite(`${i}-${k}`, x + 8, 48 + k * 29, large - 16, 24, `\`${n}\``, '', { ton: 'b', align: 'gauche', taille: 'mini' }));
+      x += large + 10;
     });
+    return s;
   },
 
   relais: () => {
@@ -565,9 +570,9 @@ export default (fiche) => ({
     s.zone(0, 0, 150, 292, 'Ceux qui demandent', { ton: 'n' });
     s.zone(180, 0, 214, 292, 'Le module Financement', { ton: 'o' });
     s.zone(424, 0, 203, 292, 'Le Moteur de Financement', { ton: 'f' });
-    ['Budget', 'BPM', 'Budget Famille', 'Financer'].forEach((n, i) => s.boite(`c${i}`, 12, 32 + i * 34, 126, 28, n, '', { ton: 'b', taille: 'mini' }));
+    ['Budget', 'Mon projet de vie', 'Budget Famille', 'Financer'].forEach((n, i) => s.boite(`c${i}`, 12, 32 + i * 34, 126, 28, n, '', { ton: 'b', taille: 'mini' }));
     s.boite('prete', 12, 196, 126, 84, 'Ce que Forecast prête', 'objets, lectures, réglages, cycle', { ton: 'm', taille: 'mini' });
-    s.boite('tr', 192, 62, 190, 66, 'Transmet', '13 actions, 12 gestes, 6 lectures', { ton: 'b' });
+    s.boite('tr', 192, 62, 190, 66, 'Transmet', '13 actions, 12 gestes, 6 lectures, 9 accès à un objet', { ton: 'b' });
     s.boite('br', 192, 206, 190, 64, 'Branche', 'huit prises, une seule fois', { ton: 'b' });
     s.boite('site', 192, 142, 190, 50, 'Garde ce qui est au site', 'adresses, page de réglages, contrôle FN-01', { ton: 'n', taille: 'mini' });
     s.boite('lev', 436, 62, 179, 66, 'Ses fonctions', 'ouvrir, décider, facturer, arrêter', { ton: 'f', plein: true });
@@ -582,9 +587,9 @@ export default (fiche) => ({
   clients: () => {
     const s = new Scene(627, 232);
     const c = [
-      ['BPM', 'le budget d’une personne', ['un seul dépassement en attente', 'facturé à la fin du cycle', 'enveloppe à 0 € refusée']],
+      ['Mon projet de vie', 'le budget d’une personne', ['un seul dépassement en attente', 'facturé à la fin du cycle', 'enveloppe à 0 € refusée']],
       ['Budget Famille', 'le budget d’un foyer', ['plusieurs dépassements en attente', 'acquis dès l’accord', 'enveloppe à 0 € permise']],
-      ['Financer', 'la vitrine du moteur', ['décrit le moteur', 'montre les enveloppes', 'n’écrit rien']],
+      ['Financer', 'le poste de pilotage du moteur', ['décrit le moteur', 'décide, facture, clôture', 'n’ouvre aucune enveloppe']],
     ];
     c.forEach(([a, b, l], i) => {
       const x = i * 214;
@@ -733,8 +738,8 @@ export default (fiche) => ({
       { t: 'F4, le cœur', s: 'empreintes, lectures', ton: 'f' },
       { t: 'F6, le temps', s: 'les occurrences', ton: 'v' },
       { t: 'Les filtres', s: 'un par groupe d’états', ton: 'v' },
-      { t: 'Les pistons', s: 'onze, compilés', ton: 'v' },
-      { t: 'Les lectures', s: 'cinq procédures', ton: 'v' },
+      { t: 'Les pistons', s: 'douze, compilés', ton: 'v' },
+      { t: 'Les lectures', s: 'six procédures', ton: 'v' },
       { t: 'Les capteurs', s: 'sur les tables lues', ton: 'o' },
       { t: 'L’inscription', s: 'puis le contrôle final', ton: 'g', plein: true },
     ],
@@ -763,7 +768,7 @@ export default (fiche) => ({
 
   'seul-ou-branche': () => {
     const s = new Scene(627, 266);
-    const cols = [['Seul', 'il apporte tout', [1, 1, 1, 1, 1]], ['Sur les tables d’un hôte', 'il lit ses dépenses', [1, 1, 1, 1, 0]], ['Dans les objets d’un hôte', 'il n’apporte que ses règles', [1, 0, 0, 0, 0]]];
+    const cols = [['Seul', 'il apporte tout', [1, 1, 1, 1, 1]], ['Sur les tables d’un hôte', 'il lit ses dépenses', [1, 1, 1, 1, 0]], ['À côté d’un hôte', 'il calcule sur une copie', [1, 1, 0, 0, 0]]];
     const rangs = ['Règles et gestes', 'Calculs', 'Enveloppes', 'Réglages', 'Dépenses'];
     cols.forEach(([a, b, qui], i) => {
       const x = i * 213;
@@ -778,32 +783,30 @@ export default (fiche) => ({
     return s;
   },
 
-  bascule: () => {
-    const s = new Scene(627, 330);
-    const rangs = [
-      ['Les gestes et leurs règles', 'le code `f_`', 'le code `f_`', 'rien ne change', 'g'],
-      ['Les enveloppes', '`M_envelopes…`', '`F_envelopes…`', 'données à déplacer', 'o'],
-      ['Leurs règles', '`FN_envelope_rules`', '`F_envelope_rules`', 'données à déplacer', 'o'],
-      ['Les chiffres', '`PROC_FN_…`', '`F_EXT_1_…` à `F_EXT_5_…`', 'à comparer d’abord', 'o'],
-      ['Les dépenses', 'tables du site', 'tables du site', 'à montrer par `F_EXT_sql`', 'p'],
-      ['La transaction', 'Object Management', 'un hôte pour deux schémas', 'à décider', 'r'],
-    ];
-    s.texte(0, 0, 140, '**Ce dont on parle**').texte(152, 0, 150, '**Aujourd’hui**', { align: 'centre', ton: 'm' }).texte(330, 0, 170, '**Après la bascule**', { align: 'centre', ton: 'f' }).texte(512, 0, 115, '**Ce qu’il faut faire**', { align: 'droite' });
-    rangs.forEach(([a, b, c, d, ton], i) => {
-      const y = 24 + i * 52;
-      s.texte(0, y + 13, 146, `**${a}**`);
-      s.boite(`a${i}`, 152, y, 150, 42, b, '', { ton: b === 'le code `f_`' ? 'f' : 'm', taille: 'mini' });
-      s.boite(`b${i}`, 330, y, 170, 42, c, '', { ton: c === 'tables du site' ? 'm' : 'f', plein: c.startsWith('`F_') , taille: 'mini' });
-      s.fleche(`a${i}`, `b${i}`, { par: 'd g', ton });
-      s.boite(null, 512, y + 6, 115, 30, d, '', { ton, forme: 'tag', taille: 'mini' });
-    });
+  'trajet-chiffre': () => {
+    const s = new Scene(627, 306);
+    s.zone(0, 0, 254, 306, 'Le site', { ton: 'm', sous: 'il garde les objets' });
+    s.zone(373, 0, 254, 306, 'Le moteur', { ton: 'f', sous: 'il compte, dans le schéma `Financement`' });
+    s.boite('ecrit', 14, 50, 226, 62, 'Le site écrit', 'une dépense, une enveloppe, un réglage', { ton: 'b' });
+    s.boite('copie', 387, 50, 226, 62, 'Les copies', 'tables `F_envelope…`, quatre boîtes d’entrée, formules', { ton: 'b' });
+    s.boite('pistons', 387, 144, 226, 50, 'Les douze pistons', 'les seuls à calculer', { ton: 'f', plein: true });
+    s.boite('res', 387, 226, 226, 62, 'Les résultats gardés', 'six tables `F_res_…`', { ton: 'f' });
+    s.boite('relit', 14, 226, 226, 62, 'Le site relit', 'par `PROC_FN_…`, sans rien calculer', { ton: 'b' });
+    s.boite('ecran', 14, 144, 226, 50, 'L’écran', 'montre le nouveau reste', { ton: 'm' });
+    s.fleche('ecrit', 'copie', { par: 'd g', ton: 'o', texte: 'le pont recopie' });
+    s.fleche('copie', 'pistons', { par: 'b h', ton: 'f' });
+    s.fleche('pistons', 'res', { par: 'b h', ton: 'f' });
+    s.fleche('res', 'relit', { par: 'g d', ton: 'f', texte: 'les lignes' });
+    s.fleche('relit', 'ecran', { par: 'h b', ton: 'm' });
+    s.texte(260, 134, 107, '**Une seule transaction** pour les temps 1, 2 et 3', { taille: 'mini', align: 'centre' });
+    [[14, 50, 1, 'm'], [387, 50, 2, 'o'], [387, 144, 3, 'f'], [14, 226, 4, 'm']].forEach(([x, y, n, ton]) => s.pastille(x, y, n, { ton }));
     return s;
   },
 
   'garde-fous': () => colonnes({
     haut: 58, carte: 42,
     cols: [
-      { titre: 'On écrit du code', sous: 'avant d’entrer dans le site', ton: 'f', items: [['Sept règles', 'noms, imports, étages'], ['Rien ne tourne à vide', 'ni formule, ni phrase'], ['29 tests', 'sur des bases jetables']] },
+      { titre: 'On écrit du code', sous: 'avant d’entrer dans le site', ton: 'f', items: [['Sept règles', 'noms, imports, étages'], ['Rien ne tourne à vide', 'ni formule, ni phrase'], ['33 tests', 'sur des bases jetables']] },
       { titre: 'On installe', sous: 'dans la base', ton: 'v', items: [['Fiches contrôlées', 'à l’assemblage'], ['Tout ou rien', 'une seule transaction'], ['Aucun intrus', 'registre et base comparés']] },
       { titre: 'On démarre', sous: 'à la première connexion', ton: 'o', items: [['Même version ?', 'la base et le code'], ['Hôte complet ?', 'ses dix fonctions'], ['Sinon, refus', 'avec les deux versions']] },
       { titre: 'Il tourne', sous: 'à chaque demande', ton: 'g', items: [['Trois gardes', 'champs, liens, passages'], ['Les garanties', 'la base a le dernier mot'], ['`inspect`', 'un contrôle à la demande']] },

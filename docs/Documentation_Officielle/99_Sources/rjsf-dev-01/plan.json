@@ -6,7 +6,7 @@
  "genre": "Spécification d’architecture Back & Bassin N2 — Forge Forecast",
  "version": "0.1",
  "date": "28 décembre 2026",
- "fichier": "RJSF-DEV-01_Forge-Forecast-N3_Specification-Back-Bassin-N2-et-2IAM_v0.1.pdf",
+ "fichier": "98_Travail/Forge_Forecast/RJSF-DEV-01_Forge-Forecast-N3_Specification-Back-Bassin-N2-et-2IAM_v0.1.pdf",
  "pages": 23,
  "chapitres": [
   {
@@ -71,12 +71,12 @@
     {
      "num": "3.2",
      "titre": "Bloc 1 — Briques Applicatives & Métier *(Cible V2/V3 — amorcé en V1 par `FAP`/`FLG`)*",
-     "page": 12
+     "page": 13
     },
     {
      "num": "3.3",
      "titre": "Bloc 2 — Goulet CHUB, Contrats & Topologie Multi-Instances *(Priorité V1)*",
-     "page": 13
+     "page": 14
     },
     {
      "num": "3.4",
@@ -86,7 +86,7 @@
     {
      "num": "3.5",
      "titre": "Bloc 4 — Préparation UI, CI/Docs & Bootstrap Intégral *(Priorité V2–V3)*",
-     "page": 14
+     "page": 15
     }
    ]
   },
@@ -161,5 +161,119 @@
    "page": null
   }
  ],
- "index": {}
+ "branchements": [],
+ "pieces": {
+  "F_VIEW_integrity": [
+   {
+    "num": "3.4",
+    "page": null
+   }
+  ],
+  "M_app_groups": [
+   {
+    "num": "3.2",
+    "page": null
+   }
+  ],
+  "M_app_module_params": [
+   {
+    "num": "2.1",
+    "page": null
+   },
+   {
+    "num": "3.2",
+    "page": null
+   },
+   {
+    "num": "4.3",
+    "page": null
+   },
+   {
+    "num": "4.4",
+    "page": null
+   }
+  ],
+  "m_chub_bus": [
+   {
+    "num": "2.3",
+    "page": null
+   },
+   {
+    "num": "3.3",
+    "page": null
+   }
+  ],
+  "m_core": [
+   {
+    "num": "3.4",
+    "page": null
+   }
+  ],
+  "m_cycles": [
+   {
+    "num": "3.4",
+    "page": null
+   }
+  ],
+  "M_formulas": [
+   {
+    "num": "3.2",
+    "page": null
+   },
+   {
+    "num": "4.3",
+    "page": null
+   },
+   {
+    "num": "4.4",
+    "page": null
+   }
+  ],
+  "m_installerAutonome": [
+   {
+    "num": "3.4",
+    "page": null
+   }
+  ],
+  "m_shell": [
+   {
+    "num": "3.4",
+    "page": null
+   }
+  ],
+  "M_tables": [
+   {
+    "num": "2.1",
+    "page": null
+   },
+   {
+    "num": "3.2",
+    "page": null
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "3.2",
+    "page": null
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "2.1",
+    "page": null
+   },
+   {
+    "num": "3.2",
+    "page": null
+   },
+   {
+    "num": "4.3",
+    "page": null
+   },
+   {
+    "num": "4.4",
+    "page": null
+   }
+  ]
+ }
 }

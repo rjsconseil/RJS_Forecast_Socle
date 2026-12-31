@@ -10,7 +10,7 @@ RJS Forecast distingue nettement ce qui relève de la **mécanique générale d'
 | Axe de comparaison | Moteur du site (`M_`) | Moteur de Financement (`F_`) |
 |---|---|---|
 | Préfixes exclusifs | `M_` (SQL) / `m_` (JS) / `M_EXT_` | `F_` (SQL) / `f_` (JS) / `F_EXT_` |
-| Emplacement disque | `base-de-donnees/moteur/`, `api/src/moteur/`, `shared/moteur/` | `f_moteur/` (dossier autonome complet) |
+| Emplacement disque | `m_moteur/base-de-donnees/`, `m_moteur/api/`, `m_moteur/shared/` | `f_moteur/` (dossier autonome complet) |
 | Schéma PostgreSQL | `public` *(ou `chub_<id>` par CHUB parallèle)* | `"Financement"` *(ou `"Financement_<schema>"`, copie dédiée par CHUB)* |
 | Découpage interne | `M1`–`M5` Général + `M6`–`M9` Forecast | `F1`–`F5` Général + `F6`–`F10` Forecast (enveloppes) |
 | Branchement Forecast | Porte directement les modules `N0`–`N3` via `m_shell` | Relayé par un unique module N2 mince (`financement`) |

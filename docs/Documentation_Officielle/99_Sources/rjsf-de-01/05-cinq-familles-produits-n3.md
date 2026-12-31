@@ -15,12 +15,12 @@ Dans le cadre de la **« Plateforme nue »** livrée à une **Direction des Syst
   - **`3 · Supervision_Et_Monitoring`** — Métriques/alertes temps réel, sondes/SLO de disponibilité et performances PG 17.
 - **Zéro application bi-jambe.** Chaque produit N3 de ces quatre familles tourne **exclusivement sur le Moteur `#2`** (`"Program"` + `"Operations"`), en disposant localement des **11 modules `N0`–`N2` historiques greffés** (chapitre 2), de l’**accès symétrique à l’unique Moteur de Financement `F_`** et des **6 middlewares `ops-*` N2** (chapitre 6).
 
-Chaque produit est modélisé comme un **module applicatif souverain de niveau `N3`** (**1 outil = 1 N3**, signature `sig:app:<outil>`), inscrit par sa seule fiche `shared/applications/<id>.json` (`"moteur": "exploitation"`, {{DA-01 § 8.1}}) et regroupé fonctionnellement par famille grâce aux **groupes natifs `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) : les N3 d’une même famille communiquent librement par appels signés inter-N3 (`m_services_apps.mjs`), tout en restant isolés des autres familles (voir la Bible Jambe 2 `RJSF-DA-02` et `RJSF-DE-03`).
+Chaque produit est modélisé comme un **module applicatif souverain de niveau `N3`** (**1 outil = 1 N3**, signature `sig:app:<outil>`), inscrit par sa seule fiche `shared/applications/<id>.json` (`"moteur": "exploitation"`, {{DA-01 § 8.1}}) et regroupé fonctionnellement par famille grâce aux **groupes natifs `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) : les N3 d’une même famille communiquent librement par appels signés inter-N3 (`m_app_services.mjs`), tout en restant isolés des autres familles (voir la Bible Jambe 2 `RJSF-DA-02` et `RJSF-DE-03`).
 
 {{figure: cartographie-cinq-familles-n3 | Les quatre familles de maintenance N3 livrées sur la Jambe 2 et l’emplacement vierge DSI sur la Jambe 1. :: La livraison nue embarque dix produits N3 de maintenance tournant exclusivement sur le Moteur #2 (avec N0–N2 greffés et F_ symétrique) et livre la Jambe 1 vierge d’applications métier N3.}}
 
 :::detail Clés Pivots `PF-*` (section)
-`M_app_groups` (`PF-J2M-0632`) ; `m_services_apps.mjs` (`PF-J2S-0236`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`M_app_groups` (`PF-J2M-0632`) ; `m_app_services.mjs` (`PF-J2S-0236`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::
 
 ## Famille 0 · `Pilotage_Programme`

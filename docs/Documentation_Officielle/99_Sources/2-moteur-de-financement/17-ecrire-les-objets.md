@@ -52,8 +52,10 @@ Toute création exige une **clé de demande**, de 8 à 200 caractères, choisie 
 
 Le reçu et la ligne de journal sont écrits par la même instruction, dans la transaction de la commande. Il est donc impossible d'avoir l'un sans l'autre, ou l'un d'eux sans l'objet.
 
+Les reçus s'effacent d'eux-mêmes. Le journal, lui, ne se vide que si on le demande, avec `F_PROC_purge_journal` : elle garde les trente derniers jours, ou la durée qu'on lui donne.
+
 :::branchement Qui écrit aujourd'hui
-Dans Forecast, au 25 décembre 2026, ces gestes passent par Object Management, le guichet du Moteur du site. Ce sont donc ses gardes, ses reçus (`SY_creation_requests`), son journal (`M_journal`) et ses droits qui s'appliquent, en plus des trois gardes du Moteur de Financement. `F_receipts` et `F_journal` ne servent qu'avec l'hôte natif.
+Dans Forecast, au 30 décembre 2026, ces gestes passent par Object Management, le guichet du Moteur du site. Ce sont donc ses gardes, ses reçus (`SY_creation_requests`), son journal (`M_journal`) et ses droits qui s'appliquent, en plus des trois gardes du Moteur de Financement. `F_receipts` et `F_journal` ne servent qu'avec l'hôte natif : au moment du relevé, ils étaient vides dans la base du site.
 :::
 
 :::retenir

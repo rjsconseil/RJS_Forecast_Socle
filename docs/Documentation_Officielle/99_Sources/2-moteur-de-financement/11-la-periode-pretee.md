@@ -44,7 +44,7 @@ La clôture reste l'affaire du Moteur du site. Lorsqu'un cycle de Forecast se te
 De son côté, il garde ce qui doit rester vrai après coup. Une enveloppe abandonnée conserve son bilan. Une enveloppe clôturée ne se rouvre pas. Un dépassement facturé ne change plus.
 
 :::branchement La période branchée aujourd'hui
-Dans Forecast, au 25 décembre 2026, la prise `F_EXT_T_period` est branchée par le module Financement. Il la fait remplir par le module BPM, qui répond avec le cycle budgétaire en cours : sa clé, son premier et son dernier jour.
+Dans Forecast, au 30 décembre 2026, la prise `F_EXT_T_period` est branchée par le module Financement. La réponse vient de l'application Mon projet de vie, qui donne le cycle budgétaire en cours : sa clé, son premier et son dernier jour. Sans cycle actif, elle ne répond rien, et un dépassement accordé est facturable tout de suite.
 :::
 
 :::image

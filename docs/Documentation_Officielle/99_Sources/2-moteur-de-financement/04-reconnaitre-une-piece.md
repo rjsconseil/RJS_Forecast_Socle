@@ -30,7 +30,7 @@ Le Moteur du site partage son schéma et ses dossiers avec le reste du site. Cel
 **Hors du moteur.**
 
 1. Aucun nom ne commence par `F_` ou `f_`, ni en base, ni dans le code, ni pour un fichier. Seuls les branchements `F_EXT_…` sont permis, et ils doivent suivre la grammaire.
-2. Quelques fichiers seulement ont le droit d'appeler le moteur : le relais, et des outils de contrôle. Ils emploient ses noms sans en créer.
+2. Quelques fichiers seulement ont le droit d'appeler le moteur : le relais, le pont d'installation, l'adaptateur du service autonome (chapitre 23) et des outils de contrôle. Le site en tient la liste, huit fichiers au 30 décembre 2026. Ils emploient les noms du moteur sans en créer.
 3. Personne d'autre ne nomme son schéma.
 
 **Dans le moteur.**
@@ -51,8 +51,9 @@ npm run controle:moteur -- --verifier
 | Dossier de `f_moteur/` | Contenu |
 |---|---|
 | `shared/` | Ce que la base et le serveur lisent tous les deux : le manifeste, la grammaire, les formules, les champs, les états, et les dix **fiches d'organe** |
-| `base-de-donnees/` | Les cinq fichiers SQL, les onze pistons (un fichier chacun) et l'installateur |
+| `base-de-donnees/` | Les cinq fichiers SQL, les douze pistons (un fichier chacun) et l'installateur |
 | `api/` | Le code des organes, un dossier par organe, et le montage, `f_engine.mjs` |
+| `f_shell/` | La porte officielle : un seul fichier, qui rassemble tout ce qu'un hôte peut employer |
 | `f_control.mjs` | Les sept règles ci-dessus, écrites sous forme de contrôle |
 
 Un organe se retrouve donc à trois endroits, toujours sous le même nom. Pour les décisions : la fiche `shared/f_organs/f_decisions.mjs`, le code `api/f_decisions/f_decisions.mjs`, les pistons `F_EXT_3_decisions` et `F_EXT_5_settlements`.
@@ -65,7 +66,7 @@ Le financement a laissé des traces ailleurs que dans ce dossier. Trois familles
 |---|---|---|
 | `F_envelopes`, `F_EXT_…` | Au Moteur de Financement | Ses pièces, dans le schéma `Financement` |
 | `M_envelopes`, `M_envelope_…` | Au Moteur du site | Les tables où le site range ses enveloppes |
-| `FN_envelope_rules`, `PROC_FN_…`, `FUNC_FN_…` | À la section Financement du site | Les règles gardées par enveloppe, et les calculs qui les lisent |
+| `FN_envelope_rules`, `PROC_FN_…`, `FUNC_FN_…` | À la section Financement du site | Les règles gardées par enveloppe, et les lectures qui rapportent au site les résultats du moteur |
 
 :::attention `F_` et `FN_`
 `FN_` est un préfixe de section, comme `MB_` pour le budget. `F_` est un préfixe de moteur, comme `M_`. Une table `FN_…` n'est jamais une pièce du Moteur de Financement, même si elle parle d'enveloppes.

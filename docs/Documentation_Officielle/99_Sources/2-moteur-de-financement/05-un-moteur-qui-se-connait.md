@@ -11,7 +11,7 @@ Le Moteur du site apprend à se connaître en lisant les déclarations des modul
 
 {{figure: fiche-organe | La fiche de l'organe F9, et ce que le moteur en tire. :: Ce qui n'est pas dans la fiche n'existe pas : un organe ne peut ni servir un levier, ni lire un voisin qu'elle ne nomme pas.}}
 
-Une fiche a une quinzaine de rubriques possibles. En voici les principales, avec l'exemple de F9, l'organe des décisions.
+Une fiche a une vingtaine de rubriques possibles. En voici les principales, avec l'exemple de F9, l'organe des décisions.
 
 | Rubrique | Ce qu'elle déclare | Dans F9 |
 |---|---|---|
@@ -38,13 +38,13 @@ L'installation recopie ce que la base doit connaître. Les tables sont moins nom
 
 | Table | Ce qu'elle garde | Issue de |
 |---|---|---|
-| `F_objects` | Chaque objet installé, et s'il garde des données | `M_objets_sql` |
-| `F_states`, `F_transitions` | Les valeurs des quatorze listes, et les passages permis | `M_etats`, `M_transitions` |
-| `F_settings`, `F_formulas` | Les valeurs d'usine | `M_reglages`, `M_formules` |
-| `F_treatments` | Le modèle de chaque piston, avant compilation | `M_traitements` |
-| `F_procedures` | Chaque lecture : son piston, ses tables lues | `M_procedures`, `M_lectures` |
+| `F_objects` | Chaque objet installé, et s'il garde des données | `M_sql_objects` |
+| `F_states`, `F_transitions` | Les valeurs des quatorze listes, et les passages permis | `M_states`, `M_transitions` |
+| `F_settings`, `F_formulas` | Les valeurs d'usine | `M_settings`, `M_formulas` |
+| `F_treatments` | Le modèle de chaque piston, avant compilation | `M_treatments` |
+| `F_procedures` | Chaque lecture : son piston, ses tables lues | `M_procedures`, `M_readings` |
 
-Il n'y a pas d'équivalent de `M_tables` ni de `M_colonnes`. Le Moteur du site en a besoin parce qu'il range les données de modules qu'il n'a jamais vus. Celui-ci ne range que ses propres objets, et leurs fiches lui suffisent.
+Il n'y a pas d'équivalent de `M_tables` ni de `M_columns`. Le Moteur du site en a besoin parce qu'il range les données de modules qu'il n'a jamais vus. Celui-ci ne range que ses propres objets, et leurs fiches lui suffisent.
 
 ## Un miroir pour se vérifier
 

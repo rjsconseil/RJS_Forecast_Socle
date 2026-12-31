@@ -2,7 +2,7 @@
 titre: Lire, régler, reconnaître qui demande
 chapeau: Un module demande un chiffre par son nom et le reçoit tout calculé. Mais tout le monde n'a pas les mêmes droits, et toutes les applications n'attendent pas le même comportement d'un service.
 image: la clé de contact, qui dit qui conduit et règle le siège à sa place
-pieces: `m_lectures.mjs`, `m_ecrans.mjs`, `m_droits.mjs`, `m_services_apps.mjs`, `M_lectures`, `M_app_signatures`, `M_app_module_params`
+pieces: `m_readings.mjs`, `m_screens.mjs`, `m_rights.mjs`, `m_app_services.mjs`, `M_readings`, `M_app_signatures`, `M_app_module_params`
 ---
 ## Demander un chiffre par son nom
 

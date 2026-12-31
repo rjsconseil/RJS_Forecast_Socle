@@ -63,7 +63,7 @@ Dans un piston, une règle est appelée par son nom. Le mot est [[@formula <- @f
 
 {{figure: precompilateur | Le précompilateur met la règle à la place de son nom. :: Le chemin est celui du Moteur du site. Le modèle garde des repères numérotés, et chaque appel est rangé à côté.}}
 
-[[F_PROC_compile_treatments <- M_PROC_compiler_calculs]] prend le modèle rangé dans `F_treatments`, y écrit les formules en vigueur, et crée une fonction ordinaire dont la base garde le plan. Il est plus strict que son modèle : un appel doit donner **toutes** les valeurs de la formule, et aucune autre. Un oubli arrête l'installation au lieu de donner un résultat inconnu un an plus tard.
+[[F_PROC_compile_treatments <- M_PROC_compile_treatments]] prend le modèle rangé dans `F_treatments`, y écrit les formules en vigueur, et crée une fonction ordinaire dont la base garde le plan. Il est plus strict que son modèle : un appel doit donner **toutes** les valeurs de la formule, et aucune autre. Un oubli arrête l'installation au lieu de donner un résultat inconnu un an plus tard.
 
 Quatre variantes existent à côté : `@sum` additionne, `@sum_where` additionne sous condition, `@formula_raw` et `@sum_raw` n'arrondissent pas. Un dernier repère, `@code`, met à la place d'un mot du moteur celui que l'hôte emploie. Le chapitre 9 y revient.
 

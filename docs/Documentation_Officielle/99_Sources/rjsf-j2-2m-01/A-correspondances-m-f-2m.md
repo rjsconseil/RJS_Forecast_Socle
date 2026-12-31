@@ -9,11 +9,11 @@ image: trois colonnes architecturales parfaitement symétriques M_, F_ et 2M_ v2
 | Axe architectural | Moteur du site (`M_`) — `RJSF-MR-01` | Moteur de Financement (`F_`) — `RJSF-MR-02` | Moteur `2IAM` (`2M_` `v2.0.0`) — `RJSF-J2-2M-01` |
 | :--- | :--- | :--- | :--- |
 | **Vocation** | Socle applicatif, cycles, versions, sécurité, droits | Calcul financier, plans, exercices, arbitrages | Protocole pur IA ↔ Machine : indirection `0..N`, Versant 1 3D, Versant 2 `100 % ISO` O(1) |
-| **Version & Paquet** | Socle interne (`api/src/moteur/`) | `@rjs/moteur-financement` (`f_moteur/`) | **`@2iam/moteur`** (`2m_moteur/` · **`v2.0.0`** · `v2.0.0+8f16939ff3c5` · **73 fichiers** · **0 dép.**) |
+| **Version & Paquet** | Socle interne (`m_moteur/api/`) | `@rjs/moteur-financement` (`f_moteur/`) | **`@2iam/moteur`** (`2m_moteur/` · **`v2.0.0`** · `v2.0.0+8f16939ff3c5` · **73 fichiers** · **0 dép.**) |
 | **Schéma PG 17 (SSOT)** | `public` (J1) & `"Program"` (J2) | `"Financement"` (isolé, 1 instance) | **`"2IAM"`** (SSOT unique, exact miroir de `"Financement"` ; `"Operations"."2M_*"` retiré) |
 | **Volume de tables** | Noyau + applicatif hôte | Noyau + tables financières | **31 tables** (`19` noyau `2M1–2M5` dont `5` `2M_res_*` + `12` métier `2M6–2M10`) |
 | **Préfixe noyau / modules** | `M_*` / `PRG_*`, `EP_<TRIG>_*` | `F_*` / extensions `F_EXT_*` | **`2M_*`** / **`2M_<TRIG>_*`** (ex. `2M_DOC_sections_ia`) · fichiers `2m_*` |
-| **Couche JS publique** | `m_shell` (`api/src/moteur/`) | `f_shell` (`f_moteur/f_shell/`) | **`2m_shell`** (`2m_moteur/2m_shell/2m_shell.mjs`, JS `_2m_*` / `_2M_*`) |
+| **Couche JS publique** | `m_shell` (`m_moteur/api/`) | `f_shell` (`f_moteur/f_shell/`) | **`2m_shell`** (`2m_moteur/2m_shell/2m_shell.mjs`, JS `_2m_*` / `_2M_*`) |
 | **Partie I (`1..5`)** | `M1`..`M5` (Registre, Stockage, Objets, Calculs, Services) | `F1`..`F5` (Registre, Stockage, Objets, Calculs, Services) | **`2M1`..`2M5`** (`registry`, `storage`, `objects`, `calculations`, `services` — **100 % paritaire**) |
 | **Partie II (`6..10`)** | `M6`..`M10` (Orga, Utilisateurs, Rôles, Permissions, Cohérence) | `F6`..`F10` (Dimensions, Modèles, Valorisation, Arbitrages, Clôtures) | **`2M6`..`2M10`** (`mapping` 7 tb, `reconciliation` 0 tb, `cartographie` V1 4 tb, `protocole` V2 1 tb, `coherence` 0 tb) |
 | **Pistons SQL (`j < k`)** | `M_EXT_{0-9}_*` | `F_EXT_{0-9}_*` (prises 0 + 1..6 + 7..9) | **`2M_EXT_{0-9}_*`** (**8 prises 0** + **10 pistons natifs 1..6** = **18**, dont **5** 2-RTT + `7..9`) |

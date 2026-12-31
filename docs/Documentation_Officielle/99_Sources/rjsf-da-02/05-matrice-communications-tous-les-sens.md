@@ -27,11 +27,11 @@ C’est la colonne vertébrale verticale entre l’**Orchestrateur Maître (`PRG
 
 C’est la grande force du découpage **« 1 outil = 1 application N3 »** combiné aux **groupes natifs `M_app_groups`** :
 
-- **À l’étage N3 (coopération fonctionnelle autorisée)** : tous les outils N3 d’une même famille partagent **le même groupe actif dans `M_app_groups`** (`grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`). Lorsque `OUT-MNT-01` appelle une opération exposée par `OUT-MNT-02` (ou `OUT-MCO-02` interroge `OUT-MCO-01`), le moteur `M_` (`verifierHabilitation` dans `api/src/moteur/m_reglages/m_services_apps.mjs`) contrôle la signature de l’appelant et vérifie l’appartenance à un groupe actif commun. Aucun module N3 n’a besoin de coder lui-même sa propre logique d’autorisation d’appelant.
-- **À l’étage N2 (étanchéité P6 absolue)** : au sein d’une même famille, **deux modules N2 `metier` ne se parlent jamais directement** (`m_registre.mjs` interdit `metier → metier`). Ils convergent tous vers leur unique N2 `transverse` `<famille>-sync` (`metier → transverse`), ou coordonnent leurs actes à travers l’étage N3 de leur groupe familial.
+- **À l’étage N3 (coopération fonctionnelle autorisée)** : tous les outils N3 d’une même famille partagent **le même groupe actif dans `M_app_groups`** (`grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`). Lorsque `OUT-MNT-01` appelle une opération exposée par `OUT-MNT-02` (ou `OUT-MCO-02` interroge `OUT-MCO-01`), le moteur `M_` (`verifierHabilitation` dans `m_moteur/api/m_settings/m_app_services.mjs`) contrôle la signature de l’appelant et vérifie l’appartenance à un groupe actif commun. Aucun module N3 n’a besoin de coder lui-même sa propre logique d’autorisation d’appelant.
+- **À l’étage N2 (étanchéité P6 absolue)** : au sein d’une même famille, **deux modules N2 `metier` ne se parlent jamais directement** (`m_registry.mjs` interdit `metier → metier`). Ils convergent tous vers leur unique N2 `transverse` `<famille>-sync` (`metier → transverse`), ou coordonnent leurs actes à travers l’étage N3 de leur groupe familial.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_app_groups` (`PF-J2M-0632`) ; `m_services_apps.mjs` (`PF-J2S-0236`) ; `m_registre.mjs` (`PF-J2S-0001`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`M_app_groups` (`PF-J2M-0632`) ; `m_app_services.mjs` (`PF-J2S-0236`) ; `m_registry.mjs` (`PF-J2S-0001`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::
 
 ## Sens ③ — Outil d’une famille A ↔ Outil d’une famille B (inter-familles)

@@ -20,7 +20,7 @@ Toutes les interactions passent obligatoirement par le goulet CHUB `#2` (`/api/c
 
 ## Formule 100 % SQL de `FUNC_EP_EXP_synthese` (`epExpSynthese`)
 
-Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` via `CALL "M_PROC_declarer_procedure"('EP', 'EXP_synthese', 1, 'exp-moteur2.sql', 'epExpSynthese')`, la fonction **`FUNC_EP_EXP_synthese(profil text, jour date)`** produit 23 colonnes par instance dans la table matérialisée `"Program"."EP_res_EXP_synthese"`. Son invalidation est `O(1)` multi-schémas sur toute écriture dans `"Operations"."EP_*"`.
+Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` via `CALL "M_PROC_declare_procedure"('EP', 'EXP_synthese', 1, 'exp-moteur2.sql', 'epExpSynthese')`, la fonction **`FUNC_EP_EXP_synthese(profil text, jour date)`** produit 23 colonnes par instance dans la table matérialisée `"Program"."EP_res_EXP_synthese"`. Son invalidation est `O(1)` multi-schémas sur toute écriture dans `"Operations"."EP_*"`.
 
 {{figure: calculScoreSante | Pipeline de calcul 100 % SQL dans FUNC_EP_EXP_synthese :: Six familles de faits opérationnels alimentent des pénalités additives bornées sur [0, 100], puis déterminent le niveau de santé consolidé.}}
 

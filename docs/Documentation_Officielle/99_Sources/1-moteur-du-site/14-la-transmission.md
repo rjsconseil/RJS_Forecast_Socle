@@ -2,7 +2,7 @@
 titre: La transmission : les pistons
 chapeau: Le Moteur ne connaît pas les modules, et les modules ne connaissent pas l'intérieur du Moteur. Ils se rejoignent sur des emplacements nommés, les pistons `M_EXT_`.
 image: les emplacements prévus sur le bloc, où chaque véhicule branche ce qu'il a
-pieces: `M_EXT_0_mouvements`, `M_EXT_0_series`, `M_EXT_1_flux`, `M_EXT_2_enveloppes`, `M_EXT_L_muter`, `M_EXT_G_PointDepartFige`
+pieces: `M_EXT_0_movements`, `M_EXT_0_series`, `M_EXT_1_flows`, `M_EXT_2_envelopes`, `M_EXT_L_muter`, `M_EXT_G_PointDepartFige`
 ---
 ## Le problème : parler sans se connaître
 
@@ -20,22 +20,22 @@ Dans la base, les pistons portent un chiffre. Il indique leur étage, et une rè
 
 | Emplacement | Ce qu'il attend | Qui le remplit aujourd'hui |
 |---|---|---|
-| `M_EXT_0_mouvements` | Des entrées et des sorties, prévues ou réglées | Budget |
+| `M_EXT_0_movements` | Des entrées et des sorties, prévues ou réglées | Budget |
 | `M_EXT_0_series` | Des choses qui se répètent | Budget |
-| `M_EXT_0_liens_enveloppes` | Quelle enveloppe finance quoi | Budget, Budget Famille |
-| `M_EXT_0_elements` | Les sous-éléments d'une cible et leur part | Budget, Budget Famille |
+| `M_EXT_0_envelope_links` | Quelle enveloppe finance quoi | Budget, Budget Famille |
+| `M_EXT_0_items` | Les sous-éléments d'une cible et leur part | Budget, Budget Famille |
 | `M_EXT_0_points` | Ce qui est à examiner avant une clôture | BPM |
-| `M_EXT_0_evenements` | Des dates à montrer sur le calendrier | Noyau (N1), Budget, Patrimoine |
-| `M_EXT_0_taxonomie` | Les catégories ajoutées par une personne | Budget |
+| `M_EXT_0_events` | Des dates à montrer sur le calendrier | Noyau (N1), Budget, Patrimoine |
+| `M_EXT_0_taxonomy` | Les catégories ajoutées par une personne | Budget |
 
-**L'étage 1 projette.** `M_EXT_1_flux` réunit le réel et le prévu (chapitre 10), `M_EXT_1_taxonomie` réunit la liste standard et les ajouts (chapitre 13).
+**L'étage 1 projette.** `M_EXT_1_flows` réunit le réel et le prévu (chapitre 10), `M_EXT_1_taxonomy` réunit la liste standard et les ajouts (chapitre 13).
 
-**L'étage 2 fait la synthèse.** `M_EXT_2_enveloppes`, `M_EXT_2_points` et `M_EXT_2_plafonds` donnent les résultats que lisent les modules.
+**L'étage 2 fait la synthèse.** `M_EXT_2_envelopes`, `M_EXT_2_points` et `M_EXT_2_caps` donnent les résultats que lisent les modules.
 
 L'interdiction de lire vers le haut paraît sévère. Elle garantit qu'il n'existe jamais de boucle, et que l'on peut installer les étages dans l'ordre. Un étage qui lirait plus haut que lui est refusé à l'installation.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_EXT_0_mouvements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_0_series` (`PF-J1M-0707` · `PF-J2M-0804`) ; `M_EXT_0_liens_enveloppes` (`PF-J1M-0704` · `PF-J2M-0801`) ; `M_EXT_0_elements` (`PF-J1M-0702` · `PF-J2M-0799`) ; `M_EXT_0_points` (`PF-J1M-0706` · `PF-J2M-0803`) ; `M_EXT_0_evenements` (`PF-J1M-0703` · `PF-J2M-0800`) ; `M_EXT_0_taxonomie` (`PF-J1M-0708` · `PF-J2M-0805`) ; `M_EXT_1_flux` (`PF-J1M-0370` · `PF-J2M-0381`) ; *+4 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_EXT_0_movements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_0_series` (`PF-J1M-0707` · `PF-J2M-0804`) ; `M_EXT_0_envelope_links` (`PF-J1M-0704` · `PF-J2M-0801`) ; `M_EXT_0_items` (`PF-J1M-0702` · `PF-J2M-0799`) ; `M_EXT_0_points` (`PF-J1M-0706` · `PF-J2M-0803`) ; `M_EXT_0_events` (`PF-J1M-0703` · `PF-J2M-0800`) ; `M_EXT_0_taxonomy` (`PF-J1M-0708` · `PF-J2M-0805`) ; `M_EXT_1_flows` (`PF-J1M-0370` · `PF-J2M-0381`) ; *+4 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Brancher une table

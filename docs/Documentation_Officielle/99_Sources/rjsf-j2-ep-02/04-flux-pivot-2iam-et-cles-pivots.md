@@ -50,4 +50,4 @@ Pour préparer le basculement vers la technologie **`2IAM`** en V3 (`RJSF-ST-03`
 | `PF-J2M-0771` | `Program.EP_res_EXP_synthese` | Table résultat SQL · `exp-moteur2.sql` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0475` / `1033` | `FUNC_EP_EXP_synthese` | Fonction SQL (calcul) · `exp-moteur2.sql` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0522` / `1068` | `PROC_EP_EXP_synthese` | Procédure SQL (section `EP`) · `exp-moteur2.sql` | `04e_J2_Moteur2_Prg_Ops` |
-| `PF-J2M-1135` | `M_TRIG_transition_status` | Trigger SQL (`EP_EXP_instances`) · `m_noyau.sql` | `04e_J2_Moteur2_Prg_Ops` |
+| `PF-J2M-1135` | `M_TRIG_transition_status` | Trigger SQL (`EP_EXP_instances`) · `m_core.sql` | `04e_J2_Moteur2_Prg_Ops` |

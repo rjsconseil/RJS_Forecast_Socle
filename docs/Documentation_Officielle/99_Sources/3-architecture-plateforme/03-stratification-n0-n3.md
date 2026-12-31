@@ -1,7 +1,7 @@
 ---
 titre: Stratification serveur N0 à N3 et cinq sections métier
 chapeau: Comment les 14 modules du serveur s'empilent en quatre niveaux sans jamais inverser le sens des dépendances, et comment les cinq sections métier structurent le domaine.
-pieces: `M_tables`, `M_procedures`, `M_lectures`, `M_transitions`
+pieces: `M_tables`, `M_procedures`, `M_readings`, `M_transitions`
 ---
 ## La hiérarchie stricte des quatre niveaux
 
@@ -34,7 +34,7 @@ Le catalogue `shared/sections.json` organise les tables et procédures de calcul
 
 ## Zéro contournement des services propriétaires
 
-Un module n'écrit jamais directement dans les tables d'un autre module. Toutes les mutations passent par Object Management ({{MR-01 § 17}}) ou par le service propriétaire, sous transaction unique. De même, les lectures s'effectuent exclusivement via les **76 lectures nommées** (`M_lectures`) adossées aux **84 procédures de calcul** (`M_procedures`), avec `0` lecture directe hors procédure (`npm run controle:procedures -- --verifier`).
+Un module n'écrit jamais directement dans les tables d'un autre module. Toutes les mutations passent par Object Management ({{MR-01 § 17}}) ou par le service propriétaire, sous transaction unique. De même, les lectures s'effectuent exclusivement via les **76 lectures nommées** (`M_readings`) adossées aux **84 procédures de calcul** (`M_procedures`), avec `0` lecture directe hors procédure (`npm run controle:procedures -- --verifier`).
 
 :::retenir
 Les 14 modules forment un graphe acyclique contrôlé au démarrage par le registre et vérifié statiquement en CI : aucun middleware N2 ne sait quelle application N3 l'appelle, sauf par sa signature résolue en base.
@@ -45,5 +45,5 @@ Registre et ordre de chargement : `api/src/modules/index.mjs`, `shared/sections.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_lectures` (`PF-J1M-0598`) ; `M_procedures` (`PF-J1M-0604`) ; `api/src/modules/index.mjs` (`PF-J1S-0006`) ; `shared/sections.json` (`PF-J1S-0803`) ; `scripts/controle-acces.mjs` (`PF-GOU-0001`) ; `scripts/controle-etats.mjs` (`PF-GOU-0004`) — Onglet(s) : `03e_J1_Moteur1_public`, `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`.
+`M_readings` (`PF-J1M-0598`) ; `M_procedures` (`PF-J1M-0604`) ; `api/src/modules/index.mjs` (`PF-J1S-0006`) ; `shared/sections.json` (`PF-J1S-0803`) ; `scripts/controle-acces.mjs` (`PF-GOU-0001`) ; `scripts/controle-etats.mjs` (`PF-GOU-0004`) — Onglet(s) : `03e_J1_Moteur1_public`, `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`.
 :::
