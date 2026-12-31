@@ -11,7 +11,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig } from '../api/src/config.mjs';
-import { PRINCIPAL_CHUB_ID, resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
+import { PRINCIPAL_CHUB_ID, financingMoteurIdFor, resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { engineIdentityDirectory } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 import { DESCRIPTEUR_MOTEUR_FINANCEMENT } from '../shared/moteurs-autonomes/adaptateur-financement.mjs';
@@ -66,8 +66,10 @@ export async function demarrerServeurFinancement({
       shared: required,
     });
 
+  const moteurIdEffectif = chubServi.financing?.moteurId || financingMoteurIdFor(chubServi.id);
   const srv = await demarrerServiceMoteurAutonome({
     descripteur: DESCRIPTEUR_MOTEUR_FINANCEMENT,
+    moteurId: moteurIdEffectif,
     pool,
     pgUrl,
     schema: schemaEffectif,

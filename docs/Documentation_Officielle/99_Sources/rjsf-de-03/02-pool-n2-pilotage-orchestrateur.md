@@ -16,7 +16,7 @@ L’application N3 maîtresse **`Pilotage_Programme_Core`** (`api/src/modules/pr
 | `4` | **`ops-tickets`** | `metier` | `EP_TCK_tickets`, `EP_TCK_events` (`2`) | `12` | Cycle de vie tickets verrouillé `M_transitions`, SLA MTTA/MTTR SQL, unification `EP_INC_tickets` et bus `RJSF-OPS-EVENT v1.0`. |
 | `5` | **`ops-mco`** | `metier` | `EP_MCO_tasks`, `EP_MCO_runs`, `EP_SUP_checks` (`3`) | `10` | Ordonnanceur cron autonome (`pg_try_advisory_lock`), whitelist `execFile` (`shell:false`) et supervision live. |
 
-Le Pool N2 #1 expose **`85` demandes `CHUB.OPS.*`** (et **`14` middlewares N2** au total avec `ops-2iam` et les `8` modules `dev-*` Forge = **`98` demandes** `85 CHUB.OPS.*` + `13 CHUB.2IAM.*`, sur **`563` demandes `CHUB_CATALOGUE`** live incluant `6 CHUB.MOTEUR_FINANCEMENT.*` sur `:3440` et `8/13 CHUB.2IAM.*` routées vers `:3430`), découvrables dynamiquement par tout client ou futur module via `CHUB.OPS.POOL.CAPACITES.LIRE`.
+Le Pool N2 #1 expose **`85` demandes `CHUB.OPS.*`** (et **`14` middlewares N2** au total avec `ops-2iam` et les `8` modules `dev-*` Forge = **`99` demandes** `85 CHUB.OPS.*` + `14 CHUB.2IAM.*`, sur **`564` demandes `CHUB_CATALOGUE`** live + `6 CHUB.MOTEUR_FINANCEMENT.*` sur `:3440` et **`14/14` `CHUB.2IAM.*`** routées vers `:3430`), découvrables dynamiquement par tout client ou futur module via `CHUB.OPS.POOL.CAPACITES.LIRE`.
 
 :::detail Clés Pivots `PF-*` (section)
 `api/src/modules/programme/index.mjs` (`PF-J2A-0243`) ; `api/src/modules/exploitation/index.mjs` (`PF-J2S-0002`) ; `CHUB.OPS.POOL.CAPACITES.LIRE` (`PF-J2S-0093`) — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04d_J2_m_shell`.

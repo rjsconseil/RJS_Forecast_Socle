@@ -24,7 +24,8 @@ npm run base:installer              # installe une base vide (schéma, garanties
 npm run base:installer:chub         # installe les schémas et moteurs Financement des CHUB supplémentaires
 npm run base:verifier               # vérifie version, tables, colonnes, garanties, liens, cache
 npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié (tous CHUB de la base), échange
-npm run topologie:verifier          # vérifie la topologie déclarative (CHUB parallèles, Jambe 2, moteurs autonomes)
+npm run topologie:verifier          # vérifie la topologie déclarative (`-- --json` expose chubStacks)
+npm run controle:multi-chub         # vérifie le standard Multi-CHUB (topologie, façade, annuaire, supervision 5 s, pivot)
 npm run base:preparer               # préchauffe à chaud les 4 lots (CL, FN, MB, MP)
 npm run base:nettoyer               # purge M_runs (> 30 j) et caches orphelins
 npm run base:champs                 # régénère docs/FORECAST-CHAMPS.csv (-- --verifier en CI)
@@ -88,6 +89,6 @@ La table complète des variables de production, de la conteneurisation (`Dockerf
 
 ## Documentation et gouvernance
 
-- **Contrat et garde-fous CI** (`.github/workflows/ci.yml`) : 4 jobs obligatoires (`Mode de la PR`, `API`, `Site`, `Interface` Chromium), `npm run contrat` (API strictement additive), `npm run bible:chiffres`, les contrôles `controle:*` / `vocabulaire` / `styles:*`, et vérification automatique de [`docs/FORECAST-CHAMPS.csv`](docs/FORECAST-CHAMPS.csv) et [`docs/FORECAST-CONTROLES.sql`](docs/FORECAST-CONTROLES.sql).
+- **Contrat et garde-fous CI** (`.github/workflows/ci.yml`) : 4 jobs obligatoires (`Mode de la PR`, `API`, `Site`, `Interface` Chromium), `npm run contrat` (API strictement additive), `npm run bible:chiffres`, `npm run controle:multi-chub`, les contrôles `controle:*` / `vocabulaire` / `styles:*`, et vérification automatique de [`docs/FORECAST-CHAMPS.csv`](docs/FORECAST-CHAMPS.csv) et [`docs/FORECAST-CONTROLES.sql`](docs/FORECAST-CONTROLES.sql).
 - **Règles de contribution** : [`CLAUDE.md`](CLAUDE.md) · **Journal des livraisons** : [`CHANGELOG.md`](CHANGELOG.md) · **Décisions d’architecture** : [`docs/REGISTRE-DECISIONS-ARCHITECTURE.md`](docs/REGISTRE-DECISIONS-ARCHITECTURE.md).
 - Les journaux et comptes rendus historiques (novembre 2026) et les versions antérieures de l’étude d’architecture sont conservés dans [`docs/archives/`](docs/archives/).

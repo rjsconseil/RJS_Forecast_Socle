@@ -2,6 +2,7 @@
 
 > **Statut** : Référence architecturale (Série B · Tome 4/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`).
 > **Strates couvertes** : traversée verticale intégrale **`S6` Interface → `S5` Tampon → `S4` CHUB → `S3` N3/N2/N1/N0 → `S2` Moteur N-1 → `S1` Cœur SQL `M_` → `SSE` → `S6`**.
+> **Ancrage Multi-CHUB & `RJSF-DA-00 § 1.2`** : la nomenclature globale en six strates `S6 · Angular → S5 · CHUB → S4 · N3 → S3 · N2 → S2 · Moteurs → S1 · PostgreSQL 17` ([`MULTI-CHUB.md` § 3.1](./MULTI-CHUB.md)) correspond responsabilité par responsabilité au trajet BPM détaillé ci-dessous (qui distingue explicitement la Zone Tampon du bus CHUB). De bout en bout, la façade Multi-CHUB conserve l'origine logique (`x-rjs-chub`), distingue la cible technique (`x-rjs-chub-id` / `x-rjs-moteur-id`), et enrichit les objets JSON SSE avec `jambe`, `chub` et `chubId`.
 > **Principe de lecture** : ce tome démontre que toute la puissance fonctionnelle de RJS Forecast tient dans un **nombre fini et déterministe de propagations** à travers les 6 strates. Le corps est entièrement rédigé en sections et sous-sections exploitables ; toutes les matrices récapitulatives (attribution des 94 appels du cœur `BPM`, matrice d'invalidation `M_versions`, tableau de comparaison des 8 archétypes) figurent en **Annexes**.
 
 ---

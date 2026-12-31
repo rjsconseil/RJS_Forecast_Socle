@@ -16,14 +16,14 @@
 - **Outils requis** : Node.js `>= 22.22`, PostgreSQL `17` (local `17.x`, ou `>= 16` minimum), Git, et Playwright Chromium (`npx playwright-core install chromium`) pour les scénarios E2E.
 - **Règle d'or absolue** : **ne jamais lancer tests, jeux d'essai ou certification sur la base réelle du site** (`rjs_forecast`, pointée par `api/data/site.env`). Travailler dans un worktree dédié (`RJS_Forecast_Travail/`) ou avec `SOCLE_PG_URL_ESSAIS` pointant vers une base jetable dédiée (`socle_test`) où chaque test crée puis détruit son propre schéma `essai_<uuid>`.
 
-> **Architecture V2.0 Multi-CHUB & Jambe 2 indépendante (PR `#358` & `#360`, voir [`MULTI-CHUB.md`](../socle/MULTI-CHUB.md))** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) derrière une façade unique, avec autant de CHUB parallèles que souhaité (`chubs[]`) :
-> - `:4300` : site Angular / `site-server.mjs` ;
-> - `:3400` : dispatcheur Multi-CHUB (`scripts/dispatcheur-bi-chub.mjs` — portes `/api/c/<id>/enter`, cookies de session isolés `rjs_session_<id>`, réplicas sticky FNV-1a) ;
-> - `:3410` *(+ réplicas)* : **CHUB principal** (`serveur-jambe1.mjs`, schéma `public`, **gelé** sous garde `npm run controle:gel-jambe1`) ;
-> - `<port>` *(0 à N CHUB dans `chubs[]`)* : **CHUB supplémentaires** (`scripts/serveur-chub.mjs`, lot d'apps filtré par `scripts/chub-modules.mjs`, schéma `chub_<id>` + copie propre `Financement_chub_<id>` installés par `npm run base:installer:chub`) ;
-> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`), **indépendante de tout CHUB** via l'annuaire signé `shared/exploitation/identity-directory.mjs` ;
-> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`, 13/13 demandes `CHUB.2IAM.*`) ;
-> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
+> **Architecture V2.0 Multi-CHUB & Jambe 2 indépendante (standard [`MULTI-CHUB.md`](../socle/MULTI-CHUB.md), vérifié par `npm run controle:multi-chub`)** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`, vue commune `shared/exploitation/chub-stacks.mjs`) derrière une façade unique, avec autant de CHUB parallèles que souhaité (`chubs[]`) :
+> - `:4300` : site Angular / `site-server.mjs` (embarque `createMultiChubRouter`) ;
+> - `:3400` : dispatcheur Multi-CHUB (`scripts/dispatcheur-bi-chub.mjs` — `createMultiChubRouter` / `demarrerDispatcheurMultiChub`, portes `/api/c/<id>/enter`, cookies de session isolés `rjs_session_<id>`, secrets HKDF/`sessionSecretEnv`, réplicas sticky FNV-1a isolés par CHUB, SSE `{ jambe, chub, chubId }`) ;
+> - `:3410` *(+ réplicas)* : **CHUB principal** (`serveur-jambe1.mjs`, schéma `public`, **gelé** sous garde `npm run controle:gel-jambe1`, redémarrage isolé 5 s via `scripts/chub-processes.mjs`) ;
+> - `<port>` *(0 à N CHUB dans `chubs[]`)* : **CHUB supplémentaires** (`scripts/serveur-chub.mjs`, lots N3 filtrés par `scripts/chub-applications.mjs` + `scripts/chub-modules.mjs`, schéma `chub_<id>` + copie propre `Financement_chub_<id>` installés par `npm run base:installer:chub`) ;
+> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`), **indépendante de tout CHUB** via l'annuaire signé `shared/exploitation/identity-directory.mjs` (origine `200`/`404` et refus des collisions `userId` sur J2) ;
+> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`, 14/14 demandes `CHUB.2IAM.*`, nativement multi-CHUB) ;
+> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `moteur-financement[-<id>]`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A, `503` si non exposé).
 
 ```bash
 # 1. Installer les dépendances (racine + site Angular)
@@ -40,7 +40,7 @@ npm run start:bi-jambe
 npm run topologie:verifier
 
 # 4. Vérifier que votre poste est au vert avant toute modification
-npm run api:check && npm run lint && npm run contrat && npm run controle:gel-jambe1
+npm run api:check && npm run lint && npm run contrat && npm run controle:gel-jambe1 && npm run controle:multi-chub
 ```
 
 ### 1.2 Ordre de lecture conseillé (30 minutes)
@@ -64,7 +64,7 @@ flowchart TB
 
   S6 -->|"Props & événements (Frontière #1)"| S5
   S5 -->|"ChubClient uniquement (Porte #2)"| S4
-  S4 -->|"CHUB_CATALOGUE (563 + moteurs autonomes)"| S3
+  S4 -->|"CHUB_CATALOGUE (564 + moteurs autonomes)"| S3
   S3 -->|"Pistons M_EXT_* / F_EXT_* / 2M_EXT_*"| S2
   S2 -->|"2 RTT max (M_PROC_open_batches)"| S1
 ```

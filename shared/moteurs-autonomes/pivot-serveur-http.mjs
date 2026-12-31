@@ -173,9 +173,11 @@ export function creerVerificateurDeCompte(annuaire) {
     if (enCours) return enCours;
     const tache = (async () => {
       const reponse = await annuaire.find(userId, { hint: chubId, strict });
-      if (gardes.size >= 4096) gardes.delete(gardes.keys().next().value);
-      // Un CHUB muet est redemandé plus vite qu'un compte connu.
-      gardes.set(cle, { reponse, jusque: Date.now() + (reponse.found ? DROITS_GARDES_MS : 1000) });
+      if (!reponse.collision) {
+        if (gardes.size >= 4096) gardes.delete(gardes.keys().next().value);
+        // Un CHUB muet est redemandé plus vite qu'un compte connu.
+        gardes.set(cle, { reponse, jusque: Date.now() + (reponse.found ? DROITS_GARDES_MS : 1000) });
+      }
       return reponse;
     })();
     inFlight.set(cle, tache);
@@ -188,7 +190,8 @@ export function creerVerificateurDeCompte(annuaire) {
   return async (session, hint = null) => {
     const chubId = session?.chubId ?? (typeof hint === 'string' && hint.trim() ? hint.trim() : null);
     const strict = Boolean(session?.chubId);
-    const { found, unavailable } = await compteDe(session.userId, chubId, strict);
+    const { found, unavailable, collision } = await compteDe(session.userId, chubId, strict);
+    if (collision) return { valide: false, collision };
     if (!found) return unavailable.length ? { valide: true, administrateur: null } : { valide: false };
     const compte = found.credential;
     if (!compte || session.issuedAt < compte.sessionsFrom || Object.hasOwn(compte.revokedSessions ?? {}, session.sessionId ?? '')) return { valide: false };
@@ -201,6 +204,7 @@ export function creerVerificateurDeCompte(annuaire) {
  */
 export async function demarrerServiceMoteurAutonome({
   descripteur,
+  moteurId = null,
   pool = null,
   pgUrl = null,
   schema = null,
@@ -258,11 +262,20 @@ export async function demarrerServiceMoteurAutonome({
   });
 
   let draining = false;
+  const effectiveMoteurId = String(moteurId || descripteur.moteurId);
   const enTetesBase = {
     ...JSON_HEADERS,
     'x-rjs-moteur': descripteur.id,
-    'x-rjs-moteur-id': descripteur.moteurId,
+    'x-rjs-moteur-id': effectiveMoteurId,
     'x-rjs-moteur-pivot': SCHEMA_PIVOT_MOTEUR,
+  };
+  const enTetesPourReq = (req, extra = {}) => {
+    const origine = String(req?.headers?.[CHUB_HEADER] ?? '').trim();
+    return {
+      ...enTetesBase,
+      ...(origine ? { [CHUB_HEADER]: origine } : {}),
+      ...extra,
+    };
   };
 
   async function resoudreIdentite(req, specDemande) {
@@ -293,13 +306,13 @@ export async function demarrerServiceMoteurAutonome({
       if ((pathname === '/api/health' || pathname === '/healthz') && (req.method === 'GET' || req.method === 'HEAD')) {
         const sante = await instance.verifierSante();
         const ok = !draining && Boolean(sante?.ok !== false);
-        const headers = { ...enTetesBase, ...(draining ? { 'x-socle-draining': '1' } : {}) };
+        const headers = enTetesPourReq(req, draining ? { 'x-socle-draining': '1' } : {});
         const body = JSON.stringify({
           status: draining ? 'draining' : (ok ? 'ok' : 'degraded'),
           mode: 'moteur-autonome',
           pivot: SCHEMA_PIVOT_MOTEUR,
           moteur: descripteur.id,
-          moteurId: descripteur.moteurId,
+          moteurId: effectiveMoteurId,
           version: instance.version ?? descripteur.version ?? '1.0.0',
           schema: instance.schema ?? descripteur.schemaDefaut ?? null,
           authMode: modeAuth,
@@ -315,7 +328,7 @@ export async function demarrerServiceMoteurAutonome({
         const body = JSON.stringify({
           pivot: SCHEMA_PIVOT_MOTEUR,
           id: descripteur.id,
-          moteurId: descripteur.moteurId,
+          moteurId: effectiveMoteurId,
           nom: descripteur.nom,
           version: instance.version ?? descripteur.version ?? '1.0.0',
           schema: instance.schema ?? descripteur.schemaDefaut ?? null,
@@ -323,7 +336,7 @@ export async function demarrerServiceMoteurAutonome({
           authMode: modeAuth,
           demandes: Object.keys(descripteur.demandes),
         });
-        res.writeHead(200, enTetesBase);
+        res.writeHead(200, enTetesPourReq(req));
         res.end(body);
         return;
       }
@@ -383,21 +396,21 @@ export async function demarrerServiceMoteurAutonome({
         const enveloppe = construireEnveloppeChubMoteur({
           demande,
           domaine: descripteur.domaine,
-          acteur: descripteur.moteurId,
+          acteur: effectiveMoteurId,
           effet: spec.effet,
           donnees: resultat?.donnees ?? resultat,
-          moteurId: descripteur.moteurId,
+          moteurId: effectiveMoteurId,
           dureeMs,
           ecritureEffective: Boolean(resultat?.ecritureEffective ?? (spec.effet === 'mutation')),
           pilotageExtra: resultat?.pilotage ?? {},
         });
         const statusCode = Number(resultat?.status) || 200;
-        res.writeHead(statusCode, enTetesBase);
+        res.writeHead(statusCode, enTetesPourReq(req));
         res.end(JSON.stringify(enveloppe));
         return;
       }
 
-      res.writeHead(404, enTetesBase);
+      res.writeHead(404, enTetesPourReq(req));
       res.end(JSON.stringify({
         error: { code: 'NOT_FOUND', message: `Route "${req.method} ${pathname}" inconnue sur le moteur autonome "${descripteur.id}".` },
       }));
@@ -405,7 +418,7 @@ export async function demarrerServiceMoteurAutonome({
       const e = traduireErreurHttpMoteur(err);
       if (e.status >= 500) console.error(`[moteur ${descripteur.id}] ${err?.stack ?? err}`);
       if (!res.headersSent) {
-        res.writeHead(e.status, enTetesBase);
+        res.writeHead(e.status, enTetesPourReq(req));
         res.end(JSON.stringify({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }));
       } else {
         res.end();
@@ -444,14 +457,14 @@ export async function demarrerServiceMoteurAutonome({
 
   if (!silencieux) {
     console.log(
-      `Moteur Autonome [${descripteur.id}] (${descripteur.moteurId} v${instance.version ?? '1.0.0'}) sur ${url} `
+      `Moteur Autonome [${descripteur.id}] (${effectiveMoteurId} v${instance.version ?? '1.0.0'}) sur ${url} `
       + `(schéma: "${instance.schema ?? 'sans-base'}", auth: ${modeAuth}, ${Object.keys(descripteur.demandes).length} demandes CHUB, hors-jambe)`,
     );
   }
 
   return {
     id: descripteur.id,
-    moteurId: descripteur.moteurId,
+    moteurId: effectiveMoteurId,
     server,
     instance,
     port: realPort,

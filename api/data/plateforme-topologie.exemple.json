@@ -108,13 +108,23 @@
       "CHUB.EXP.",
       "CHUB.MNT.",
       "CHUB.MCO.",
-      "CHUB.SUP."
+      "CHUB.SUP.",
+      "CHUB.DEV.",
+      "CHUB.2IAM."
     ],
     "prefixesRoutesJambe2": [
       "/api/programme",
       "/api/exp",
-      "/api/ops"
+      "/api/ops",
+      "/api/forge"
     ],
     "jambeParDefaut": "jambe1"
-  }
+  },
+  "multiInstances": {
+    "actif": true,
+    "jambe1NbInstances": 1,
+    "jambe2NbInstances": 1,
+    "cellules": []
+  },
+  "chubs": []
 }
