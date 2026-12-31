@@ -289,24 +289,29 @@ test('CA-01 · Façade Multi-CHUB : isolation stricte standard vs protected, por
 
   // 5. SSE avec x-rjs-chub-pool=vip -> touche vip1 et retourne les en-têtes pool/tier.
   const sseAbort = new AbortController();
-  const sseRes = await fetch(`${facade.url}/api/chub/flux`, {
-    headers: { [CHUB_POOL_HEADER]: 'vip', 'x-rjs-jambe': 'jambe1' },
-    signal: sseAbort.signal,
-  });
-  assert.equal(sseRes.status, 200);
-  assert.equal(sseRes.headers.get(CHUB_POOL_HEADER), 'vip');
-  assert.equal(sseRes.headers.get(CHUB_TIER_HEADER), 'protected');
-  const reader = sseRes.body.getReader();
-  let sseTxt = '';
-  const deadline = Date.now() + 2000;
-  while (Date.now() < deadline && !sseTxt.includes('evt-vip')) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    sseTxt += new TextDecoder().decode(value);
+  const sseTimer = setTimeout(() => sseAbort.abort(), 3000);
+  try {
+    const sseRes = await fetch(`${facade.url}/api/chub/flux`, {
+      headers: { [CHUB_POOL_HEADER]: 'vip', 'x-rjs-jambe': 'jambe1' },
+      signal: sseAbort.signal,
+    });
+    assert.equal(sseRes.status, 200);
+    assert.equal(sseRes.headers.get(CHUB_POOL_HEADER), 'vip');
+    assert.equal(sseRes.headers.get(CHUB_TIER_HEADER), 'protected');
+    const reader = sseRes.body.getReader();
+    let sseTxt = '';
+    const deadline = Date.now() + 2000;
+    while (Date.now() < deadline && !sseTxt.includes('evt-vip')) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      sseTxt += new TextDecoder().decode(value);
+    }
+    sseAbort.abort();
+    await reader.cancel().catch(() => {});
+    assert.match(sseTxt, /evt-vip/);
+  } finally {
+    clearTimeout(sseTimer);
   }
-  sseAbort.abort();
-  await reader.cancel().catch(() => {});
-  assert.match(sseTxt, /evt-vip/);
 
   // 6. /healthz expose la santé par groupe replicaPools.
   const hz = await fetch(`${facade.url}/healthz`).then((r) => r.json());

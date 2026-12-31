@@ -98,11 +98,13 @@ test('Façade · symétrie x-rjs-chub vs x-rjs-chub-id / x-rjs-moteur-id, refus 
 
   // Aligner explicitement les 2 URLs de répliques de retail sur les ports éphémères ouverts.
   const facade = await demarrerDispatcheurMultiChub({ topologie, port: 0, silencieux: true });
-  // Remplacer les deux cibles répliques de retail par nos deux serveurs réels r1/r2.
-  facade.router.ciblesParChub.set('retail', [
-    { origin: r1.url, host: '127.0.0.1', port: r1.port, chubId: 'chub-retail#1', instanceIndex: 0 },
-    { origin: r2.url, host: '127.0.0.1', port: r2.port, chubId: 'chub-retail#2', instanceIndex: 1 },
-  ]);
+  // Remplacer les deux cibles répliques de retail par nos deux serveurs réels r1/r2 (dans ciblesParChub ET poolsParChub).
+  const retailReplicas = [
+    { origin: r1.url, host: '127.0.0.1', port: r1.port, chubId: 'chub-retail#1', instanceIndex: 0, poolId: 'standard', tier: 'standard' },
+    { origin: r2.url, host: '127.0.0.1', port: r2.port, chubId: 'chub-retail#2', instanceIndex: 1, poolId: 'standard', tier: 'standard' },
+  ];
+  facade.router.ciblesParChub.set('retail', retailReplicas);
+  facade.router.poolsParChub.get('retail').byId.get('standard').replicas = retailReplicas;
   t.after(() => facade.close());
 
   // 1. Exemple de symétrie (Page 3) : Retail appelle J2 -> x-rjs-chub=retail, x-rjs-chub-id=chub-jambe2.
@@ -191,31 +193,36 @@ test('Façade · symétrie x-rjs-chub vs x-rjs-chub-id / x-rjs-moteur-id, refus 
 
   // 7. Flux SSE enrichi avec jambe, chub et chubId ; données non JSON conservées intactes.
   const sseAbort = new AbortController();
-  const sseRes = await fetch(`${facade.url}/api/c/retail/chub/flux`, { signal: sseAbort.signal });
-  assert.equal(sseRes.status, 200);
-  assert.equal(sseRes.headers.get('x-rjs-chub'), 'retail');
-  const reader = sseRes.body.getReader();
-  const decoder = new TextDecoder();
-  let sseText = '';
-  const sseDeadline = Date.now() + 3000;
-  while (Date.now() < sseDeadline && (!sseText.includes('maj-retail') || !sseText.includes('maj-j2') || !sseText.includes('texte-brut-non-json'))) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    sseText += decoder.decode(value, { stream: true });
+  const sseTimer = setTimeout(() => sseAbort.abort(), 3000);
+  try {
+    const sseRes = await fetch(`${facade.url}/api/c/retail/chub/flux`, { signal: sseAbort.signal });
+    assert.equal(sseRes.status, 200);
+    assert.equal(sseRes.headers.get('x-rjs-chub'), 'retail');
+    const reader = sseRes.body.getReader();
+    const decoder = new TextDecoder();
+    let sseText = '';
+    const sseDeadline = Date.now() + 3000;
+    while (Date.now() < sseDeadline && (!sseText.includes('maj-retail') || !sseText.includes('maj-j2') || !sseText.includes('texte-brut-non-json'))) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      sseText += decoder.decode(value, { stream: true });
+    }
+    sseAbort.abort();
+    await reader.cancel().catch(() => {});
+    assert.match(sseText, /data: texte-brut-non-json/);
+    const jsonLines = sseText.split('\n').filter((l) => l.startsWith('data: {')).map((l) => JSON.parse(l.slice(6)));
+    const evtRetail = jsonLines.find((e) => e.event === 'maj-retail');
+    const evtJ2 = jsonLines.find((e) => e.event === 'maj-j2');
+    assert.ok(evtRetail && evtJ2);
+    assert.equal(evtRetail.jambe, 'jambe1');
+    assert.equal(evtRetail.chub, 'retail');
+    assert.match(evtRetail.chubId, /^chub-retail#[12]$/);
+    assert.equal(evtJ2.jambe, 'jambe2');
+    assert.equal(evtJ2.chub, 'retail');
+    assert.equal(evtJ2.chubId, 'chub-jambe2');
+  } finally {
+    clearTimeout(sseTimer);
   }
-  sseAbort.abort();
-  await reader.cancel().catch(() => {});
-  assert.match(sseText, /data: texte-brut-non-json/);
-  const jsonLines = sseText.split('\n').filter((l) => l.startsWith('data: {')).map((l) => JSON.parse(l.slice(6)));
-  const evtRetail = jsonLines.find((e) => e.event === 'maj-retail');
-  const evtJ2 = jsonLines.find((e) => e.event === 'maj-j2');
-  assert.ok(evtRetail && evtJ2);
-  assert.equal(evtRetail.jambe, 'jambe1');
-  assert.equal(evtRetail.chub, 'retail');
-  assert.match(evtRetail.chubId, /^chub-retail#[12]$/);
-  assert.equal(evtJ2.jambe, 'jambe2');
-  assert.equal(evtJ2.chub, 'retail');
-  assert.equal(evtJ2.chubId, 'chub-jambe2');
 
   // 8. Cohérence GET /api/topologie et GET /healthz (chubStacks + configuredReplicas + replicas).
   const topoRes = await (await fetch(`${facade.url}/api/topologie`)).json();
