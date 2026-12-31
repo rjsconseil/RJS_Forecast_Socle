@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serveur Autonome du Moteur de Financement (`:3440`, hors Jambe 1 et hors Jambe 2) — Plateforme RJS Forecast V2.0.
+// Serveur Autonome du Moteur de Financement (`:3440`, hors Jambe 1 et hors Jambe 2) — Plateforme RJS Forecast V3.0.
 // Bâti sur le Pivot HTTP générique (`shared/moteurs-autonomes/pivot-serveur-http.mjs` · `rjs-moteur-autonome-v1`).
 // Exploitation indépendante :
 //   - Peut être arrêté, redémarré ou mis à niveau sans couper CHUB #1 (Jambe 1) ni CHUB #2 (Jambe 2) ;

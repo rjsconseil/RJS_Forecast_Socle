@@ -64,11 +64,13 @@ const PREFIXES_DE_FORECAST = ['[Mm]', 'CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG',
 /** Ce que Forecast dit au contrôle du moteur de Financement : où lire, qui parle à ce moteur, et les mots qui n'y entrent jamais. */
 export const CONTROLE_FINANCEMENT = {
   folders: DOSSIERS_SCANNES,
-  // Le relais N2, la prise d'installation SQL et le contrôle d'intégrité de base parlent au moteur `F_` ; aucun autre fichier Forecast.
+  // Le relais N2, la prise d'installation SQL, le contrôle d'intégrité de base et le répertoire des objets (lecture seule) parlent au
+  // moteur `F_` ; aucun autre fichier Forecast.
   callers: [
     'scripts/controle-moteur.mjs',
     'scripts/controle-calculs-js.mjs',
     'scripts/empaqueter-moteurs.mjs',
+    'scripts/generer-repertoire-documentation.mjs',
     'api/src/modules/financement/index.mjs',
     'base-de-donnees/installation/financement.mjs',
     'base-de-donnees/objets/10-financement-fn.sql',

@@ -178,7 +178,7 @@ function makeMockAcces() {
     }),
     catalogueFamilles: vi.fn().mockResolvedValue({
       manifesteDisponible: true,
-      manifestePath: 'docs/Documentation_Outils/manifeste-outils.json',
+      manifestePath: 'docs/Documentation_Officielle/99_Sources/manifeste-outils.json',
       versionPlateforme: 'v1.3',
       commitReference: 'c342074f',
       synchronises: 9,

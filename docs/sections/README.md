@@ -5,7 +5,7 @@
 
 ## Le modèle documenté : trois étages
 
-BPM-Astra est **un seul site** (une application, une API, une base). Il se lit en trois étages.
+RJS Forecast est **un seul site** (une application, une API, une base). Il se lit en trois étages.
 
 | Étage | Ce qu'il contient | Où dans le code | Rythme |
 |---|---|---|---|
@@ -19,7 +19,7 @@ C'est la même architecture que celle du grand noyau, reprise un étage au-dessu
 |---|---|---|
 | Noyau (objets, registre, partitions) | Grand noyau (socle) : *les fonctionnalités communes à tout le site* | La base stable, qui ne connaît pas ce qui est construit dessus |
 | Couche middleware (Budget, Patrimoine, Cycle, Calendrier, Navigation) | Couche middleware : *zones de fonctionnalités par section* | Les règles et calculs métier, sans écran, qui n'appellent que l'étage du dessous |
-| Couche présentation BPM-Astra | Couche présentation : *les applications autonomes ou hybrides* | Les écrans, qui assemblent les étages du dessous |
+| Couche présentation | Couche présentation : *les applications autonomes ou hybrides* | Les écrans, qui assemblent les étages du dessous |
 
 Différence actuelle : les fonctionnalités par section sont pour l'instant des calculs côté site, sur les lectures du grand
 noyau. Le jour où une section aura ses propres données (tables `<préfixe>_`), ses fonctionnalités auront aussi une partie
@@ -35,7 +35,7 @@ Règles d'appel, vérifiées par les tests de garde (`api/test/application-isola
 Une inscription avec un `espace` peut fournir `raccourciMpv` pour rendre cet espace accessible dans la palette de Mon projet de vie. Le raccourci réutilise le chemin déclaré, sans transmettre les paramètres de saisie.
 
 Une application hybride (un peu de Mes projets, un peu de Mon budget) appelle ainsi les fonctionnalités de deux sections sans dépendre
-des écrans de leurs sections. Les écrans existants de BPM-Astra restent où ils sont ; ils rejoignent ces étages au fil du
+des écrans de leurs sections. Les écrans existants restent où ils sont ; ils rejoignent ces étages au fil du
 développement de chaque section.
 
 Règles de documentation :
@@ -90,11 +90,11 @@ Un dossier ne sert qu'à un niveau et ne change jamais de branche sous une autre
 | Étape | Commande | Ce qu'elle fait |
 |---|---|---|
 | Lancer | `npm run app -- projets` | Le site complet sur http://localhost:4500 (API 3510), sur une base temporaire, avec le jeu d'essai commun et ceux de l'application ; tes vraies données ne sont jamais touchées. L'API redémarre et le site se recharge à chaque modification |
-| Tester | `npm run test:app -- projets` | Seulement les tests de l'application et de ses fonctionnalités, son inscription dans BPM-Astra, et les gardes (trois étages, contrat du grand noyau, mode des PR) |
-| Parcourir | `npm run e2e:app -- projets` | Seulement ses parcours dans Chromium (sa partie de BPM-Astra à 1440 px, ses pages à 375 px), sur le site construit |
+| Tester | `npm run test:app -- projets` | Seulement les tests de l'application et de ses fonctionnalités, son inscription dans le site, et les gardes (trois étages, contrat du grand noyau, mode des PR) |
+| Parcourir | `npm run e2e:app -- projets` | Seulement ses parcours dans Chromium (sa partie de Mon projet de vie à 1440 px, ses pages à 375 px), sur le site construit |
 | Livrer | PR de l'application | GitHub rejoue toute la non-régression ; la PR passe au vert seulement si elle ne touche aucun fichier du socle |
 
-Une application se branche sur BPM-Astra par son **inscription** (`sections/<clé>/application/inscription.ts`, ou
+Une application se branche sur le site par son **inscription** (`sections/<clé>/application/inscription.ts`, ou
 `hybrides/<nom>/inscription.ts`) : ses pages, rangées après celles du socle dans sa partie du menu, ses gestes (onglets
 et palette) et ses jeux d'essai. Une nouvelle application ajoute sa ligne au registre `sections/inscriptions.ts`, qui
 appartient aux applications. L'interface du grand noyau est figée par une photo (`api/test/contrat/`) : si une

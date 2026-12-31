@@ -15,7 +15,7 @@ import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
 
 /**
  * Vue 2.5 (V2) : Portail des Outils classé en 3 Familles officielles (`1_Maintenance`, `2_MCO`, `3_Supervision`)
- * + Applications Métier Forecast, connecté en direct à `docs/Documentation_Outils/manifeste-outils.json`
+ * + Applications Métier Forecast, connecté en direct à `docs/Documentation_Officielle/99_Sources/manifeste-outils.json`
  * avec contrôle SHA-256 PDF ↔ source/*.md, tiroir Fiche Spécification et lancement direct de chaque outil.
  */
 @Component({

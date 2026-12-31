@@ -45,9 +45,9 @@ try {
     await pont.engine.calculations.changeSetting(ctx2m, 'protocole.iso_strict', { value: true, scopeId: FORECAST_PROJET_BPM });
   }
 
-  // Indexation 3D du dossier Manuel BPM IA-First dans "2IAM"."2M_DOC_sections_ia" (Versant 1)
+  // Indexation 3D du manuel des applications (RJSF-MA-01) dans "2IAM"."2M_DOC_sections_ia" (Versant 1)
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const dossierDocBpm = path.join(rootDir, 'docs/Documentation_Officielle/98_Travail/BPM_Mon_Projet_de_Vie');
+  const dossierDocBpm = path.join(rootDir, 'docs/Documentation_Officielle/99_Sources/ma-01-applications');
   let indexation3d = null;
   if (existsSync(dossierDocBpm)) {
     indexation3d = await pont.engine.cartographie.indexerArchitecture3d(ctx2m, FORECAST_PROJET_BPM, {

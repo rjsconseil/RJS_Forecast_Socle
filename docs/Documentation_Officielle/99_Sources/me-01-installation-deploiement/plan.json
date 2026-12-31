@@ -1,0 +1,217 @@
+{
+ "cle": "me-01-installation-deploiement",
+ "code": "ME-01",
+ "reference": "RJSF-ME-01",
+ "titre": "Installation et déploiement",
+ "genre": "Manuel d’exploitation",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf",
+ "pages": 19,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 4,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Choisir sa méthode",
+   "page": 6,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Deux façons de lancer les programmes",
+     "page": 6
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Installer la base",
+   "page": 7,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Une base neuve",
+     "page": 7
+    },
+    {
+     "num": "2.2",
+     "titre": "Une base ou plusieurs",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "I",
+   "titre": "Régler",
+   "page": 8,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "`api/data/site.env`",
+     "page": 8
+    },
+    {
+     "num": "3.2",
+     "titre": "`api/data/plateforme-topologie.json`",
+     "page": 8
+    },
+    {
+     "num": "3.3",
+     "titre": "Changer le secret sans déconnecter personne",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "I",
+   "titre": "Sur un Mac",
+   "page": 9,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Les automatismes",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "I",
+   "titre": "Sur un serveur ou dans Docker",
+   "page": 10,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Serveur Linux",
+     "page": 10
+    },
+    {
+     "num": "5.2",
+     "titre": "Docker",
+     "page": 10
+    },
+    {
+     "num": "5.3",
+     "titre": "Ce que le proxy doit respecter",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "Contrôler avant d'ouvrir",
+   "page": 13,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Certifier une version",
+     "page": 13
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "II",
+   "titre": "Mettre à jour",
+   "page": 14,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "La commande unique",
+     "page": 14
+    },
+    {
+     "num": "7.2",
+     "titre": "Savoir si la base change",
+     "page": 14
+    },
+    {
+     "num": "7.3",
+     "titre": "Quand la base change",
+     "page": 14
+    },
+    {
+     "num": "7.4",
+     "titre": "Redémarrer sans coupure",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "II",
+   "titre": "Revenir en arrière",
+   "page": 15,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "Annuler une mise à jour",
+     "page": 15
+    },
+    {
+     "num": "8.2",
+     "titre": "Restaurer une sauvegarde",
+     "page": 15
+    },
+    {
+     "num": "8.3",
+     "titre": "Ce que l'outil fait seul",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "partie": "II",
+   "titre": "Automatiser une installation",
+   "page": 16,
+   "sections": [
+    {
+     "num": "9.1",
+     "titre": "Installer un moteur seul",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Les variables d'environnement",
+   "page": 18,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 19,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Le parcours d'une installation",
+   "chapitre": null,
+   "page": 4
+  },
+  {
+   "n": 2,
+   "titre": "Une installation en ligne, forme regroupée",
+   "chapitre": 5,
+   "page": 10
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

@@ -5,7 +5,7 @@
 | **Famille** | Paramétrage (`docs/parametrage/`) |
 | **Public cible** | Administrateur fonctionnel, paramétreur produit, exploitant |
 | **Strates couvertes** | `S3` (Réglages `REG_*`, `M_app_module_params`) · `S4` (`M_interfaces`, `CHUB.ADMIN.*`) · `S5`–`S6` (RJSF TM, écrans `/admin` & `/reglages`) |
-| **Statut** | **Officiel V2.0** — Référence didactique alignée sur le catalogue vivant (`controle:pilotage`) |
+| **Statut** | **Officiel V3.0** — Référence didactique alignée sur le catalogue vivant (`controle:pilotage`) |
 | **Documents liés** | [Applications et services](../socle/APPLICATIONS-ET-SERVICES.md) · [RJSF Texte Management](../socle/rjsf-texte-management.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) · [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md) |
 
 ---

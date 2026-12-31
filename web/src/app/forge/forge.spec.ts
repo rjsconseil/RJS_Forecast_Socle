@@ -156,7 +156,7 @@ describe('Forge Forecast V1 + Directives 2IAM (Anneau 1 séquences 1..94 + rétr
       sourceFichier: 'api/data/plateforme-topologie.json',
       topologie: {
         schema: 'rjs-plateforme-topologie-v2',
-        versionPlateforme: '2.0.0',
+        versionPlateforme: '3.0.0',
         mode: 'bi-jambe',
         facade: { host: '127.0.0.1', portSite: 4300, portDevDispatcheur: 3400 },
         jambe1: { actif: true, nom: 'Jambe 1', host: '127.0.0.1', port: 3410, url: 'http://127.0.0.1:3410', schema: 'public', modeLivraison: 'demo', chubId: 'chub-jambe1' },

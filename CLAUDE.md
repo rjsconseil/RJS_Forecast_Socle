@@ -2,6 +2,9 @@
 
 - Langue : français ; tutoyer Roosevelt.
 - Annoncer le mode (socle ou section) avant chaque fonctionnalité ; jamais les deux dans une PR (voir docs/sections/).
+- **Documentation officielle V3** : `docs/Documentation_Officielle/` (onze documents, liste unique dans `99_Sources/outils/corpus.mjs`). Un
+  changement qui rend un document faux corrige son chapitre dans `99_Sources/`, puis `npm run docs:officielle:construire` et
+  `npm run docs:officielle:repertoire` ; aucun autre PDF dans ce dossier. Garde-fou : `npm run docs:officielle:verifier`.
 - PostgreSQL est le seul moteur. Ne jamais lancer de tests, e2e ou seeds contre la vraie base PostgreSQL de Roosevelt :
   ils ouvrent des bases d'essai jetables dans `SOCLE_PG_URL_ESSAIS` (base de test, voir `m_moteur/base-de-donnees/m_test_database.mjs`).
 - **Installation de la base à part** : tout ce qui met en place la base (objets SQL, déclaration du schéma, installateur,

@@ -102,7 +102,7 @@ Lorsqu'une valeur affichée semble ne pas refléter une écriture récente, il f
 
 ## 4. Rôle architectural des 20 garde-fous automatisés du socle
 
-La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **20 garde-fous automatisés** répartis en quatre lignes de défense (complétés en V2.0 Bi-Jambe par `controle:gel-jambe1` et `controle:moteur2iam` ; inventaire détaillé en **Annexe C**) :
+La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine mais sur **20 garde-fous automatisés** répartis en quatre lignes de défense (complétés en V3.0 Bi-Jambe par `controle:gel-jambe1` et `controle:moteur2iam` ; inventaire détaillé en **Annexe C**) :
 - **Ligne 1 — Cloisonnement des strates (`7` garde-fous)** : empêche toute fuite produit dans le moteur (`controle:moteur`), garantit la bijection 100 % `CHUB ↔ BPM` et la neutralité de `/forecast` (`controle:chub`), verrouille la Frontière #1 par analyse AST TypeScript (`frontiere-presentation`), applique `P1`–`P6` (`principles`, `application-isolation`), prouve l'extractibilité boîte noire hors dépôt (`moteur-autonome`, `moteur-extraction`), empêche le code mort et les gros fichiers dans « Mon projet de vie » (`controle:mpv`) et sépare strictement les PR socle vs applications autonomes (`mode-pr`).
 - **Ligne 2 — Vérité unique SQL et OM (`5` garde-fous)** : interdit tout calcul métier dupliqué en JS (`controle:calculs-js`) ou à l'écran (`controle:calculs`), impose le cadre unique de procédures sans DDL dans l'API (`controle:procedures`), interdit les accès hors OM et les comparaisons d'état en dur (`controle:acces`, `controle:etats`), et certifie octet pour octet le schéma PostgreSQL (`base:champs`, `garanties`).
 - **Ligne 3 — Gouvernance par Réglages (`4` garde-fous)** : ramène à zéro les textes en dur, phrases coupées, verbes écartés, formats, couleurs, listes, noms et seuils codés dans les écrans (`controle:textes`, `vocabulaire`, `controle:{formats,couleurs,listes,noms,seuils}`, `controle:pilotage`, `controle:carte`, `styles:audit`).
@@ -159,7 +159,7 @@ La stabilité à haute vitesse du socle ne repose pas sur la discipline humaine 
 | | `principles` & `application-isolation` | Respect statique et runtime de `P1`–`P6` et des 3 étages |
 | | `moteur-autonome` & `moteur-extraction` | Preuve boîte noire d'exécution autonome hors dépôt |
 | | `controle:mpv -- --verifier` | « Mon projet de vie » : 0 fichier ou membre inutilisé, écrans de moins de 400 lignes |
-| | `scripts/mode-pr.mjs` (CI) + `controle:gel-jambe1` & `controle:moteur2iam` | Séparation stricte PR `socle` vs `application autonome`, gel de la Jambe 1 et intégrité du moteur 2IAM (V2.0) |
+| | `scripts/mode-pr.mjs` (CI) + `controle:gel-jambe1` & `controle:moteur2iam` | Séparation stricte PR `socle` vs `application autonome`, gel de la Jambe 1 et intégrité du moteur 2IAM (V3.0) |
 | Vérité SQL/OM (`5`) | `controle:calculs-js` | 0 calcul métier JS sur 9 familles (`0 / 0` partout, aucun toléré), 0 contrôle type JS |
 | | `controle:calculs` | 0 calcul écran, 0 champ sans nom, 0 chiffre sans format |
 | | `controle:procedures` | Cadre `M_PROC_run_treatment`, 0 DDL en `api/src`, plafonds vues/SELECT |

@@ -1,12 +1,13 @@
-// Lecteur disque sécurisé et borné du Référentiel des Outils (`docs/Documentation_Outils/manifeste-outils.json`).
-// Vérifie à la volée les empreintes SHA-256 `source/*.md ↔ *.pdf` des 3 familles (1_Maintenance, 2_MCO, 3_Supervision)
+// Lecteur disque sécurisé et borné du Référentiel des Outils (`docs/Documentation_Officielle/99_Sources/manifeste-outils.json`).
+// Chaque outil y pointe vers le chapitre et le PDF V3 qui le décrivent ; les empreintes SHA-256 des deux sont vérifiées à la volée,
 // sans jamais jeter d'erreur si le répertoire local est absent (ex. conteneur de production léger ou CI isolée).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const RACINE = resolve(import.meta.dirname, '../../../..');
-const DOC_OUTILS_DIR = join(RACINE, 'docs/Documentation_Outils');
+const DOC_OUTILS_DIR = join(RACINE, 'docs/Documentation_Officielle');
+const MANIFESTE_REL = '99_Sources/manifeste-outils.json';
 
 export const FAMILLES_OUTILS_DEFAUT = Object.freeze([
   Object.freeze({
@@ -51,16 +52,16 @@ function sha256Borne(baseDir, relPath) {
 }
 
 /**
- * Lit `docs/Documentation_Outils/manifeste-outils.json` en lecture seule et contrôle en direct
- * la synchronisation SHA-256 entre chaque `source/*.md` et son PDF compilé.
+ * Lit `docs/Documentation_Officielle/99_Sources/manifeste-outils.json` en lecture seule et contrôle en direct
+ * la synchronisation SHA-256 entre chaque chapitre et son PDF.
  */
 export function lireManifesteOutilsDisque({ dossierRacine } = {}) {
   const dir = dossierRacine || process.env.SOCLE_MANIFESTE_OUTILS_DIR || DOC_OUTILS_DIR;
-  const manifestePath = join(dir, 'manifeste-outils.json');
+  const manifestePath = join(dir, dossierRacine || process.env.SOCLE_MANIFESTE_OUTILS_DIR ? 'manifeste-outils.json' : MANIFESTE_REL);
   if (!existsSync(manifestePath)) {
     return {
       disponible: false,
-      manifestePath: 'docs/Documentation_Outils/manifeste-outils.json',
+      manifestePath: `docs/Documentation_Officielle/${MANIFESTE_REL}`,
       versionPlateforme: '',
       commitReference: '',
       familles: FAMILLES_OUTILS_DEFAUT,
@@ -77,7 +78,7 @@ export function lireManifesteOutilsDisque({ dossierRacine } = {}) {
   } catch {
     return {
       disponible: false,
-      manifestePath: 'docs/Documentation_Outils/manifeste-outils.json',
+      manifestePath: `docs/Documentation_Officielle/${MANIFESTE_REL}`,
       versionPlateforme: '',
       commitReference: '',
       familles: FAMILLES_OUTILS_DEFAUT,
@@ -120,8 +121,8 @@ export function lireManifesteOutilsDisque({ dossierRacine } = {}) {
       schemaPg: doc.schemaPg ?? 'Operations',
       chubPrefix: doc.chubPrefix ?? '',
       statut: doc.statut ?? 'operationnel',
-      source: doc.source ? `docs/Documentation_Outils/${doc.source}` : '',
-      pdf: doc.pdf ? `docs/Documentation_Outils/${doc.pdf}` : '',
+      source: doc.source ? `docs/Documentation_Officielle/${doc.source}` : '',
+      pdf: doc.pdf ? `docs/Documentation_Officielle/${doc.pdf}` : '',
       version: doc.version ?? '1.0',
       pages: doc.pages ?? 0,
       shaStatus,
@@ -133,7 +134,7 @@ export function lireManifesteOutilsDisque({ dossierRacine } = {}) {
   const outils = documents.filter((d) => ['maintenance', 'mco', 'supervision'].includes(d.famille));
   return {
     disponible: true,
-    manifestePath: 'docs/Documentation_Outils/manifeste-outils.json',
+    manifestePath: `docs/Documentation_Officielle/${MANIFESTE_REL}`,
     versionPlateforme: parsed.versionPlateforme ?? '',
     commitReference: parsed.commitReference ?? '',
     familles,
