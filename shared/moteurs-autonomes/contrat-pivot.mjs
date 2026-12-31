@@ -32,6 +32,7 @@ export function traduireErreurHttpMoteur(err) {
     else if (code === 'CONFLICT' || code === 'STALE_VERSION' || code === 'UNIQUENESS_VIOLATION') status = 409;
     else if (code === 'FORBIDDEN_BY_RULE' || code === 'PRECONDITION_FAILED') status = 422;
     else if (code === 'VALIDATION' || code === 'VALIDATION_ERROR' || code === 'BAD_REQUEST') status = 400;
+    else if (code === 'UNSUPPORTED_MEDIA_TYPE') status = 415;
     else if (code === 'SERVICE_UNAVAILABLE') status = 503;
   }
   // Une panne imprévue ne raconte rien au navigateur : son texte (SQL, noms internes) va au journal du service.

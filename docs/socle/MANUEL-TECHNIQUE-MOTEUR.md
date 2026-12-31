@@ -141,7 +141,7 @@ Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) récla
 - **Zéro avertissement `pg@9`** : le multi-fetch utilise une unique requête simple (`client.query(batchSql)` sans
   paramètres liés), ce qui retourne un tableau de `Result` typés (OID natifs préservés pour `typedRows`) sans jamais
   appeler `client.query()` en parallèle sur une même connexion.
-- **File coalescente bornée (`apresLecture` dans `m_engine/api/m_storage/m_screens.mjs`)** :
+- **File coalescente bornée (`apresLecture` dans `m_moteur/api/m_storage/m_screens.mjs`)** :
   - Chaque lancement observé est poussé dans un tampon de journal borné (`SOCLE_MAX_JOURNAL_BUFFER`, `4096` entrées par défaut) inséré en lot dans `M_runs`.
   - Les procédures recalculées (`issue === 'recalcule'`) sont indexées par `(userId, day, procedure)` dans une file bornée (`SOCLE_MAX_PENDING_LOTS`, `256` lots par défaut, PR `#358`) : en cas de rafale d'écritures sur un même utilisateur, seul l'état le plus récent est enregistré en 1 seul appel `M_PROC_open_batches(..., p_fermer => true)` sans saturer la mémoire ni le pool.
 
@@ -153,7 +153,7 @@ Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) récla
    - Un verrou `SELECT 1 FROM "M_partitions" WHERE user_id = '' AND revision = $2 FOR SHARE` garantit qu'aucun réglage
      système n'a changé entre le calcul du brouillon et le `COMMIT`.
    - **Consolidations 1,5 M profils (PR `#358`)** : un pool dédié `#fastPool` (dimensionné par `SOCLE_PG_FAST_POOL`) isole les lectures courtes d'identité/session du pool principal ; les requêtes chaudes utilisent des **requêtes préparées** PostgreSQL 17 ; `readPartition` lit les tables métier puis charge `M_object_meta` séparément par profil au lieu de 51 `LEFT JOIN M_object_meta`.
-2. **Relecture sélective (`m_engine/api/m_readings/m_reread.mjs`)** :
+2. **Relecture sélective (`m_moteur/api/m_readings/m_reread.mjs`)** :
    - S'appuie sur le graphe vivant `engine.catalogues.dependancesLectures` extrait de PostgreSQL (`M_FUNC_sql_graph`) à
      l'ouverture.
    - Sur écriture mono-partition, seules les lectures dépendant des tables effectivement modifiées sont relues ; les autres
@@ -261,7 +261,7 @@ DEALLOCATE test_proc;
 
 ### 6.2. Métriques Prometheus & santé HTTP
 
-- **`GET /api/health`** (serveur moteur `M_` dans `m_engine/api/m_services/m_http.mjs`) : latence PostgreSQL et état du pool de l'instance (`:3410` Jambe 1 ou `:3420` Jambe 2).
+- **`GET /api/health`** (serveur moteur `M_` dans `m_moteur/api/m_services/m_http.mjs`) : latence PostgreSQL et état du pool de l'instance (`:3410` Jambe 1 ou `:3420` Jambe 2).
 - **`GET /healthz`** (façade Multi-CHUB : `scripts/dispatcheur-bi-chub.mjs` `:3400` et `scripts/site-server.mjs` `:4300`) : sonde consolidée du CHUB principal (`jambe1` et ses `replicas[]`), des CHUB supplémentaires (`chubs.<id>` avec `replicas[]` et `financement` optionnel), de la Jambe 2 (`:3420`) et des moteurs autonomes (`:3430` 2IAM, `:3440` Financement). Voir [`MULTI-CHUB.md`](./MULTI-CHUB.md).
 - **`GET /metrics`** (si activé sur `m_http.mjs`) : histogrammes HTTP, `poolStats()` (`total`, `idle`, `waiting`, `errors`, `listenConnected`,
   `enArrierePlan`) et compteurs `DataManager.stats` (`commits`, `retries`, `relecturesSelectives`, `lotsEpargnes`).

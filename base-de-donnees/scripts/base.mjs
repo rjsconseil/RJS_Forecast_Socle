@@ -11,16 +11,16 @@
 //   sauvegarder    sauvegarde (.dump + empreinte) dans base-de-donnees/sauvegardes/ (hors Git), puis copie hors du poste ;
 //   copier         copie hors du poste les sauvegardes qui n'y sont pas encore (SOCLE_SAUVEGARDE_EXTERNE) ;
 //                  --dossier <chemin> : celles d'un autre dossier, rangées à part dans le sous-dossier « anciennes » ;
+//   SOCLE_SAUVEGARDES=non (environnement ou api/data/site.env) coupe toutes les sauvegardes : « sauvegarder » et « eprouver » sont
+//                  refusées, les mises à jour continuent sans sauvegarde. --forcer : en faire une quand même ;
 //   eprouver       sauvegarde, copie, restaure la copie dans une base jetable et compare chaque table à l'original ;
 //   verifier       la base est-elle installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache ;
 //   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
 //   installer-chub installe la pile des CHUB déclarés dans la topologie (--chub <id> : un seul) : leur schéma, leur moteur et leur
 //                  propre moteur de Financement. Un CHUB déjà installé est seulement vérifié, jamais réécrit ;
 //   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
-import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { adresseDuSite, memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { adresseDuSite } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
 import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
@@ -29,13 +29,12 @@ import { installerMoteurExploitation, verifierMoteurExploitation } from '../inst
 import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
 import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
-import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
+import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, reglageDeSauvegarde, sauvegarder, sauvegardesCoupees } from './sauvegarde.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 import { chubStores, installChub, reloadChubs } from './chubs.mjs';
 import { renameEngine, schemasToRename, structure } from '../installation/rename-engine.mjs';
 import { verifier } from './verifier.mjs';
 
-const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
 const [commande, ...args] = process.argv.slice(2);
 const option = (nom) => { const i = args.indexOf(`--${nom}`); return i >= 0 ? (args[i + 1] ?? true) : null; };
 
@@ -47,19 +46,27 @@ function adresse() {
 const masquer = (url) => url.replace(/\/\/[^@/]*@/, '//***@');
 const qi = (s) => `"${s.replace(/"/g, '""')}"`;
 
-/** Dossier du disque externe : l'environnement, sinon api/data/site.env, celui-ci pour la seule base du site. */
-function dossierExterne(url) {
-  if (process.env.SOCLE_SAUVEGARDE_EXTERNE) return process.env.SOCLE_SAUVEGARDE_EXTERNE;
-  if (!existsSync(SITE_ENV) || !memeBase(url, adresseDuSite())) return null;
-  return /^\s*SOCLE_SAUVEGARDE_EXTERNE\s*=\s*(.*?)\s*$/m.exec(readFileSync(SITE_ENV, 'utf8'))?.[1] || null;
-}
+const dossierExterne = (url) => reglageDeSauvegarde('SOCLE_SAUVEGARDE_EXTERNE', url);
+const coupees = (url) => sauvegardesCoupees(url) && !option('forcer');
 
-/** Sauvegarde, puis copie hors du poste. Une copie impossible est signalée sans faire échouer la sauvegarde. */
+/**
+ * Sauvegarde, puis copie hors du poste. Une copie impossible est signalée sans faire échouer la sauvegarde. Sauvegardes
+ * coupées par réglage : la mise à jour continue sans filet, et le dit.
+ */
 async function sauvegarderEtCopier(url, etiquette) {
+  if (coupees(url)) {
+    console.warn('⚠ Aucune sauvegarde avant cette opération : SOCLE_SAUVEGARDES=non. Ajouter -- --forcer pour en faire une.');
+    return { fichier: null, octets: 0, copieExterne: null };
+  }
   const sauvegarde = await sauvegarder(url, etiquette);
   const copieExterne = await copierHorsDuPoste(dossierExterne(url));
   if (copieExterne.etat !== 'a-jour') console.warn(`⚠ Sauvegarde seulement sur ce poste. ${copieExterne.message}`);
   return { ...sauvegarde, copieExterne };
+}
+
+/** Une sauvegarde demandée alors qu'elles sont coupées est refusée, jamais annoncée comme faite. */
+function exigerSauvegardes(url) {
+  if (coupees(url)) throw new Error('Les sauvegardes de cette base sont coupées (SOCLE_SAUVEGARDES=non). Ajouter -- --forcer pour en faire une quand même.');
 }
 
 /** Le site doit être arrêté : personne d'autre ne doit écrire, ni être connecté. */
@@ -76,8 +83,8 @@ async function renommerMoteur(url) {
   await exigerSiteArrete(url);
   const schemas = await avecClient(url, schemasToRename);
   if (!schemas.length) return { base: nom, renamed: false, message: 'Aucun ancien nom du moteur dans cette base.' };
-  // --sans-sauvegarde : pour une base trop grosse pour le disque, seule l'ancienne structure est gardée, sans aucune donnée.
-  const sauvegarde = args.includes('--sans-sauvegarde')
+  // --sans-sauvegarde ou sauvegardes coupées : seule l'ancienne structure est gardée (quelques Mo), sans aucune donnée.
+  const sauvegarde = args.includes('--sans-sauvegarde') || coupees(url)
     ? await sauvegarder(url, 'structure-avant-renommage', { structureSeule: true })
     : await sauvegarderEtCopier(url, 'avant-renommage');
   console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
@@ -108,7 +115,7 @@ async function mettreAJour(url) {
   const maintenance = avecBase(url, 'postgres');
   await exigerSiteArrete(url);
   const sauvegarde = await sauvegarderEtCopier(url, 'avant-mise-a-jour');
-  console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
+  if (sauvegarde.fichier) console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
   await avecClient(maintenance, async (c) => {
     if ((await c.query('SELECT 1 FROM pg_database WHERE datname = $1', [neuve])).rowCount) {
       throw new Error(`La base « ${neuve} » existe déjà (mise à jour précédente interrompue ?) : la supprimer ou la renommer d'abord.`);
@@ -204,12 +211,12 @@ try {
   }
   else if (commande === 'renommer-moteur') resultat = await renommerMoteur(url);
   else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
-  else if (commande === 'sauvegarder') resultat = await sauvegarderEtCopier(url);
+  else if (commande === 'sauvegarder') { exigerSauvegardes(url); resultat = await sauvegarderEtCopier(url); }
   else if (commande === 'copier') {
     const dossier = option('dossier');
     resultat = await copierHorsDuPoste(dossierExterne(url), dossier ? { dossier: resolve(dossier), sousDossier: 'anciennes' } : {});
     if (resultat.etat !== 'a-jour') process.exitCode = 1;
-  } else if (commande === 'eprouver') resultat = await eprouver(url, { externe: dossierExterne(url) });
+  } else if (commande === 'eprouver') { exigerSauvegardes(url); resultat = await eprouver(url, { externe: dossierExterne(url) }); }
   else if (commande === 'verifier') {
     resultat = await verifier(url);
     if (!resultat.aJour || resultat.tablesManquantes?.length) process.exitCode = 1;

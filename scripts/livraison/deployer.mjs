@@ -509,9 +509,12 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   }
 
   // 1. Sauvegarde horodatée avant toute écriture
-  const sortieSauv = executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd);
-  const infoSauv = extraireJson(sortieSauv);
-  noter('sauvegarde', true, infoSauv ?? { ok: true });
+  if (/^(?:non|0|off|false)$/i.test(envProd.SOCLE_SAUVEGARDES ?? '')) {
+    noter('sauvegarde', true, { coupee: true, message: 'SOCLE_SAUVEGARDES=non : aucune sauvegarde avant ce déploiement.' });
+  } else {
+    const infoSauv = extraireJson(executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd));
+    noter('sauvegarde', true, infoSauv ?? { ok: true });
+  }
 
   // 2. Arrêt propre du serveur en cours
   const arret = await arreterServeurMac(ports, dossier);

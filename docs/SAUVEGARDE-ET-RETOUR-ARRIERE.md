@@ -192,6 +192,10 @@ La mise à jour suivante repart de là : `livrer:deployer` ramène le code et la
 
 **Ce que la mise à jour fait déjà seule.** Si un contrôle échoue juste après le changement de base, avant l'ouverture du site, `livrer:deployer` rétablit la base précédente et, sur Mac, le code précédent. Une fois le site ouvert, le retour est toujours une décision humaine, avec ce guide.
 
+## Couper les sauvegardes
+
+`SOCLE_SAUVEGARDES=non` dans `api/data/site.env` arrête toutes les sauvegardes de cette base : la nuit, avant une mise à jour, au déploiement et depuis Exploitation. Réglages › État du site affiche alors « Coupées ». Plus rien ne protège les données tant que la ligne est là, et le retour en arrière de ce guide n'est plus possible après un renommage sur place. Pour en faire une quand même : `npm run base:sauvegarder -- --forcer`. Pour les remettre : retirer la ligne, puis `npm run mac:automatismes -- --installer`.
+
 ## Faire le ménage
 
 Les bases `_avant_` et `_ecartee_` et les sauvegardes faites à la main ou par une mise à jour s'accumulent, et aucune commande ne les efface. Seules les sauvegardes de la nuit tournent : les 30 dernières restent (`SOCLE_NUIT_SAUVEGARDES` change ce nombre). Avant d'en supprimer une à la main, vérifie avec `npm run base:eprouver` que la base du site se restaure bien. La suppression est définitive.

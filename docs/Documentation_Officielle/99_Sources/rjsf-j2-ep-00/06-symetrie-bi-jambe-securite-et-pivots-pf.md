@@ -24,7 +24,7 @@ Chaque contrat sensible de `RJSF-J2-EP-00` fait l’objet d’une vérification 
 
 | Garde-fou | Mécanisme vérifié dans le dépôt | Preuve / Commande de contrôle |
 | :--- | :--- | :--- |
-| **Zéro shell arbitraire MCO** | `COMMANDES_MCO_AUTORISEES` (`7` commandes `npm`), `execFile(..., { shell: false })`, masquage des URL et jetons | `api/src/modules/programme/corpus-sync.mjs` / tests `ops-mco` |
+| **Zéro shell arbitraire MCO** | `COMMANDES_MCO_AUTORISEES` (`7` commandes `npm`), `execFile(..., { shell: false })`, masquage des URL et jetons | `api/src/modules/exploitation/commun/corpus-sync.mjs` / tests `ops-mco` |
 | **Verrouillage d’états SQL** | Triggers `M_transitions` (`SQLSTATE 23514`) sur `PRG_programs`, `PRG_deliverables`, `PRG_decisions`, `EP_TCK_tickets`, `EP_OUT_tool_states` | `npm run base:verifier:jambe2` |
 | **Souveraineté humaine RBAC** | Matrice 5 rôles (`PRG_role_assignments`), interdiction serveur au rôle `agent_ia` d’arbitrer, promouvoir ou lancer MCO réel | `shared/produit/rbac-ops.mjs` |
 | **Intégrité 4 schémas PG 17** | `0` garantie non validée (`M_VIEW_garanties`), `0` lien orphelin (`M_VIEW_orphelins`), branchement `F_` vérifié (`TRIG_AFT_FN_miroir_enveloppes`) | `npm run base:verifier` |

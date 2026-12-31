@@ -3,6 +3,18 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Revue de la plateforme : droits, exploitation, exactitude et documentation — 31 décembre 2026
+
+- **Droits** : le moteur du site applique désormais `adminOnly` à toute route qui le déclare, y compris sur la Jambe 2 seule. Dans la Forge, écrire du code, des identifiants ou la topologie est réservé à l'administrateur, et aucune demande ne choisit l'emplacement des fichiers. Les commandes d'exploitation réelles exigent l'administrateur.
+- **Moteurs autonomes** : ils vérifient que le compte et la session existent encore, contrôlent l'origine des appels comme les CHUB, et réservent à l'administrateur un réglage ou une formule qui vaut pour tous. Leurs réponses d'erreur ne montrent plus de détail technique.
+- **Commandes longues** : sauvegarde, préparation et travail de nuit ne sont plus coupés à 20 s ni à 5 min. L'écran répond « toujours en cours » après 20 s et le résultat final est enregistré. La « dernière nuit » affichée est bien la plus récente (c'était la plus ancienne).
+- **Travail de nuit borné** : 60 min de contrôles et 60 min de préparation au plus, profils récents d'abord (`SOCLE_NUIT_CONTROLES_MINUTES`, `SOCLE_NUIT_PREPARATION_MINUTES`). La recopie d'une base lit chaque table une seule fois.
+- **Couper les sauvegardes** : `SOCLE_SAUVEGARDES=non` dans `api/data/site.env` arrête toutes les sauvegardes (nuit, mises à jour, déploiement, Exploitation). État du site le dit au lieu d'annoncer un retard.
+- **Surveillance** : les cinq schémas sont mesurés, `2IAM` compris ; rien n'est affiché « OK » sans mesure.
+- **Exactitude** : deux créations identiques arrivant en même temps pouvaient répondre « introuvable » à la seconde ; créer une enveloppe par `/api/financement` répondait une erreur après avoir écrit ; un code de secours de la double authentification pouvait servir deux fois en même temps ; les codes numérotés (tickets, incidents, tâches, risques, articles) pouvaient se répéter ; un ticket rouvert gardait sa date de résolution.
+- **Documentation** alignée sur le code : architecture (cinq schémas mesurés), README, variables de déploiement, guides d'exploitation, fiches EP et OUT.
+- Essais : `api/test/revue-droits-et-commandes.test.mjs`.
+
 ## Socle — Le moteur du site en anglais, rangé dans `m_moteur/` — 30 décembre 2026
 
 - **Un seul dossier** : `api/src/moteur/`, `shared/moteur/` et `base-de-donnees/moteur/` deviennent `m_moteur/api/`, `m_moteur/shared/` et `m_moteur/base-de-donnees/`, comme `f_moteur/`.

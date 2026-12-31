@@ -79,6 +79,10 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_PG_URL_EXP` | `postgres://…` | Adresse PostgreSQL 17 dédiée à la Jambe 2 (`"Program"` + `"Operations"` ; repli sur `SOCLE_PG_URL` si même instance). |
 | `SOCLE_MODE` | `jambe2-seule` (optionnel) | Démarre un processus `server.mjs` isolé sur le seul moteur d'exploitation Jambe 2. |
 | `SOCLE_JAMBE1_LIVRAISON` | `demo` (défaut) ou `nue` | Mode de livraison fonctionnelle de la Jambe 1 (apps métier incluses ou socle nu). |
+| `SOCLE_NUIT_CONTROLES_MINUTES` / `SOCLE_NUIT_PREPARATION_MINUTES` | `60` / `60` (par défaut) | Durée maximale, chaque nuit, du contrôle des résultats gardés et de leur préparation. Les profils modifiés le plus récemment passent d'abord ; le rapport de la nuit dit combien il en reste. |
+| `SOCLE_SAUVEGARDES` | (vide) ou `non` | `non` coupe toutes les sauvegardes de la base : nuit, mises à jour, déploiement et Exploitation. Les contrôles faits sur la copie s'arrêtent aussi. Les données ne sont alors plus protégées. `npm run base:sauvegarder -- --forcer` en fait une quand même. |
+| `SOCLE_CHUB_SERVI` | posé par `npm start` | Identifiant du CHUB dont le moteur de Financement autonome sert les comptes. Absent : le CHUB principal. |
+| `SOCLE_FORGE_ESSAIS` | jamais en ligne | `1` autorise les essais de la Forge à écrire dans le dossier temporaire du système. Sans elle, une demande ne peut pas choisir où la Forge écrit. |
 
 Le site (`scripts/site-server.mjs`) :
 - `SOCLE_SITE_HOST` (`127.0.0.1` par défaut), `SOCLE_SITE_PORT` (`4300`) ;

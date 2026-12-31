@@ -24,7 +24,7 @@ Le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, port `:3400` en développemen
 | **CHUB principal** (`id: "principal"`, issu de `jambe1`) | `scripts/serveur-jambe1.mjs` (ou `serveur-chub.mjs`) | `:3410` *(+ réplicas)* | Pile complète principale (`N3 → N2 → M_ → Financement`), mode `demo` ou `nue`, répond à `GET /internal/identity/v1/<userId>` | `"public"` (**129** tables, 10 vues, **394** routines, 298 index) |
 | **CHUB supplémentaire `<id>`** *(0 à N en parallèle, bloc `chubs[]`)* | `scripts/serveur-chub.mjs --chub=<id>` | `<port>` *(+ réplicas)* | Pile complète isolée : lot d'apps `N3` (`applications[]` filtré par `scripts/chub-modules.mjs`), services `N2`, moteur `M_` propre, session `rjs_session_<id>`, copie propre `Financement_<schema>` (+ service autonome optionnel `financing.servicePort`) | `"chub_<id>"` + `"Financement_chub_<id>"` *(sur `SOCLE_PG_URL` ou base dédiée `pgUrlEnv`)* |
 | **Jambe 2 — Exploitation & Forge** (`chub-jambe2`) | `scripts/serveur-jambe2.mjs` | `:3420` | Plateforme Forecast d'Exploitation & Forge (Moteur `M_` #2, **indépendante de tout CHUB** via l'annuaire signé `identity-directory.mjs`, **Financement détaché**) | `"Program"` (98 t., 10 v., 102 f., 52 p., 209 tr.) + `"Operations"` (37 t., 147 tr.) |
-| **Pivot Autonome 2IAM** (`moteur-2iam`, Option B) | `scripts/serveur-2iam.mjs` | `:3430` | Moteur Autonome 2IAM v2.0.0 hors-jambe (**13/13 demandes `CHUB.2IAM.*`** unifiées, BPM 115 séq. + Forge 94 séq. = 209 séq.) | `"2IAM"` (31 tables `2M_*`, 14 vues, 27 f., 12 p., 51 tr.) |
+| **Pivot Autonome 2IAM** (`moteur-2iam`, Option B) | `scripts/serveur-2iam.mjs` | `:3430` | Moteur Autonome 2IAM v2.0.0 hors-jambe (**13/13 demandes `CHUB.2IAM.*`** unifiées, BPM 115 séq. + Forge 94 séq. = 209 séq.) | `"2IAM"` (32 tables `2M_*` (dont `2M_journal_stats`, compteurs du journal), 14 vues, 27 f., 12 p., 51 tr.) |
 | **Pivot Autonome Financement** (`moteur-financement`, Option 3A) | `scripts/serveur-financement.mjs` | `:3440` *(ou `<servicePort>` par CHUB)* | Moteur Autonome Financement `F_` hors-jambe (6 demandes `CHUB.MOTEUR_FINANCEMENT.*`, 0 dépendance SQL externe ; 1 copie par CHUB) | `"Financement"` *(principal)* ou `"Financement_<schema>"` *(par CHUB)* — 31 tables `F_*`, 8 vues, 32 f., 13 p., 45 tr. |
 
 - **Un CHUB = une pile complète et indépendante (PR `#360`)** : chaque entrée de `chubs[]` dans `api/data/plateforme-topologie.json` possède son lot d'applications `N3` (`scripts/chub-modules.mjs`), son schéma `M_` (ou sa base `pgUrlEnv`), ses propres comptes et sessions (`rjs_session_<id>`), ses réplicas horizontaux sticky (`replicas`, routage FNV-1a sur le cookie de session), et sa **propre copie du Moteur de Financement** (`"Financement_<schema>"`, plus un service autonome `moteur-financement-<id>` si `financing.servicePort` est déclaré). Sans `chubs[]`, la topologie se comporte à l'identique du montage Bi-CHUB initial.
@@ -76,11 +76,11 @@ Le socle technique a été refondu en **`m_moteur/api/`** (enveloppe JS `m_shell
 
 ### 2.1 Contrats partagés neutres (`shared/`)
 Aucun import direct `web/ → api/` n'est autorisé ; toute grammaire partagée réside dans `shared/` :
-- `shared/sections.json` — catalogue unique des sections, lu par `m_engine/api/m_services/m_sections.mjs`, la base et Angular (`web/src/app/platform/sections.ts`).
-- `m_engine/shared/m_text.mjs` (+ `m_text.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur RJSF Texte Management et dictionnaire standard `TS_*`.
-- `m_engine/shared/m_targets.mjs` (+ `m_targets.d.mts`) — vocabulaire neutre des cibles sémantiques (`SemanticTarget`) résolues par `web/src/app/platform/target.ts`.
-- `m_engine/shared/m_formulas.mjs` (+ `m_formulas.d.mts`) et `m_engine/shared/m_formulas_sql.mjs` — parseur/évaluateur pur et pré-compilateur `@formule`.
-- `m_engine/shared/m_flows.mjs` (+ `m_flows.d.mts`), `m_states.mjs`, `m_diagnostics.mjs`, `m_time.mjs`, `m_lists.mjs`, `m_grammar.mjs` — primitives et enveloppes CHUB Classe 4.
+- `shared/sections.json` — catalogue unique des sections, lu par `m_moteur/api/m_services/m_sections.mjs`, la base et Angular (`web/src/app/platform/sections.ts`).
+- `m_moteur/shared/m_text.mjs` (+ `m_text.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur RJSF Texte Management et dictionnaire standard `TS_*`.
+- `m_moteur/shared/m_targets.mjs` (+ `m_targets.d.mts`) — vocabulaire neutre des cibles sémantiques (`SemanticTarget`) résolues par `web/src/app/platform/target.ts`.
+- `m_moteur/shared/m_formulas.mjs` (+ `m_formulas.d.mts`) et `m_moteur/shared/m_formulas_sql.mjs` — parseur/évaluateur pur et pré-compilateur `@formule`.
+- `m_moteur/shared/m_flows.mjs` (+ `m_flows.d.mts`), `m_states.mjs`, `m_diagnostics.mjs`, `m_time.mjs`, `m_lists.mjs`, `m_grammar.mjs` — primitives et enveloppes CHUB Classe 4.
 - `shared/exploitation/topologie-plateforme.mjs`, `shared/exploitation/chubs.mjs` et `shared/exploitation/identity-directory.mjs` — topologie déclarative V2.0 Multi-CHUB (normalisation `chubs[]`, réplicas, schéma `Financement_<schema>` par CHUB, résolution `resoudreJambeRequete` + `resolveChub`, et contrat signé HMAC-SHA256 de l'annuaire d'identités entre la Jambe 2 et chaque CHUB).
 - `shared/moteurs-autonomes/{contrat-pivot,pivot-serveur-http,adaptateur-2iam,adaptateur-financement}.mjs` — contrat pivot HTTP/CHUB commun aux deux moteurs autonomes hors-jambe (`:3430` et `:3440`).
 - `shared/produit/*` — contrats métier/exploitation partagés (`2iam-codec.mjs`, `forge-contrats.mjs`, `contrat-echange-outils.mjs`, `pool-n2-exploitation.mjs`, `protocole-ops-event.mjs`, `protocole-outils.mjs`, `rbac-ops.mjs`).
@@ -154,37 +154,37 @@ Les principes d'architecture sont codés dans `m_moteur/api/m_principles.mjs`, c
 
 ## 7. Architecture Multi-Moteurs PostgreSQL 17 (5 Schémas socles + 2 par CHUB)
 
-### 7.1 Couche de gestion (`m_engine/api/m_storage/m_manager.mjs` & `m_sgbd.mjs`)
+### 7.1 Couche de gestion (`m_moteur/api/m_storage/m_manager.mjs` & `m_sgbd.mjs`)
 - Partitionnement par `userId` (`''` pour la partition système), contexte `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`), brouillons CoW (`m_draft.mjs`), rejeux sur `PERSISTENCE_CONFLICT` / deadlock `40P01`, journal `M_journal` et synchronisation temps réel `LISTEN`/`NOTIFY` (`m_changes.mjs`).
 - **Consolidations haute volumétrie 1,5 M profils (PR `#358`)** : second pool rapide dédié `#fastPool` (`SOCLE_PG_FAST_POOL`) pour les vérifications d'identité/session, requêtes préparées PG 17 (`name: 'm_…'`), lecture de partition `readPartition` sans 51 `LEFT JOIN M_object_meta`, file `apresLecture` bornée (`MAX_PENDING_LOTS=256`, `MAX_JOURNAL_BUFFER=4096`), triggers `M_versions` scopés au parent sur `M_details` (`M_FUNC_trig_version_parent_{ins,upd,del}`), table d'exclusion de matérialisation **`M_materialization_exclusions`** (`M_PROC_set_materialization` / `M_FUNC_materialization_active`) et `fillfactor = 80` + `autovacuum_vacuum_scale_factor = 0.02` sur `M_versions`/`F_versions`.
 - Aucune DDL au runtime : toute installation passe par `base-de-donnees/`.
 
-### 7.2 Bilan live des 5 schémas socles PostgreSQL 17 (`rjs_forecast`)
+### 7.2 Les 5 schémas socles PostgreSQL 17 (comptés sur une base neuve, 31 décembre 2026)
 
 | Schéma PG 17 | Moteur / Port | Tables | Vues | Fonctions / Procédures | Triggers | Dépendances externes vues |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| `"public"` | Moteur `M_` #1 (CHUB principal `:3410`) | **129** | 10 | **394** *(271 f. + 123 p.)* | 360 | 0 |
-| `"Program"` | Moteur `M_` #2 (Jambe 2 `:3420`) | 98 | 10 | 154 *(102 f. + 52 p.)* | 209 | 83 (vers `"Operations"`) |
+| `"public"` | Moteur `M_` #1 (CHUB principal `:3410`) | **129** | 10 | **394** *(271 f. + 123 p.)* | 375 | 0 |
+| `"Program"` | Moteur `M_` #2 (Jambe 2 `:3420`) | 99 | 10 | 159 *(106 f. + 53 p.)* | 212 | 83 (vers `"Operations"`) |
 | `"Operations"` | Données Exploitation & Forge (Jambe 2 `:3420`) | 37 | 0 | 0 | 147 | 0 |
 | `"Financement"` | Pivot Autonome `F_` (Option 3A `:3440`) | 31 | 8 | 45 *(32 f. + 13 p.)* | 45 | **0** (hermétique) |
-| `"2IAM"` | Pivot Autonome `2M_` (Option B `:3430`) | 31 | 14 | 39 *(27 f. + 12 p.)* | 51 | **0** (hermétique) |
-| **Total socle** *(+ 2 schémas par CHUB supplémentaire)* | **4 upstreams socles + N CHUB** | **326** | **42** | **632** | **812** | — |
+| `"2IAM"` | Pivot Autonome `2M_` (Option B `:3430`) | 32 | 14 | 40 *(28 f. + 12 p.)* | 52 | **0** (hermétique) |
+| **Total socle** *(+ 2 schémas par CHUB supplémentaire)* | **4 upstreams socles + N CHUB** | **328** | **42** | **638** | **831** | — |
 
 - **Noyau `M_` (`M_*`, `REG_*`, `SY_*`)** : 10 organes agnostiques (`M_store`, `M_tables`, `M_columns`, `M_partitions`, `M_journal`, `M_fingerprints`, `M_versions`, **`M_materialization_exclusions`**, `M_states`, `M_transitions`, `M_formulas`, `M_treatments`, `M_procedures`, `M_readings`, `M_interfaces`, `M_snapshots`, `M_app_groups`, `M_app_signatures`, `M_app_module_params`, etc.) et transmission `M_EXT_0_*` / `M_VIEW_*` dans `current_schema()`. Chaque CHUB supplémentaire déclaré dans `chubs[]` reçoit son propre schéma `"chub_<id>"` et sa copie `"Financement_chub_<id>"` via `npm run base:installer:chub` (`base-de-donnees/scripts/chubs.mjs`).
 - **Schéma `"Operations"`** : 37 tables normées aux 12 trigrammes **`EP_<TRIG>_*`** (35 tables OM + 2 séquences `EP_FID_seq_n2`, `EP_FID_seq_n3` ; `94` identifiants live dans `EP_FID_ids`, **0 table `EXP_*`**).
 - **Schéma `"Financement"` (`f_moteur/`, 67 fichiers)** : 31 tables `F_*`, 8 vues (`F_EXT_0_*`, `F_VIEW_integrity` = 0 anomalie), 32 fonctions, 13 procédures ; alimenté en Option 3A par les boîtes d'entrée de `"public"` (`PROC_FN_sync_*`, `FUNC_FN_trig_sync_*`), entièrement détaché de la Jambe 2 (`npm run base:detacher-financement-jambe2`).
-- **Schéma `"2IAM"` (`2m_moteur/`, 73 fichiers)** : 31 tables `2M_*` (**retrait définitif de la Bassine / `2M_modes_stockes`**), 14 vues (`2M_EXT_0_*` à `2M_EXT_6_audit_coherence`, `2M_VIEW_integrite` = 0 anomalie), 27 fonctions, 12 procédures ; héberge en live 2 projets (`forecast-bpm` 115 séq., `forecast-forge` 94 séq. = **209 séquences**, 23 écrans, 124 sections 3D).
+- **Schéma `"2IAM"` (`2m_moteur/`, 73 fichiers)** : 32 tables `2M_*` (dont `2M_journal_stats`, compteurs du journal) (**retrait définitif de la Bassine / `2M_modes_stockes`**), 14 vues (`2M_EXT_0_*` à `2M_EXT_6_audit_coherence`, `2M_VIEW_integrite` = 0 anomalie), 28 fonctions, 12 procédures ; héberge en live 2 projets (`forecast-bpm` 115 séq., `forecast-forge` 94 séq. = **209 séquences**, 23 écrans, 124 sections 3D).
 
 ### 7.3 Installation & Bases d'essai (`base-de-donnees/`)
-- **Installateurs dédiés** : `m_engine/base-de-donnees/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/scripts/chubs.mjs` (`npm run base:installer:chub` — idempotent pour chaque CHUB supplémentaire et sa copie `Financement_<schema>`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`, `npm run base:detacher-financement-jambe2`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`). `npm run base:mettre-a-jour` recharge à la fois le schéma principal et tous les CHUB partageant la même base (ou `--url` pour un CHUB sur base dédiée).
-- **Bases d'essai jetables** : `m_engine/base-de-donnees/m_test_database.mjs` ouvre un schéma jetable `essai_<hasard>` dans `SOCLE_PG_URL_ESSAIS` et refuse toujours la base du site.
+- **Installateurs dédiés** : `m_moteur/base-de-donnees/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/scripts/chubs.mjs` (`npm run base:installer:chub` — idempotent pour chaque CHUB supplémentaire et sa copie `Financement_<schema>`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`, `npm run base:detacher-financement-jambe2`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`). `npm run base:mettre-a-jour` recharge à la fois le schéma principal et tous les CHUB partageant la même base (ou `--url` pour un CHUB sur base dédiée).
+- **Bases d'essai jetables** : `m_moteur/base-de-donnees/m_test_database.mjs` ouvre un schéma jetable `essai_<hasard>` dans `SOCLE_PG_URL_ESSAIS` et refuse toujours la base du site.
 
 ---
 
 ## 8. Couche HTTP, Dispatcheur Multi-CHUB, SSE & Déploiement
 
 - **Serveurs HTTP/CHUB** :
-  - `m_engine/api/m_services/m_http.mjs` + `m_engine/api/m_services/m_chub_bus.mjs` — bus CHUB `POST /api/chub/demande`, SSE `GET /api/chub/flux`, authentification HMAC-SHA256 + `scrypt` + TOTP (`m_auth.mjs`, `m_totp.mjs`), throttling `M_limits`, métriques Prometheus (`m_prometheus.mjs`), logs JSON (`m_journal_log.mjs`).
+  - `m_moteur/api/m_services/m_http.mjs` + `m_moteur/api/m_services/m_chub_bus.mjs` — bus CHUB `POST /api/chub/demande`, SSE `GET /api/chub/flux`, authentification HMAC-SHA256 + `scrypt` + TOTP (`m_auth.mjs`, `m_totp.mjs`), throttling `M_limits`, métriques Prometheus (`m_prometheus.mjs`), logs JSON (`m_journal_log.mjs`).
   - `scripts/serveur-chub.mjs` + `scripts/chub-modules.mjs` — lanceur générique d'un CHUB quelconque (`--chub=<id> --replica=<n>`) avec son lot d'applications `N3`, son schéma `M_`, sa copie `Financement_<schema>` et son répondeur d'identités signé `GET /internal/identity/v1/<userId>`.
   - `shared/moteurs-autonomes/pivot-serveur-http.mjs` — serveur HTTP CHUB canonique des moteurs autonomes (`:3430` 2IAM, `:3440` Financement principal et `financing.servicePort` des CHUB supplémentaires).
 - **Aiguillage & Orchestration** :

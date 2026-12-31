@@ -1,12 +1,12 @@
 // Sous-module EP_INC_ : Catalogue des 12 runbooks I-01..I-12, Incidents, Exercices Game Day & Post-mortems.
 import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
 import { text } from '../../../../../m_moteur/api/m_validation.mjs';
+import { codeSuivant } from '../../../../../shared/produit/codes-numerotes.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { genererPostmortemMarkdown } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 const booleenOptionnel = (v, defaut = false) => (v === undefined || v === null ? defaut : Boolean(v));
-const codeIncident = (n) => `INC-${String(n).padStart(3, '0')}`;
 
 export function ep_inc_creerServiceIncidents({ om, stateOf, lecture, exige }) {
   const statsDefaut = () => ({
@@ -63,7 +63,7 @@ export function ep_inc_creerServiceIncidents({ om, stateOf, lecture, exige }) {
           instanceId: instance.id,
           runbookCode: runbook?.code ?? (runbookCode || null),
           isDrill: booleenOptionnel(input.isDrill, false),
-          code: input.code ? text('code', input.code, { required: true }) : codeIncident(existants.length + 1),
+          code: input.code ? text('code', input.code, { required: true }) : codeSuivant('INC', existants),
           severity: input.severity ?? runbook?.severity ?? 'P2',
           title: text('title', input.title, { required: true }),
           symptom: texteOptionnel(input.symptom, runbook?.symptom ?? ''),

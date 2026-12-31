@@ -212,6 +212,17 @@ export class SgbdEngine {
   }
 
   /** Relevé PostgreSQL 17 strictement lecture seule (`pg_stat_database`, `pg_stat_user_tables`, `pg_stat_activity`, `pg_stat_statements`). */
+  /** Version de PostgreSQL et nombre de tables de chaque schéma demandé ; un schéma absent n'est pas rendu. */
+  async schemaTables(noms) {
+    const { rows } = await this.fastPool.query(`
+      SELECT n.nspname AS nom, count(c.oid)::integer AS "tablesCount", current_setting('server_version') AS "pgVersion"
+      FROM pg_namespace n
+      LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind IN ('r', 'p')
+      WHERE n.nspname = ANY($1::text[])
+      GROUP BY n.nspname`, [noms]);
+    return { pgVersion: rows[0]?.pgVersion ?? null, schemas: rows.map(({ nom, tablesCount }) => ({ nom, tablesCount })) };
+  }
+
   async pgHealthStats() {
     if (!this.pool) return null;
     const client = await this.pool.connect();

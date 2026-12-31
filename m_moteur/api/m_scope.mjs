@@ -109,6 +109,7 @@ function moduleScope(socle, mod) {
     ...(mod.observabiliteSql && {
       observabilite: Object.freeze({
         appelerFonctionSql: (fnName, params = []) => socle.store.callReadOnlyFunction(fnName, params),
+        schemasSql: (noms) => socle.store.schemaTables(noms),
         pgSante: () => socle.store.pgHealthStats(),
         pgActivite: (reqId = '') => socle.store.pgActivitySearch(reqId),
         metriquesLive: () => socle.runtime?.liveMetrics?.() ?? null,

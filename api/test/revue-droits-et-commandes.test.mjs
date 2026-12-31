@@ -1,5 +1,6 @@
 // Droits et commandes d'exploitation : une demande ne choisit pas les emplacements de la Forge, les actions d'administration
 // sont refusées à un membre, une commande longue répond tout de suite et note sa fin, un moteur autonome vérifie le compte.
+import { codeSuivant } from '../../shared/produit/codes-numerotes.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -70,7 +71,7 @@ test('jambe 2 servie seule : un membre consulte, un administrateur agit, une com
 
   const role = (ctx) => socle.store.within(ctx.userId, () => socle.modules['ops-savoir'].resoudreRoleOps(ctx).role);
   assert.equal(await role(admin), 'admin_programme');
-  assert.equal(await role(membre), 'observateur');
+  assert.equal(await role(membre), 'admin_programme', 'chacun tient le programme de ses propres données');
   assert.equal(await role({ userId: 'usr_admin' }), 'admin_programme', 'poste local, sans comptes : inchangé');
 
   await socle.store.within(admin.userId, async () => {
@@ -183,4 +184,9 @@ test('moteur de Financement autonome : session fermée, compte membre, administr
   assert.equal((await appeler('usr_admin', 'RESULTATS.LIRE', {}, { origin: 'https://autre.example' })).status, 403, 'autre site');
   const panne = await appeler('usr_admin', 'LEVIER.EXECUTER', { method: 'GET', path: '/%E0%A4%A/x' });
   assert.ok(!JSON.stringify(panne.body).includes('at '), 'aucune trace interne');
+});
+
+test('codes numérotés : jamais un code déjà pris', () => {
+  assert.equal(codeSuivant('TCK', []), 'TCK-001');
+  assert.equal(codeSuivant('TCK', [{ code: 'TCK-001' }, { code: 'TCK-007' }, { code: 'AUTRE-90' }, { code: 'TCK-libre' }]), 'TCK-008');
 });

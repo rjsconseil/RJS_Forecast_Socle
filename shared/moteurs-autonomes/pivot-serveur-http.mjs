@@ -119,6 +119,7 @@ export async function demarrerServiceMoteurAutonome({
   gatewayUrl = null,
   getGatewayUrl = null,
   annuaire = null,
+  allowedOrigins = [],
   config = {},
   silencieux = false,
 } = {}) {
@@ -136,7 +137,10 @@ export async function demarrerServiceMoteurAutonome({
     secret: secret || authSecret({ shared: modeAuth === 'required' }),
   });
 
-  const controlerRequete = createRequestGuard({ required: modeAuth === 'required' });
+  const controlerRequete = createRequestGuard({
+    required: modeAuth === 'required',
+    env: { ...process.env, SOCLE_ALLOWED_ORIGINS: [process.env.SOCLE_ALLOWED_ORIGINS, ...allowedOrigins].filter(Boolean).join(',') },
+  });
   const verifierCompte = annuaire ? creerVerificateurDeCompte(annuaire) : null;
 
   let gatewayActuel = gatewayUrl || null;

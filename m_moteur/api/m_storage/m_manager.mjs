@@ -360,7 +360,7 @@ export class DataManager {
     // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
     // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
     const empty = !this.parts.has(userId);
-    const contexte = { userId, vue: vue ?? this.#emptyPartitionView(initialLots), empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    const contexte = { userId, ecran: Boolean(screens), vue: vue ?? this.#emptyPartitionView(initialLots), empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -434,6 +434,9 @@ export class DataManager {
   callReadOnlyFunction(fnName, params = []) {
     return this.engine.callReadOnlyFunction(fnName, params);
   }
+
+  /** Tables présentes dans ces schémas (surveillance) ; `null` si le moteur ne sait pas les compter. */
+  schemaTables(noms) { return this.engine?.schemaTables?.(noms) ?? Promise.resolve(null); }
 
   pgHealthStats() {
     return this.engine.pgHealthStats();
@@ -548,7 +551,15 @@ export class DataManager {
           }
           throw err;
         }
-        if (outcome.unchanged) return outcome.value;
+        if (outcome.unchanged) {
+          // Demande déjà traitée (rejeu, clics simultanés) : la suite relit l'état présent, pas la vue prise avant l'attente.
+          const appel = DATA_CONTEXT.getStore();
+          if (!all && appel?.vue && !appel.ecran && appel.userId === key && this.parts.has(key)) {
+            appel.vue = base;
+            appel.empty = false;
+          }
+          return outcome.value;
+        }
         // Une lecture d'écran qui écrit elle-même relit l'état qu'elle vient d'écrire.
         const contexte = DATA_CONTEXT.getStore();
         if (contexte?.vue) contexte.vue = null;
