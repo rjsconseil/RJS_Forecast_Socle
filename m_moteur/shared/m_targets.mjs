@@ -1,6 +1,6 @@
 // Cibles sémantiques neutres (DEC-03) : décrivent la destination métier d'un lien ou d'un renvoi
 // sans présumer du préfixe d'URL ni de l'interface (BPM-Astra, Mon projet de vie, ou future interface).
-// Aligné sur le vocabulaire déjà posé par `api/src/modules/bpm/closing-checks.mjs`.
+// Aligné sur le vocabulaire déjà posé par `api/src/modules/mon-projet-de-vie/closing-checks.mjs`.
 
 export const SEMANTIC_PAGES = Object.freeze([
   'home',

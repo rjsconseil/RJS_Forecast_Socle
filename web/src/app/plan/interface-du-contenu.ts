@@ -8,7 +8,7 @@ import { locate } from './site-plan';
 
 /**
  * L'interface dont le contenu s'applique à une adresse : l'application de sa zone. Une interface spécifique qui a un
- * fork de contenu (api/src/socle/rjsf-texte/contenus/<id>/) écrit avec lui ; toute autre adresse, avec le standard.
+ * fork de contenu (api/src/produit/textes/contenus/<id>/) écrit avec lui ; toute autre adresse, avec le standard.
  */
 export const interfaceDeLAdresse = (url: string): string | null => applicationOf(locate(url.split(/[?#]/)[0]).zone?.id)?.id ?? null;
 

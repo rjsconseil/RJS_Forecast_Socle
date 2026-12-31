@@ -179,10 +179,25 @@ export function restoreSnapshot(systeme, parameters, tx, id, by, { droits = null
   }
   const before = addSnapshot(systeme, parameters, tx, { label: `Avant restauration de « ${snapshot.label} »`, by, automatic: true, preferencesDe: prefs.changes.length ? by : null, pruneIds });
   const note = `Restauration de « ${snapshot.label} »`;
-  for (const c of changes) {
-    const current = parameters.effective(tx.draft, c.key);
-    const value = c.toDefault ? current.defaultValue : c.to;
-    parameters.write(tx, c.key, value, { expectedRevision: current.revision, note, isDefault: c.toDefault, by, restoredFrom: snapshot.id });
+  // Deux réglages peuvent se contrôler l'un l'autre (séparateur décimal et séparateur des milliers) : une valeur refusée
+  // tant que l'autre n'est pas revenue est reprise au tour suivant. Un tour sans progrès rend le refus et n'écrit rien.
+  let attente = changes;
+  while (attente.length) {
+    const refus = [];
+    let premier = null;
+    for (const c of attente) {
+      const current = parameters.effective(tx.draft, c.key);
+      const value = c.toDefault ? current.defaultValue : c.to;
+      try {
+        parameters.write(tx, c.key, value, { expectedRevision: current.revision, note, isDefault: c.toDefault, by, restoredFrom: snapshot.id });
+      } catch (err) {
+        if (err?.code !== 'VALIDATION') throw err;
+        premier ??= err;
+        refus.push(c);
+      }
+    }
+    if (refus.length === attente.length) throw premier;
+    attente = refus;
   }
   // Les préférences du profil, dans la même écriture : chacune entre dans son journal (Mon compte).
   for (const c of prefs.changes) parameters.writeProfil(tx, by.id, c.key, c.to, { expectedRevision: c.revision, note });
@@ -211,6 +226,11 @@ export function importSettings(systeme, parameters, tx, input, by, { droits = nu
   if (!file.values || typeof file.values !== 'object' || Array.isArray(file.values)) fail('VALIDATION', 'Le fichier ne contient aucun réglage.', { field: 'fichier' });
   const values = {};
   const ignored = [];
+  // Les valeurs se contrôlent entre elles telles que le fichier les donne, pas contre celles d'aujourd'hui.
+  const apres = Object.create(tx.draft, { parameters: { value: { ...tx.draft.parameters } } });
+  for (const [key, saved] of Object.entries(file.values)) {
+    if (parameters.defs.has(key)) apres.parameters[key] = { key, value: saved?.value, isDefault: saved?.isDefault === true, revision: 0 };
+  }
   for (const [key, saved] of Object.entries(file.values)) {
     if (!parameters.defs.has(key)) { ignored.push(key); continue; }
     if (droits) {
@@ -223,7 +243,7 @@ export function importSettings(systeme, parameters, tx, input, by, { droits = nu
     const current = parameters.effective(tx.draft, key);
     const value = isDefault ? current.defaultValue : saved?.value;
     try {
-      parameters.validate(tx.draft, key, value);
+      parameters.validate(apres, key, value);
     } catch (err) {
       fail('VALIDATION', `Valeur refusée pour « ${current.label} » : ${err.message}`, { key });
     }

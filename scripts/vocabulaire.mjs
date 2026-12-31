@@ -1,7 +1,7 @@
 // Contrôle du vocabulaire de RJS_Forecast dans les sources du site (Réglages › Vocabulaire).
 //   npm run vocabulaire                  relevé : mots refusés et verbes écartés trouvés dans les textes du site
 //   npm run vocabulaire -- --verifier    échoue si un mot refusé ou un verbe écarté apparaît (CI)
-// Les listes viennent des valeurs d'origine du grand noyau (api/src/socle/vocabulaire.mjs) : un mot refusé est
+// Les listes viennent des valeurs d'origine du grand noyau (m_moteur/api/m_settings/m_vocabulary.mjs) : un mot refusé est
 // cherché dans tout texte visible (gabarits, libellés), un verbe écarté au début d'un bouton ou d'un libellé d'action.
 // Les commentaires ne comptent pas. Une ligne qui doit encore lire un ancien libellé (données déjà enregistrées)
 // le dit par le commentaire « vocabulaire: ancien libellé ».

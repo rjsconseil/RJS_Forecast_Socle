@@ -147,13 +147,14 @@ export function formatsOf(config) {
   ];
 }
 
-function validateCondition(cond, at) {
+function validateCondition(cond, at, natureOk) {
   if (cond === undefined) return;
   if (!isObj(cond)) fail('VALIDATION', `${at} : une condition { champ: [valeurs] } est attendue.`);
   for (const [field, rule] of Object.entries(cond)) {
     if (field === 'relies') {
       if (!isObj(rule) || !isText(rule.nature) || !isText(rule.champ)) fail('VALIDATION', `${at}.relies : { nature, champ, tous } est attendu.`);
-      validateCondition(rule.tous, `${at}.relies.tous`);
+      natureOk(rule.nature, `${at}.relies`);
+      validateCondition(rule.tous, `${at}.relies.tous`, natureOk);
       continue;
     }
     if (!(Array.isArray(rule) || (isObj(rule) && Array.isArray(rule.sauf)))) fail('VALIDATION', `${at}.${field} : une liste de valeurs ou { sauf: [...] } est attendue.`);
@@ -177,7 +178,7 @@ function validateEntry(entry, at, natureOk) {
   if (entry.relies !== undefined) {
     if (!isObj(entry.relies) || !isText(entry.relies.nature) || !isText(entry.relies.champ)) fail('VALIDATION', `${at}.relies : { nature, champ, termine } est attendu.`);
     natureOk(entry.relies.nature, `${at}.relies`);
-    validateCondition(entry.relies.termine, `${at}.relies.termine`);
+    validateCondition(entry.relies.termine, `${at}.relies.termine`, natureOk);
   }
   if (entry.vide !== undefined && typeof entry.vide !== 'string') fail('VALIDATION', `${at}.vide : un texte est attendu.`);
   if (entry.sinon !== undefined) validateEntry(entry.sinon, `${at}.sinon`, natureOk);
@@ -244,9 +245,9 @@ export function validateConfiguration(config, registry, provided = new Map()) {
     if (el.objet !== undefined && !(Array.isArray(el.objet) && el.objet.length === 2 && el.objet.every(isText))) fail('VALIDATION', `${at}.objet : [singulier, pluriel] est attendu.`);
     if (el.lien !== undefined && (!isText(el.lien) || !el.lien.startsWith('/'))) fail('VALIDATION', `${at}.lien : un chemin du site commençant par « / » est attendu.`);
     if (el.cible !== undefined && !isValidTargetTemplate(el.cible)) fail('VALIDATION', `${at}.cible : une cible sémantique valide { kind, … } est attendue.`);
-    validateCondition(el.filtre, `${at}.filtre`);
-    validateCondition(el.termine, `${at}.termine`);
-    validateCondition(el.horsTotaux, `${at}.horsTotaux`);
+    validateCondition(el.filtre, `${at}.filtre`, natureOk);
+    validateCondition(el.termine, `${at}.termine`, natureOk);
+    validateCondition(el.horsTotaux, `${at}.horsTotaux`, natureOk);
     if (el.statut !== undefined) validateEntry(el.statut, `${at}.statut`, natureOk);
     if (el.groupe !== undefined) validateEntry(el.groupe, `${at}.groupe`, natureOk);
     if (el.montant !== undefined) {
@@ -267,7 +268,7 @@ export function validateConfiguration(config, registry, provided = new Map()) {
     if (el.replanifier !== undefined) {
       const r = el.replanifier;
       if (!isObj(r) || !['PUT', 'POST'].includes(r.methode) || !isText(r.route) || !r.route.startsWith('/api/') || !isText(r.champ)) fail('VALIDATION', `${at}.replanifier : { methode: PUT | POST, route: "/api/…/{id}", champ, si? } est attendu.`);
-      validateCondition(r.si, `${at}.replanifier.si`);
+      validateCondition(r.si, `${at}.replanifier.si`, natureOk);
     }
     if (el.survol !== undefined) {
       if (!Array.isArray(el.survol)) fail('VALIDATION', `${at}.survol : une liste d'entrées est attendue.`);

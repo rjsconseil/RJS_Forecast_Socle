@@ -1,7 +1,7 @@
 // Calculs du site : les chiffres que le site calcule lui-même (pendant une saisie, sur les lignes d'une page) sont des
 // calculs du registre (Réglages › Calculs de base), déclarés une fois par le grand noyau avec leur formule. Le site lit
 // les formules en vigueur au démarrage (GET /api/reglages/bootstrap ou /api/reglages/calculs) et les évalue avec le
-// moteur partagé `shared/calc/formula.mjs` (REV-08) : une formule modifiée dans Réglages change aussi ces chiffres.
+// moteur partagé `m_moteur/shared/m_formulas.mjs` (REV-08) : une formule modifiée dans Réglages change aussi ces chiffres.
 //
 // Usage : `calcul('financement.enveloppeAugmentee', { enveloppe, ajout })` → nombre arrondi, ou null si une entrée manque.
 import { Injectable, inject } from '@angular/core';

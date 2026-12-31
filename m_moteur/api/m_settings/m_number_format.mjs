@@ -40,7 +40,8 @@ const decimalesDu = (style) => {
 /** Nombre selon les formats réglés, de `min` à `max` décimales (`insecable` : espace fine insécable des milliers). */
 export function nombre(value, max = 2, min = 0, insecable = false) {
   const f = activeFormats();
-  const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value);
+  const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value)
+    .replace(/^-(?=[0.,]+$)/, ''); // un montant arrondi à zéro ne garde pas son moins (« -0 € »)
   const groupe = f.separateurMilliers === 'espace' ? (insecable ? '\u202f' : ' ') : f.separateurMilliers === 'point' ? '.' : '';
   return raw.replace(/,/g, '\u0000').replace('.', f.separateurDecimal).replace(/\u0000/g, groupe);
 }

@@ -10,6 +10,7 @@ import {
   F_ENGINE_VERSION,
   f_assemble,
   f_createEngine,
+  f_createScript,
   f_install,
   f_installedVersion,
 } from '../../f_moteur/f_shell/f_shell.mjs';
@@ -133,6 +134,7 @@ export const DESCRIPTEUR_MOTEUR_FINANCEMENT = Object.freeze({
       keepResults: true,
     });
     const qi = (s) => `"${String(s).replaceAll('"', '""')}"`;
+    const versionAttendue = f_createScript({ assembly, schema: schemaEffectif, sensors }).version;
 
     return {
       version: engine.version,
@@ -161,11 +163,14 @@ export const DESCRIPTEUR_MOTEUR_FINANCEMENT = Object.freeze({
             JOIN pg_namespace rn ON rn.oid = ref.relnamespace
             WHERE sn.nspname = $1 AND rn.nspname NOT IN ($1, 'pg_catalog', 'information_schema')
           `, [schemaEffectif]);
-          const anomalies = Number(integ?.n ?? 0);
+          // Une autre version installée : le moteur refuse toutes ses opérations (STORAGE_NOT_READY), la santé doit le dire.
+          const aJour = installed === versionAttendue;
+          const anomalies = Number(integ?.n ?? 0) + (aJour ? 0 : 1);
           return {
             ok: anomalies === 0,
             anomalies,
             versionInstallee: installed,
+            versionAttendue,
             schema: schemaEffectif,
             dependancesExternesSql: Number(deps?.n ?? 0),
             hermetique: Number(deps?.n ?? 0) === 0,

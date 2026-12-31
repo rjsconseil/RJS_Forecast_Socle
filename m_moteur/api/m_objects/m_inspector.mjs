@@ -271,12 +271,13 @@ function labelOf(o) {
 }
 
 /** Une cellule texte commençant par = + - @ est neutralisée (injection de formule dans un tableur). */
-function toCsv(rows, columns) {
+/** Lignes → CSV ; un texte qui commence comme une formule de tableur est neutralisé, sauf un simple nombre négatif. */
+export function toCsv(rows, columns) {
   const cell = (v) => {
     if (v === null || v === undefined) return '';
     let s = Array.isArray(v) ? v.join('|') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`;
-    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s)) s = `'${s}`;
+    return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [columns.join(','), ...rows.map((r) => columns.map((c) => cell(r[c])).join(','))].join('\n') + '\n';
 }

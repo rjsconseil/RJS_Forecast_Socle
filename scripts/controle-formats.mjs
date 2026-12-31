@@ -1,5 +1,5 @@
 // Contrôle des formats : tout chiffre et toute date que le site ou le serveur écrit passe par les formats réglés pour
-// tout le site (Réglages › Formats et listes) : web/src/app/core/format.ts côté site, api/src/socle/format-chiffres.mjs
+// tout le site (Réglages › Formats et listes) : web/src/app/core/format.ts côté site, m_moteur/api/m_settings/m_number_format.mjs
 // côté serveur. Ailleurs, un `toLocaleString`, `toLocaleDateString`, `Intl.NumberFormat` ou `Intl.DateTimeFormat`
 // écrit un chiffre hors réglage, et un `getHours()` écrit une heure hors du format d'heure réglé (`heure(…)`).
 //   npm run controle:formats                 liste les écritures hors formats réglés

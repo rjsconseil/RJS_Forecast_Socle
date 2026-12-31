@@ -2,7 +2,7 @@
 // toute comparaison sur une colonne gouvernée par `PARAM_etats` (`status`, `entryStatus`, `cancelledFrom`, `state`,
 // `role`, `direction`, `cadence`, `fundingSource`, `plannedFundingSource`, `taskCostMode`, `reason`, `frequency`)
 // doit passer par les constantes `ETATS.*` ou les prédicats `PREDICATS_ETATS.*` / `estDansGroupe(...)` de
-// `shared/etats.mjs` (pilotés à l'exécution par la table PostgreSQL `PARAM_etats`), jamais par une chaîne écrite
+// `shared/produit/etats.mjs` (pilotés à l'exécution par la table PostgreSQL `PARAM_etats`), jamais par une chaîne écrite
 // en dur (`op.status === 'realized'`, `env.status === 'active'`, `o.direction === 'charge'`…).
 //   npm run controle:etats                 résumé par module et liste des comparaisons en dur
 //   npm run controle:etats -- --verifier   échoue si le compte dépasse le plafond (scripts/controle-etats-plafond.json)
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const MODULES = path.join(here, '..', 'api', 'src', 'modules');
 export const CEILING_PATH = path.join(here, 'controle-etats-plafond.json');
 
-// Champs et codes dérivés directement de la source unique `shared/etats.mjs` (zéro liste parallèle).
+// Champs et codes dérivés directement de la source unique `shared/produit/etats.mjs` (zéro liste parallèle).
 const CHAMPS = [...new Set(CATALOGUE_ETATS.flatMap((e) => e.tables.map((t) => t.champ)))];
 const CODES = [...new Set(CATALOGUE_ETATS.flatMap((e) => e.valeurs.map((v) => v.code)))];
 const ech = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -66,7 +66,7 @@ export const plafond = () => (!fs.existsSync(CEILING_PATH) ? Infinity : JSON.par
 export function verify(report = scan()) {
   const max = plafond();
   const problems = report.total > max
-    ? [`${report.total} comparaison(s) d’état écrite(s) en dur dans api/src/modules, plus que le plafond (${max}). Utiliser ETATS.* ou PREDICATS_ETATS.* (shared/etats.mjs).`]
+    ? [`${report.total} comparaison(s) d’état écrite(s) en dur dans api/src/modules, plus que le plafond (${max}). Utiliser ETATS.* ou PREDICATS_ETATS.* (shared/produit/etats.mjs).`]
     : [];
   return { problems, max };
 }

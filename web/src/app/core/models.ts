@@ -604,7 +604,7 @@ export interface EcranControle {
   detailSansFormat: string[];
 }
 /** Un champ fourni par le serveur et affiché tel quel. */
-/** Un champ du dictionnaire des champs : un chiffre affiché tel quel, son nom et sa source (api/src/socle/calc/champs.mjs). */
+/** Un champ du dictionnaire des champs : un chiffre affiché tel quel, son nom et sa source (api/src/produit/champs.mjs). */
 export interface ChampBrut {
   champ: string;
   nom: string | null;
@@ -621,7 +621,7 @@ export interface ChampBrut {
   /** Paramètre du nom (`metric-label.champ.<champ>`), réglable dans Réglages › Calculs de base. */
   labelParameter?: { key: string; revision: number; origin: string; updatedAt: string | null };
 }
-/** Familles de la carte des réglages (api/src/socle/carte-des-reglages.mjs). */
+/** Familles de la carte des réglages (m_moteur/api/m_services/m_introspection/m_settings_map.mjs). */
 export type FamilleDeLaCarte = 'calculs' | 'textes' | 'termes' | 'formats' | 'listes' | 'seuils' | 'parametres';
 /** Une page du site dans la carte des réglages : son écran, ses composants et les réglages qui la pilotent. */
 export interface PageDeLaCarte {

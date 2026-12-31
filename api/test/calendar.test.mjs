@@ -105,6 +105,7 @@ test('calendrier : une configuration invalide est refusée avec son emplacement'
   const base = () => structuredClone(socle.parameters.value(socle.state, 'calendrier.noyau'));
   const cases = [
     [(c) => (c.elements[0].nature = 'inconnue'), /nature d'objet inconnue/],
+    [(c) => (c.elements[0].filtre = { relies: { nature: 'inconnue', champ: 'projectId', tous: { status: ['done'] } } }), /relies : nature d'objet inconnue/],
     [(c) => (c.elements[0].couleur = 'fuchsia'), /couleur inconnue/],
     [(c) => (c.elements[1].id = c.elements[0].id), /figure deux fois/],
     [(c) => (c.elements[0].survol = [{ champ: 'title' }]), /a un libellé/],
