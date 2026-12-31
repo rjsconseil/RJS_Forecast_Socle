@@ -76,7 +76,10 @@ async function renommerMoteur(url) {
   await exigerSiteArrete(url);
   const schemas = await avecClient(url, schemasToRename);
   if (!schemas.length) return { base: nom, renamed: false, message: 'Aucun ancien nom du moteur dans cette base.' };
-  const sauvegarde = await sauvegarderEtCopier(url, 'avant-renommage');
+  // --sans-sauvegarde : pour une base trop grosse pour le disque, seule l'ancienne structure est gardée, sans aucune donnée.
+  const sauvegarde = args.includes('--sans-sauvegarde')
+    ? await sauvegarder(url, 'structure-avant-renommage', { structureSeule: true })
+    : await sauvegarderEtCopier(url, 'avant-renommage');
   console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
   await avecClient(maintenance, async (c) => {
     if ((await c.query('SELECT 1 FROM pg_database WHERE datname = $1', [modele])).rowCount) throw new Error(`La base « ${modele} » existe déjà : la supprimer ou la renommer d'abord.`);
@@ -215,7 +218,7 @@ try {
   } else if (commande === 'nettoyer') {
     resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
+    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);
