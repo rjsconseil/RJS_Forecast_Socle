@@ -42,13 +42,18 @@ export function configurationEssais(source = process.env) {
   return { env, concurrence, aPurger: propre ? env.SOCLE_ESSAI_POOL : null };
 }
 
+/** Trie une liste de fichiers par taille décroissante (ordonnancement LPT : lance les suites les plus lourdes en premier et équilibre les lots). */
+function trierParTailleDecroissante(fichiers) {
+  return [...fichiers].sort((a, b) => (fs.statSync(b).size - fs.statSync(a).size) || a.localeCompare(b, 'en'));
+}
+
 export async function lancerEssais({ couverture = false, fichiers = [], shard = process.env.SOCLE_TEST_SHARD, lcovPath = null } = {}) {
   const { env, concurrence, aPurger } = configurationEssais();
   const lot = lireShard(shard);
   const cibles = fichiers.length
     ? fichiers
     : lot
-      ? partitionnerFichiers(listerFichiersEssais(), lot.index, lot.total)
+      ? partitionnerFichiers(trierParTailleDecroissante(listerFichiersEssais()), lot.index, lot.total)
       : ['api/test/*.test.mjs'];
   if (lcovPath) fs.mkdirSync(path.dirname(lcovPath), { recursive: true });
   const reporters = couverture
