@@ -8,13 +8,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:http';
 import { makeSocle, socleEssai } from './helpers.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
-import { INTERFACES_A_PAQUET, INTERFACES_SPECIFIQUES, paquetDeTextes, parametreDesTextes, TEXTES_DE_TOUT_LE_SITE, TEXTES_ORIGINE, TEXTES_PARAMETER } from '../src/moteur/m_services/m_texte/m_index.mjs';
-import { ENTREE_DU_SITE } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
-import { usagesDesTextes } from '../src/moteur/m_services/m_texte/m_usages_du_site.mjs';
+import { INTERFACES_A_PAQUET, INTERFACES_SPECIFIQUES, paquetDeTextes, parametreDesTextes, TEXTES_DE_TOUT_LE_SITE, TEXTES_ORIGINE, TEXTES_PARAMETER } from '../../m_moteur/api/m_services/m_text/m_index.mjs';
+import { ENTREE_DU_SITE } from '../../m_moteur/api/m_services/m_text/m_site_catalog.mjs';
+import { usagesDesTextes } from '../../m_moteur/api/m_services/m_text/m_site_usages.mjs';
 
 const PROPRIETAIRE = new Map(TEXTES_DE_TOUT_LE_SITE.map((t) => [t.cle, t.interface ?? null]));
 const usages = usagesDesTextes({ entree: ENTREE_DU_SITE, connues: new Set(PROPRIETAIRE.keys()) });

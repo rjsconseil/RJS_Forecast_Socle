@@ -1,28 +1,29 @@
-// Garde-fou de la base : relit les objets SQL (base-de-donnees/moteur et base-de-donnees/objets) et le code du site (api/src) :
+// Garde-fou de la base : relit les objets SQL (m_moteur/base-de-donnees et base-de-donnees/objets) et le code du site (api/src) :
 //   - NOMS :
 //       * Moteur (priorité absolue, schéma unique) : M_FUNC_…, M_PROC_…, M_VIEW_…, M_TRIG_…, M_EXT_…
 //       * Sections métier : PROC_<SEC>_…, FUNC_<SEC>_…, VIEW_<SEC>_…, TRIG_PRE|AFT|UPD_<SEC>_…
-//   - PROCÉDURES : chaque procédure déclarée (via M_PROC_declarer_procedure ou écrite à la main) suit le cadre unique
-//     (M_PROC_executer_traitement) et appartient à un lot complet PROC_<SEC>_lot ;
+//   - PROCÉDURES : chaque procédure déclarée (via M_PROC_declare_procedure ou écrite à la main) suit le cadre unique
+//     (M_PROC_run_treatment) et appartient à un lot complet PROC_<SEC>_lot ;
 //   - INSTALLATION À PART : aucune DDL dans api/src ;
 //   - Aucune lecture hors procédure et aucune vue métier : plafonds à zéro dans scripts/controle-procedures-plafond.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../m_moteur/shared/m_registrations.mjs';
 import { estNomMExtValide } from './controle-moteur.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SQL_DIR = path.join(here, '..', 'base-de-donnees', 'objets');
-const MOTEUR_SQL_DIR = path.join(here, '..', 'base-de-donnees', 'moteur');
+const MOTEUR_SQL_DIR = path.join(here, '..', 'm_moteur', 'base-de-donnees');
 const SITE_DIR = path.join(here, '..', 'api', 'src');
+const MOTEUR_API_DIR = path.join(here, '..', 'm_moteur', 'api');
 export const CEILING_PATH = path.join(here, 'controle-procedures-plafond.json');
 /** Préfixes de section admis : ceux du socle, ceux du Moteur 2 (PRG, EXP) et celui de chaque application inscrite. */
 export const SECTIONS = ['MQ', 'MP', 'MB', 'PT', 'CL', 'FN', 'PRG', 'EXP', ...FICHES.flatMap((f) => (f.section ? [f.section.prefix] : [])), 'REG', 'SY', 'PARAM'];
 /** Préfixe de sorte de chaque objet (section métier et moteur M_). */
 export const SORTES = { VIEW: ['VIEW'], FUNCTION: ['FUNC'], PROCEDURE: ['PROC'], TRIGGER: ['TRIG_PRE', 'TRIG_AFT', 'TRIG_UPD'] };
 const SORTES_MOTEUR = { VIEW: ['M_VIEW', 'M_EXT'], FUNCTION: ['M_FUNC', 'M_EXT'], PROCEDURE: ['M_PROC'], TRIGGER: ['M_TRIG'] };
-const OUTILS_M = ['mode_valide', 'empreinte', 'resultat_a_jour', 'verrou'].map((n) => `"M_FUNC_${n}"`).concat('"M_PROC_noter_resultat"');
+const OUTILS_M = ['mode_is_valid', 'fingerprint', 'result_is_current', 'lock'].map((n) => `"M_FUNC_${n}"`).concat('"M_PROC_record_result"');
 
 /** Le nom d'un objet suit-il la règle « M_ (moteur) » ou « sorte puis section » ? Rend le problème, ou null. */
 export function problemeDeNom(sorte, nomComplet) {
@@ -82,20 +83,20 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR, moteurDir = (dir === 
     if (p) problemes.push(p);
   }
 
-  const cadreM = /CREATE OR REPLACE PROCEDURE "M_PROC_executer_traitement"\([\s\S]*?\)\s*LANGUAGE \w+(?:\s+SET\s+[\w.]+\s*=\s*\S+)*\s+AS \$\$([\s\S]*?)\$\$;/m.exec(tout);
+  const cadreM = /CREATE OR REPLACE PROCEDURE "M_PROC_run_treatment"\([\s\S]*?\)\s*LANGUAGE \w+(?:\s+SET\s+[\w.]+\s*=\s*\S+)*\s+AS \$\$([\s\S]*?)\$\$;/m.exec(tout);
   if (cadreM) {
     for (const outil of OUTILS_M) {
       if (!cadreM[1].includes(outil)) {
-        problemes.push(`"M_PROC_executer_traitement" : doit passer par ${outil}.`);
+        problemes.push(`"M_PROC_run_treatment" : doit passer par ${outil}.`);
       }
     }
   }
 
   const autoSections = new Set();
-  for (const m of tout.matchAll(/CALL\s+"M_PROC_declarer_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
+  for (const m of tout.matchAll(/CALL\s+"M_PROC_declare_procedure"\(\s*'([A-Z]+)'\s*,\s*'(\w+)'/g)) {
     const [, section, traitement] = m;
     if (!SECTIONS.includes(section)) {
-      problemes.push(`M_PROC_declarer_procedure : section « ${section} » inconnue.`);
+      problemes.push(`M_PROC_declare_procedure : section « ${section} » inconnue.`);
       continue;
     }
     const nom = `PROC_${section}_${traitement}`;
@@ -124,10 +125,10 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR, moteurDir = (dir === 
     const sorties = ['INOUT resultat refcursor', 'INOUT issue text', 'INOUT empreinte text'];
     if (params.slice(-3).join(', ') !== sorties.join(', ')) problemes.push(`${nom} : doit finir par (${sorties.join(', ')}).`);
     for (const p of params.slice(3, -3)) if (!/^input_\w+ \w+/.test(p)) problemes.push(`${nom} : paramètre « ${p} » : une entrée calculée ailleurs se nomme input_… et a son type.`);
-    const viaCadreM = cadreM && corps.includes(`"M_PROC_executer_traitement"('${nom}'`);
+    const viaCadreM = cadreM && corps.includes(`"M_PROC_run_treatment"('${nom}'`);
     if (viaCadreM) {
-      if (!new RegExp(`"M_PROC_declarer_procedure"\\(\\s*'${section}'\\s*,\\s*'${traitement}'`).test(tout)) {
-        problemes.push(`${nom} : déclaration M_procedures manquante ("M_PROC_declarer_procedure").`);
+      if (!new RegExp(`"M_PROC_declare_procedure"\\(\\s*'${section}'\\s*,\\s*'${traitement}'`).test(tout)) {
+        problemes.push(`${nom} : déclaration M_procedures manquante ("M_PROC_declare_procedure").`);
       }
     } else {
       for (const outil of OUTILS_M) if (!corps.includes(outil)) problemes.push(`${nom} : doit passer par ${outil}.`);
@@ -141,10 +142,10 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR, moteurDir = (dir === 
     const lot = procedures.find((p) => p.lot && p.section === s);
     if (!lot) { problemes.push(`Section ${s} : lot complet « PROC_${s}_lot » manquant.`); continue; }
     if (lot.auto) continue;
-    const lotViaCadre = lot.corps.includes(`"M_PROC_executer_lot"('${s}'`);
+    const lotViaCadre = lot.corps.includes(`"M_PROC_run_batch"('${s}'`);
     for (const p of procedures.filter((x) => !x.lot && x.section === s)) {
       if (lotViaCadre) {
-        if (!new RegExp(`"M_PROC_declarer_procedure"\\(\\s*'${s}'`).test(tout)) {
+        if (!new RegExp(`"M_PROC_declare_procedure"\\(\\s*'${s}'`).test(tout)) {
           problemes.push(`PROC_${s}_lot ne couvre pas ${p.nom}.`);
         }
       } else if (!lot.corps.includes(`"${p.nom}"`)) {
@@ -152,10 +153,10 @@ export function analyser(dir = SQL_DIR, { site = SITE_DIR, moteurDir = (dir === 
       }
     }
   }
-  const ddl = site ? ddlDuSite(site) : [];
+  const ddl = site ? [...ddlDuSite(site), ...(site === SITE_DIR ? ddlDuSite(MOTEUR_API_DIR) : [])] : [];
   for (const ou of ddl) problemes.push(`${ou} : instruction DDL dans le code du site ; la base se met en place par son installateur (base-de-donnees/).`);
-  // Une lecture passe par une procédure (p_lecture) : un objet métier qui écrit lui-même dans M_lectures la contourne.
-  const lecturesSelect = Array.from(lireSql(dir).matchAll(/INSERT INTO "M_lectures"[^;]*?VALUES\s*\(\s*'(\w+)'/g), (x) => x[1]);
+  // Une lecture passe par une procédure (p_lecture) : un objet métier qui écrit lui-même dans M_readings la contourne.
+  const lecturesSelect = Array.from(lireSql(dir).matchAll(/INSERT INTO "M_readings"[^;]*?VALUES\s*\(\s*'(\w+)'/g), (x) => x[1]);
   const vues = Array.from(tout.matchAll(/CREATE OR REPLACE VIEW "?(\w+)"?/g), (x) => x[1])
     .filter((v) => !v.startsWith('M_'));
   return { procedures: [...new Set(procedures.map((p) => p.nom))], problemes, totaux: { lecturesSansProcedure: lecturesSelect.length, vues: vues.length }, lecturesSelect, vues, ddl };

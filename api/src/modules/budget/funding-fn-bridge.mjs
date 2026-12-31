@@ -9,8 +9,8 @@
 //        (`MP_tasks.allocatedShareCents` + jauge) et sur le budget parent (création du revenu de retour).
 //   3. Maintient les 3 colonnes financières de `MP_tasks` (`allocatedShareCents`, `effectiveSpentCents`, `budgetGaugeCents`
 //      non bornée) directement depuis PostgreSQL (`PROC_FN_ventilations`, zéro calcul JS).
-import { today } from '../../moteur/m_horloge.mjs';
-import { lectureEnVigueur } from '../../moteur/m_lectures/m_lectures.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { lectureEnVigueur } from '../../../../m_moteur/api/m_readings/m_readings.mjs';
 import { CADENCE_LABEL } from './recurrence.mjs';
 import { toEuros } from './views.mjs';
 import { fmt } from './funding-rules.mjs';

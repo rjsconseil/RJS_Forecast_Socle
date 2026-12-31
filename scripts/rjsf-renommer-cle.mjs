@@ -11,10 +11,10 @@
 // et des ambiguïtés (ambiguites.json), et note l'ancienne clé dans `clesRenommees` (ancienne → nouvelle) : les réglages
 // déjà enregistrés (mots, textes réglés, points de restauration) qui portent l'ancienne clé suivent la nouvelle à la lecture.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { ecrireCatalogueDuSite } from '../api/src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
+import { ecrireCatalogueDuSite } from '../m_moteur/api/m_services/m_text/m_site_catalog.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLE_GENERIQUE, cleEnVigueur, cleGenerique, migrerTrous } from '../shared/moteur/m_texte.mjs';
+import { CLE_GENERIQUE, cleEnVigueur, cleGenerique, migrerTrous } from '../m_moteur/shared/m_text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER = join(ROOT, 'api', 'src', 'socle', 'rjsf-texte');

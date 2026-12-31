@@ -3,6 +3,43 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Revue de la plateforme : droits, exploitation, exactitude et documentation — 31 décembre 2026
+
+- **Droits** : le moteur du site applique désormais `adminOnly` à toute route qui le déclare, y compris sur la Jambe 2 seule. Dans la Forge, écrire du code, des identifiants ou la topologie est réservé à l'administrateur, et aucune demande ne choisit l'emplacement des fichiers. Les commandes d'exploitation réelles exigent l'administrateur.
+- **Moteurs autonomes** : ils vérifient que le compte et la session existent encore, contrôlent l'origine des appels comme les CHUB, et réservent à l'administrateur un réglage ou une formule qui vaut pour tous. Leurs réponses d'erreur ne montrent plus de détail technique.
+- **Commandes longues** : sauvegarde, préparation et travail de nuit ne sont plus coupés à 20 s ni à 5 min. L'écran répond « toujours en cours » après 20 s et le résultat final est enregistré. La « dernière nuit » affichée est bien la plus récente (c'était la plus ancienne).
+- **Travail de nuit borné** : 60 min de contrôles et 60 min de préparation au plus, profils récents d'abord (`SOCLE_NUIT_CONTROLES_MINUTES`, `SOCLE_NUIT_PREPARATION_MINUTES`). La recopie d'une base lit chaque table une seule fois.
+- **Couper les sauvegardes** : `SOCLE_SAUVEGARDES=non` dans `api/data/site.env` arrête toutes les sauvegardes (nuit, mises à jour, déploiement, Exploitation). État du site le dit au lieu d'annoncer un retard.
+- **Surveillance** : les cinq schémas sont mesurés, `2IAM` compris ; rien n'est affiché « OK » sans mesure.
+- **Exactitude** : deux créations identiques arrivant en même temps pouvaient répondre « introuvable » à la seconde ; créer une enveloppe par `/api/financement` répondait une erreur après avoir écrit ; un code de secours de la double authentification pouvait servir deux fois en même temps ; les codes numérotés (tickets, incidents, tâches, risques, articles) pouvaient se répéter ; un ticket rouvert gardait sa date de résolution.
+- **Documentation** alignée sur le code : architecture (cinq schémas mesurés), README, variables de déploiement, guides d'exploitation, fiches EP et OUT.
+- Essais : `api/test/revue-droits-et-commandes.test.mjs`.
+
+## Socle — Le moteur du site en anglais, rangé dans `m_moteur/` — 30 décembre 2026
+
+- **Un seul dossier** : `api/src/moteur/`, `shared/moteur/` et `base-de-donnees/moteur/` deviennent `m_moteur/api/`, `m_moteur/shared/` et `m_moteur/base-de-donnees/`, comme `f_moteur/`.
+- **Noms en anglais** : tout nom préfixé `M_` ou `m_` (tables, fonctions, procédures, branchements, fichiers, fonctions JavaScript). Correspondance complète : [MOTEUR-NOMS-ANGLAIS.md](docs/socle/MOTEUR-NOMS-ANGLAIS.md). Les tables `REG_*` et `SY_creation_requests` gardent leur nom.
+- **Mise à niveau** : `npm run base:renommer-moteur`, site arrêté, renomme sur place sans recopier les données (sauvegarde avant, ou `--sans-sauvegarde` pour ne garder que l'ancienne structure, tout ou rien, comparaison avec une base neuve ; 31 s pour 1,5 million de profils d'essai). `npm run base:mettre-a-jour` reprend aussi une base aux anciens noms, dans tous ses schémas ; `npm run base:verifier` lit encore une base pas encore mise à niveau. Essais : `api/test/moteur-noms-anglais.test.mjs`, `api/test/moteur-renommage-sur-place.test.mjs`.
+- **Aucun calcul, aucune donnée, aucune réponse du site ne change.**
+
+## Socle — Plusieurs CHUB, et une jambe 2 qui ne dépend d'aucun — 30 décembre 2026
+
+- **Autant de CHUB qu'on veut** : une liste `chubs` dans la topologie. Chacun a son lot d'applications, ses services, son moteur du site et sa propre copie du moteur de Financement, dans son schéma ou sa base. Sans autre CHUB déclaré, rien ne change.
+- **Une seule adresse** : la façade mène au CHUB demandé (`/api/c/<id>/…`, en-tête ou porte ouverte). Une session par CHUB, jamais mélangées.
+- **Jambe 2 indépendante** : elle ne lit plus les tables de la Jambe 1. Elle interroge un annuaire signé, commun à tous les CHUB, et continue quand l'un d'eux, ou tous, s'arrêtent.
+- **Commandes** : `npm run base:installer:chub` ; `base:mettre-a-jour` emporte tous les CHUB de la base ; `npm start` lance chaque CHUB et ses répliques, et relance seul celui qui tombe.
+- **Corrigé** : `npm start` ne lançait pas les répliques de la Jambe 1 que l'aiguilleur sollicitait ; enregistrer la topologie depuis la Forge éteignait les moteurs autonomes 2IAM et Financement.
+- Guide : [docs/socle/MULTI-CHUB.md](docs/socle/MULTI-CHUB.md). Essais : `api/test/multi-chub.test.mjs`.
+
+## Socle — Montée en charge, premier cycle à 1,5 million de profils : performance des trois moteurs — 30 décembre 2026
+
+- **Lire un profil** : ses lignes, son journal et ses instantanés se lisent avec des requêtes préparées une fois par connexion ; `M_objet_meta` est lue une fois au lieu d'être jointe à chaque table. Les contrôles de révision ont leur propre petit groupe de connexions (`SOCLE_PG_FAST_POOL`).
+- **Versions par profil** : une table de détail (`M_details`) ne périme plus les résultats gardés de tous les profils, seulement ceux du profil propriétaire (`M_FUNC_trig_version_parent_*`).
+- **Résultats gardés, au choix** : `CALL "M_PROC_regler_materialisation"(procédure, actif, raison, purger)` fait calculer une procédure à la volée, sans rien garder (`M_materialisation_exclusions`).
+- **Répliques de la Jambe 1** : l'aiguilleur garde chaque profil sur la même réplique (`SOCLE_J1_REPLICAS_URLS`) et `/healthz` les compte toutes.
+- **Moteur 2IAM** : les 13 demandes passent par le service autonome ; surface d'exécution et statistiques du journal gardées en mémoire.
+- **Deux défauts corrigés à la relecture** : les premiers accès simultanés d'un même profil à la Jambe 2 étaient refusés (19 sur 20) ; un élément archivé dans 2IAM restait exécutable jusqu'à dix secondes. Essais : `api/test/stress-cycle1-consolidation.test.mjs`.
+
 ## Socle — Autonomie complète du Moteur du site `M_` (rechargement découplé, installation déclarative, désinstallateur 2 temps et trigger `M_transitions`) — 26 décembre 2026
 
 - **Découplage intégral de `m_recharger.mjs` (`110/111` fichiers moteur 100 % autonomes)** :
@@ -442,7 +479,6 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Lancement commun des essais et de la couverture, nettoyage limité au pool courant et fermeture des connexions après un échec.
 - Reprise par lots sans conversion des grands entiers en nombres JavaScript. Une table imprévue contenant des données interrompt la migration.
 - Certification du paquet installé en environnement isolé, contrôle de l’attestation et refus des audits incomplets.
-
 
 ## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
 

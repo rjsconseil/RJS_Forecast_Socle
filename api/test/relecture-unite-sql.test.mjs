@@ -4,14 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { auPrefixeDuneApplication } from './helpers/applications.mjs';
-import { planRelecture } from '../src/moteur/m_lectures/m_relecture.mjs';
-import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
-import { screenData } from '../src/moteur/m_lectures/m_donnees_ecran.mjs';
-import { lireLots } from '../src/moteur/m_stockage/m_ecrans.mjs';
+import { planRelecture } from '../../m_moteur/api/m_readings/m_reread.mjs';
+import { UniteSql } from '../../m_moteur/api/m_storage/m_sgbd.mjs';
+import { screenData } from '../../m_moteur/api/m_readings/m_screen_data.mjs';
+import { lireLots } from '../../m_moteur/api/m_storage/m_screens.mjs';
 import { camille, key, operation } from './helpers.mjs';
 
 test('S5c · chaque lecture nommée est servie par une procédure ; les lectures simples ne gardent aucun résultat', async (t) => {
@@ -20,7 +20,7 @@ test('S5c · chaque lecture nommée est servie par une procédure ; les lectures
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
-    const { rows: lectures } = await c.query('SELECT nom, procedure FROM "M_lectures" ORDER BY nom');
+    const { rows: lectures } = await c.query('SELECT nom, procedure FROM "M_readings" ORDER BY nom');
     assert.equal(lectures.filter((l) => !auPrefixeDuneApplication(l.procedure ?? '')).length, 52);
     assert.deepEqual(lectures.filter((l) => !l.procedure).map((l) => l.nom), []);
 
@@ -36,7 +36,7 @@ test('S5c · chaque lecture nommée est servie par une procédure ; les lectures
       const { rows: [r] } = await c.query('CALL "PROC_MQ_mouvements"($1::text, $2::date, $3::text, NULL, NULL, NULL)', ['personne', '2026-11-15', mode]);
       assert.equal(r.issue, 'direct', mode);
       assert.ok(r.empreinte, 'empreinte des entrées toujours donnée');
-      const { rows: [cadre] } = await c.query(`CALL "M_PROC_executer_traitement"('PROC_MQ_mouvements', $1::text, $2::date, $3::text, NULL, NULL, NULL)`, ['personne', '2026-11-15', mode]);
+      const { rows: [cadre] } = await c.query(`CALL "M_PROC_run_treatment"('PROC_MQ_mouvements', $1::text, $2::date, $3::text, NULL, NULL, NULL)`, ['personne', '2026-11-15', mode]);
       assert.equal(cadre.issue, 'direct', `cadre commun, ${mode}`);
       await c.query('COMMIT');
     }
@@ -45,7 +45,7 @@ test('S5c · chaque lecture nommée est servie par une procédure ; les lectures
     assert.equal(entrees.issue, 'entrees');
     await c.query('COMMIT');
     await assert.rejects(c.query('CALL "PROC_MQ_mouvements"($1::text, $2::date, $3::text, NULL, NULL, NULL)', ['personne', '2026-11-15', 'autre']), /Mode de lancement inconnu/);
-    const { rows: [{ n }] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE "empreinteResultat" IS NOT NULL');
+    const { rows: [{ n }] } = await c.query('SELECT count(*)::int AS n FROM "M_fingerprints" WHERE "empreinteResultat" IS NOT NULL');
     assert.equal(n, 0, 'aucun résultat gardé');
   } finally {
     await c.end();
@@ -77,7 +77,7 @@ test('S5c · relecture sélective épargne les lots indépendants et reste bit-�
   const enMemoire = await socle.store.within(ctx.userId, () => screenData(socle.stateOf(ctx)));
   const c = await socle.store.engine.pool.connect();
   try {
-    const { rows } = await c.query('SELECT nom, texte FROM \"M_lectures\" ORDER BY nom');
+    const { rows } = await c.query('SELECT nom, texte FROM \"M_readings\" ORDER BY nom');
     const lectures = rows.map((r) => [r.nom, r.texte]);
     await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const frais = await lireLots(c, lectures, ctx.userId, enMemoire.day, lectures.map(([n]) => n));

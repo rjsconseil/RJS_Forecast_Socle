@@ -3,11 +3,11 @@
 // Il fournit les variables sources des calculs ; il ne présente aucun chiffre lui-même.
 // Ses interfaces sont des interfaces de test : la création métier passe par le niveau applicatif.
 import { projectVariables, fundingChecks } from './project-analysis.mjs';
-import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { tous } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { budgetConsommationsLectures, budgetLectures } from './lectures.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { entierPositif, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { check } from '../../../../m_moteur/api/m_objects/m_inspector.mjs';
+import { entierPositif, integer, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { TASK_COST_MODES, essentielDe } from './funding-rules.mjs';
 import { budgetLines, CAP_LEVEL_PCT, capLevelOf, capReport, costCenterRefOf, isNearCap, NEAR_CAP_USED_PCT, periodSum } from './lines.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -27,10 +27,10 @@ import { gestesDuBudget } from './gestes.mjs';
 import { porteePersonnelle } from './personnel.mjs';
 import { ouvrirBudgetPartage } from './partage/index.mjs';
 import { LIENS_PARTAGES, partageNatures, partageSchema } from './partage/schema.mjs';
-import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
-import { m_declarerParametreFamille } from '../../moteur/m_reglages/m_droits.mjs';
+import { limiteDeStructure } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
+import { m_declareFamilyParameter } from '../../../../m_moteur/api/m_settings/m_rights.mjs';
 
-m_declarerParametreFamille('budget.centresStandards', 'formats');
+m_declareFamilyParameter('budget.centresStandards', 'formats');
 
 /** Limite de structure (montrée dans Réglages) : nombre de périodes d'un objectif de surplus. */
 const PERIODES_SURPLUS = limiteDeStructure('objectif.periodesSurplus');
@@ -54,13 +54,13 @@ const DEFAULT_STANDARD_CENTERS = [
 
 export default {
   id: 'budget',
-  // Lectures nommées : chaque lot calculé par la base, déclaré ici (m_lectures.mjs).
+  // Lectures nommées : chaque lot calculé par la base, déclaré ici (m_readings.mjs).
   lectures: budgetLectures,
   consommationsLectures: budgetConsommationsLectures,
   // Pistons d'admission M_EXT_0_* vers les organes moteur M6→M9 (DAG étage 0).
   M_EXT_sql: [
     {
-      bus: 'M_EXT_0_mouvements',
+      bus: 'M_EXT_0_movements',
       tablesRequises: ['MQ_operations'],
       sql: `SELECT o.user_id, o.id, o."budgetId" AS conteneur_id,
                    CASE WHEN o."lineRef" IS NOT NULL THEN 'ligne' WHEN o."taskId" IS NOT NULL THEN 'task' END AS element_type,
@@ -95,7 +95,7 @@ export default {
             FROM "MB_recurrences" r`,
     },
     {
-      bus: 'M_EXT_0_evenements',
+      bus: 'M_EXT_0_events',
       tablesRequises: ['MQ_operations'],
       sql: `SELECT o.user_id, o.id, 'operation'::text AS sorte, o.date AS date_evt, o.label AS libelle,
                    o.status AS statut, o."budgetId" AS conteneur_id, o."taskId" AS element_id,
@@ -104,7 +104,7 @@ export default {
             WHERE o.status IN ('planned', 'realized') AND o.shared IS NOT TRUE`,
     },
     {
-      bus: 'M_EXT_0_liens_enveloppes',
+      bus: 'M_EXT_0_envelope_links',
       tablesRequises: ['M_envelopes', 'MP_core_projects', 'MB_budgets'],
       sql: `SELECT e.user_id, e.id AS enveloppe_id, b.id AS conteneur_id
             FROM "M_envelopes" e
@@ -113,7 +113,7 @@ export default {
             WHERE e."targetType" = 'coreProject'`,
     },
     {
-      bus: 'M_EXT_0_elements',
+      bus: 'M_EXT_0_items',
       tablesRequises: ['M_envelopes', 'MP_core_projects', 'MP_tasks'],
       sql: `SELECT e.user_id, e.id AS enveloppe_id, 'task'::text AS element_type, t.id AS element_id,
                    t."allocatedShareCents" AS part_allouee, t."plannedHours" AS unite_prevue,
@@ -125,7 +125,7 @@ export default {
             WHERE e."targetType" = 'coreProject'`,
     },
     {
-      bus: 'M_EXT_0_taxonomie',
+      bus: 'M_EXT_0_taxonomy',
       tablesRequises: ['MB_cost_centers'],
       sql: `SELECT c.user_id, c.id AS ref, c.id AS cle, c.label AS libelle, c.direction AS sens,
                    (1000000 + c.ord)::integer AS ordre, 'MB_cost_centers'::text AS origin_table
@@ -133,18 +133,18 @@ export default {
             WHERE c.shared IS NOT TRUE`,
     },
   ],
-  // Gardes M_EXT_G_* et hooks M_EXT_H_* déclaratifs exécutés automatiquement par M_EXT_L_muter dans la portée P1.
-  M_EXT_G_DeplacementTacheFinancee: {
+  // Gardes M_EXT_G_* et hooks M_EXT_H_* déclaratifs exécutés automatiquement par M_EXT_L_mutate dans la portée P1.
+  M_EXT_G_FundedTaskMove: {
     kind: 'task',
     mode: 'update',
     verifier: verifierDeplacementTache,
   },
-  M_EXT_H_RetourTacheTerminee: {
+  M_EXT_H_ReturnOnTaskDone: {
     kind: 'task',
     mode: 'update',
     apres: reagirStatutTache,
   },
-  M_EXT_H_SyncNomBudgetSurProjet: {
+  M_EXT_H_SyncBudgetNameToProject: {
     kind: 'coreProject',
     mode: 'update',
     apres(tx, project, _avant, socle) {
@@ -154,7 +154,7 @@ export default {
       }
     },
   },
-  M_EXT_G_CategorieChargeValide: {
+  M_EXT_G_ValidExpenseCategory: {
     kind: 'chargeCategory',
     mode: '*',
     verifier(tx, donnees, courant, socle) {
@@ -542,24 +542,25 @@ export default {
 
   routes(socle) {
     const s = socle.modules.budget;
+    const LOTS_SANS_RELECTURE = { lotsApres: [] };
     return [
       ['GET', '/api/budget/budgets', ({ ctx }) => s.listBudgets(ctx)],
       ['GET', '/api/budget/budgets/:id', ({ ctx, params }) => s.readBudget(ctx, params.id)],
       ['GET', '/api/budget/cost-centers', ({ ctx }) => s.costCenters(ctx)],
-      ['POST', '/api/budget/cost-centers', ({ ctx, body }) => s.addCustomCostCenter(ctx, body)],
-      ['POST', '/api/budget/operations', ({ ctx, body }) => s.createOperation(ctx, body)],
-      ['PUT', '/api/budget/operations/:id', ({ ctx, params, body }) => s.updateOperation(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/realize', ({ ctx, params, body }) => s.realizeOperation(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/cancel-realization', ({ ctx, params, body }) => s.cancelRealization(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/cancel', ({ ctx, params, body }) => s.cancelOperation(ctx, params.id, body)],
+      ['POST', '/api/budget/cost-centers', ({ ctx, body }) => s.addCustomCostCenter(ctx, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations', ({ ctx, body }) => s.createOperation(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/operations/:id', ({ ctx, params, body }) => s.updateOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/realize', ({ ctx, params, body }) => s.realizeOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/cancel-realization', ({ ctx, params, body }) => s.cancelRealization(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/cancel', ({ ctx, params, body }) => s.cancelOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
       ['GET', '/api/budget/recurrences', ({ ctx, query }) => s.recurrences(ctx, { budgetId: query.get('budgetId') || undefined })],
-      ['POST', '/api/budget/recurrences', ({ ctx, body }) => s.createRecurrence(ctx, body)],
-      ['PUT', '/api/budget/recurrences/:id', ({ ctx, params, body }) => s.updateRecurrence(ctx, params.id, body)],
-      ['POST', '/api/budget/recurrences/:id/settle', ({ ctx, params, body }) => s.settleOccurrence(ctx, params.id, body)],
-      ['PUT', '/api/budget/budgets/:id/caps', ({ ctx, params, body }) => s.setCaps(ctx, params.id, body)],
+      ['POST', '/api/budget/recurrences', ({ ctx, body }) => s.createRecurrence(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/recurrences/:id', ({ ctx, params, body }) => s.updateRecurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/recurrences/:id/settle', ({ ctx, params, body }) => s.settleOccurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/budgets/:id/caps', ({ ctx, params, body }) => s.setCaps(ctx, params.id, body), LOTS_SANS_RELECTURE],
       ['GET', '/api/budget/categories', ({ ctx, query }) => s.categories(ctx, { archived: query.get('archived') === 'true' })],
-      ['POST', '/api/budget/categories', ({ ctx, body }) => s.createCategory(ctx, body)],
-      ['PUT', '/api/budget/categories/:id', ({ ctx, params, body }) => s.updateCategory(ctx, params.id, body)],
+      ['POST', '/api/budget/categories', ({ ctx, body }) => s.createCategory(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/categories/:id', ({ ctx, params, body }) => s.updateCategory(ctx, params.id, body), LOTS_SANS_RELECTURE],
     ];
   },
 };

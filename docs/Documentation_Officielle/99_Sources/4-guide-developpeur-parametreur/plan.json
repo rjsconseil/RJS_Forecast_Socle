@@ -320,7 +320,7 @@
    },
    {
     "num": "8.3",
-    "page": 25
+    "page": 26
    }
   ],
   "M_app_module_params": [
@@ -369,13 +369,7 @@
     "page": 30
    }
   ],
-  "M_etats": [
-   {
-    "num": "4.2",
-    "page": 17
-   }
-  ],
-  "M_FUNC_reglage": [
+  "M_FUNC_setting": [
    {
     "num": "7",
     "page": 23
@@ -429,21 +423,7 @@
     "page": 31
    }
   ],
-  "M_lectures": [
-   {
-    "num": "4",
-    "page": 16
-   },
-   {
-    "num": "4.1",
-    "page": 16
-   },
-   {
-    "num": "4.2",
-    "page": 16
-   }
-  ],
-  "M_PROC_archiver_journal": [
+  "M_PROC_archive_journal": [
    {
     "num": "7",
     "page": 23
@@ -467,7 +447,27 @@
     "page": 16
    }
   ],
-  "M_reglages": [
+  "M_readings": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.1",
+    "page": 16
+   },
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_resultats": [
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_settings": [
    {
     "num": "2.1",
     "page": 10
@@ -485,10 +485,10 @@
     "page": 23
    }
   ],
-  "M_resultats": [
+  "M_states": [
    {
     "num": "4.2",
-    "page": 16
+    "page": 17
    }
   ],
   "M_transitions": [

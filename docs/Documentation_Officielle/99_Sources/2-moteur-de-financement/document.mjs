@@ -24,7 +24,7 @@ export default {
   courant: 'Moteur de Financement · Manuel de référence',
   version: '1.2',
   etat: 'proposée à la validation',
-  date: '30 décembre 2026',
+  date: '31 décembre 2026',
   couleurs: { a: '#0f766e', fonce: '#0b3b37', fond: '#e9f7f4', trait: '#9fd3ca' },
   schemas: ['financement.mjs'],
   moteur: {
@@ -52,7 +52,7 @@ export default {
     ['Référence', 'RJSF-MR-02'],
     ['Titre', 'Moteur de Financement, Manuel de référence'],
     ['Version', '1.2, proposée à la validation'],
-    ['Date', '30 décembre 2026'],
+    ['Date', '31 décembre 2026'],
     ['Responsable', 'Roosevelt JEAN-SIMON'],
     ['Rédaction', 'Équipe RJS Forecast (avec assistance IA), à partir du code, de la base installée et des documents du dépôt'],
     ['Validation', 'Version 1.1 validée par Roosevelt JEAN-SIMON ; version 1.2 en attente de sa validation'],

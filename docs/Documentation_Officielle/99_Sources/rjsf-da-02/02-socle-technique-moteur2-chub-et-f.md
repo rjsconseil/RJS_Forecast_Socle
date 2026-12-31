@@ -3,7 +3,7 @@ titre: Socle technique de la Jambe 2 — Moteur #2, CHUB #2 et Pivots Autonomes
 courant: Socle technique Moteur #2, CHUB #2 et Pivots
 chapeau: Anatomie des six strates techniques de la Jambe 2 : PostgreSQL 17 (2 schémas dédiés "Program" + "Operations" au sein des 5 schémas plateforme), Moteur #2 standard, 8 modules N0–N2 filtrés (Financement détaché vers :3440) et Pivot Autonome 2IAM (:3430).
 image: un châssis à six étages où tout ce qui se trouve sous le niveau N2 reste rigoureusement standard et identique à la Jambe 1
-pieces: `M_tables`, `M_procedures`, `M_lectures`, `M_transitions`, `M_app_signatures`, `M_app_groups`, `M_app_module_params`, `F_EXT_4_envelopes`, `F_VIEW_integrity`
+pieces: `M_tables`, `M_procedures`, `M_readings`, `M_transitions`, `M_app_signatures`, `M_app_groups`, `M_app_module_params`, `F_EXT_4_envelopes`, `F_VIEW_integrity`
 ---
 ## Les six strates hermétiques de la Jambe 2 (`S1` à `S6`)
 
@@ -17,7 +17,7 @@ La Jambe 2 reproduit fidèlement la stratification en **six strates hermétiques
 
 ## Cloisonnement PostgreSQL 17 — 2 schémas dédiés Jambe 2 (sur 5 schémas plateforme)
 
-Au sein des **5 schémas** de la base PostgreSQL 17 (`public`, `"Program"`, `"Operations"`, `"Financement"`, `"2IAM"` = `325` tables), la Jambe 2 exploite **2 schémas dédiés** (`135` tables, `154` routines), entièrement détachés de `"Financement"` (`:3440`) et reliés via Bi-CHUB au schéma autonome `"2IAM"` (`:3430`) (via la colonne `schema_name` ajoutée à `M_tables` dans le moteur `M_`, {{MR-01 § 15}}) :
+Au sein des **5 schémas socles** de la base PostgreSQL 17 (`public` `129` t., `"Program"`, `"Operations"`, `"Financement"`, `"2IAM"` = `326` tables socles, complétés de 2 schémas par CHUB supplémentaire), la Jambe 2 exploite **2 schémas dédiés** (`135` tables, `154` routines), entièrement détachés de `"Financement"` (`:3440`), **sans aucune lecture SQL sur les schémas CHUB** (annuaire signé HTTP `identity-directory.mjs`), et reliés via la façade au schéma autonome `"2IAM"` (`:3430`) (via la colonne `schema_name` ajoutée à `M_tables` dans le moteur `M_`, {{MR-01 § 15}}) :
 
 | Schéma PostgreSQL 17 | Rôle sur la Jambe 2 | Familles d’objets hébergées |
 |---|---|---|
@@ -39,7 +39,7 @@ Au sein des **5 schémas** de la base PostgreSQL 17 (`public`, `"Program"`, `"Op
 
 Depuis le détachement du Moteur de Financement hors de la Jambe 2 (`npm run base:detacher-financement-jambe2`, Option 3A), `api/src/modules/exploitation/index.mjs` applique **`MODULES_EXCLUS_JAMBE2_FINANCEMENT = Set(['financement', 'budget', 'patrimoine'])`** via **`filtrerModulesJambe2()`** au démarrage de CHUB #2 (`scripts/serveur-jambe2.mjs`). La Jambe 2 embarque ainsi exactement **`8` modules `N0`–`N2`** du socle commun (plus `14` `MIDDLEWARES_EXPLOITATION_N2` et `3` N3 = **`25` modules** montés sur Moteur `#2`) :
 
-1. **Niveau `N0` (3 modules)** : `users` (SSO zéro-secret J1→J2), `administration`, `object-management`.
+1. **Niveau `N0` (3 modules)** : `users` (**indépendance totale vis-à-vis de tout CHUB** via l’annuaire signé `shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`, profils `<chubId>:<email>`, `keepRoles`, coalescing anti-concurrence sur premier accès, tolérance à l’arrêt de tous les CHUB), `administration`, `object-management`.
 2. **Niveau `N1` (1 module)** : `core` (`MP_core_projects`, `MP_tasks` dans `"Program"`).
 3. **Niveau `N2` socle retenus (4 modules)** : `cycle`, `calendar`, `navigation`, `applications` (`financement`, `budget` et `patrimoine` sont exclus).
 4. **Détachement complet de `F_` (`:3440`)** : `financement.partage = false`, `symetrique = false`, `jambe2Detachee = true`, `prefixeJambe2 = null`. Le schéma `"Financement"` (`31` tables, `8` vues, `45` routines, `F_VIEW_integrity = 0`, `externalViewDeps = 0`) est rattaché à la Jambe 1 et servi en Pivot Autonome hors-jambe sur `:3440` (`6` demandes `CHUB.MOTEUR_FINANCEMENT.*`).

@@ -27,6 +27,7 @@ COPY --from=builder /app/api/src ./api/src
 COPY --from=builder /app/api/scripts ./api/scripts
 COPY --from=builder /app/api/generated ./api/generated
 COPY --from=builder /app/base-de-donnees ./base-de-donnees
+COPY --from=builder /app/m_moteur ./m_moteur
 COPY --from=builder /app/f_moteur ./f_moteur
 COPY --from=builder /app/shared ./shared
 COPY --from=builder /app/scripts/site-server.mjs ./scripts/site-server.mjs

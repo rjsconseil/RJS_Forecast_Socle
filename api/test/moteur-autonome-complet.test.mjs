@@ -1,11 +1,11 @@
 // Tests de validation des 3 évolutions d'autonomie du moteur M_ :
-//   1. Rechargement autonome base à base (`m_rechargerDepuis` découplé du site Forecast, avec migrations/renommages custom) ;
-//   2. Options déclaratives complètes dans `m_installerAutonome` (`etats`, `transitions`, `reglages`, `interfaces`,
+//   1. Rechargement autonome base à base (`m_reloadFrom` découplé du site Forecast, avec migrations/renommages custom) ;
+//   2. Options déclaratives complètes dans `m_installStandalone` (`etats`, `transitions`, `reglages`, `interfaces`,
 //      `applications`, `groupesApplications`, `recharger`, `restaurerCode`, `verifierTransitionsSql`) ;
-//   3. Désinstallateur symétrique à `f_uninstall` (`m_desinstallerAutonome` : 2 temps `data: false / true`,
+//   3. Désinstallateur symétrique à `f_uninstall` (`m_uninstallStandalone` : 2 temps `data: false / true`,
 //      anti-`CASCADE` SQLSTATE `2BP01`, restauration de code sur données conservées, suppression propre du schéma)
-//      + trigger SQL optionnel sur `M_transitions` (`M_PROC_attacher_triggers_transitions` / `M_PROC_detacher_triggers_transitions`).
-//   4. Exécution boîte noire hors dépôt (`/tmp`, 3 dossiers moteur uniquement, zéro fichier produit) incluant `m_recharger.mjs` !
+//      + trigger SQL optionnel sur `M_transitions` (`M_PROC_attach_transition_triggers` / `M_PROC_detach_transition_triggers`).
+//   4. Exécution boîte noire hors dépôt (`/tmp`, 3 dossiers moteur uniquement, zéro fichier produit) incluant `m_reload.mjs` !
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,12 +16,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import {
-  m_desinstallerAutonome,
-  m_installerAutonome,
-  m_rechargerDepuis,
-} from '../../base-de-donnees/moteur/m_autonome.mjs';
-import { m_creerMoteur } from '../src/moteur/m_index.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+  m_uninstallStandalone,
+  m_installStandalone,
+  m_reloadFrom,
+} from '../../m_moteur/base-de-donnees/m_standalone.mjs';
+import { m_createEngine } from '../../m_moteur/api/m_index.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
@@ -45,13 +45,13 @@ const moduleBase = {
   setup(socle) {
     const { om } = socle;
     return {
-      creerClient: (input) => om.M_EXT_L_muter('atelier.creerClient', { userId: null }, input, {
+      creerClient: (input) => om.M_EXT_L_mutate('atelier.creerClient', { userId: null }, input, {
         kind: 'client', mode: 'create', fields: { nom: input.nom }, options: { anonymous: true },
       }),
-      creerTicket: (ctx, input) => om.M_EXT_L_muter('atelier.creerTicket', ctx, input, {
+      creerTicket: (ctx, input) => om.M_EXT_L_mutate('atelier.creerTicket', ctx, input, {
         kind: 'ticket', mode: 'create', fields: { objet: input.objet, statut: input.statut ?? 'ouvert', heures: input.heures },
       }),
-      changerStatut: (ctx, id, input) => om.M_EXT_L_muter('atelier.changerStatut', ctx, input, {
+      changerStatut: (ctx, id, input) => om.M_EXT_L_mutate('atelier.changerStatut', ctx, input, {
         kind: 'ticket', mode: 'update', id, expectedRevision: true, fields: { statut: input.statut },
       }),
     };
@@ -127,11 +127,11 @@ const OPTIONS_DECL = {
     { id: 'suite_atelier', libelle: 'Suite Atelier', membres: ['app-web', 'app-mobile'] },
   ],
   sqlScripts: [
-    `CALL "M_PROC_synchroniser_filtre_etat"('FUNC_SY_ticket_actif', 'p_statut', 'SY_tickets', 'statut', 'actif');`,
+    `CALL "M_PROC_sync_state_filter"('FUNC_SY_ticket_actif', 'p_statut', 'SY_tickets', 'statut', 'actif');`,
     `CREATE OR REPLACE FUNCTION "FUNC_SY_tickets_heures"(p_user text, p_jour date)
      RETURNS TABLE (id text, heures numeric) LANGUAGE sql STABLE AS $$
        SELECT t.id, t.heures FROM "SY_tickets" t WHERE t.user_id = p_user ORDER BY t.ord $$;
-     CALL "M_PROC_declarer_procedure"('SY', 'tickets_heures', 1, 'autonome.sql', 'tickets_heures');`,
+     CALL "M_PROC_declare_procedure"('SY', 'tickets_heures', 1, 'autonome.sql', 'tickets_heures');`,
   ],
   verifierTransitionsSql: true,
 };
@@ -142,7 +142,7 @@ function urlPourSchema(baseHref, schema) {
   return u.href;
 }
 
-describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rechargerDepuis et m_desinstallerAutonome', () => {
+describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_reloadFrom et m_uninstallStandalone', () => {
   it('installe en déclaratif complet, vérifie le trigger SQL M_transitions, recharge sur base neuve et désinstalle en 2 temps (anti-CASCADE)', async () => {
     const racineUrl = new URL(adresseDesEssais());
     racineUrl.searchParams.delete('options');
@@ -161,19 +161,19 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
     let socle2 = null;
     try {
       // 1. Installation déclarative complète + trigger SQL optionnel sur M_transitions
-      const inst1 = await m_installerAutonome(url1, OPTIONS_DECL);
+      const inst1 = await m_installStandalone(url1, OPTIONS_DECL);
       assert.ok(inst1.tables >= 8);
 
-      socle1 = await m_creerMoteur({ pgUrl: url1, modules: MODULES_DECL });
+      socle1 = await m_createEngine({ pgUrl: url1, modules: MODULES_DECL });
       const pool1 = socle1.store.engine.pool;
 
       // Vérifier tous les catalogues déclaratifs peuplés sans SQL manuel
       const { rows: [cats] } = await pool1.query(`
-        SELECT (SELECT count(*)::int FROM "M_etats") AS etats,
+        SELECT (SELECT count(*)::int FROM "M_states") AS etats,
                (SELECT count(*)::int FROM "M_transitions") AS transitions,
-               "M_FUNC_reglage_entier"('atelier.seuilHeures') AS seuil_module,
-               "M_FUNC_reglage_booleen"('atelier.modeStrict') AS strict_decl,
-               (SELECT code FROM "M_FUNC_interface_active"()) AS iface_active,
+               "M_FUNC_setting_integer"('atelier.seuilHeures') AS seuil_module,
+               "M_FUNC_setting_boolean"('atelier.modeStrict') AS strict_decl,
+               (SELECT code FROM "M_FUNC_active_interface"()) AS iface_active,
                (SELECT count(*)::int FROM "M_app_signatures") AS apps,
                (SELECT count(*)::int FROM "M_app_groups") AS groupes
       `);
@@ -202,10 +202,10 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       // Un UPDATE d'une autre colonne (heures) ne déclenche pas de refus
       await pool1.query(`UPDATE "SY_tickets" SET heures = 5 WHERE id = $1`, [tkt.id]);
       // Détacher le trigger optionnel puis le rattacher
-      await pool1.query(`CALL "M_PROC_detacher_triggers_transitions"('SY_tickets')`);
+      await pool1.query(`CALL "M_PROC_detach_transition_triggers"('SY_tickets')`);
       await pool1.query(`UPDATE "SY_tickets" SET statut = 'ouvert' WHERE id = $1`, [tkt.id]);
       await pool1.query(`UPDATE "SY_tickets" SET statut = 'clos' WHERE id = $1`, [tkt.id]);
-      await pool1.query(`CALL "M_PROC_attacher_triggers_transitions"('SY_tickets')`);
+      await pool1.query(`CALL "M_PROC_attach_transition_triggers"('SY_tickets')`);
       await assert.rejects(
         () => pool1.query(`UPDATE "SY_tickets" SET statut = 'ouvert' WHERE id = $1`, [tkt.id]),
         (err) => err?.code === '23514',
@@ -213,16 +213,16 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       await socle1.close();
       socle1 = null;
 
-      // 3. Rechargement autonome base à base (`m_rechargerDepuis` découplé du site) vers `sch2`
+      // 3. Rechargement autonome base à base (`m_reloadFrom` découplé du site) vers `sch2`
       //    avec personnalisation préalable de `M_app_module_params` et migration déclarative custom !
       let migrationExec = false;
-      const inst2 = await m_installerAutonome(url2, {
+      const inst2 = await m_installStandalone(url2, {
         ...OPTIONS_DECL,
         interfaces: [
           { id: 1, code: 'standard', libelle: 'Standard', role: 'standard', basePath: '/std', actif: false },
           { id: 2, code: 'atelier-pro', libelle: 'Atelier Pro v2', role: 'specifique', basePath: '/pro', actif: false },
         ],
-        recharger: (client, plan) => m_rechargerDepuis(url1, client, plan, {
+        recharger: (client, plan) => m_reloadFrom(url1, client, plan, {
           renommages: {},
           migrations: [{
             id: 'custom_test_mig',
@@ -238,12 +238,12 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       assert.equal(migrationExec, true, 'Migration déclarative autonome exécutée');
       assert.equal(inst2.recharge.customMigTickets, 1);
 
-      socle2 = await m_creerMoteur({ pgUrl: url2, modules: MODULES_DECL });
+      socle2 = await m_createEngine({ pgUrl: url2, modules: MODULES_DECL });
       const pool2 = socle2.store.engine.pool;
       // Vérifier que les données + l'interface active `atelier-pro` (actif=true rechargé, non écrasé!) sont préservés
       const { rows: [v2] } = await pool2.query(`
         SELECT (SELECT heures::int FROM "SY_tickets" WHERE id = $1) AS heures,
-               (SELECT code FROM "M_FUNC_interface_active"()) AS iface,
+               (SELECT code FROM "M_FUNC_active_interface"()) AS iface,
                (SELECT actif FROM "M_interfaces" WHERE id = 2) AS iface_active
       `, [tkt.id]);
       assert.deepEqual(v2, { heures: 5, iface: 'atelier-pro', iface_active: true });
@@ -251,16 +251,16 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       socle2 = null;
 
       // 4. Désinstallation symétrique à `f_uninstall` sur `sch2`
-      // 4a. Protection anti-CASCADE : une vue hôte dépendant de M_EXT_1_flux bloque net en SQLSTATE 2BP01
-      await admin.query(`CREATE VIEW "${sch2}"."vue_hote_bloquante" AS SELECT * FROM "${sch2}"."M_EXT_1_flux"('x', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE)`);
+      // 4a. Protection anti-CASCADE : une vue hôte dépendant de M_EXT_1_flows bloque net en SQLSTATE 2BP01
+      await admin.query(`CREATE VIEW "${sch2}"."vue_hote_bloquante" AS SELECT * FROM "${sch2}"."M_EXT_1_flows"('x', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE)`);
       await assert.rejects(
-        () => m_desinstallerAutonome(url2, { data: false }),
+        () => m_uninstallStandalone(url2, { data: false }),
         (err) => err?.code === '2BP01',
       );
       await admin.query(`DROP VIEW "${sch2}"."vue_hote_bloquante"`);
 
       // 4b. Retrait temps 1 (`data: false`) : code + caches retirés, 100 % des données préservées !
-      const d1 = await m_desinstallerAutonome(url2, { data: false });
+      const d1 = await m_uninstallStandalone(url2, { data: false });
       assert.equal(d1.desinstalle, true);
       assert.equal(d1.data, false);
       assert.equal(d1.schemaSupprime, false);
@@ -273,10 +273,10 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       `, [sch2]);
       assert.deepEqual(apresD1, { tickets: 1, iface_active: true, procs_restantes: 0 });
 
-      // 4c. Restauration du code par `m_installerAutonome({ ..., restaurerCode: true })` sur les données intactes !
-      const rest = await m_installerAutonome(url2, { ...OPTIONS_DECL, restaurerCode: true });
+      // 4c. Restauration du code par `m_installStandalone({ ..., restaurerCode: true })` sur les données intactes !
+      const rest = await m_installStandalone(url2, { ...OPTIONS_DECL, restaurerCode: true });
       assert.equal(rest.restaure, true);
-      socle2 = await m_creerMoteur({ pgUrl: url2, modules: MODULES_DECL });
+      socle2 = await m_createEngine({ pgUrl: url2, modules: MODULES_DECL });
       const { rows: [apresRest] } = await socle2.store.engine.pool.query(
         `SELECT count(*)::int AS n, (SELECT "FUNC_SY_ticket_actif"('ouvert')) AS filtre FROM "SY_tickets"`,
       );
@@ -285,7 +285,7 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       socle2 = null;
 
       // 4d. Retrait temps 2 (`data: true`) : efface tout et supprime automatiquement le schéma vide `sch2`
-      const d2 = await m_desinstallerAutonome(url2, { data: true });
+      const d2 = await m_uninstallStandalone(url2, { data: true });
       assert.equal(d2.desinstalle, true);
       assert.equal(d2.data, true);
       assert.equal(d2.schemaSupprime, true);
@@ -293,7 +293,7 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       assert.equal(nsExists.oui, false, 'Schéma sch2 entièrement supprimé sans résidu');
 
       // 4e. Idempotence : rappeler sur un schéma déjà retiré/absent renvoie `desinstalle: false`
-      const d3 = await m_desinstallerAutonome(admin, { schema: sch2, data: true });
+      const d3 = await m_uninstallStandalone(admin, { schema: sch2, data: true });
       assert.equal(d3.desinstalle, false);
     } finally {
       if (socle1) await socle1.close();
@@ -304,7 +304,7 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
     }
   });
 
-  it('extraction boîte noire hors dépôt : m_rechargerDepuis + m_desinstallerAutonome tournent sans aucun fichier RJS Forecast', async () => {
+  it('extraction boîte noire hors dépôt : m_reloadFrom + m_uninstallStandalone tournent sans aucun fichier RJS Forecast', async () => {
     const racineUrl = new URL(adresseDesEssais());
     racineUrl.searchParams.delete('options');
     const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
@@ -320,7 +320,7 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
     await admin.query(`CREATE SCHEMA "${schB}"`);
 
     try {
-      for (const relDir of ['base-de-donnees/moteur', 'shared/moteur', 'api/src/moteur']) {
+      for (const relDir of ['m_moteur/base-de-donnees', 'm_moteur/shared', 'm_moteur/api']) {
         fs.cpSync(path.join(REPO_ROOT, relDir), path.join(tmpDir, relDir), { recursive: true });
       }
       fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'moteur-m-boite-noire-complet', type: 'module' }));
@@ -329,8 +329,8 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
       const script = `
         import assert from 'node:assert/strict';
         import {
-          m_installerAutonome, m_rechargerDepuis, m_desinstallerAutonome, m_creerMoteur,
-        } from './api/src/moteur/m_manifeste_moteur.mjs';
+          m_installStandalone, m_reloadFrom, m_uninstallStandalone, m_createEngine,
+        } from './m_moteur/api/m_engine_manifest.mjs';
 
         const mod = {
           id: 'stock', label: 'Stock', level: 1, dependsOn: [],
@@ -344,8 +344,8 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
           },
           setup({ om }) {
             return {
-              creerSite: (input) => om.M_EXT_L_muter('stock.site', { userId: null }, input, { kind: 'site', mode: 'create', fields: { nom: input.nom }, options: { anonymous: true } }),
-              creerArticle: (ctx, input) => om.M_EXT_L_muter('stock.art', ctx, input, { kind: 'article', mode: 'create', fields: { code: input.code, statut: 'actif' } }),
+              creerSite: (input) => om.M_EXT_L_mutate('stock.site', { userId: null }, input, { kind: 'site', mode: 'create', fields: { nom: input.nom }, options: { anonymous: true } }),
+              creerArticle: (ctx, input) => om.M_EXT_L_mutate('stock.art', ctx, input, { kind: 'article', mode: 'create', fields: { code: input.code, statut: 'actif' } }),
             };
           },
         };
@@ -359,8 +359,8 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
           verifierTransitionsSql: true,
         };
 
-        await m_installerAutonome(process.env.URL_A, opts);
-        const sA = await m_creerMoteur({ pgUrl: process.env.URL_A, modules: [mod] });
+        await m_installStandalone(process.env.URL_A, opts);
+        const sA = await m_createEngine({ pgUrl: process.env.URL_A, modules: [mod] });
         const site = await sA.modules.stock.creerSite({ requestKey: 'ext-site-0001', nom: 'Entrepôt 1' });
         const art = await sA.modules.stock.creerArticle({ userId: site.id }, { requestKey: 'ext-art-0001', code: 'SKU-42' });
         await sA.store.engine.pool.query('UPDATE "SY_articles" SET statut = \\'archive\\' WHERE id = $1', [art.id]);
@@ -371,17 +371,17 @@ describe('Moteur M_ autonome complet : déclaratif, trigger M_transitions, m_rec
         await sA.close();
 
         // Rechargement autonome hors dépôt A -> B
-        const instB = await m_installerAutonome(process.env.URL_B, {
+        const instB = await m_installStandalone(process.env.URL_B, {
           ...opts,
-          recharger: (client, plan) => m_rechargerDepuis(process.env.URL_A, client, plan, { renommages: {} }),
+          recharger: (client, plan) => m_reloadFrom(process.env.URL_A, client, plan, { renommages: {} }),
         });
         assert.ok(instB.recharge.tables.some((t) => t.table === 'SY_articles' && t.lignes === 1));
 
         // Désinstallation 2 temps + suppression propre des 2 schémas
-        const dA = await m_desinstallerAutonome(process.env.URL_A, { data: true });
-        const dB1 = await m_desinstallerAutonome(process.env.URL_B, { data: false });
-        await m_installerAutonome(process.env.URL_B, { ...opts, restaurerCode: true });
-        const dB2 = await m_desinstallerAutonome(process.env.URL_B, { data: true });
+        const dA = await m_uninstallStandalone(process.env.URL_A, { data: true });
+        const dB1 = await m_uninstallStandalone(process.env.URL_B, { data: false });
+        await m_installStandalone(process.env.URL_B, { ...opts, restaurerCode: true });
+        const dB2 = await m_uninstallStandalone(process.env.URL_B, { data: true });
         assert.equal(dA.schemaSupprime, true);
         assert.equal(dB1.schemaSupprime, false);
         assert.equal(dB2.schemaSupprime, true);

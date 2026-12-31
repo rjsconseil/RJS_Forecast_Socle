@@ -17,8 +17,8 @@ Les nombres de ce chapitre sont ceux de ce jour-là. Depuis, le moteur a un peu 
 
 La sortie du moteur tient en cinq actions reproductibles, sans aucune dépendance au reste de RJS Forecast :
 
-1. **Copier le seul dossier `f_moteur/`** (65 fichiers : `f_control.mjs`, `shared/`, `base-de-donnees/`, `api/`) dans un répertoire neuf, avec un `package.json` ESM minimal et l'unique bibliothèque externe `pg`.
-2. **Contrôler l'extraction** par `f_controlSources` (`f_control.mjs`) : les 65 fichiers passent à **0 anomalie** (préfixe `F_`/`f_` complet, aucun import hors du moteur et de `node:*`, aucun mot de Forecast, aucune fuite entre `F1`–`F5` et `F6`–`F10`, aucune pièce morte).
+1. **Copier le seul dossier `f_moteur/`** (67 fichiers : `f_control.mjs`, `shared/`, `base-de-donnees/`, `api/`) dans un répertoire neuf, avec un `package.json` ESM minimal et l'unique bibliothèque externe `pg`.
+2. **Contrôler l'extraction** par `f_controlSources` (`f_control.mjs`) : les 67 fichiers passent à **0 anomalie** (préfixe `F_`/`f_` complet, aucun import hors du moteur et de `node:*`, aucun mot de Forecast, aucune fuite entre `F1`–`F5` et `F6`–`F10`, aucune pièce morte).
 3. **Initialiser une base PostgreSQL 17 vide** (`initdb`, port dédié, `createdb`). Aucun schéma ni aucune extension préalable n'est nécessaire : le moteur crée lui-même son schéma `"Financement"`.
 4. **Assembler et installer en une transaction** : `f_assemble({ providers, locale: 'fr' })` puis `f_install(client, { assembly, schema: 'Financement', sensors: true })`. Les **16 étapes** s'exécutent d'un bloc sous verrou consultatif exclusif en **62,6 ms**.
 5. **Monter le moteur** par `f_createEngine({ assembly, pool, schema: 'Financement' })`. À la première connexion, le moteur contrôle `F_FUNC_version_code()` contre sa propre empreinte et vérifie `F_VIEW_integrity`.
@@ -85,7 +85,7 @@ Les cinq constats relevés sur le banc initial ont tous été traités dans la f
 
 | Critère | Note | Constat consolidé (après Lot 1) |
 |---|---|---|
-| Extractibilité boîte noire et zéro fuite | **10 / 10** | 65 fichiers, dépendance `pg`, `f_controlSources` à 0, suite CI boîte noire dédiée |
+| Extractibilité boîte noire et zéro fuite | **10 / 10** | 67 fichiers, dépendance `pg`, `f_controlSources` à 0, suite CI boîte noire dédiée |
 | Installation, mise à niveau et retrait | **9,8 / 10** | Intégrée à `installer()`, `base:mettre-a-jour` et `base:verifier` ; `f_uninstall` sans résidu |
 | Intégrité SQL, calculs, formules et cache | **10 / 10** | Source unique en production (`"Financement"`), 5/5 lectures au centime près en CI |
 | Extensibilité (`F1`–`F5`, `F11+`, `F_EXT_*`) | **9,8 / 10** | `F_PISTON` souple, `{ fail, error }` dans `F_EXT_G_*`, `localeFallback` explicite |

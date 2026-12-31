@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Patrimoine : projection du patrimoine (rendement, inflation, objectifs datés),
 // provisions des objectifs et patrimoine des bilans de cycle.
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { DEPENSE_FINANCEE, montantSeul } from './formes.mjs';
 
 const F = 'Patrimoine';

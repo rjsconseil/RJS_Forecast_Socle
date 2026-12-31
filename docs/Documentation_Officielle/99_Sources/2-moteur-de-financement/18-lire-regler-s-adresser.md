@@ -18,7 +18,7 @@ Le code du moteur ne fait aucun calcul d'argent. Il demande une lecture par son 
 | `settlements` | Ce qu'un règlement prend, et ce qu'il manque | 16 |
 | `abandonment` | Ce que deviendrait chaque dépassement si l'on arrêtait | 6 |
 
-Cinq d'entre elles sont demandées ensemble, en deux allers-retours avec la base, comme les écrans du Moteur du site ([[F_PROC_open_batch <- M_PROC_ouvrir_lots]]). La sixième, `settlements`, dépend d'un règlement précis et se demande seule.
+Cinq d'entre elles sont demandées ensemble, en deux allers-retours avec la base, comme les écrans du Moteur du site ([[F_PROC_open_batch <- M_PROC_open_batches]]). La sixième, `settlements`, dépend d'un règlement précis et se demande seule.
 
 ## Une ligne absente est une panne
 

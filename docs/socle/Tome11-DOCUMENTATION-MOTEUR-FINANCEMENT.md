@@ -1,17 +1,18 @@
 # Bible `CHUB` — Tome 11 : Le Moteur de Financement (`F_`), sa Transmission (`F_EXT_`), la Prise Hôte, le Relais `N2` & l'Application `N3`
 
 > **Statut** : Tome dédié au second moteur autonome de la plateforme RJS Forecast, construit sur le modèle du [Tome 5](./Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) et des règles [MOTEUR-M-EXT.md](./MOTEUR-M-EXT.md).
-> **Périmètre couvert** : **Moteur de Financement `F_` (`f_moteur/`, version `1.0.0+c9ac1b5df9d2`, `67` fichiers, `f_shell/f_shell.mjs`) · Transmission `F_EXT_` (`12` pistons `F_EXT_{1-5}_*`, `6` lectures `F_res_*` et `F_EXT_{A-Z}_*`) · Serveur HTTP Autonome hors-jambe `:3440` (`scripts/serveur-financement.mjs`, `adaptateur-financement.mjs`, `6` demandes `CHUB.MOTEUR_FINANCEMENT.*`, détaché de la Jambe 2) · Prise générique hôte (`api/src/moteur/m_objets/m_hote.mjs`) · Relais `N2` (`api/src/modules/financement/`) · Application `N3` (`api/src/modules/financer/`, `/financement`, `12` demandes `CHUB.FINANCER.*`)**.
+> **Périmètre couvert** : **Moteur de Financement `F_` (`f_moteur/`, version `1.0.0+c9ac1b5df9d2`, `67` fichiers, `f_shell/f_shell.mjs`) · Transmission `F_EXT_` (`12` pistons `F_EXT_{1-5}_*`, `6` lectures `F_res_*` et `F_EXT_{A-Z}_*`) · Serveur HTTP Autonome hors-jambe `:3440` (`scripts/serveur-financement.mjs`, `adaptateur-financement.mjs`, `6` demandes `CHUB.MOTEUR_FINANCEMENT.*`, détaché de la Jambe 2) · Prise générique hôte (`m_moteur/api/m_objects/m_host.mjs`) · Relais `N2` (`api/src/modules/financement/`) · Application `N3` (`api/src/modules/financer/`, `/financement`, `12` demandes `CHUB.FINANCER.*`)**.
 > **Convention de langue** : le préfixe de premier niveau `F` vient du mot français *Financement*, pour l'identifier immédiatement à côté du moteur principal `M_`. Le code interne du moteur reste écrit en anglais, comme partout dans le socle.
 
 ## Suivi des versions du Tome 11
 
 | Version | Date | Nature de l'évolution |
 | :-: | :-: | --- |
-| **1.0** | 2026-12-25 | Création initiale : architecture complète du Moteur de Financement `F_` (`F1`–`F5` général + `F6`–`F10` orienté Forecast), grammaire de transmission `F_EXT_` et ses étages, modes d'exploitation autonome et branché, prise générique `m_hoteDuSocle`, remplacement du module `N2` Financement par le relais sans règle métier, inscription de l'application vitrine `N3` « Financement » (`shared/applications/financer.json`, interface `4` `/financement`) et règles de nommage contrôlées en CI. |
+| **1.0** | 2026-12-25 | Création initiale : architecture complète du Moteur de Financement `F_` (`F1`–`F5` général + `F6`–`F10` orienté Forecast), grammaire de transmission `F_EXT_` et ses étages, modes d'exploitation autonome et branché, prise générique `m_platformHost`, remplacement du module `N2` Financement par le relais sans règle métier, inscription de l'application vitrine `N3` « Financement » (`shared/applications/financer.json`, interface `4` `/financement`) et règles de nommage contrôlées en CI. |
 | **1.1** | 2026-12-26 | Ajout du Chapitre 7 (procédure d'extraction hors dépôt, installation sur base PostgreSQL 17.12 vierge, résultats complets des 3 montages du banc d'épreuve autonome, observations terrain et notation de robustesse) ; alignement des 5 précisions relevées dans `RJSF-MR-02 §25` (`F_procedures`, `F_objects`/`F_VIEW_integrity` en `F1`/`f_script.mjs`, 24 leviers dont 23 routés, relais N2) et mise à jour `mon-projet-de-vie` (Lot 1.1). |
 | **1.2** | 2026-12-26 | **Lot 1 — Bascule réelle en production sur le schéma `"Financement"` & autonomie `9,8 / 10`** : installation du schéma `"Financement"` dans le cycle Forecast (`base-de-donnees/installation/financement.mjs`, miroirs synchrones même transaction, reprise sans perte, vérification dans `base:verifier`, empreinte `m_version.mjs`) ; remplacement des 417 lignes de calculs dupliqués de `10-financement-fn.sql` par un adaptateur mince vers `"Financement"."F_EXT_*"` ; purge de 17 exports morts dans `api/src/modules/financement/api.mjs` et routage des lectures d'enveloppes N2 ; finitions d'autonomie `F_` (`F_PISTON` souple, injection `{ fail, error }` dans `F_EXT_G_*`, historique `F_setting_history` + `listSettingHistory`, purge `F_PROC_purge_journal` + `storage.purgeJournal`, repli déterministe `F_DEFAULT_LOCALE` / `f_resolveLocale`) ; garde-fous CI `f-equivalence-croisee.test.mjs` et `f-moteur-autonome-ci.test.mjs`. |
 | **2.0** | 2026-12-30 | **Option 3A — Hermétisme SQL 100 % & Serveur HTTP Autonome `:3440` (détachement Jambe 2)** : `f_moteur/` passe à **`67` fichiers** (`+f_shell/f_shell.mjs`, `+pistons/F_EXT_4_item_balances.sql`, version live `1.0.0+c9ac1b5df9d2`) ; schéma `"Financement"` **100 % hermétique** (`F_EXT_sql: []`, **`0` dépendance `pg_depend` externe**, **`31` tables**, `8` vues, **`32` fonctions**, **`13` procédures**, `45` triggers = **`129` objets `F_objects`**, `46` états, **`12` pistons**, **`6` lectures `F_res_*`** incluant `F_res_balances`) ; pont client `PROC_FN_sync_*` alimentant les boîtes `F_*` et lecture directe des `6` `F_res_*` par `10-financement-fn.sql` ; déploiement du **Serveur Autonome hors-jambe `:3440`** sur le Pivot `rjs-moteur-autonome-v1` (`scripts/serveur-financement.mjs`, `shared/moteurs-autonomes/adaptateur-financement.mjs`, **`6` demandes `CHUB.MOTEUR_FINANCEMENT.*`**, `SOCLE_PG_URL_FINANCEMENT`) ; **Jambe 2 totalement détachée** (`jambe2Detachee: true`, `prefixeJambe2: null`) ; actualisation du relais N2 (`7` fichiers effectifs) et de l'application N3 `financer` (**`12` demandes `CHUB.FINANCER.*`**, `textes-du-site.json` `4,8 Ko`) ; preuve automatisée `api/test/financement-autonome-3a.test.mjs`. |
+| **2.1** | 2026-12-31 | **Volumétrie 1,5 M profils (PR `#358`) & duplication Multi-CHUB (PR `#360`)** : ajout de l'index `F_fingerprints_user` sur `F_fingerprints (user_id)`, filtre `e.user_id = p_profile` sur `F_EXT_4_envelopes` et `F_EXT_4_sources`, et `fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02` sur `F_versions`. En architecture **Multi-CHUB** ([`MULTI-CHUB.md`](./MULTI-CHUB.md)), **chaque CHUB dispose de sa propre copie hermétique du Moteur de Financement** (`"Financement"` pour `public`, `"Financement_<schema>"` pour chaque CHUB supplémentaire installé par `npm run base:installer:chub`) ainsi que d'un service HTTP autonome optionnel dédié (`financing.servicePort`, jamais partagé entre deux CHUB). |
 
 ---
 
@@ -195,7 +196,7 @@ Les **`6` demandes autonomes exposées sur `:3440`** (`shared/moteurs-autonomes/
 
 Dans tous les modes, l'hôte peut aussi ajouter des colonnes propres via `F_EXT_C_schema` (Forecast ajoute ainsi les 6 champs de l'aperçu d'abandon de Budget sur `envelope.details.abandonment`), personnaliser ses messages/erreurs/formats (`F_EXT_T_*`), et raccorder ses cibles (`F_EXT_C_targets`).
 
-> **Détachement complet de la Jambe 2 (`topologie-plateforme.mjs`)** : en V2.0, le Moteur de Financement est totalement détaché de la Jambe 2 (`partage: false`, `symetrique: false`, `jambe2Detachee: true`, `prefixeJambe2: null` ; aucun module financement/budget/patrimoine dans `Program`, aucun trigger miroir `TRIG_AFT_FN_miroir_%`, zéro espace de noms Jambe 2).
+> **Détachement Jambe 2 & Duplication Multi-CHUB (`shared/exploitation/chubs.mjs`)** : en V2.0, le Moteur de Financement est totalement détaché de la Jambe 2 (`partage: false`, `symetrique: false`, `jambe2Detachee: true`, `prefixeJambe2: null` ; aucun module financement/budget/patrimoine dans `Program`). En topologie **Multi-CHUB** (PR `#360`), chaque CHUB supplémentaire déclaré dans `chubs[]` reçoit **sa propre copie dédiée `"Financement_<schema>"`** (ex. `"Financement_chub_retail"`) et, si `financing.servicePort` est renseigné, son propre service autonome `scripts/serveur-financement.mjs` — un CHUB sans `financing.servicePort` n'emprunte jamais le service autonome d'un autre CHUB.
 
 ---
 
@@ -217,8 +218,8 @@ flowchart TB
     REL["index.mjs · api.mjs · lectures.mjs · parametres.mjs · partage.mjs · routes.mjs · targets.mjs\nZéro règle métier · relaie actions, gestes, partage et FN-01"]
   end
 
-  subgraph PRISE["PRISE GÉNÉRIQUE M3 · api/src/moteur/m_objets/m_hote.mjs"]
-    HOTE["m_hoteDuSocle(socle, { lectures, reglage })\nRéutilisable pour tout futur moteur externe"]
+  subgraph PRISE["PRISE GÉNÉRIQUE M3 · m_moteur/api/m_objects/m_host.mjs"]
+    HOTE["m_platformHost(socle, { lectures, reglage })\nRéutilisable pour tout futur moteur externe"]
   end
 
   subgraph MOTEURF["MOTEUR AUTONOME FINANCEMENT F_ · f_moteur/ (67 fichiers) & :3440"]
@@ -240,9 +241,9 @@ flowchart TB
   DB1 -.->|"PROC_FN_sync_* / F_res_*"| DB2
 ```
 
-## 5.1 La prise générique d'un moteur externe (`api/src/moteur/m_objets/m_hote.mjs`)
+## 5.1 La prise générique d'un moteur externe (`m_moteur/api/m_objects/m_host.mjs`)
 
-Installée dans l'organe `M3` du moteur principal, la fonction `m_hoteDuSocle(socle, { lectures, reglage })` ne connaît **ni le moteur `F_` ni aucune application**. Elle traduit Object Management et les lectures nommées de Forecast en contrat d'hôte universel :
+Installée dans l'organe `M3` du moteur principal, la fonction `m_platformHost(socle, { lectures, reglage })` ne connaît **ni le moteur `F_` ni aucune application**. Elle traduit Object Management et les lectures nommées de Forecast en contrat d'hôte universel :
 
 - `hote.objets` : `read`, `command` (avec gestion de `tx.unchanged`), `viewOf`, `userOf`, `get`, `by`, `list`, `create`, `update`, `today` — toutes les écritures du moteur externe passent ainsi automatiquement sous contrôle `P1`–`P6`, transitions `M_transitions`, journal et reçus d'idempotence ;
 - `hote.lectures(vue, nom)` : adapte une lecture nommée de Forecast (`socle.lecture`) en lot `{ get, by, all }` ;
@@ -255,7 +256,7 @@ Tout futur moteur autonome (facturation, planification, trésorerie…) pourra s
 
 L'ancien module métier `N2` (1 691 lignes réparties sur `builders.mjs`, `commands.mjs`, `decisions.mjs`, `returns.mjs`, `views.mjs`) est **entièrement remplacé par un relais mince de `7` fichiers** (`api/src/modules/financement/` : `index.mjs`, `api.mjs`, `lectures.mjs`, `parametres.mjs`, `partage.mjs`, `routes.mjs`, `targets.mjs`) :
 
-- `api/src/modules/financement/index.mjs` monte le moteur `F_` une fois par socle (`moteurDe`, via `m_hoteDuSocle`), branche les 6 comportements `financement.*` depuis `socle.configService(etat)` (qui tient compte de la signature de l'application appelante dans `M_app_module_params`), transmet les cibles (`financementTargets`) et la période (`financementPeriod`), déclare les champs additionnels de Budget via `F_EXT_C_schema`, puis relaie :
+- `api/src/modules/financement/index.mjs` monte le moteur `F_` une fois par socle (`moteurDe`, via `m_platformHost`), branche les 6 comportements `financement.*` depuis `socle.configService(etat)` (qui tient compte de la signature de l'application appelante dans `M_app_module_params`), transmet les cibles (`financementTargets`) et la période (`financementPeriod`), déclare les champs additionnels de Budget via `F_EXT_C_schema`, puis relaie :
   - les gestes composables en transaction (`buildEnvelope`, `patchEnvelope`, `buildOverrun`, `buildRequest`, `upsertReturn`, etc.) ;
   - les actions autonomes (`createEnvelope`, `updateEnvelope`, `abandonEnvelope`, `releaseEnvelope`, `resumeEnvelope`, `closeEnvelope`, `createRequest`, `decideRequest`, `createOverrun`, `decideOverrun`, `billOverruns`, `setReturn`, `triggerReturn`) ;
   - les lectures (`listTargets`, `listEnvelopes`, `readEnvelope`, `envelopeFigures`, `abandonPlan`, `abandonPreview`, `decrireMoteur`) ;

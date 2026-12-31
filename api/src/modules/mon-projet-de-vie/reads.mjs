@@ -3,8 +3,8 @@
 // périmètre, période début incluse / fin exclue, date de calcul, révision du stockage).
 // Les sommes passent par `budgetLines` (middleware Budget) ou par les métriques administrées :
 // un même montant n'est jamais recalculé avec une autre formule. Aucune lecture n'écrit.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date } from '../../../../m_moteur/api/m_validation.mjs';
 import { addDays, today, periodContaining } from '../budget/api.mjs';
 import { GOAL_TYPES } from '../patrimoine/api.mjs';
 import { fundingSourceOf, inRegime, linkedProjectBudgets, isValidatedMove, projectAccountingDate, projectFundingSource } from '../budget/api.mjs';

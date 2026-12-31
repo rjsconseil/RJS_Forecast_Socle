@@ -1,8 +1,8 @@
 // Décisions d'un projet : sujets, options en concurrence, avis et votes. La base compte les voix ; ce module ouvre, reçoit
 // et ferme. Fermer un sujet retient des options, met leur coût dans un lot et leurs dates dans le programme, en une fois.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { estParent } from './droits.mjs';
 import { heure, pourLeSujet } from './projets.mjs';
@@ -220,10 +220,16 @@ export function createDecisions(socle, droits, liens, acces, financement) {
   async function apercevoir(ctx, sujetId, input) {
     const avant = socle.stateOf(ctx);
     const present = om.owned(avant, 'sujet', sujetId, ctx.userId);
-    const { draft, result } = await om.simulate('familleApercevoirCloture', ctx, { ...input, sujetId }, (tx) => fermer(tx, ctx, sujetId, { ...input, expectedRevision: present.revision, forcer: true }, { controler: false }));
+    const { base: avantSim, draft, result } = await om.simulate(
+      'familleApercevoirCloture',
+      ctx,
+      { ...input, sujetId },
+      (tx) => fermer(tx, ctx, sujetId, { ...input, expectedRevision: present.revision, forcer: true }, { controler: false }),
+      { noms: ['familleProjets', 'familleLots', 'partageCycles'] },
+    );
     const { projetId } = present;
     const vue = (etat) => ({ projet: acces.ligne(etat, 'familleProjets', projetId), lot: result.lotId ? acces.ligne(etat, 'familleLots', result.lotId) : null });
-    return { sujetId, optionIds: result.optionIds, avant: vue(avant), apres: vue(draft) };
+    return { sujetId, optionIds: result.optionIds, avant: vue(avantSim), apres: vue(draft) };
   }
 
   return { creerSujet, modifierSujet, relancer, proposer, modifierOption, donnerAvis, voter, clore, apercevoir };

@@ -1,5 +1,5 @@
 import { patrimoineLectures } from './lectures.mjs';
-import { objectsWith, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectsWith, tous } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 // Patrimoine Management (niveau 2, middleware). Un Patrimoine unique par user (PAT-01), relié au
 // Budget « Projet de vie » et à la même racine noyau. Son stock évolue par capitalisations : le
 // résultat signé d'une période close y est transféré une seule fois. Le stock peut être négatif.
@@ -10,12 +10,12 @@ import { gestesDuPatrimoine, patrimoineDe } from './gestes.mjs';
 import { CADENCES, CADENCE_LABEL } from '../cycle/api.mjs';
 import { CADENCE_APPORT_PARAMETER, createObjectives, objectiveCents } from './objectives.mjs';
 import { ASSET_PARAMETERS, contributionsCoherentes, createAssets } from './assets.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { garderFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
-import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { date, money } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { garderFige } from '../../../../m_moteur/api/m_settings/m_frozen_fields.mjs';
+import { check } from '../../../../m_moteur/api/m_objects/m_inspector.mjs';
+import { date, money } from '../../../../m_moteur/api/m_validation.mjs';
 
-import { euros as toEuros } from '../../moteur/m_horloge.mjs';
+import { euros as toEuros } from '../../../../m_moteur/api/m_clock.mjs';
 
 const patrimoineOfCtx = (ctx, socle) => (ctx.patrimoineId ? socle.om.get(ctx.state, 'patrimoine', ctx.patrimoineId) : null);
 
@@ -50,7 +50,7 @@ export default {
   ],
   M_EXT_sql: [
     {
-      bus: 'M_EXT_0_evenements',
+      bus: 'M_EXT_0_events',
       tablesRequises: ['PT_life_goals'],
       sql: `SELECT g.user_id, g.id, 'goal'::text AS sorte,
                    coalesce(g.date, g."targetDate") AS date_evt,
@@ -62,7 +62,7 @@ export default {
             WHERE coalesce(g.date, g."targetDate") IS NOT NULL AND NOT coalesce(g.removed, false) AND g.shared IS NOT TRUE`,
     },
   ],
-  M_EXT_G_PointDepartFige: {
+  M_EXT_G_FrozenStartPoint: {
     kind: 'patrimoine',
     mode: 'update',
     verifier(_tx, donnees, courant) {
@@ -262,13 +262,13 @@ export default {
       patchPatrimoine(tx, id, input = {}) {
         const p = om.owned(tx.draft, 'patrimoine', id, tx.userId);
         const patch = champsDuPatrimoine(input);
-        for (const garde of socle.registry.m_gardes('patrimoine', 'update')) garde(tx, patch, p, socle);
+        for (const garde of socle.registry.m_guards('patrimoine', 'update')) garde(tx, patch, p, socle);
         om.update(tx, p, patch);
         return p;
       },
 
       async updatePatrimoine(ctx, id, input = {}) {
-        await om.M_EXT_L_muter('updatePatrimoine', ctx, input, {
+        await om.M_EXT_L_mutate('updatePatrimoine', ctx, input, {
           kind: 'patrimoine',
           mode: 'update',
           id,
@@ -328,7 +328,7 @@ export default {
     const s = socle.modules.patrimoine;
     return [
       ['GET', '/api/patrimoine', ({ ctx }) => s.read(ctx)],
-      ['PUT', '/api/patrimoine/:id', ({ ctx, params, body }) => s.updatePatrimoine(ctx, params.id, body)],
+      ['PUT', '/api/patrimoine/:id', ({ ctx, params, body }) => s.updatePatrimoine(ctx, params.id, body), { lotsApres: ['wealth', 'running'] }],
     ];
   },
 };

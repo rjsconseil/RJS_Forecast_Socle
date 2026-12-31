@@ -23,10 +23,10 @@
 // par catégorie) et les contrôles de cohérence (`closing-checks.mjs`) : la clôture n'est possible qu'à 100 % et sans
 // contrôle bloquant en échec ; elle fige les actions et les contrôles du cycle dans sa clôture (historisation).
 import { evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { M_EXT_L_cloturer, M_EXT_L_reporter } from '../../moteur/m_cycles/m_cloture.mjs';
-import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { M_EXT_L_close, M_EXT_L_carryOver } from '../../../../m_moteur/api/m_cycles/m_closure.mjs';
+import { objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
+import { expectedRevisionOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { addDays, costCenterIdOf, linkedProjectBudgets, OVERRUN_REASONS, periodByKey, standardCostCenterOf, today } from '../budget/api.mjs';
 import { isOverrunPending, isRequestPending } from '../financement/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -486,7 +486,7 @@ export function createClosing(socle, h, reads) {
             if (p.kind === 'decision' && target.key !== j.targets[0].key) fail('VALIDATION', `Une décision en attente se revoit au premier cycle à venir (${j.targets[0].label}).`, { field: 'defer.toPeriodKey' });
             targetKey = target.key;
           }
-          M_EXT_L_reporter(tx, om, {
+          M_EXT_L_carryOver(tx, om, {
             cycleLinkId: cycle.id, periodKey, pointId: p.id, targetPeriodKey: targetKey,
             existingDecision: existingByPoint.get(p.id),
             stateActive: ETATS.statutDecisionCloture.active,
@@ -536,7 +536,7 @@ export function createClosing(socle, h, reads) {
           // La clôture est écrite : le levier M7 exécute les reports et applique les décisions actives.
           const lines = deferred.filter((p) => p.kind === 'line');
           const cycle = h.cycleOf(tx.draft, h.compositionOf(tx.draft, tx.userId).id);
-          M_EXT_L_cloturer(tx, om, {
+          M_EXT_L_close(tx, om, {
             cycleLinkId: cycle.id,
             periodKey: j.period.key,
             carryItems: lines,

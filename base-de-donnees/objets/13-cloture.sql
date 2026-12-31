@@ -12,10 +12,10 @@ LANGUAGE sql STABLE AS $$
          "FUNC_CL_periode_cle"(p."clotureRang" + 1, p.ancrage, p.frequence),
          "FUNC_CL_periode_debut"(p."clotureRang" + 1, p.ancrage, p.frequence),
          "FUNC_CL_periode_fin"(p."clotureRang" + 1, p.ancrage, p.frequence),
-         greatest(p."clotureRang" + 1, p.courant), "M_FUNC_reglage_entier"('seuil.report.cycles'),
+         greatest(p."clotureRang" + 1, p.courant), "M_FUNC_setting_integer"('seuil.report.cycles'),
          ARRAY(SELECT "FUNC_CL_periode_cle"(g.rang, p.ancrage, p.frequence)
                FROM generate_series(greatest(p."clotureRang" + 1, p.courant),
-                                    greatest(p."clotureRang" + 1, p.courant) + "M_FUNC_reglage_entier"('seuil.report.cycles') - 1) AS g(rang)
+                                    greatest(p."clotureRang" + 1, p.courant) + "M_FUNC_setting_integer"('seuil.report.cycles') - 1) AS g(rang)
                ORDER BY g.rang),
          p.retard
   FROM "FUNC_CL_liaisons_cadre"(profil, jour) p $$;
@@ -31,7 +31,7 @@ LANGUAGE sql STABLE AS $$
   WITH c AS (SELECT x.* FROM "FUNC_CL_cloture_cadre"(profil, jour) x),
   cible AS (
     SELECT t."cycleLinkId" AS lien, t."deferTo" AS cle, t."pointId" AS id
-    FROM "M_FUNC_cloture_reports"(profil, jour) t
+    FROM "M_FUNC_closure_carryovers"(profil, jour) t
   ),
   l AS (
     SELECT c.id AS lien, c."periodEnd" AS fin, x.*
@@ -96,7 +96,7 @@ LANGUAGE sql STABLE AS $$
   m AS (
     SELECT c.id, o."costCenterId", o."standardCostCenter"
     FROM c JOIN "MQ_operations" o ON o.user_id = profil AND o."budgetId" = c.vie
-    WHERE "FUNC_MQ_mouvement_regle"(o.status) AND "M_FUNC_dans_periode"(o."realizedDate", c."periodStart", c."periodEnd")
+    WHERE "FUNC_MQ_mouvement_regle"(o.status) AND "M_FUNC_in_period"(o."realizedDate", c."periodStart", c."periodEnd")
     UNION ALL
     SELECT c.id, e."costCenterId", e."standardCostCenter"
     FROM c CROSS JOIN LATERAL "FUNC_MB_echeances"(profil, c."periodStart", c."periodEnd", jour) e
@@ -123,7 +123,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN n ON n."cycleLinkId" = c.id
   LEFT JOIN mp ON mp.id = c.id $$;
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_cloture_impacts',
   'profil text, jour date',
   $$TABLE (id text, "cycleLinkId" text, sorte text, cle text, nombre integer, "incomeCents" bigint,
@@ -175,6 +175,6 @@ CALL "M_PROC_declarer_traitement"(
   '13-cloture.sql'
 );
 
-CALL "M_PROC_declarer_procedure"('CL', 'cloture_points', 30, '13-cloture.sql', p_lecture => 'cloturePoints');
-CALL "M_PROC_declarer_procedure"('CL', 'cloture', 31, '13-cloture.sql', p_lecture => 'cloture');
-CALL "M_PROC_declarer_procedure"('CL', 'cloture_impacts', 32, '13-cloture.sql', p_lecture => 'clotureImpacts');
+CALL "M_PROC_declare_procedure"('CL', 'cloture_points', 30, '13-cloture.sql', p_lecture => 'cloturePoints');
+CALL "M_PROC_declare_procedure"('CL', 'cloture', 31, '13-cloture.sql', p_lecture => 'cloture');
+CALL "M_PROC_declare_procedure"('CL', 'cloture_impacts', 32, '13-cloture.sql', p_lecture => 'clotureImpacts');

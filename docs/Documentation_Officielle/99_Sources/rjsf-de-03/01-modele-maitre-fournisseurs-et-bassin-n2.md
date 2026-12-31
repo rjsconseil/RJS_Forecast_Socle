@@ -29,7 +29,7 @@ La discipline suivante s’applique sans exception à toute famille d’outils d
 | **R3 · Propriété P2 du pivot** | Seul **`ops-etats-outils`** détient le droit physique d’écriture SQL dans `EP_OUT_tool_states`, `EP_OUT_tool_capabilities` et `EP_OUT_tool_state_history`. | Toute écriture SQL directe d’un module de famille dans les tables du pivot (rejetée par P2 `WRITE_OUTSIDE_DOMAIN`). |
 | **R4 · Relais descendant unique** | Le module `<famille>-sync` relit les directives du Programme (`CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE`) et les distribue aux N2 métier de sa famille. | Interroger directement les tables `PRG_*` de `ops-gouvernance` depuis un module de famille (rejeté par P1/P4). |
 | **R5 · Zéro couplage N2 inter-familles** | Aucun module N2 d’une famille A ne dépend d’un module N2 d’une famille B. | Importer ou appeler `mco-*` depuis `mnt-*` : toute coordination inter-familles passe par le pivot ou par `RJSF-OPS-EVENT`. |
-| **R6 · 1 outil = 1 N3 + groupe `M_app_groups`** | Chaque outil d’exploitation est une **application N3 dédiée** (`signature: 'sig:app:<outil>'`) ; les N3 d’une même famille sont reliés fonctionnellement par leur **groupe actif `M_app_groups`** (`grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) contrôlé par `verifierHabilitation` (`m_services_apps.mjs`). | Fusionner tous les outils en un N3 monolithique ou autoriser des appels N3 directs entre deux familles sans groupe actif partagé (automatiquement refusé par le moteur `M_`). |
+| **R6 · 1 outil = 1 N3 + groupe `M_app_groups`** | Chaque outil d’exploitation est une **application N3 dédiée** (`signature: 'sig:app:<outil>'`) ; les N3 d’une même famille sont reliés fonctionnellement par leur **groupe actif `M_app_groups`** (`grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) contrôlé par `verifierHabilitation` (`m_app_services.mjs`). | Fusionner tous les outils en un N3 monolithique ou autoriser des appels N3 directs entre deux familles sans groupe actif partagé (automatiquement refusé par le moteur `M_`). |
 
 :::detail Clés Pivots `PF-*` (section)
 `EP_OUT_tool_states` (`PF-J2M-0713`) ; `ops-gouvernance` (`PF-J2N-0241`) ; `ops-tickets` (`PF-J2N-0314`) ; `ops-savoir` (`PF-J2N-0163`) ; `ops-etats-outils` (`PF-J2N-0140`) ; `EP_OUT_tool_capabilities` (`PF-J2M-0711`) ; `EP_OUT_tool_state_history` (`PF-J2M-0712`) ; `CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE` (`PF-J2S-0034`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`, `04d_J2_m_shell`.
@@ -50,9 +50,9 @@ Le gain structurel de cette hiérarchie est immédiat lorsque le nombre d’outi
 
 ## Conformité intégrale avec les principes P1–P6 du moteur `M_`
 
-Le registre du moteur du site (`api/src/moteur/m_registre.mjs`, {{MR-01 § 1}}) applique mécaniquement la règle **P6** sur les rôles de niveau 2 (`metier`, `technique`, `transverse`) :
+Le registre du moteur du site (`m_moteur/api/m_registry.mjs`, {{MR-01 § 1}}) applique mécaniquement la règle **P6** sur les rôles de niveau 2 (`metier`, `technique`, `transverse`) :
 - Un module N2 `metier` **peut** dépendre d’un module N2 `transverse` (et jamais d’un autre module N2 `metier`) : les N2 métier d’une famille déclarent donc nativement leur dépendance vers `<famille>-sync` (`role: 'transverse'`).
-- Un module N2 `transverse` **ne peut pas** déclarer dans `dependsOn` un autre module N2 `transverse` (`d.level === 2` refusé par `m_registre.mjs`) : c’est précisément ce verrou qui garantit **l’étanchéité parfaite** entre les deux versants !
+- Un module N2 `transverse` **ne peut pas** déclarer dans `dependsOn` un autre module N2 `transverse` (`d.level === 2` refusé par `m_registry.mjs`) : c’est précisément ce verrou qui garantit **l’étanchéité parfaite** entre les deux versants !
 
 Pour traverser la frontière entre deux pairs `transverse` (`<famille>-sync` ↔ `ops-etats-outils`) sans jamais contourner P6, la plateforme offre **deux voies strictement sanctionnées** :
 
@@ -64,5 +64,5 @@ La règle P6 du moteur `M_` renforce naturellement l’architecture : au sein de
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api/src/moteur/m_registre.mjs` (`PF-J2S-0001`) ; `technique` (`PF-GOU-0092`) ; `m_registre.mjs` (`PF-J2S-0001`) ; `ops-etats-outils` (`PF-J2N-0140`) ; `ops-savoir` (`PF-J2N-0163`) ; `inScope` (`PF-J2S-0148`) ; `CHUB.OPS.ETATS_OUTILS.COMMUNIQUER` (`PF-J2S-0031`) ; `M_app_signatures` (`PF-J2M-0634`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04d_J2_m_shell`, `05_Gouvernance_CI_Liv`, `04c_J2_MW_N2_Exp_Forge`.
+`m_moteur/api/m_registry.mjs` (`PF-J2S-0001`) ; `technique` (`PF-GOU-0092`) ; `m_registry.mjs` (`PF-J2S-0001`) ; `ops-etats-outils` (`PF-J2N-0140`) ; `ops-savoir` (`PF-J2N-0163`) ; `inScope` (`PF-J2S-0148`) ; `CHUB.OPS.ETATS_OUTILS.COMMUNIQUER` (`PF-J2S-0031`) ; `M_app_signatures` (`PF-J2M-0634`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04d_J2_m_shell`, `05_Gouvernance_CI_Liv`, `04c_J2_MW_N2_Exp_Forge`.
 :::

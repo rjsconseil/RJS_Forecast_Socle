@@ -29,16 +29,69 @@ CREATE TABLE IF NOT EXISTS "2M_journal" (
   updated text[] NOT NULL DEFAULT ARRAY[]::text[]
 );
 CREATE INDEX IF NOT EXISTS "2M_IDX_journal_perimetre" ON "2M_journal" (scope_id, id DESC);
+CREATE INDEX IF NOT EXISTS "2M_IDX_journal_action" ON "2M_journal" (scope_id, action, at);
 
--- Purge contrôlée du journal ACID (garde-fou >= 1 jour).
+-- Compteurs statistiques sharded O(1) du journal ACID `2M_journal` (16 shards par backend PG : zéro contention, zéro seq_scan).
+CREATE TABLE IF NOT EXISTS "2M_journal_stats" (
+  scope_id text NOT NULL,
+  action text NOT NULL,
+  bucket smallint NOT NULL,
+  total bigint NOT NULL DEFAULT 0,
+  first_at timestamptz NOT NULL,
+  last_at timestamptz NOT NULL,
+  PRIMARY KEY (scope_id, action, bucket)
+) WITH (fillfactor = 70);
+
+-- Rattrapage unique et idempotent lors de la mise à niveau d'un schéma existant déjà peuplé.
+INSERT INTO "2M_journal_stats" (scope_id, action, bucket, total, first_at, last_at)
+SELECT scope_id, action, 0::smallint, count(*)::bigint, min(at), max(at)
+FROM "2M_journal"
+WHERE NOT EXISTS (SELECT 1 FROM "2M_journal_stats" LIMIT 1)
+GROUP BY scope_id, action;
+
+-- Maintien incrémental O(1) de `2M_journal_stats` par instruction d'insertion (bucket = pg_backend_pid() & 15).
+CREATE FUNCTION "2M_FUNC_journal_stats_ins"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_bucket constant smallint := (pg_backend_pid() & 15)::smallint;
+BEGIN
+  INSERT INTO "2M_journal_stats" AS s (scope_id, action, bucket, total, first_at, last_at)
+  SELECT scope_id, action, v_bucket, count(*)::bigint, min(at), max(at)
+  FROM lignes_nouvelles
+  GROUP BY scope_id, action
+  ORDER BY scope_id, action
+  ON CONFLICT (scope_id, action, bucket) DO UPDATE SET
+    total = s.total + excluded.total,
+    first_at = LEAST(s.first_at, excluded.first_at),
+    last_at = GREATEST(s.last_at, excluded.last_at);
+  RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS "2M_TRIG_journal_stats_ins" ON "2M_journal";
+CREATE TRIGGER "2M_TRIG_journal_stats_ins"
+  AFTER INSERT ON "2M_journal"
+  REFERENCING NEW TABLE AS lignes_nouvelles
+  FOR EACH STATEMENT EXECUTE FUNCTION "2M_FUNC_journal_stats_ins"();
+
+-- Purge contrôlée du journal ACID (garde-fou >= 1 jour) et resynchronisation atomique de `2M_journal_stats`.
 CREATE PROCEDURE "2M_PROC_purger_journal"(p_retention_days integer DEFAULT 30, INOUT p_deleted bigint DEFAULT 0)
 LANGUAGE plpgsql AS $$
 BEGIN
   IF p_retention_days IS NULL OR p_retention_days < 1 THEN
     RAISE EXCEPTION '2M_PROC_purge_journal : p_retention_days doit être >= 1 (reçu : %).', p_retention_days;
   END IF;
+  -- Les écritures du journal attendent la fin de la purge : une ligne n'est ainsi jamais comptée deux fois, et la
+  -- resynchronisation ne heurte pas un compteur posé entre-temps.
+  LOCK TABLE "2M_journal_stats" IN SHARE ROW EXCLUSIVE MODE;
   DELETE FROM "2M_journal" WHERE at < now() - make_interval(days => p_retention_days);
   GET DIAGNOSTICS p_deleted = ROW_COUNT;
+  IF p_deleted > 0 THEN
+    DELETE FROM "2M_journal_stats";
+    INSERT INTO "2M_journal_stats" (scope_id, action, bucket, total, first_at, last_at)
+    SELECT scope_id, action, 0::smallint, count(*)::bigint, min(at), max(at)
+    FROM "2M_journal"
+    GROUP BY scope_id, action;
+  END IF;
 END $$;
 
 -- Incrémente atomiquement en O(1) le compteur de version d'une table pour un périmètre (`*` = global).

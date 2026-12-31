@@ -13,7 +13,7 @@ import { projectChecks,
   today,
   countsInCycle,
   drawsOnPatrimoine } from '../budget/api.mjs';
-import { objectById, objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectById, objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
 import { cents } from './format.mjs';
 

@@ -1,6 +1,6 @@
 // Catalogue produit RJS Forecast des champs saisis (Réglages › Calculs › Champs saisis).
-// S'enregistre dans le moteur pur `api/src/moteur/m_reglages/m_champs_saisis.mjs`.
-import { m_enregistrerSaisies } from '../moteur/m_reglages/m_champs_saisis.mjs';
+// S'enregistre dans le moteur pur `m_moteur/api/m_settings/m_input_fields.mjs`.
+import { m_registerInputs } from '../../../m_moteur/api/m_settings/m_input_fields.mjs';
 import { avecLesApplications } from './applications.mjs';
 
 const s = (nom, description) => ({ nom, description });
@@ -98,4 +98,4 @@ export const SAISIES_PRODUIT = avecLesApplications('saisies', {
   toolTitle: s('Libellé d’outil', 'Le nom affiché d’un outil dans le portail pivot d’exploitation.'),
 });
 
-m_enregistrerSaisies(SAISIES_PRODUIT);
+m_registerInputs(SAISIES_PRODUIT);

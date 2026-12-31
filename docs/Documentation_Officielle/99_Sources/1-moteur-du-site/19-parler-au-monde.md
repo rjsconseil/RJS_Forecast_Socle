@@ -2,7 +2,7 @@
 titre: Parler au monde : le serveur et CHUB
 chapeau: Tout ce qui vient d'un écran entre par une seule porte et suit un seul chemin. Le Moteur tient cette porte ; le site dit ce qu'on a le droit d'y demander.
 image: la prise de diagnostic, un seul connecteur et une seule langue pour tous les outils
-pieces: `m_http.mjs`, `m_chub_bus.mjs`, `m_auth.mjs`, `m_flux.mjs`, `m_erreurs.mjs`
+pieces: `m_http.mjs`, `m_chub_bus.mjs`, `m_auth.mjs`, `m_flows.mjs`, `m_errors.mjs`
 ---
 ## Trois adresses, et c'est tout
 
@@ -71,7 +71,7 @@ CHUB est coupé en deux, et la coupure suit exactement la frontière du Moteur.
 
 **Le Moteur fournit le bus.** Il sait lire une demande, la contrôler, l'envoyer au bon module et ranger la réponse. Il ne connaît aucune demande en particulier. Une application étrangère qui reprendrait le Moteur aurait son propre CHUB sans rien réécrire.
 
-**Le site fournit le catalogue.** C'est la liste des 320 demandes que l'on a le droit de faire, avec pour chacune son nom, le module qui y répond, ce qu'elle exige (vérifié automatiquement contre JSON Schema 2020-12 sur 100 % des mutations) et ce qu'elle rend. Ce catalogue est dans `api/src/produit/`, hors du Moteur.
+**Le site fournit le catalogue.** C'est la liste des 563 demandes que l'on a le droit de faire, avec pour chacune son nom, le module qui y répond, ce qu'elle exige (vérifié automatiquement contre JSON Schema 2020-12 sur 100 % des mutations) et ce qu'elle rend. Ce catalogue est dans `api/src/produit/`, hors du Moteur.
 
 CHUB a une importance qui dépasse le Moteur : c'est lui qui permet à plusieurs interfaces de coexister sur les mêmes données. Le dossier d'architecture explique pourquoi, et le manuel RJSF-MR-03 donne son interface complète.
 
@@ -84,9 +84,9 @@ Une porte, une forme de demande, un chemin. Le Moteur tient la porte, le site é
 :::
 
 :::detail
-**Dans le code :** `m_services/m_http.mjs` pour le serveur et la limitation de débit `429`, `m_chub_bus.mjs` et `m_chub_schemas.mjs` pour le bus et la validation structurelle, `m_auth.mjs` pour les sessions et la 2FA TOTP, `shared/moteur/m_flux.mjs` pour le rangement des réponses, `m_erreurs.mjs` pour les 41 codes. **Le catalogue :** 320 demandes exposées dans `/admin/chub-api` et `@rjs/forecast-chub-sdk`.
+**Dans le code :** `m_services/m_http.mjs` pour le serveur et la limitation de débit `429`, `m_chub_bus.mjs` et `m_chub_schemas.mjs` pour le bus et la validation structurelle, `m_auth.mjs` pour les sessions et la 2FA TOTP, `m_moteur/shared/m_flows.mjs` pour le rangement des réponses, `m_errors.mjs` pour les 41 codes. **Le catalogue :** 563 demandes exposées dans `/admin/chub-api` et `@rjs/forecast-chub-sdk`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`m_services/m_http.mjs` (`PF-CHS-0024`) ; `m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_schemas.mjs` (`PF-CHS-0003`) ; `m_auth.mjs` (`PF-CHS-0035`) ; `shared/moteur/m_flux.mjs` (`PF-J1S-0682` · `PF-J2S-0780`) ; `m_erreurs.mjs` (`PF-J1S-0035` · `PF-J2S-0133`) — Onglet(s) : `02b_CHUB_Serveur_Auth`, `03d_J1_m_shell`, `04d_J2_m_shell`.
+`m_services/m_http.mjs` (`PF-CHS-0024`) ; `m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_schemas.mjs` (`PF-CHS-0003`) ; `m_auth.mjs` (`PF-CHS-0035`) ; `m_moteur/shared/m_flows.mjs` (`PF-J1S-0682` · `PF-J2S-0780`) ; `m_errors.mjs` (`PF-J1S-0035` · `PF-J2S-0133`) — Onglet(s) : `02b_CHUB_Serveur_Auth`, `03d_J1_m_shell`, `04d_J2_m_shell`.
 :::

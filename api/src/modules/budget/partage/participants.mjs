@@ -1,7 +1,7 @@
 // Budget partagé : son ouverture et ses réglages, ses participants et ses clés de répartition.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { today } from '../../../moteur/m_horloge.mjs';
-import { booleen, date, integer, money, oneOf, percent, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, integer, money, oneOf, percent, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { cycleFields } from '../../cycle/api.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';

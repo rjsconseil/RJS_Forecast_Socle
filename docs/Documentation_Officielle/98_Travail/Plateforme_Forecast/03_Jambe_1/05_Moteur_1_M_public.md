@@ -2,16 +2,16 @@
 
 > **Clé Pivot de l’élément** : `PF-J1M-0001` .. `PF-J1M-1625` (onglet Excel : `03e_J1_Moteur1_public` dans `00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx`)  
 > **Position dans l’architecture** : Jambe 1 · Socle bas (Moteur du site #1 · `"public"` · Moteur Financement exclu)  
-> **Périmètre** : Tout le noyau JS `M_` (stockage, SGBD, OM, cycles, lectures, installateur Option 3A) + les **1 123 objets SQL PostgreSQL 17 live** dans `"public"` (128 tables, 10 vues, 268 fonctions, 122 procédures, 360 triggers, 167 index, 68 séquences).
-> **Inventaire** : **63 fichiers** (56 code/config · 7 SQL) · **573 objets & fonctions code** · **1 123 objets SQL PostgreSQL 17 live** (`128` tables · `10` vues · `268` fonctions · `122` procédures · `360` triggers · `167` index · `68` séquences).
+> **Périmètre** : Tout le noyau JS `M_` (stockage, SGBD `#fastPool` + requêtes préparées PG 17, OM, cycles, lectures, installateur Option 3A) + les objets SQL PostgreSQL 17 live dans `"public"` (**129 tables** incluant `M_materialisation_exclusions`, 10 vues, **394 routines** incluant `M_PROC_regler_materialisation`, `M_FUNC_materialisation_active` et `M_FUNC_trig_version_parent_{ins,upd,del}`, 360 triggers, **298 index**, PR `#358`).
+> **Inventaire** : **63 fichiers** (56 code/config · 7 SQL) · **573 objets & fonctions code** · **objets SQL PostgreSQL 17 live** (`129` tables · `10` vues · `271` fonctions · `123` procédures · `360` triggers · `298` index).
 
-| Catégorie SQL live (`"public"`) | Quantité PG 17 live | Notes Option 3A Financement (`:3440`) |
+| Catégorie SQL live (`"public"`) | Quantité PG 17 live | Notes Option 3A Financement (`:3440`) & Volumétrie PR `#358` |
 | :--- | ---: | :--- |
-| Tables (`M_*`, `SY_*`, `REG_*`, `MP_*`, `MB_*`, `MQ_*`, `PT_*`, `CL_*`, `FN_*`, `FB_*`, `AA_*`, `*_res_*`) | **128** | Boîtes d’entrée Financement synchronisées vers `"Financement"` (`:3440`) |
+| Tables (`M_*`, `SY_*`, `REG_*`, `MP_*`, `MB_*`, `MQ_*`, `PT_*`, `CL_*`, `FN_*`, `FB_*`, `AA_*`, `*_res_*`) | **129** | `+M_materialisation_exclusions` (PR `#358`) ; boîtes d’entrée Financement synchronisées vers `"Financement"` (`:3440`) |
 | Vues SQL (`M_EXT_0_*`, `M_VIEW_*`) | **10** | 0 dépendance SQL externe (`externalViewDeps = 0`) |
-| Fonctions SQL (`64 M_FUNC_*` + `204 FUNC_*`) | **268** | +20 fonctions `FUNC_FN_trig_sync_*` Option 3A ajoutées |
-| Procédures SQL (`20 M_PROC_*` + `102 PROC_*`) | **122** | +8 procédures `PROC_FN_sync_*` / `PROC_FN_preparer_resultats` |
-| Triggers SQL (`M_TRIG_*`, `TRIG_*`) | **360** | +43 triggers nets `TRIG_AFT_FN_sync_*` (59 triggers `FN_`) |
+| Fonctions SQL (`M_FUNC_*` + `FUNC_*`) | **271** | `+M_FUNC_materialisation_active`, `+M_FUNC_trig_version_parent_{ins,upd,del}` (PR `#358`), `+20 FUNC_FN_trig_sync_*` Option 3A |
+| Procédures SQL (`M_PROC_*` + `PROC_*`) | **123** | `+M_PROC_regler_materialisation` (PR `#358`), `+8 PROC_FN_sync_*` / `PROC_FN_preparer_resultats` |
+| Triggers SQL (`M_TRIG_*`, `TRIG_*`) | **360** | Triggers `M_details` scopés parent (PR `#358`) + `59` triggers `FN_` |
 
 ---
 

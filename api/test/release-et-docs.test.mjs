@@ -8,7 +8,7 @@ import { MANUELS_OFFICIELS, verifierDocsOfficielles } from '../../scripts/verifi
 const ROOT = resolve(import.meta.dirname, '../..');
 
 /** Version attendue de chaque manuel officiel : 1.1, sauf ceux qui ont reçu une version plus récente. */
-const VERSIONS_ATTENDUES = { 'RJSF-MR-02': '1.2' };
+const VERSIONS_ATTENDUES = { 'RJSF-MR-01': '1.2', 'RJSF-MR-02': '1.2' };
 
 describe('Chaîne release, SBOM CycloneDX 1.5 et corpus officiel', () => {
   it('génère et valide un SBOM CycloneDX 1.5 complet avec les 3 paquets @rjs/* et pg', () => {

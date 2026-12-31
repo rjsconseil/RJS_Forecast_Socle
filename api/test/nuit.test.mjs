@@ -1,22 +1,23 @@
 // Le travail de la nuit (scripts/exploitation/nuit.mjs) sur une base jetable : sauvegarde restaurée et comparée,
 // contrôles d'intégrité, rotation, bilan lu par le site ; puis les automatismes du Mac.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { preparer } from '../../base-de-donnees/moteur/m_preparer.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
 import { avecBase, avecClient } from '../../base-de-donnees/scripts/sauvegarde.mjs';
 import { agents } from '../../scripts/exploitation/automatismes-mac.mjs';
 import { attendreLaBase } from '../../scripts/exploitation/demarrer-site.mjs';
 import { controlerIntegrite, faireTourner, travaillerLaNuit } from '../../scripts/exploitation/nuit.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { etatDesNuits } from '../src/moteur/m_services/m_nuit.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { etatDesNuits } from '../../m_moteur/api/m_services/m_night.mjs';
 import { runBpmFunctionalScenarios } from '../scripts/bpm-functional-scenarios.mjs';
 
 async function avecDossier(fn) {
@@ -48,7 +49,7 @@ test('la nuit · données saines, puis résultat gardé faux et lien métier cas
     const vider = () => avecClient(url, async (c) => {
       const { rows } = await c.query('SELECT "tableResultat" AS t FROM "M_procedures" WHERE "tableResultat" IS NOT NULL');
       for (const { t } of rows) await c.query(`TRUNCATE "${t}"`);
-      await c.query('TRUNCATE "M_empreintes" CASCADE');
+      await c.query('TRUNCATE "M_fingerprints" CASCADE');
     });
     await vider();
     const sansResultat = await nuit();
@@ -130,3 +131,25 @@ test('automatismes du Mac · deux agents aux chemins du poste, sans secret, et u
   assert.match(nuit.plist, /<key>Hour<\/key>\s*<integer>3<\/integer>\s*<key>Minute<\/key>\s*<integer>30<\/integer>/);
   assert.equal(await attendreLaBase('postgres://x@127.0.0.1:1/x', { attenteMs: 50, pas: 20 }), false);
 });
+
+test('sauvegardes coupées · la nuit ne sauvegarde rien, et les commandes refusent sans --forcer', async () => avecDossier(async (dossier) => {
+  const avant = process.env.SOCLE_SAUVEGARDES;
+  process.env.SOCLE_SAUVEGARDES = 'non';
+  try {
+    const fichier = join(dossier, 'nuit.json');
+    const absente = 'postgres://personne@127.0.0.1:1/absente';
+    const bilan = await travaillerLaNuit(absente, { dossier: join(dossier, 'nuit'), fichier, notifier: () => {} });
+    assert.equal(bilan.sauvegardesCoupees, true);
+    assert.equal(bilan.sauvegarde, null);
+    assert.deepEqual(bilan.erreurs.map((e) => e.etape), ['preparation'], 'la sauvegarde n’est pas tentée');
+    assert.equal(etatDesNuits({ fichier }).etat, 'coupees');
+    for (const commande of ['sauvegarder', 'eprouver']) {
+      const r = spawnSync(process.execPath, [fileURLToPath(new URL('../../base-de-donnees/scripts/base.mjs', import.meta.url)), commande, '--url', absente], { encoding: 'utf8' });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /coupées/);
+    }
+  } finally {
+    if (avant === undefined) delete process.env.SOCLE_SAUVEGARDES;
+    else process.env.SOCLE_SAUVEGARDES = avant;
+  }
+}));

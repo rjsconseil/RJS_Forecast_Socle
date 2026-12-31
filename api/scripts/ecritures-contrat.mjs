@@ -3,8 +3,8 @@
 // qu'aucun champ accepté en entrée (`requestFields`) ni aucun champ renvoyé (`responseFields`) n'est retiré ou renommé.
 import { createServer } from 'node:http';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
@@ -16,8 +16,8 @@ import {
   installerContratsForecastDans2iam,
   monterMoteur2iamForecast,
 } from '../src/modules/exploitation/ops-2iam/pont-moteur-2iam.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { cheminsDesChamps } from './contrat-additif.mjs';
 

@@ -1,9 +1,8 @@
 // Extension V2 Maintenance (T2A · OUT-MNT-01 / OUT-MNT-03) de l'application N3 « Suite Exploitation » (`exp`).
-// Expose la lecture sécurisée de la topologie des 4 schémas PostgreSQL 17, des moteurs et du SBOM CycloneDX.
+// Expose la lecture sécurisée de la topologie des 5 schémas PostgreSQL 17, des moteurs et du SBOM CycloneDX.
 // Zéro commande shell, zéro secret, zéro calcul métier ni contrôle de type JavaScript.
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { EP_EXP_COLLECTIONS_OPERATIONS } from './schemas.mjs';
 
 const RACINE_PROJET = resolve(import.meta.dirname, '../../../..');
 
@@ -33,6 +32,11 @@ const SCHEMAS_FORECAST = Object.freeze([
     nom: 'Operations',
     role: 'Moteur 2 · Suite Exploitation & MCO',
     moteur: 'Moteur Exploitation',
+  }),
+  Object.freeze({
+    nom: '2IAM',
+    role: 'Moteur 2IAM isolé · Protocole & cartographie des écrans',
+    moteur: 'Moteur 2IAM',
   }),
 ]);
 
@@ -68,76 +72,13 @@ function formaterVersionPg(brut) {
   return `PostgreSQL ${texte}`;
 }
 
-function extraireInfosSchemas(santeSql) {
-  const infos = new Map();
-  if (Array.isArray(santeSql?.schemas)) {
-    for (const item of santeSql.schemas) {
-      const nom = item?.nom ?? item?.schemaname;
-      if (!nom) continue;
-      infos.set(nom, {
-        present: item.present ?? true,
-        tablesCount: item.tablesCount ?? 0,
-        status: item.status ?? null,
-      });
-    }
-    return infos;
-  }
-
-  if (santeSql?.tablesParSchema && typeof santeSql.tablesParSchema === 'object') {
-    for (const [nom, compte] of Object.entries(santeSql.tablesParSchema)) {
-      const valeur = compte ?? 0;
-      infos.set(nom, {
-        present: Boolean(valeur),
-        tablesCount: valeur,
-        status: null,
-      });
-    }
-    return infos;
-  }
-
-  if (Array.isArray(santeSql?.topBloat)) {
-    const parSchema = new Map();
-    for (const row of santeSql.topBloat) {
-      if (!row?.schemaname || !row?.relname) continue;
-      let ensemble = parSchema.get(row.schemaname);
-      if (!ensemble) {
-        ensemble = new Set();
-        parSchema.set(row.schemaname, ensemble);
-      }
-      ensemble.add(row.relname);
-    }
-    for (const [nom, ensemble] of parSchema.entries()) {
-      infos.set(nom, {
-        present: true,
-        tablesCount: ensemble.size,
-        status: null,
-      });
-    }
-  }
-
-  return infos;
-}
-
-function statutSchema(present, tablesCount, explicite) {
-  if (explicite === 'ok' || explicite === 'warning' || explicite === 'missing') return explicite;
-  if (!present) return 'missing';
-  return tablesCount > 0 ? 'ok' : 'warning';
-}
-
 export function ep_ins_creerServiceMaintenanceV2({ om, stateOf, observabilite, exige, racine = RACINE_PROJET } = {}) {
   return {
     async lireTopologie(ctx) {
       exige(ctx);
 
-      let santeSql = null;
-      const lecteurSante = observabilite?.lireSanteSql ?? observabilite?.pgSante;
-      if (typeof lecteurSante === 'function') {
-        try {
-          santeSql = await lecteurSante();
-        } catch {
-          santeSql = null;
-        }
-      }
+      // Le relevé de la base ; `null` quand elle ne répond pas : rien n'est alors annoncé en bon état.
+      const releve = await Promise.resolve(observabilite?.schemasSql?.(SCHEMAS_FORECAST.map((s) => s.nom)) ?? null).catch(() => null);
 
       let instances = [];
       if (om && stateOf) {
@@ -150,29 +91,17 @@ export function ep_ins_creerServiceMaintenanceV2({ om, stateOf, observabilite, e
       }
 
       const instanceReference = instances.find((inst) => inst?.isLocal) ?? instances[0] ?? null;
-      const pgVersion = formaterVersionPg(santeSql?.pgVersion ?? instanceReference?.pgVersion);
+      const pgVersion = formaterVersionPg(releve?.pgVersion ?? instanceReference?.pgVersion);
       const { sbomPresent, sbomPath } = detecterSbom(racine);
-      const infosSql = extraireInfosSchemas(santeSql);
-      const tablesOperationsConnues = EP_EXP_COLLECTIONS_OPERATIONS.length;
-
-      const schemas = SCHEMAS_FORECAST.map((def) => {
-        const releve = infosSql.get(def.nom);
-        const present = releve ? Boolean(releve.present) : true;
-        const tablesDefaut = def.nom === 'Operations' ? tablesOperationsConnues : 0;
-        const tablesCount = releve ? (releve.tablesCount ?? 0) : tablesDefaut;
-        const status = statutSchema(present, tablesCount, releve?.status ?? null);
-        return {
-          nom: def.nom,
-          role: def.role,
-          moteur: def.moteur,
-          present,
-          tablesCount,
-          status,
-        };
+      const tablesDe = new Map((releve?.schemas ?? []).map((s) => [s.nom, s.tablesCount]));
+      const schemas = SCHEMAS_FORECAST.map(({ nom, role, moteur }) => {
+        const tablesCount = tablesDe.get(nom) ?? 0;
+        const status = !releve ? 'warning' : !tablesDe.has(nom) ? 'missing' : tablesCount > 0 ? 'ok' : 'warning';
+        return { nom, role, moteur, present: tablesDe.has(nom), tablesCount, status };
       });
-
-      const moteurPrincipalOk = santeSql?.moteurPrincipalOk === false ? false : true;
-      const moteurExploitationOk = santeSql?.moteurExploitationOk === false ? false : true;
+      const enPlace = (nom) => schemas.find((s) => s.nom === nom).status === 'ok';
+      const moteurPrincipalOk = enPlace('public');
+      const moteurExploitationOk = enPlace('Program') && enPlace('Operations');
 
       return {
         pgVersion,

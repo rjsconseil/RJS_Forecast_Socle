@@ -9,6 +9,9 @@ export async function scenarioForge({ parler, cookie, requestKey }) {
   const dirSandbox = mkdtempSync(join(tmpdir(), 'rjs-forge-contrat-'));
   const dirPool = join(dirSandbox, 'ids');
   const dirManuel = join(dirSandbox, '2iam');
+  // La Forge refuse les emplacements choisis par une demande, sauf en essai et dans le dossier temporaire.
+  const essaisAvant = process.env.SOCLE_FORGE_ESSAIS;
+  process.env.SOCLE_FORGE_ESSAIS = '1';
   try {
     // --- 1. `ops-2iam` : Manuel JSON RAM, Pool IDs RAM & validation registre ---
     await dire('GET', '/api/ops/2iam/manuels');
@@ -184,6 +187,8 @@ export async function scenarioForge({ parler, cookie, requestKey }) {
       payload: {},
     });
   } finally {
+    if (essaisAvant === undefined) delete process.env.SOCLE_FORGE_ESSAIS;
+    else process.env.SOCLE_FORGE_ESSAIS = essaisAvant;
     rmSync(dirSandbox, { recursive: true, force: true });
   }
 }

@@ -1,9 +1,9 @@
 // Ce que chaque écran du foyer reçoit : les lignes de la base, avec les noms et selon les droits de la personne. Une dépense
 // privée n'est rendue qu'à son propriétaire ; le revenu déclaré, qu'aux parents et à l'intéressé. Sans le budget complet, une
 // personne ne reçoit que ses propres mouvements : participer à un projet n'ouvre pas ses montants.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { entierBorne } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { entierBorne } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe, libellesDe } from '../../../../shared/produit/etats.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 import { estActif, estParent, estPilote, estPresent } from './droits.mjs';

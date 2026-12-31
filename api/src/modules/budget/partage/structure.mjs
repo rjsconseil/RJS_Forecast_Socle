@@ -1,6 +1,6 @@
 // Budget partagé : ses postes, leurs plafonds, et ses échéances régulières.
-import { today } from '../../../moteur/m_horloge.mjs';
-import { date } from '../../../moteur/m_validation.mjs';
+import { today } from '../../../../../m_moteur/api/m_clock.mjs';
+import { date } from '../../../../../m_moteur/api/m_validation.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { arreterSerie } from '../gestes.mjs';
 import { SERIE } from './vocabulaire.mjs';

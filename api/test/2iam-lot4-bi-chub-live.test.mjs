@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
 import { demarrerServeurJambe2 } from '../../scripts/serveur-jambe2.mjs';
 import { demarrerDispatcheurBiChub } from '../../scripts/dispatcheur-bi-chub.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 import ops2iamModule from '../src/modules/exploitation/ops-2iam/index.mjs';

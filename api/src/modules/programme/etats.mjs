@@ -1,5 +1,5 @@
 // États, transitions et critères bloquants de l'application N3 « Pilotage Programme & Exploitation ».
-// Chargés dans M_etats et M_transitions du Moteur 2 ("Program") avec triggers SQL actifs (SQLSTATE 23514).
+// Chargés dans M_states et M_transitions du Moteur 2 ("Program") avec triggers SQL actifs (SQLSTATE 23514).
 
 export const ETATS_PROGRAMME = Object.freeze([
   // Stade de maturité des livrables (PRG_deliverables.maturityStage)

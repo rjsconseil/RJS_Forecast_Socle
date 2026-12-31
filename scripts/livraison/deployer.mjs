@@ -337,7 +337,7 @@ export function genererScriptServeurLinux(opts, source) {
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
     ...opts.instancesApi.map(port => `curl -fsS --max-time 5 "http://127.0.0.1:${port}/api/health" >/dev/null`),
-    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT CASE WHEN (SELECT count(*) FROM "M_procedures") > 0 AND (SELECT count(*) FROM "M_lectures") > 0 AND (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) > 0 AND (SELECT count(*) FROM "M_VIEW_garanties" WHERE NOT validee) = 0 AND (SELECT count(*) FROM "M_VIEW_orphelins") = 0 THEN 1 ELSE 0 END\')" = "1"',
+    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT CASE WHEN (SELECT count(*) FROM "M_procedures") > 0 AND (SELECT count(*) FROM "M_readings") > 0 AND (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_sql_graph"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) > 0 AND (SELECT count(*) FROM "M_VIEW_guarantees" WHERE NOT validee) = 0 AND (SELECT count(*) FROM "M_VIEW_orphans") = 0 THEN 1 ELSE 0 END\')" = "1"',
     blocUrlPublique,
     'trap - ERR',
     'echo "✓ Déploiement serveur Linux réussi : $RELEASE_DIR"',
@@ -407,7 +407,7 @@ export function sonderBasePostDemarrage(pgUrl) {
     'psql',
     [
       '-X', pgUrl, '-Atc',
-      `SELECT (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_lectures") || '|' || (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) || '|' || (SELECT count(*)::int FROM "M_VIEW_garanties" WHERE NOT validee) || '|' || (SELECT count(*)::int FROM "M_VIEW_orphelins")`,
+      `SELECT (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_readings") || '|' || (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_sql_graph"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) || '|' || (SELECT count(*)::int FROM "M_VIEW_guarantees" WHERE NOT validee) || '|' || (SELECT count(*)::int FROM "M_VIEW_orphans")`,
     ],
     { encoding: 'utf8', timeout: 5000 },
   );
@@ -509,9 +509,12 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   }
 
   // 1. Sauvegarde horodatée avant toute écriture
-  const sortieSauv = executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd);
-  const infoSauv = extraireJson(sortieSauv);
-  noter('sauvegarde', true, infoSauv ?? { ok: true });
+  if (/^(?:non|0|off|false)$/i.test(envProd.SOCLE_SAUVEGARDES ?? '')) {
+    noter('sauvegarde', true, { coupee: true, message: 'SOCLE_SAUVEGARDES=non : aucune sauvegarde avant ce déploiement.' });
+  } else {
+    const infoSauv = extraireJson(executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd));
+    noter('sauvegarde', true, infoSauv ?? { ok: true });
+  }
 
   // 2. Arrêt propre du serveur en cours
   const arret = await arreterServeurMac(ports, dossier);

@@ -17,7 +17,7 @@ Un nom de pièce est écrit dans une police à chasse fixe, et sa couleur dit à
 | Couleur | Famille | Exemple |
 |---|---|---|
 | Vert d'eau | Une pièce du Moteur de Financement | `F_EXT_4_envelopes` |
-| Bleu | Une pièce du Moteur du site | `M_FUNC_jauge_niveau` |
+| Bleu | Une pièce du Moteur du site | `M_FUNC_gauge_level` |
 | Ambre | Une table du programme du Moteur du site | `REG_parameters` |
 | Gris | Tout le reste : modules, procédures de section, fichiers | `PROC_FN_enveloppes` |
 

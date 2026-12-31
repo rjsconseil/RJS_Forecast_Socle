@@ -1,9 +1,9 @@
 // L'épargne du foyer et ses objectifs, pour les pages Patrimoine et Objectifs ; et ce qu'un geste changerait, montré avant de
 // l'écrire. Les chiffres viennent de la base : ici, on les réunit et on les nomme.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { anneeDe, moisDe, today } from '../../moteur/m_horloge.mjs';
-import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
-import { booleen, date, money, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { anneeDe, moisDe, today } from '../../../../m_moteur/api/m_clock.mjs';
+import { calcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
+import { booleen, date, money, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { exigerDetail } from './vues-suivi.mjs';
 
@@ -132,17 +132,23 @@ export function createVuesEpargne(socle, { droits, acces, vues, projets, epargne
     const auteur = droits.exiger(avant, ctx, 'gerer');
     const lignes = lignesDuMouvement(avant, ctx, input, auteur);
     const [{ objectifId }] = lignes.slice(-1);
-    const { draft } = await om.simulate('familleApercevoirEpargne', ctx, input, (tx) => {
-      for (const ligne of lignes) epargne.verser(tx, ctx, ligne);
-      return {};
-    });
+    const { base: avantSim, draft } = await om.simulate(
+      'familleApercevoirEpargne',
+      ctx,
+      input,
+      (tx) => {
+        for (const ligne of lignes) epargne.verser(tx, ctx, ligne);
+        return {};
+      },
+      { noms: ['famillePatrimoine', 'partageObjectifs', 'familleObjectifs', 'familleEfforts', 'partageCycles'] },
+    );
     const lire = (etat) => ({
       patrimoine: acces.lignes(etat, 'famillePatrimoine').find((p) => p.courant),
       objectif: objectifId ? { ...acces.ligne(etat, 'partageObjectifs', objectifId), suivi: acces.ligne(etat, 'familleObjectifs', objectifId), cyclePresent: acces.ligne(etat, 'familleEfforts', `${acces.cycleCourant(etat).cle}|${objectifId}`) } : null,
     });
     const apres = lire(draft);
     const refus = apres.patrimoine.stockCents < 0 ? 'epargne' : lignes.length > 1 && apres.patrimoine.libreCents < 0 ? 'libre' : apres.objectif?.placeCents < 0 ? 'objectif' : null;
-    return { possible: !refus, refus, avant: lire(avant), apres };
+    return { possible: !refus, refus, avant: lire(avantSim), apres };
   }
 
   /**

@@ -1,6 +1,6 @@
 // Ce que chaque application inscrite (`shared/applications/<id>.json`) ajoute aux dictionnaires du produit : le nom des
 // chiffres qu'elle affiche (`champs`) et celui de ce qu'on y saisit (`saisies`).
-import { FICHES, chargerFichier } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, chargerFichier } from '../../../m_moteur/shared/m_registrations.mjs';
 
 const DICTIONNAIRES = await Promise.all(FICHES.filter((f) => f.champs).map(async (f) => ({ id: f.id, ...await chargerFichier(f.champs) })));
 

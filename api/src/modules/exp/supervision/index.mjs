@@ -1,7 +1,7 @@
 // Sous-module EP_SUP_ : Supervision 23+ métriques Prometheus & MCO, Évaluation SQL des 12 alertes,
 // Export config OBS-01 (Prometheus/Alertmanager/Grafana), 5 Sondes synthétiques & SLO/Error Budget SQL.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { booleen, integer, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { booleen, integer, oneOf, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { collecterMetriquesMco } from '../../../../../scripts/exploitation/mco-metrics.mjs';
 import { executerSondesSynthetiques } from '../../../../../scripts/exploitation/rjs-probe-uptime.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
@@ -78,7 +78,7 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
 
     modifierSeuilsMetrique(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.supervision.seuils.modifier', ctx, input, {
+      return om.M_EXT_L_mutate('exp.supervision.seuils.modifier', ctx, input, {
         kind: 'ep_sup_metric_def',
         mode: 'update',
         id,
@@ -224,7 +224,7 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
 
     acquitterAlerte(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.supervision.alerte.acquitter', ctx, input, {
+      return om.M_EXT_L_mutate('exp.supervision.alerte.acquitter', ctx, input, {
         kind: 'ep_sup_alert',
         mode: 'update',
         id,

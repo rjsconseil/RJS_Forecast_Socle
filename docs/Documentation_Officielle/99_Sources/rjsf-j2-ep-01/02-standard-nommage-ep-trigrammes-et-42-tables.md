@@ -20,7 +20,7 @@ Adoptée dans le cadre de la standardisation V2 → V3 (`RJSF-ST-01`) et **déj�
 | **Table résultat SQL** | `EP_res_<TRIG>_*` | `EP_res_TCK_sla`, `EP_res_MCO_etat`, `EP_res_SUP_slo` |
 | **Fonction / Procédure** | `FUNC_EP_*` / `PROC_EP_*` | `FUNC_EP_OUT_pivot_360`, `PROC_EP_EXP_synthese` |
 | **Collection / Service JS** | `ep_<trig>_*` | `ep_exp_instances`, `ep_tck_ticket`, `ep_mco_creerServiceMco` |
-| **Lecture `M_lectures`** | `ep<Trig><Nom>` *(camelCase)* | `epExpSynthese`, `epTckSla`, `epOutPivot`, `epDstMatriceFlotte` |
+| **Lecture `M_readings`** | `ep<Trig><Nom>` *(camelCase)* | `epExpSynthese`, `epTckSla`, `epOutPivot`, `epDstMatriceFlotte` |
 
 ## Table complète des 12 trigrammes N3 et des 37 tables `"Operations"`
 
@@ -47,9 +47,9 @@ Le schéma PostgreSQL 17 **`"Operations"`** compte exactement **37 tables physiq
 
 ## Inventaire des 12 tables résultats `EP_res_<TRIG>_*` et des 12 lectures `ep<Trig>*`
 
-Chaque agrégat de la Suite d’Outils d’Exploitation est enregistré par `M_PROC_declarer_procedure('EP', ...)` : PostgreSQL 17 génère automatiquement la table résultat matérialisée **`EP_res_<TRIG>_*`**, la procédure de recalcul **`PROC_EP_<TRIG>_*`** et la lecture nommée **`ep<Trig>*`** à invalidation `O(1)` :
+Chaque agrégat de la Suite d’Outils d’Exploitation est enregistré par `M_PROC_declare_procedure('EP', ...)` : PostgreSQL 17 génère automatiquement la table résultat matérialisée **`EP_res_<TRIG>_*`**, la procédure de recalcul **`PROC_EP_<TRIG>_*`** et la lecture nommée **`ep<Trig>*`** à invalidation `O(1)` :
 
-| # | Table résultat SQL (`EP_res_*`) | Fonction SQL source | Lecture nommée (`M_lectures`) | Script SQL |
+| # | Table résultat SQL (`EP_res_*`) | Fonction SQL source | Lecture nommée (`M_readings`) | Script SQL |
 | :---: | :--- | :--- | :--- | :--- |
 | 1 | **`EP_res_EXP_synthese`** | `FUNC_EP_EXP_synthese` | `epExpSynthese` | `exp-moteur2.sql` |
 | 2 | **`EP_res_MCO_etat`** | `FUNC_EP_MCO_etat` | `epMcoEtat` | `exp-moteur2.sql` |

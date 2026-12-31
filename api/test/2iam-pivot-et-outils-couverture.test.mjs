@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import pg from 'pg';
 
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { normaliserFamillePivot } from '../src/modules/exploitation/ops-etats-outils/index.mjs';

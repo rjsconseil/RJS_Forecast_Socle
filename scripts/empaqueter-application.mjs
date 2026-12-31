@@ -18,7 +18,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { normaliserFiche } from '../shared/moteur/m_inscriptions.mjs';
+import { normaliserFiche } from '../m_moteur/shared/m_registrations.mjs';
 import {
   construireCarteOutilDepuisFiche,
   PROTOCOLE_OUTILS_VERSION,
@@ -29,9 +29,9 @@ const ROOT = resolve(import.meta.dirname, '..');
 
 /** Chemins socle / partagés qui ne doivent jamais entrer dans le périmètre d'un paquet N3. */
 const PREFIXES_PROTEGES = Object.freeze([
-  'base-de-donnees/moteur/',
-  'api/src/moteur/',
-  'shared/moteur/',
+  'm_moteur/base-de-donnees/',
+  'm_moteur/api/',
+  'm_moteur/shared/',
   'web/src/app/suite-cadre/',
   'web/src/app/core/',
   'web/src/app/chub/',

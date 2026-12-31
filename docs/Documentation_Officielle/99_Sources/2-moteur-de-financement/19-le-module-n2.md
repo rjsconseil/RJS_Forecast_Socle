@@ -28,7 +28,7 @@ Le module tient en sept fichiers et un peu plus de cinq cents lignes. Il en comp
 | `F_EXT_T_error` | La forme d'erreur du site |
 | `F_EXT_T_format` | Les formats de montants et de dates du site |
 
-La première est remarquable. La pièce qui présente Object Management au moteur, `m_hote.mjs`, ne nomme ni le financement ni aucune application. Elle pourrait servir à brancher un autre moteur demain.
+La première est remarquable. La pièce qui présente Object Management au moteur, `m_host.mjs`, ne nomme ni le financement ni aucune application. Elle pourrait servir à brancher un autre moteur demain.
 
 ## Trois façons de s'en servir
 
@@ -77,5 +77,5 @@ Le module branche, transmet et garde ce qui est propre au site. Les règles d'un
 :::
 
 :::detail
-**Le module :** `api/src/modules/financement/`, sept fichiers, 527 lignes. **La prise du site :** `api/src/moteur/m_objets/m_hote.mjs`. **Les adresses :** seize routes sous `/api/financement/`, demandées par CHUB. **La liste :** RJSF-RP-02 donne les fonctions relayées, RJSF-RP-04 les demandes CHUB.
+**Le module :** `api/src/modules/financement/`, sept fichiers, 527 lignes. **La prise du site :** `m_moteur/api/m_objects/m_host.mjs`. **Les adresses :** seize routes sous `/api/financement/`, demandées par CHUB. **La liste :** RJSF-RP-02 donne les fonctions relayées, RJSF-RP-04 les demandes CHUB.
 :::

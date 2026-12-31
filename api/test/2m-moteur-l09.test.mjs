@@ -77,13 +77,13 @@ test('L09 (v2.0) — Surface O(1), Verrous iso_strict & auto_allouer, Couverture
     await installOnPool({ schema, assembly: engine.assembly });
     const ctx = { actor: 'test-l09' };
 
-    // 1. Preuve zéro table Bassine / Catalogue Modes dans le schéma installé (`31` tables exactement)
+    // 1. Preuve zéro table Bassine / Catalogue Modes dans le schéma installé (`32` tables exactement, incluant `2M_journal_stats`)
     const { rows: tables2m } = await pool.query(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = $1 AND table_type = 'BASE TABLE' AND table_name LIKE '2M\\_%' ESCAPE '\\'`,
       [schema],
     );
-    assert.equal(tables2m.length, 31);
+    assert.equal(tables2m.length, 32);
     assert.equal(tables2m.some((r) => r.table_name.startsWith('2M_BAS_') || r.table_name.startsWith('2M_MOD_')), false);
 
     // 2. Projet + 4 séquences actives (1..4) + détails typés + écran annoté + 2 captures (1 ISO, 1 non encore ISO)

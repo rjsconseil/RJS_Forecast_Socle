@@ -9,9 +9,9 @@ import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { calculDiagnostic, evaluerDiagnostic, texteDiagnostic } from './diagnostic.mjs';
 import { addDays } from '../budget/api.mjs';
 import { plural } from './format.mjs';
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { centsInsecables } from '../../moteur/m_reglages/m_format_chiffres.mjs';
-import { m_agregerSignaux, m_pireSante } from '../../moteur/m_services/m_signaux.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { centsInsecables } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
+import { m_aggregateSignals, m_worstHealth } from '../../../../m_moteur/api/m_services/m_signals.mjs';
 import { agregat } from '../../produit/calculs/index.mjs';
 
 /** Montant signé d'un flux : une entrée en positif, une dépense en négatif. */
@@ -67,10 +67,10 @@ function meteoDuCycle({ receivedCents, spentCents, resultCents }, vise, seuil) {
 
 /** La météo d'un ensemble de signaux, d'après la règle (`orage` : nombre d'alertes qui fait l'orage). */
 export const weatherOf = (signals, orage = METEO_SEUILS.meteoOrage) =>
-  m_agregerSignaux(signals, { seuilCritique: orage, niveaux: WEATHERS });
+  m_aggregateSignals(signals, { seuilCritique: orage, niveaux: WEATHERS });
 
 const signal = (key, label, health, figure, text, link, action, extra = {}) => ({ key, label, health, healthLabel: HEALTH_LABEL[health], figure, text, link, action, ...extra });
-const worst = (...hs) => m_pireSante(hs);
+const worst = (...hs) => m_worstHealth(hs);
 
 /** Résumé pur d'un horizon d'échéances déjà préparées par le calendrier (sans accès direct à l'état). */
 function resumerHorizon(items, lim, days) {

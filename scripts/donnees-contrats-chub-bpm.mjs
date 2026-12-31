@@ -467,7 +467,7 @@ export const CONTRATS_CHUB_BPM = Object.freeze({
     route: '/api/mon-projet-de-vie/projection',
     requeteModele: {},
     schemaEntree: { type: 'object', properties: { horizonYears: { type: 'integer' }, annualReturnPct: { type: 'number' }, inflationPct: { type: 'number' } } },
-    reglesMetier: ['Simulation pure (`m_simulateur`) : projette la courbe du patrimoine en euros courants/constants et évalue la couverture de chaque objectif daté.'],
+    reglesMetier: ['Simulation pure (`m_simulator`) : projette la courbe du patrimoine en euros courants/constants et évalue la couverture de chaque objectif daté.'],
     erreursPossibles: ['401 AUTH_REQUIRED'],
   },
   'CHUB.OBJECTIFS.LISTER': {

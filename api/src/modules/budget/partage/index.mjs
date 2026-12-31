@@ -8,7 +8,7 @@
 //   projets     (facultatif) ce qu'elle sait de ses projets : reconnaître un projet ou un lot, garder leurs soldes ;
 //   garderTrace (facultatif) ce qu'elle conserve à la clôture d'un cycle ;
 //   verser      (facultatif) où va le résultat d'un cycle clos : l'épargne partagée du middleware Patrimoine.
-import { fail } from '../../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
 import { createAccesPartage } from './acces.mjs';
 import { createCloture } from './cloture.mjs';
 import { createMouvements } from './mouvements.mjs';

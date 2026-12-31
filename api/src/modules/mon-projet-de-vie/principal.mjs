@@ -1,8 +1,8 @@
 // BPM — l'ensemble principal d'un user : vision et objectifs, préparation et profil de départ, tableau de bord, cycle
 // (périodes, configuration, clôture comptable), projets de la vie de l'ensemble.
 import { closuresOf, cycleFields, periodContaining } from '../budget/api.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, entierBorne, expectedRevisionOf, nombreDAdresse, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { euros } from './format.mjs';
 import { CADENCES } from '../budget/api.mjs';
 import { compositionOf, cycleOf } from './composition.mjs';
@@ -25,7 +25,7 @@ export function principalCommands(socle, kit) {
   return {
     async updateVision(ctx, input = {}) {
       let compId = null;
-      await om.M_EXT_L_muter('updateVision', ctx, input, {
+      await om.M_EXT_L_mutate('updateVision', ctx, input, {
         kind: 'bpmComposition',
         target: (tx) => {
           const comp = compositionOf(tx.draft, tx.userId) ?? fail('NOT_FOUND', 'Ce user n’a pas de composition BPM.');

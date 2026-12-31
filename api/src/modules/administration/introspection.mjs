@@ -1,15 +1,15 @@
 // Introspection des réglages (Axe 4) : carte des réglages, sources du contenu RJSF TM, champs saisis et contrôle des écrans.
 // Extrait d'administration/index.mjs pour alléger setup().
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { scan as scanEcrans } from '../../moteur/m_services/m_introspection/m_controle_ecrans.mjs';
-import { carteDesReglages as buildCarte, clesConnues } from '../../moteur/m_services/m_introspection/m_carte_reglages.mjs';
-import { TEXTES_DE_TOUT_LE_SITE } from '../../moteur/m_services/m_texte/m_catalogue.mjs';
-import { trousDe } from '../../../../shared/moteur/m_texte.mjs';
-import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../moteur/m_reglages/m_champs.mjs';
-import { registreDesSaisies } from '../../moteur/m_reglages/m_champs_saisis.mjs';
-import { sourcesDesTextes } from '../../moteur/m_services/m_texte/m_sources.mjs';
-import { SEUIL_PARAMETERS } from '../../moteur/m_reglages/m_seuils.mjs';
-import { texteDuSite } from '../../moteur/m_services/m_texte/m_index.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { scan as scanEcrans } from '../../../../m_moteur/api/m_services/m_introspection/m_screen_control.mjs';
+import { carteDesReglages as buildCarte, clesConnues } from '../../../../m_moteur/api/m_services/m_introspection/m_settings_map.mjs';
+import { TEXTES_DE_TOUT_LE_SITE } from '../../../../m_moteur/api/m_services/m_text/m_catalog.mjs';
+import { trousDe } from '../../../../m_moteur/shared/m_text.mjs';
+import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../../../m_moteur/api/m_settings/m_fields.mjs';
+import { registreDesSaisies } from '../../../../m_moteur/api/m_settings/m_input_fields.mjs';
+import { sourcesDesTextes } from '../../../../m_moteur/api/m_services/m_text/m_sources.mjs';
+import { SEUIL_PARAMETERS } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
+import { texteDuSite } from '../../../../m_moteur/api/m_services/m_text/m_index.mjs';
 
 export function createIntrospection(socle) {
   const { parameters } = socle;

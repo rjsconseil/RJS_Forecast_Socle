@@ -1,7 +1,7 @@
 // Accès de BPM à sa composition, et au cadre de cycle que tient le middleware Budget (liaison, cycles ouverts, clôtures).
-import { objectById, objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectById, objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { cycleLinkOf } from '../budget/api.mjs';
-import { m_lireInstantane } from '../../moteur/m_cycles/m_snapshots.mjs';
+import { m_readSnapshot } from '../../../../m_moteur/api/m_cycles/m_snapshots.mjs';
 
 export const compositionOf = (state, userId) => objectsWith(state.bpmCompositions, 'userId', userId)[0] ?? null;
 
@@ -14,7 +14,7 @@ export function cycleOf(state, compositionOrBudgetId) {
 
 /** Charge utile de l'instantané figé `M_snapshots` d'une clôture (`calculation`, `figures`, `bilan`, `journey`, patrimoine). */
 export const closureSnapshotOf = (state, closure) =>
-  (state && closure?.id ? m_lireInstantane(state, 'closure', closure.id)?.payload ?? null : null);
+  (state && closure?.id ? m_readSnapshot(state, 'closure', closure.id)?.payload ?? null : null);
 
 /** Capitalisation Patrimoine créée pour une clôture (`PT_capitalizations.sourceKind = 'closure', sourceId = closure.id`). */
 export const closureCapitalizationOf = (state, closure) =>

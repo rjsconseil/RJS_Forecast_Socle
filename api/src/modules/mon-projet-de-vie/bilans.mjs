@@ -11,11 +11,11 @@
 // base-de-donnees/objets/12-bilans.sql), lus par les lectures nommées `bilans`, `bilansProjets`, `bilansPostes`,
 // `bilansTotaux` et `bilansRegistre`. Le site compose les faits et leurs textes à partir de ces lignes et des
 // métriques administrées du cycle (Réglages › Calculs de base).
-import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
+import { DomainError, fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, plural } from './format.mjs';
 import { closureSnapshotOf, frozenSavingsTargetOf } from './composition.mjs';
-import { centsInsecables, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { centsInsecables, nombre } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';

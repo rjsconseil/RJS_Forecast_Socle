@@ -37,7 +37,7 @@ PostgreSQL offre un raccourci dangereux : supprimer un objet **et tout ce qui en
 
 ## Vérifier avant de confirmer
 
-La dernière étape relit la base. La vue [[F_VIEW_integrity <- M_VIEW_garanties]] compare ce qui est là et ce que dit le registre. Une pièce qui manque, une pièce de trop, et rien n'est confirmé.
+La dernière étape relit la base. La vue [[F_VIEW_integrity <- M_VIEW_guarantees]] compare ce qui est là et ce que dit le registre. Une pièce qui manque, une pièce de trop, et rien n'est confirmé.
 
 ## Partir proprement
 

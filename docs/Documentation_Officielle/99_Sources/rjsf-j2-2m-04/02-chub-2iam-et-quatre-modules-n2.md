@@ -1,28 +1,28 @@
 ---
-titre: Bus CHUB.2IAM.* (8 sur Pivot :3430 / 5 sur J2 :3420), 4 N2 et Relais 2m_moteur/
-courant: Pivot :3430, CHUB.2IAM.* & Relais
-chapeau: Comment le Dispatcheur :3400 route 8/13 demandes CHUB.2IAM.* vers le Pivot Autonome hors-jambe :3430 (rjs-moteur-autonome-v1) et 5/13 vers ops-2iam (:3420), tout en confinant 2m_shell.mjs à 2 relais.
-image: 8 demandes CHUB.2IAM.* portées par le Pivot Autonome :3430, 5 sur ops-2iam :3420, 2 relais vers 2m_shell.mjs et le cache RAM O(1)
+titre: Bus CHUB.2IAM.* unifié (13/13 sur Pivot :3430), 4 N2 et Relais 2m_moteur/
+courant: Pivot :3430 (13/13), CHUB.2IAM.* & Relais
+chapeau: Comment le Dispatcheur :3400 route l’intégralité des 13/13 demandes CHUB.2IAM.* directement vers le Pivot Autonome hors-jambe :3430 (rjs-moteur-autonome-v1, PR #358), avec cache surface RAM anti-obsolescence, tout en confinant 2m_shell.mjs à 2 relais.
+image: 13/13 demandes CHUB.2IAM.* portées par le Pivot Autonome :3430, 2 relais vers 2m_shell.mjs et le cache RAM O(1)
 ---
-## Répartition live des `13` demandes `CHUB.2IAM.*` : Pivot **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**
+## Routage unifié des `13 / 13` demandes `CHUB.2IAM.*` sur le Pivot Autonome **`:3430`** (PR `#358`)
 
-Au sein des **`563` demandes CHUB** auditées par `controle:chub`, les **`13` demandes `CHUB.2IAM.*`** ne sont plus toutes servies par Jambe 2 : depuis l’**Option B (Pivot Autonome `:3430`)**, `shared/exploitation/topologie-plateforme.mjs` (priorité 3) et `api/data/plateforme-topologie.json` scindent le routage au niveau du Dispatcheur Bi-CHUB `:3400` :
+Au sein des **`563` demandes CHUB** auditées par `controle:chub`, **la totalité des `13 / 13` demandes `CHUB.2IAM.*`** est désormais routée directement vers le **Pivot Autonome hors-jambe `:3430`** (`moteur-2iam`, `shared/exploitation/topologie-plateforme.mjs` et `api/data/plateforme-topologie.json`, PR `#358`). Aucune demande `CHUB.2IAM.*` ne transite plus par la Jambe 2 (`:3420`) en exploitation nominale, ce qui supprime toute contention sur la Jambe 2 lors des charges sur les applications métier. En topologie **Multi-CHUB** (PR `#360`), le pilotage 2IAM décrit les écrans du CHUB principal.
 
 | Cible routage | Demande `CHUB.2IAM.*` | Préfixe / Route HTTP | Couche servie & rôle exact |
 | :--- | :--- | :--- | :--- |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.PROJECTION.LIRE` | `/api/moteurs/2iam` (`:3430`) | SSOT `"2IAM"` (`coherence.lireProjectionO1` · `2M_EXT_6_projection_o1`, Forge & BPM) |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.SITEMAP.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Plan du Site (`23` écrans) + BFS (`depart` → `arrivee`) |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.ECRANS.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Écrans Annotés JSON/MD/SVG + contrats amont enrichis |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.COUVERTURE_ISO.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` : couverture 2-RTT `2M_EXT_5_couverture_iso` |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.COHERENCE.AUDITER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M10` : audit unifié étage 6 (`2M_EXT_6_audit_coherence`) + `2M_VIEW_integrite` |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.PROTOCOLE.EXECUTER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` (`idempotence: true`) : exécution unitaire ou parcours à la volée, tracée dans `"2IAM"."2M_journal"` (agnostique de J2) |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.MANUEL.LIRE` | `/api/moteurs/2iam` (`:3430`) | Cache RAM (`0,004 ms` P95) : manuel vivant `forge` (`94`) & `mon-projet-de-vie` (`115`) |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.IDS.POOL.LIRE` | `/api/moteurs/2iam` (`:3430`) | Cache RAM : pool `O(1)` avec `seqCode` (`forge` `94` & `mon-projet-de-vie` `115`) |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.MANUELS.LISTER` | `GET /api/ops/2iam/manuels` | Cache RAM `ops-2iam` (`0` hit SQL) : liste des manuels JSON |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.REGISTRE.VALIDER` | `POST /api/ops/2iam/registre/valider` | Validation de schéma `validerManuel2iam` (payload ou fichier RAM) |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.STATS` | `GET /api/ops/2iam/logs/stats` | PG 17 (`FUNC_EP_IAM_logs_stats`) : agrégats par `backendActionId` |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.DETAIL` | `GET /api/ops/2iam/logs/:runId` | PG 17 (`EP_IAM_action_logs`) : détail horodaté d’un `runId` |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.LIRE` | `GET /api/ops/2iam/logs` | PG 17 (`1,69 ms` P95) : filtres `backendActionId`, `triggerUiId`, `runId`, `appCode` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.PROJECTION.LIRE` | `/api/moteurs/2iam` (`:3430`) | SSOT `"2IAM"` (`coherence.lireProjectionO1` · `2M_EXT_6_projection_o1`, Forge & BPM) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.SITEMAP.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Plan du Site (`23` écrans) + BFS (`depart` → `arrivee`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.ECRANS.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Écrans Annotés JSON/MD/SVG + contrats amont enrichis |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.COUVERTURE_ISO.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` : couverture 2-RTT `2M_EXT_5_couverture_iso` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.COHERENCE.AUDITER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M10` : audit unifié étage 6 (`2M_EXT_6_audit_coherence`) + `2M_VIEW_integrite` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.PROTOCOLE.EXECUTER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` (`idempotence: true`) : exécution unitaire ou parcours à la volée, cache surface RAM invalidé instantanément sur archivage, tracée dans `"2IAM"."2M_journal"` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.MANUEL.LIRE` | `/api/moteurs/2iam` (`:3430`) | Cache RAM (`0,004 ms` P95) : manuel vivant `forge` (`94`) & `mon-projet-de-vie` (`115`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.IDS.POOL.LIRE` | `/api/moteurs/2iam` (`:3430`) | Cache RAM : pool `O(1)` avec `seqCode` (`forge` `94` & `mon-projet-de-vie` `115`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.MANUELS.LISTER` | `/api/moteurs/2iam` (`:3430`) | Cache RAM (`0` hit SQL) : liste des manuels JSON (servi directement par `adaptateur-2iam.mjs`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.REGISTRE.VALIDER` | `/api/moteurs/2iam` (`:3430`) | Validation de schéma `validerManuel2iam` (payload ou fichier RAM) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.STATS` | `/api/moteurs/2iam` (`:3430`) | Compteurs sharded O(1) `"2IAM"."2M_journal_stats"` + cache RAM (`statsJournal`, `0 seq_scan` sur `2M_journal`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.DETAIL` | `/api/moteurs/2iam` (`:3430`) | `"2IAM"."2M_journal"` : détail horodaté d’un `runId` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.LIRE` | `/api/moteurs/2iam` (`:3430`) | `"2IAM"."2M_journal"` : recherche filtrée (sans dépendance à `:3420`) |
 
 ## Pivot Autonome **`rjs-moteur-autonome-v1`** (`:3430`), 4 N2 et 2 relais `2m_moteur/`
 
@@ -32,7 +32,7 @@ Conformément à la règle **`1:1`** entre Ligne de Service et module N2 et à l
 
 | Module N2 live | Statut N2 | Stockage & responsabilité exclusive |
 | :--- | :--- | :--- |
-| **`ops-2iam`** (`api/src/modules/exploitation/ops-2iam/`) | **Transverse** (`IAM`) | Porte sur `:3420` les `5` demandes d’exploitation/logs (`EP_IAM_action_logs`), le cache RAM et le relais partagé `pont-moteur-2iam.mjs` consommé par le Pivot `:3430`. |
+| **`ops-2iam`** (`api/src/modules/exploitation/ops-2iam/`) | **Transverse** (`IAM`) | Porte le relais partagé `pont-moteur-2iam.mjs` consommé par le Pivot `:3430` (13/13 demandes unifiées sur `:3430`), le cache RAM des manuels et la compatibilité d’exploitation `EP_IAM_action_logs` sur `:3420`. |
 | **`dev-fab-2iam-ids`** (`.../dev-fab-2iam-ids/`) | **Ligne N2** (`FID`) | Gère `"Operations"."EP_FID_ids"`, `EP_FID_seq_n3` / `_n2` (`CHUB.DEV.IDS.*`), génère en base (`0`) via trigger `TRIG_AFT_EP_FID_forger_id`, puis extrait vers le pool JSON (`1`) en injectant `seqCode` dans les 3 fichiers JSON. |
 | **`dev-fab-maj-code-ids`** (`.../dev-fab-maj-code-ids/`) | **Ligne N2** (`FMI`) | Réinitialise les séquences par espace et applique en une passe sans collision (`CHUB.DEV.MAJ_IDS.*`) les IDs de `EP_FID_ids` dans les sources TS/JS. |
 | **`dev-val-coherence-ids`** (`.../dev-val-coherence-ids/`) | **Transverse** (`VCI`) | Sans lien direct N3 : vérifie la bijection stricte `Base ↔ Code (IDs complets + séquences 1..N via lockfile) ↔ Pool JSON ↔ Séquences`. |

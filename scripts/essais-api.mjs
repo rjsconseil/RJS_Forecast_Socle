@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
-import { purgerPoolEssais } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { purgerPoolEssais } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 
 /** Liste triée et déterministe des fichiers de tests API (`api/test/*.test.mjs`). */
 export function listerFichiersEssais(repertoire = 'api/test') {

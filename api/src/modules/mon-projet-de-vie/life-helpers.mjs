@@ -1,6 +1,6 @@
 // Utilitaires purs de la vue « Gestion du projet de vie » (extraits de bpm/life.mjs).
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { centsInsecables } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { centsInsecables } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 import { calculDiagnostic } from './diagnostic.mjs';
 import { centerRefOf, natureOf } from './natures.mjs';
 

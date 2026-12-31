@@ -18,7 +18,7 @@ pieces: FUNC_EP_MCO_etat, PROC_EP_MCO_etat, EP_res_MCO_etat, FUNC_EP_MCO_cle_ver
 
 ## Calcul 100 % SQL `FUNC_EP_MCO_etat` (`epMcoEtat`)
 
-Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` (`M_PROC_declarer_procedure('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat')`), la fonction **`FUNC_EP_MCO_etat(profil text, jour date)`** alimente `"Program"."EP_res_MCO_etat"` avec 12 indicateurs déterministes par instance :
+Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` (`M_PROC_declare_procedure('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat')`), la fonction **`FUNC_EP_MCO_etat(profil text, jour date)`** alimente `"Program"."EP_res_MCO_etat"` avec 12 indicateurs déterministes par instance :
 
 - **`rpoEffectifHeures`** : écart en heures entières entre `((jour + 1) AT TIME ZONE 'UTC')` et le point sain le plus récent `GREATEST(max(EP_MCO_nights.ranAt WHERE restoreOk), max(EP_MCO_backups.capturedAt WHERE verifiedRestore))`.
 - **`tauxReussiteNuits30jPct`** : `round(nuitsOk30j / nuitsTotal30j * 100)` sur la fenêtre glissante `[jour - 30, jour + 1]` (vaut `100` si aucune nuit n’est encore enregistrée).
@@ -30,7 +30,7 @@ Déclarée dans `base-de-donnees/installation/exp-moteur2.sql` (`M_PROC_declarer
 {{figure: ordonnanceurVerrouEtEscalade | Cycle sécurisé de l’ordonnanceur ops-mco :: Chaque tâche échue est protégée par verrou consultatif PG 17, exécutée sur liste blanche fermée et escaladée vers EP_TCK_tickets en cas d’échec.}}
 
 1. **Verrou consultatif distribué PostgreSQL 17** : avant toute exécution réelle ou Cron, `ops-mco` appelle **`FUNC_EP_MCO_cle_verrou(task_id)`** (`ops-n2-moteur2.sql`, `PF-J2M-0487`/`0904`) qui renvoie `'ops-mco:' || current_schema() || ':' || task_id`. La fonction `avecVerrouConsultatifPg` ouvre une session dédiée, exécute `SELECT pg_try_advisory_lock(hashtext($1))`, refuse (`CONFLICT` ou `skipped_locked`) si le verrou est déjà détenu ailleurs, puis garantit `pg_advisory_unlock` dans un bloc `finally`.
-2. **Liste blanche fermée (`COMMANDES_MCO_AUTORISEES`, `corpus-sync.mjs`)** : exactement **7 commandes `npm`** sont autorisées via `execFile` (`shell: false`, timeout `20 s`, sortie plafonnée à `1 500` car. et purgée par `masquerSecretsSortie`) : `base:verifier`, `base:sauvegarder`, `base:preparer`, `base:nettoyer`, `nuit`, `docs:officielle:verifier` et `sbom:generer` (`--verifier`), extensibles proprement via le hook P6 `extensions.opsCommandesMco`.
+2. **Liste blanche fermée (`COMMANDES_MCO_AUTORISEES`, `corpus-sync.mjs`)** : exactement **7 commandes `npm`** sont autorisées via `execFile` (`shell: false`, durée maximale propre à chaque commande, de 5 minutes à 16 heures pour la nuit ; au-delà de 20 s la réponse part et le résultat est noté à la fin ; sortie plafonnée à `1 500` car. et purgée par `masquerSecretsSortie`) : `base:verifier`, `base:sauvegarder`, `base:preparer`, `base:nettoyer`, `nuit`, `docs:officielle:verifier` et `sbom:generer` (`--verifier`), extensibles proprement via le hook P6 `extensions.opsCommandesMco`.
 3. **Escalade automatique sur échec (`autoOpenTicketOnFail`)** : dès qu’un run renvoie `outcome = 'fail'` avec `task.autoOpenTicketOnFail` ou `opsMco.autoEscaladerEchec`, `executerTacheMco` retourne `shouldOpenTicket: true`, notifie en gravité **`P1`** via `ops-savoir.notifierAlerte` (`eventCategory: 'mco_echec'`) et permet le rattachement d’un ticket `EP_TCK_tickets` (`linkedTicketId` via `attacherTicketRun`).
 
 ## Interface Cadre 1 MPV (`/exploitation/mco`)

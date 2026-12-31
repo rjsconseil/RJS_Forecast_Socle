@@ -23,6 +23,8 @@ En cohérence avec le retrait définitif du Catalogue de Modes stockés en v2.0.
 | **`1`** | **`simulation_proposition`** *(défaut)* | Lecture + appels amont en *dry-run* / simulation + préparation de payloads et de parcours guidés sans validation serveur | Études d’impact, préparation de formulaires Forge & Console CHUB |
 | **`2`** | **`execution_validee`** | Exécution réelle d’actions Classe B **explicitement validées** par l’utilisateur mandant, sous RBAC serveur, idempotence (`requestKey`), verrou `protocole.iso_strict` et journal ACID | Opérations métier réelles et lots validés |
 
+> **État au 31 décembre 2026** : ces trois crans sont le cadre visé. Le réglage `ops2iam.latitudeDefaut` est déclaré mais aucun code ne le lit : `CHUB.2IAM.PROTOCOLE.EXECUTER` agit avec les droits du compte connecté, quel que soit le cran choisi.
+
 ## Double garde anti-boucle `CHUB ↔ 2IAM` & propagation stricte RBAC (`AsyncLocalStorage`)
 
 Parce que `CHUB.2IAM.PROTOCOLE.EXECUTER` expose le moteur `2IAM` à travers le frontal Bi-CHUB tout en rappelant `CHUB` en amont pour exécuter l’action cible, le relais `ops-2iam/pont-moteur-2iam.mjs` verrouille **deux risques critiques** de sécurité et de disponibilité :

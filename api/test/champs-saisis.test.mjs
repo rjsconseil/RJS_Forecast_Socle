@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import '../src/produit/champs.mjs';
 import {
   argumentsDeLAppel, champDeLArgument, champDuDictionnaire, optionsDe, registreDesSaisies, SAISIES, valeursDuTableau, valeursPossibles,
-} from '../src/moteur/m_reglages/m_champs_saisis.mjs';
+} from '../../m_moteur/api/m_settings/m_input_fields.mjs';
 
 test('champs saisis : lecture des appels de contrôle', () => {
   assert.equal(champDeLArgument("'amount'"), 'amount');
@@ -45,7 +45,7 @@ test('champs saisis : registre complet, chaque entrée nommée et décrite', () 
 });
 
 test('champs saisis : le bloc d’une saisie est le dernier intitulé qui la précède', async () => {
-  const { titreAvant } = await import('../src/moteur/m_reglages/m_champs_saisis.mjs');
+  const { titreAvant } = await import('../../m_moteur/api/m_settings/m_input_fields.mjs');
   const src = `<h2>{{ 'libelle.a.b.premier' | texte }}</h2><input name="x" /><h3 class="t">{{ 'libelle.a.b.second' | texte }}</h3><input formControlName="y" />`;
   assert.equal(titreAvant(src, src.indexOf('name="x"')), 'libelle.a.b.premier');
   assert.equal(titreAvant(src, src.indexOf('formControlName="y"')), 'libelle.a.b.second');

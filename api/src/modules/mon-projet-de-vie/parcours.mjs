@@ -6,7 +6,7 @@
 // Générique : il sert toute interface bâtie sur BPM (BPM-Astra, Mon projet de vie…).
 
 import { evaluerDiagnostic } from './diagnostic.mjs';
-import { m_parcoursPriorise } from '../../moteur/m_services/m_signaux.mjs';
+import { m_prioritizedPath } from '../../../../m_moteur/api/m_services/m_signals.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
 /** Les étapes, dans l'ordre du parcours. */
@@ -89,5 +89,5 @@ function patrimoine({ patrimoine: p }) {
  */
 export function parcoursOf(volets, { clotureProche }) {
   const etapes = [preparer(volets), vivre(volets), projets(volets), cloturer(volets, { clotureProche }), patrimoine(volets)];
-  return m_parcoursPriorise(etapes, PRIORITE_DU_PARCOURS, ETAPE_PAR_DEFAUT);
+  return m_prioritizedPath(etapes, PRIORITE_DU_PARCOURS, ETAPE_PAR_DEFAUT);
 }

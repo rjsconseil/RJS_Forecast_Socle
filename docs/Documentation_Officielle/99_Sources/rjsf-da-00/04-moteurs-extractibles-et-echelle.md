@@ -10,23 +10,23 @@ detail: Architecture interne des moteurs dans {{MR-01 § 1}}, {{MR-02 § 1}}, {{
 {{figure: moteurs-extractibles-et-sharding | Patron d’architecture multi-moteurs de RJS Forecast : duplication en boîte noire de M_ (#1, #2… #N) et extraction en Pivots Autonomes hors-jambe de F_ (:3440) et 2IAM (:3430). :: Chaque moteur dispose de son schéma PG 17 hermétique (5 schémas au total) et de son pool dédié, déplaçables sur un serveur physique sans toucher à CHUB ni à Angular.}}
 
 - **Trois moteurs 100 % hermétiques (`M_` ≠ `F_` ≠ `2M_`)** : zéro partage de code, extractibles indépendamment sur base vierge, chacun protégé par sa règle de nommage (`M_`/`m_`, `F_`/`f_`, `2M_`/`2m_`) et `0` dépendance SQL externe sur `"Financement"` et `"2IAM"`.
-- **Preuve déjà réalisée en V2.0 (Bi-CHUB 4/4)** : la plateforme fait tourner simultanément le Moteur `#1` (`:3410`), le Moteur `#2` (`:3420`), le Pivot Autonome `2IAM` (`:3430`, schéma `"2IAM"`, `31` tables `2M_*`, `209` séquences BPM+Forge) et le Pivot Autonome `Financement` (`:3440`, Option 3A, schéma `"Financement"`, `31` tables `F_*`, `8` vues, `45` routines).
-- **Détachement complet Financement Jambe 2** : le Moteur `F_` est rattaché à la Jambe 1 et exposé en Pivot Autonome `:3440` (`6` demandes `CHUB.MOTEUR_FINANCEMENT.*`, `F_VIEW_integrity = 0`) ; la Jambe 2 en est totalement détachée (`jambe2Detachee: true`, zéro préfixe `j2::`).
+- **Preuve déjà réalisée en V2.0 (Multi-CHUB & PR `#358`/`#360`)** : la plateforme fait tourner simultanément le CHUB principal (`:3410`, consolidé à `1,5 M` profils : `129` tables dont `M_materialization_exclusions`, `#fastPool`, requêtes préparées), **0 à N CHUB parallèles supplémentaires** (`chubs[]`, `scripts/serveur-chub.mjs`, chacun avec sa propre pile `N3 → N2 → M_ → Financement_<schema>` et ses réplicas sticky), la Jambe 2 indépendante (`:3420`, via annuaire signé `identity-directory.mjs`), le Pivot Autonome `2IAM` (`:3430`, schéma `"2IAM"`, `32` tables `2M_*` dont `2M_journal_stats` sharded O(1), **13/13** `CHUB.2IAM.*`, `209` séquences BPM+Forge) et le Pivot Autonome `Financement` (`:3440` + 1 optionnel par CHUB, Option 3A, schéma `"Financement"`, `31` tables `F_*`, `8` vues, `45` routines).
+- **Détachement complet Financement Jambe 2 & Duplication par CHUB** : chaque CHUB dispose de sa propre copie hermétique de `F_` (`"Financement"` pour `public`, `"Financement_<schema>"` pour chaque CHUB supplémentaire, `6` demandes `CHUB.MOTEUR_FINANCEMENT.*`, `F_VIEW_integrity = 0`) ; la Jambe 2 en est totalement détachée (`jambe2Detachee: true`, zéro préfixe `j2::`).
 
 :::detail Clés Pivots `PF-*` (section)
 `PF-IFS-0001..PF-IFS-1410` (01c_IFACE_Socle_Front) — Onglet(s) : `01c_IFACE_Socle_Front`.
 :::
 
-## Architecture cellulaire par lots d’utilisateurs (`1 000` / `10 000` / `100 000`)
+## Architecture Multi-CHUB livrée (`chubs[]`) et passage à l’échelle cellulaire
 
-Au-delà du sharding **fonctionnel** (Jambe 1 métier vs Jambe 2 exploitation), la combinaison de trois propriétés déjà livrées dans RJS Forecast V2.0 — **partitionnement strict par `userId` (`P5`)**, **frontière hermétique du Goulet CHUB** et **instanciation multi-bases du même binaire serveur** (`serveur-jambe1.mjs`) — ouvre nativement une **architecture cellulaire (*Cell-Based Architecture*)** :
+La topologie **Multi-CHUB** livrée dans la PR `#360` (`docs/socle/MULTI-CHUB.md`, prouvée par `api/test/multi-chub.test.mjs`) concrétise directement le sharding fonctionnel et cellulaire au-dessus du partitionnement par `userId` (`P5`) et du goulet CHUB :
 
-- **Paquets d’utilisateurs pré-provisionnés** : un opérateur ou une DSI peut préparer à l’avance N bases PostgreSQL (`PG_001..PG_N`) accueillant chacune un lot maîtrisé (`1 000`, `10 000` ou `100 000` utilisateurs, ou un foyer/tenant dédié en SaaS B2B) servi par sa propre instance CHUB ;
-- **Routage transparent au-dessus de CHUB** : un annuaire léger (`email → cellId`) consulté une seule fois à l’authentification inscrit le `cellId` signé dans le cookie HMAC `rjs_session`, permettant au dispatcheur Bi-CHUB de router chaque requête sans surcharge, sans jamais modifier la Coquille Angular ;
-- **Rayon d’explosion borné et déploiements canari** : un incident ou une montée de version sur la Cellule `#1` n’impacte jamais les Cellules `#2..#N`, tandis qu’une unique Jambe 2 supervise, sauvegarde et orchestre l’ensemble des cellules.
+- **Piles complètes en parallèle (`chubs[]`)** : chaque CHUB déclaré dans `api/data/plateforme-topologie.json` instancie son propre binaire `scripts/serveur-chub.mjs` (avec ses réplicas horizontaux sticky FNV-1a), son lot filtré d’applications `N3` (`scripts/chub-modules.mjs`), son schéma `chub_<id>` (sur `SOCLE_PG_URL` ou sur une base PostgreSQL dédiée `pgUrlEnv`) et sa copie hermétique `Financement_chub_<id>` (`npm run base:installer:chub`) ;
+- **Portes de routage & sessions isolées sans modifier Angular** : la façade unique (`:3400` / `:4300`) sélectionne le CHUB via `/api/c/<id>/…`, l’en-tête `x-rjs-chub` ou le cookie porte `rjs_chub` (`/api/c/<id>/enter?to=/…`), et isole chaque session dans un cookie dédié (`rjs_session_<id>`) ;
+- **Rayon d’explosion borné et Jambe 2 indépendante** : chaque CHUB supplémentaire tourne en processus indépendant (`scripts/start.mjs`) ; l’arrêt d’un CHUB — ou même de tous les CHUB — n’interrompt ni les autres CHUB ni la Jambe 2 d’exploitation, qui ne lit aucune table SQL de CHUB et passe exclusivement par l’annuaire signé `shared/exploitation/identity-directory.mjs`.
 
 :::detail Clés Pivots `PF-*` (section)
-`serveur-jambe1.mjs` (`PF-J1I-0001`) — Onglet(s) : `03a_J1_CHUB_Instance`.
+`serveur-jambe1.mjs` (`PF-J1I-0001`) · `scripts/serveur-chub.mjs` · `shared/exploitation/chubs.mjs` · `shared/exploitation/identity-directory.mjs` — Onglet(s) : `03a_J1_CHUB_Instance`, `02a_CHUB_Facade_Topo`.
 :::
 
 ## Gel d’étalement V2.0, `GIAM Forecast`, `Forge Forecast` et `2IAM`
@@ -38,7 +38,7 @@ Avec la livraison **V2.0 Bi-CHUB**, les fondations bi-jambe atteignent leur matu
 - **`2IAM` & `2IAM Forecast` (`2IAM-01` / `2IAM-FC-01` / `RJSF-J2-2M-01..04`)** : Protocole Pur v2.0.0 d’Interface IA Machine déployé en **Pivot Autonome hors-jambe (`:3430`, Option B)** sur son schéma SSOT `"2IAM"` (`31` tables `2M_*`, `2M_VIEW_integrite = 0`, **retrait définitif de la mécanique historique de recyclage / `2M_modes_stockes`**), pilotant en live **2 projets hôtes** (`forecast-bpm` `115` séq. sur Jambe 1 et `forecast-forge` `94` séq. sur Jambe 2 = `209` séquences).
 
 :::retenir
-La Jambe 2 et la frontière Bi-CHUB 4/4 valident un patron universel : **sharding fonctionnel par jambe, sharding cellulaire par lots d’utilisateurs, deux Pivots Autonomes hors-jambe (`F_` `:3440` et `2IAM` `:3430`), un seul contrat CHUB (`563` demandes), encadrés par `GIAM Forecast` et industrialisés par `Forge Forecast`**.
+La Jambe 2 et la façade Multi-CHUB valident un patron universel : **N piles CHUB complètes en parallèle (chacune avec son `M_` et son `F_`), une Jambe 2 totalement indépendante de tout CHUB via annuaire signé, deux Pivots Autonomes hors-jambe (`F_` `:3440` / par CHUB et `2IAM` `:3430` sur 13/13 demandes), un seul contrat CHUB (`563` demandes), encadrés par `GIAM Forecast` et industrialisés par `Forge Forecast`**.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

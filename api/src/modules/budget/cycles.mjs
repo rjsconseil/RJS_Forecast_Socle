@@ -6,7 +6,7 @@
 // (NOV26_00001, DEC26_00002…). Le format et le rang viennent du middleware Cycle. Un cycle s'ouvre quand le cadre est
 // configuré, quand la clôture du précédent lance le suivant, ou simplement quand le temps passe. Tant qu'un cycle n'est pas
 // enregistré, les lectures donnent le même identifiant, calculé de la même façon.
-import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { assertCycleChange, cycleBounds, cycleIdOf, cycleRankOf, periodOfRank, periodsBetween } from '../cycle/api.mjs';
 
 /** Liaison de cycle d'un budget, ou `null`. */

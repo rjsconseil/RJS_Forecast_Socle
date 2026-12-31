@@ -4,10 +4,10 @@
 // Base de test seulement (SOCLE_PG_URL_ESSAIS), aucune table : de simples SELECT.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, parseFormula, referencesOf } from '../../shared/moteur/m_formules.mjs';
-import { avecReferences, versSql } from '../../shared/moteur/m_formules_sql.mjs';
+import { evaluate, parseFormula, referencesOf } from '../../m_moteur/shared/m_formulas.mjs';
+import { avecReferences, versSql } from '../../m_moteur/shared/m_formulas_sql.mjs';
 import { calculsDeclares } from '../src/produit/calculs/index.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 let client;
 before(async () => {

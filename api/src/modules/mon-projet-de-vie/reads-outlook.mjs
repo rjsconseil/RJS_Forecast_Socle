@@ -1,8 +1,8 @@
 // Lectures BPM — historique et impact, budget type, échéances, événements et directives, vision et projection,
 // aperçu d'une saisie (aucune mutation).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../moteur/m_validation.mjs';
-import { anneeDe, joursRestants } from '../../moteur/m_horloge.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { entierBorne, entierBorneArrondi, isCalendarDate, nombreDAdresse, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
+import { anneeDe, joursRestants } from '../../../../m_moteur/api/m_clock.mjs';
 import { CADENCES, PER_YEAR, monthlyAverageCents } from '../budget/api.mjs';
 import { addDays, idCycleOf, today, periodContaining, periodByIndex } from '../budget/api.mjs';
 import { openingStockCentsOf, percent } from '../patrimoine/api.mjs';
@@ -11,7 +11,7 @@ import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents, euros, plural } from './format.mjs';
 import { RESULT, queryMoney } from './reads-shared.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
-import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
+import { seuilEnVigueur } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { cleImpact } from './lectures.mjs';
 
 /**
@@ -435,32 +435,52 @@ export function createOutlookReads(socle, h, kit) {
     const ponctuelle = ETATS.cadenceRetour.once;
     const cadence = oneOf('cadence', input.cadence, [ponctuelle, ...CADENCES], ponctuelle);
     const entry = { ...input, label: input.label || 'Aperçu', budgetId: input.budgetId || b.comp.budgetId };
-    const { draft } = await om.simulate('previewEntry', ctx, entry, (tx) => (cadence === ponctuelle ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)));
-    const project = om.get(b.state, 'budget', entry.budgetId);
-    const source = PREDICATS_ETATS.estBudgetDeProjet(project?.role) ? projectFundingSource(entry, project, b.state) : ETATS.source.cycle;
-    const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
-    // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.
-    if (cadence === ponctuelle && source === ETATS.source.cycle && PREDICATS_ETATS.estCycleActif(b.cycle?.state) && accountingDate && accountingDate <= today()) {
-      const target = periodContaining(accountingDate, b.cycle.anchorDay, b.cycle.frequency);
-      if (b.cs.find(target.key)) b = base(ctx, { periodKey: target.key });
-    }
-    if (!b.period && source !== ETATS.source.patrimoine) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période pour l’aperçu.');
+    const LOTS_APERCU = ['periodes', 'echeances', 'sommesPeriodes', 'running'];
     const keys = ['bpm.soldeAttendu', RESULT, 'bpm.patrimoineDisponible'];
-    const read = (state) => {
-      const { figures } = h.figuresFor(state, b.userId, keys, { periodKey: b.period?.key });
-      const [expectedCents, netCents, stock] = keys.map((k) => cents(figures[k].value));
-      return { netCents, expectedCents, stockCents: stock, stockEstimateCents: estimationDuStock(stock, expectedCents) };
+    const simuler = (noms) => om.simulate(
+      'previewEntry',
+      ctx,
+      entry,
+      (tx) => (cadence === ponctuelle ? budget().buildOperation(tx, entry) : budget().buildRecurrence(tx, entry)),
+      { noms },
+    );
+    const evaluer = (beforeState, draft) => {
+      const project = om.get(beforeState, 'budget', entry.budgetId);
+      const source = PREDICATS_ETATS.estBudgetDeProjet(project?.role) ? projectFundingSource(entry, project, beforeState) : ETATS.source.cycle;
+      const accountingDate = input.accountingDate || input.realizedDate || input.date || input.firstDate;
+      b = base(ctx, {}, beforeState);
+      // Une validation d'octobre doit montrer octobre, même si le formulaire est ouvert en novembre.
+      if (cadence === ponctuelle && source === ETATS.source.cycle && PREDICATS_ETATS.estCycleActif(b.cycle?.state) && accountingDate && accountingDate <= today()) {
+        const target = periodContaining(accountingDate, b.cycle.anchorDay, b.cycle.frequency);
+        if (b.cs.find(target.key)) b = base(ctx, { periodKey: target.key }, beforeState);
+      }
+      if (!b.period && source !== ETATS.source.patrimoine) fail('FORBIDDEN_BY_RULE', 'Cycle à configurer : aucune période pour l’aperçu.');
+      const read = (state) => {
+        const { figures } = h.figuresFor(state, b.userId, keys, { periodKey: b.period?.key });
+        const [expectedCents, netCents, stock] = keys.map((k) => cents(figures[k].value));
+        return { netCents, expectedCents, stockCents: stock, stockEstimateCents: estimationDuStock(stock, expectedCents) };
+      };
+      const before = read(beforeState);
+      return {
+        context: contextOf(b),
+        mutation: false,
+        source,
+        accountingDate,
+        before,
+        after: read(draft),
+        note: before.stockEstimateCents === null && before.expectedCents !== null ? 'Stock à renseigner : estimation du Patrimoine non calculable.' : null,
+      };
     };
-    const before = read(b.state);
-    return {
-      context: contextOf(b),
-      mutation: false,
-      source,
-      accountingDate,
-      before,
-      after: read(draft),
-      note: before.stockEstimateCents === null && before.expectedCents !== null ? 'Stock à renseigner : estimation du Patrimoine non calculable.' : null,
-    };
+    try {
+      const { base: beforeState, draft } = await simuler(LOTS_APERCU);
+      return evaluer(beforeState, draft);
+    } catch (err) {
+      if (err?.code === 'LOTS_ABSENTS') {
+        const { base: beforeState, draft } = await simuler(null);
+        return evaluer(beforeState, draft);
+      }
+      throw err;
+    }
   }
 
   return { history, impact, budgetType, recurringAverages, due, visionOf, goalsOf, events, surplusProgress, directives, projection, previewEntry };

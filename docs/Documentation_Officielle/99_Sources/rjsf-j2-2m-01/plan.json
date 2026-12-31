@@ -7,7 +7,7 @@
  "version": "0.3",
  "date": "30 décembre 2026",
  "fichier": "04_Forecast_Exploitation_v0.1/1_Technologie_2IAM/1_Architecture_Moteur_2M/RJSF-J2-2M-01_Moteur-2IAM_Architecture-et-Pistons_v0.3.pdf",
- "pages": 51,
+ "pages": 50,
  "chapitres": [
   {
    "n": null,
@@ -40,7 +40,7 @@
     {
      "num": "1.4",
      "titre": "Comparaison synthétique des trois moteurs de Forecast",
-     "page": 11
+     "page": 10
     }
    ]
   },
@@ -86,7 +86,7 @@
     {
      "num": "3.3",
      "titre": "Schéma unique SSOT `\"2IAM\"` et étanchéité avec le Moteur `M_`",
-     "page": 18
+     "page": 17
     }
    ]
   },
@@ -94,37 +94,37 @@
    "n": 4,
    "partie": "II",
    "titre": "Partie Générale — Les cinq organes agnostiques (2M1 à 2M5)",
-   "page": 20,
+   "page": 19,
    "sections": [
     {
      "num": "4.1",
      "titre": "Règle d’étanchéité et parité `100 %` avec `M1–M5` / `F1–F5`",
-     "page": 20
+     "page": 19
     },
     {
      "num": "4.2",
      "titre": "Organe `2M1` — Registre (`registry`, 3 tables noyau)",
-     "page": 20
+     "page": 19
     },
     {
      "num": "4.3",
      "titre": "Organe `2M2` — Stockage (`storage`, 3 tables noyau)",
-     "page": 21
+     "page": 20
     },
     {
      "num": "4.4",
      "titre": "Organe `2M3` — Objets (`objects`, 0 table dédiée)",
-     "page": 21
+     "page": 20
     },
     {
      "num": "4.5",
      "titre": "Organe `2M4` — Calculs (`calculations`, 8 tables catalogues + 5 tables `2M_res_*`)",
-     "page": 22
+     "page": 21
     },
     {
      "num": "4.6",
      "titre": "Organe `2M5` — Services (`services`, 0 table dédiée)",
-     "page": 22
+     "page": 21
     }
    ]
   },
@@ -132,37 +132,37 @@
    "n": 5,
    "partie": "II",
    "titre": "Partie Protocole Pur — Les cinq piliers spécialisés (2M6 à 2M10)",
-   "page": 24,
+   "page": 23,
    "sections": [
     {
      "num": "5.1",
      "titre": "Loi d’architecture `v2.0.0` : `1 organe = 1 pilier pur`",
-     "page": 24
+     "page": 23
     },
     {
      "num": "5.2",
      "titre": "Organe `2M6` — Mapping & Indirection (`mapping`, 7 tables)",
-     "page": 24
+     "page": 23
     },
     {
      "num": "5.3",
      "titre": "Organe `2M7` — Réconciliation Code (`reconciliation`, 0 table SQL)",
-     "page": 25
+     "page": 24
     },
     {
      "num": "5.4",
      "titre": "Organe `2M8` — Cartographie (`cartographie`, Versant 1 complet, 4 tables)",
-     "page": 26
+     "page": 25
     },
     {
      "num": "5.5",
      "titre": "Organe `2M9` — Protocole (`protocole`, Versant 2 complet, 1 table)",
-     "page": 27
+     "page": 26
     },
     {
      "num": "5.6",
      "titre": "Organe `2M10` — Cohérence (`coherence`, 0 table SQL)",
-     "page": 28
+     "page": 27
     }
    ]
   },
@@ -170,32 +170,32 @@
    "n": 6,
    "partie": "III",
    "titre": "Les Pistons SQL numérotés — DAG strict 2M_EXT_{0-9}_",
-   "page": 30,
+   "page": 29,
    "sections": [
     {
      "num": "6.1",
      "titre": "La loi d’acier du DAG SQL : un étage `k` ne lit que `j < k`",
-     "page": 30
+     "page": 29
     },
     {
      "num": "6.2",
      "titre": "La prise racine `2M_EXT_sql` et les 8 prises d’admission (Étage 0)",
-     "page": 30
+     "page": 29
     },
     {
      "num": "6.3",
      "titre": "Catalogue complet des 10 pistons natifs (Étages 1 à 6)",
-     "page": 32
+     "page": 31
     },
     {
      "num": "6.4",
      "titre": "Étages 7 à 9 — Zone ouverte aux modules `2M_<TRIG>_*` et aux hôtes",
-     "page": 34
+     "page": 33
     },
     {
      "num": "6.5",
      "titre": "Contrôles du compilateur `2m_extensions_sql.mjs` & `2m_script.mjs`",
-     "page": 34
+     "page": 33
     }
    ]
   },
@@ -203,22 +203,22 @@
    "n": 7,
    "partie": "III",
    "titre": "Les Pistons JavaScript à lettre — Les 8 familles 2M_EXT_{A-Z}_",
-   "page": 35,
+   "page": 34,
    "sections": [
     {
      "num": "7.1",
      "titre": "Table fermée `_2M_LETTERS` : 5 familles socles + 3 familles Protocole Pur",
-     "page": 35
+     "page": 34
     },
     {
      "num": "7.2",
      "titre": "Inventaire exact des prises déclarées (`15` sockets) et gardes (`4`)",
-     "page": 37
+     "page": 36
     },
     {
      "num": "7.3",
      "titre": "Exemple réel d’assemblage via la porte unique `2m_shell.mjs`",
-     "page": 38
+     "page": 37
     }
    ]
   },
@@ -226,37 +226,37 @@
    "n": 8,
    "partie": "IV",
    "titre": "Parcours complets de bout en bout sur les deux versants",
-   "page": 41,
+   "page": 40,
    "sections": [
     {
      "num": "8.1",
      "titre": "Vue d’ensemble du flux d’exécution `v2.0.0`",
-     "page": 41
+     "page": 40
     },
     {
      "num": "8.2",
      "titre": "Parcours 0 — Utilisateur novice : Versant 1 (`2M8`) → Maïeutique → Versant 2 (`2M9` en `O(1)`)",
-     "page": 41
+     "page": 40
     },
     {
      "num": "8.3",
      "titre": "Parcours 1 — Allocation `1..N`, Codage par Exception et Projection `O(1)` (`2M6`)",
-     "page": 42
+     "page": 41
     },
     {
      "num": "8.4",
      "titre": "Parcours 2 — Parcours guidé à la volée avec branches de reprise (`2M9`)",
-     "page": 42
+     "page": 41
     },
     {
      "num": "8.5",
      "titre": "Parcours 3 — Refus normatifs `422` : case inactive et prérequis séquentiels (`2M9` + `2M8`)",
-     "page": 43
+     "page": 42
     },
     {
      "num": "8.6",
      "titre": "Parcours 4 — Réconciliation Code Hôte ↔ `2M6` : *Shadow Workspace*, SHA-256 & Lockfile (`2M7`)",
-     "page": 43
+     "page": 42
     }
    ]
   },
@@ -264,22 +264,22 @@
    "n": 9,
    "partie": "IV",
    "titre": "Contrôle statique, Banc autonome et SSOT \"2IAM\" livré",
-   "page": 45,
+   "page": 44,
    "sections": [
     {
      "num": "9.1",
      "titre": "Les huit règles bloquantes de `2m_control.mjs` (`73` fichiers moteur · `0` anomalie)",
-     "page": 45
+     "page": 44
     },
     {
      "num": "9.2",
      "titre": "Banc autonome à 3 montages, stress et recette live Bi-CHUB (Lots 1 à 4)",
-     "page": 46
+     "page": 45
     },
     {
      "num": "9.3",
      "titre": "Bilan de bascule vers le SSOT unique `\"2IAM\"` (`v2.0.0`, zéro rupture Jambe 1)",
-     "page": 47
+     "page": 45
     }
    ]
   },
@@ -287,7 +287,7 @@
    "n": "A",
    "partie": null,
    "titre": "Annexe — Correspondances M_ ↔ F_ ↔ 2M_ & Artefacts Vérifiés",
-   "page": 49,
+   "page": 48,
    "sections": []
   }
  ],

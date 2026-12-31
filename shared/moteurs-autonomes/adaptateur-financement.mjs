@@ -71,12 +71,15 @@ function traduireErreurMoteur(err) {
     STALE_VERSION: 409,
     IDEMPOTENCY_CONFLICT: 409,
     STORAGE_CONFLICT: 409,
+    FORBIDDEN: 403,
     FORBIDDEN_BY_RULE: 422,
     STORAGE_UNAVAILABLE: 503,
     STORAGE_NOT_READY: 503,
   };
+  // Une panne garde son message brut (texte SQL, noms internes) pour le journal du service, jamais pour la réponse.
+  if (!Object.hasOwn(statuts, code)) return err;
   return new MoteurAutonomeError(code, err?.message || 'Erreur du moteur de Financement.', {
-    status: statuts[code] ?? 500,
+    status: statuts[code],
     details: err?.details ?? {},
   });
 }
@@ -175,7 +178,8 @@ export const DESCRIPTEUR_MOTEUR_FINANCEMENT = Object.freeze({
       },
 
       async executerDemande(demande, entree = {}, ctx = {}) {
-        const fCtx = ctx.userId ? { userId: String(ctx.userId) } : null;
+        // Ce que tous partagent (réglage commun, formule) ne change que par un administrateur.
+        const fCtx = ctx.userId ? { userId: String(ctx.userId), sharedChanges: ctx.administrateur !== false && ctx.administrateur !== null } : null;
         try {
           switch (demande) {
             case 'CHUB.MOTEUR_FINANCEMENT.CONTRAT.LIRE': {
@@ -304,6 +308,9 @@ export const DESCRIPTEUR_MOTEUR_FINANCEMENT = Object.freeze({
               throw new MoteurAutonomeError('NOT_FOUND', `Demande inconnue : ${demande}`, { status: 404 });
           }
         } catch (err) {
+          if (err?.code === 'FORBIDDEN' && ctx.administrateur === null) {
+            throw new MoteurAutonomeError('SERVICE_UNAVAILABLE', 'Les droits de ce compte ne peuvent pas être vérifiés pour le moment : réessaie dans un instant.', { status: 503 });
+          }
           throw traduireErreurMoteur(err);
         }
       },

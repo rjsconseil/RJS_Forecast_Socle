@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
-import { createHttpHandler } from '../api/src/moteur/m_services/m_http.mjs';
+import { createHttpHandler } from '../m_moteur/api/m_services/m_http.mjs';
 import { createSiteServer } from '../scripts/site-server.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 
 process.env.SOCLE_USE_MANIFEST = '1';
 process.env.SOCLE_AUTH_SECRET = 'e2e-auth-required-secret-minimum-32-chars-ok';

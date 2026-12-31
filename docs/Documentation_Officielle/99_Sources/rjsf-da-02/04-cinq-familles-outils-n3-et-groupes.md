@@ -12,13 +12,13 @@ pieces: `M_app_groups`, `M_app_signatures`, `grp_pilotage`, `grp_maintenance`, `
 Pour allier **flexibilité maximale de découpage** et **maîtrise rigoureuse de la complexité**, la trajectoire cible de chaque famille d’outils d’exploitation sur la Jambe 2 obéit au même **triptyque architectural** :
 
 1. **Étage N3 — « 1 outil d’exploitation = 1 application N3 dédiée ».** Chaque outil possède sa propre identité (`signature: 'sig:app:<outil>'`), ses routes CHUB propres, ses profils `M_app_module_params` et son paquet distribuable `.rjs-app.tgz`. On peut ainsi développer, tester, déployer, mettre à jour ou désactiver un outil individuel sans toucher à ses voisins.
-2. **Lien fonctionnel intra-famille — « 1 famille = 1 groupe actif `M_app_groups` ».** Tous les modules N3 appartenant à une même famille sont regroupés dans un **groupe d’applications actif** géré par le moteur `M_` (`M_app_groups` + `M_app_group_members`). Ce mécanisme natif (`verifierHabilitation` dans `api/src/moteur/m_reglages/m_services_apps.mjs`) autorise leurs **appels signés inter-N3** et bloque mécaniquement tout appel N3 direct vers une autre famille.
+2. **Lien fonctionnel intra-famille — « 1 famille = 1 groupe actif `M_app_groups` ».** Tous les modules N3 appartenant à une même famille sont regroupés dans un **groupe d’applications actif** géré par le moteur `M_` (`M_app_groups` + `M_app_group_members`). Ce mécanisme natif (`verifierHabilitation` dans `m_moteur/api/m_settings/m_app_services.mjs`) autorise leurs **appels signés inter-N3** et bloque mécaniquement tout appel N3 direct vers une autre famille.
 3. **Étage N2 — « 1 famille = 1 unique module N2 `transverse` obligatoire (`<famille>-sync`) ».** Les modules N2 `metier` de la famille (qui portent les tables P2 dans `"Operations"` et les calculs SQL PG 17) ne communiquent jamais entre eux (`P6`) ni directement avec le Pilotage Programme : ils convergent tous vers l’unique transverse `<famille>-sync`, seul porteur des écritures vers `EP_OUT_tool_states` et relais descendant de `DIRECTIVES.LIRE`.
 
 {{figure: cartographie-5-familles-n3-groupes | Cartographie normative des cinq familles de la Jambe 2 : groupes N3 M_app_groups, applications N3 par outil, uniques transverses N2 et volumes de familyMetrics. :: Chaque famille est une unité cohérente, testable et déployable indépendamment sans jamais introduire de couplage inter-familles.}}
 
 :::detail Clés Pivots `PF-*` (section)
-`M_app_module_params` (`PF-J2M-0633`) ; `M_app_groups` (`PF-J2M-0632`) ; `M_app_group_members` (`PF-J2M-0631`) ; `m_services_apps.mjs` (`PF-J2S-0236`) ; `EP_OUT_tool_states` (`PF-J2M-0713`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`M_app_module_params` (`PF-J2M-0633`) ; `M_app_groups` (`PF-J2M-0632`) ; `M_app_group_members` (`PF-J2M-0631`) ; `m_app_services.mjs` (`PF-J2S-0236`) ; `EP_OUT_tool_states` (`PF-J2M-0713`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::
 
 ## Spécification des cinq familles et de tous leurs outils N3

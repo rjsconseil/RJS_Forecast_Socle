@@ -48,7 +48,7 @@ export interface ChubContexte {
   [cle: string]: unknown;
 }
 
-/** Enveloppe de pilotage CHUB (Classe 4 — sous-types normés `4a`..`4f` de `shared/moteur/m_flux.mjs`). */
+/** Enveloppe de pilotage CHUB (Classe 4 — sous-types normés `4a`..`4f` de `m_moteur/shared/m_flows.mjs`). */
 export interface ChubFluxPilotage {
   '4a'?: Record<string, unknown> | unknown[];
   '4b'?: Record<string, unknown> | unknown[];

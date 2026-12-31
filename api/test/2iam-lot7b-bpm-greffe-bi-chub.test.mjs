@@ -18,7 +18,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe, verifierMoteur2iam } from '../../base-de-donnees/installation/moteur-2iam.mjs';
 import { demarrerServeurJambe1 } from '../../scripts/serveur-jambe1.mjs';

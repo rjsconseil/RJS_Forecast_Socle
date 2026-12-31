@@ -10,7 +10,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 |---|---|
 | `objets/` | Les objets stockés en base : fonctions `FUNC_`, procédures `PROC_` et déclencheurs `TRIG_`. Chaque lecture du site est servie par une procédure ; les plus simples sont dans `02-lectures.sql`. |
 | `schema/` | La déclaration du schéma : entités, détails, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
-| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_recharger.mjs`), la version de l'installation, les bases d'essai (`m_base_essai.mjs`). |
+| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_reload.mjs`), la version de l'installation, les bases d'essai (`m_test_database.mjs`). |
 | `installation/` | Le registre des changements de noms entre deux versions (`migrations/`), lu par le rechargement. |
 | `scripts/` | Les commandes `npm run base:…`. |
 | `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée. |
@@ -33,13 +33,15 @@ L'adresse de la base vient de `--url`, sinon de `SOCLE_PG_URL`, sinon de `api/da
 
 ```sh
 npm run base:installer        # installe une base vide
+npm run base:installer:chub   # installe les schémas chub_<id> et Financement_chub_<id> des CHUB déclarés (idempotent)
 npm run base:verifier         # base installée par les scripts à jour ? tables, colonnes, garanties, objets, liens, cache
 npm run base:sauvegarder      # .dump + empreinte dans base-de-donnees/sauvegardes/, puis copie hors du poste
 npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont pas encore
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
-npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
+npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées (site + CHUB de la base), vérifiées, échange
+npm run base:renommer-moteur  # une seule fois, le site arrêté : anciens noms français du moteur → anglais, sur place, sans recopier les données
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
-npm run base:nettoyer         # purge M_lancements (> --retention-jours 30) et lignes de cache orphelines
+npm run base:nettoyer         # purge M_runs (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 
@@ -57,12 +59,19 @@ disque non chiffré. `base:copier -- --dossier <chemin>` copie aussi les sauvega
 `deploy/restore-pg.sh` dans une base jetable et compare toutes les tables. Les anciennes sauvegardes `.sql` se relisent
 avec `psql` sur une base vide.
 
+`base:renommer-moteur` (grosse base aux anciens noms français du moteur) : sauvegarde, base modèle vide `<base>_modele` installée à
+côté, renommage dans une seule transaction, comparaison de la structure avec le modèle, puis suppression du modèle. Au moindre écart,
+rien n'est changé. Les formules réglées et toutes les données restent en place.
+`-- --sans-sauvegarde` ne garde que l'ancienne structure (quelques Mo, aucune donnée), pour une base trop grosse pour le disque.
+
 `base:mettre-a-jour` :
 
 1. refuse si une autre connexion est ouverte sur la base (le site doit être arrêté) ;
 2. sauvegarde la base (`sauvegardes/<base>-avant-mise-a-jour-<date>.dump`) ;
 3. crée `<base>_neuve`, l'installe avec les scripts à jour et y recharge, **dans la même transaction**, les données
-   de l'ancienne : chaque table de collection, les partitions, le journal des commandes et les valeurs du site.
+   de l'ancienne (schéma principal **et tous les schémas `chub_<id>` + `Financement_chub_<id>`** partageant cette base ;
+   pour un CHUB sur base dédiée, lancer `npm run base:mettre-a-jour -- --url <adresse>`) : chaque table de collection,
+   les partitions, le journal des commandes et les valeurs du site.
    Une colonne qui disparaît et qui porte une valeur **arrête tout** ; chaque table est comparée ligne à ligne après
    la copie (nombre de lignes et empreinte de toutes les valeurs). Les résultats des procédures sont recalculés ;
 4. vérifie la base neuve, puis échange les noms : la neuve prend le nom de l'ancienne, l'ancienne est **gardée** sous

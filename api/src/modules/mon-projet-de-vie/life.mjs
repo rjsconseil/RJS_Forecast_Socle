@@ -9,7 +9,7 @@
 import { evaluerDiagnostic } from './diagnostic.mjs';
 import { inRegime, linkedProjectBudgets } from '../budget/api.mjs';
 import { isNearCap } from '../budget/api.mjs';
-import { jaugesOf, seuilOf } from '../../moteur/m_reglages/m_seuils.mjs';
+import { jaugesOf, seuilOf } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { centerRefOf, essentialRefsOf, ESSENTIALS_PARAMETER, NATURE_LABEL, natureOf } from './natures.mjs';
 import { addDays, today } from '../budget/api.mjs';
 import { isRequestPending } from '../financement/api.mjs';

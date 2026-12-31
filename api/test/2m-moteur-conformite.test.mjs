@@ -23,7 +23,7 @@ import {
 import { _2m_evaluate, _2m_parseFormula } from '../../2m_moteur/shared/2m_formulas.mjs';
 import { _2m_formulaToSql } from '../../2m_moteur/shared/2m_formulas_sql.mjs';
 import { _2m_checkMachine, _2m_expandCodes, _2m_expandCodesSql } from '../../2m_moteur/shared/2m_states.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 function ouvrirSchemasConformite(t) {
   const suffix = randomUUID().slice(0, 8);

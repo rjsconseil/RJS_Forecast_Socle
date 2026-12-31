@@ -3,9 +3,9 @@
 // (`ouvrir`, `ajuster`, `doter`, `etaler`…), pour qu'une application compose les trois de la même façon. Les comportements (plusieurs
 // demandes à la fois, départ à 0 €, montants rendus à l'arrêt, étalement multi-cycles…) viennent de son profil `financement.*`,
 // reçu par l'enveloppe à son ouverture.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { limiteDeStructure } from '../../moteur/m_reglages/m_seuils.mjs';
-import { integer, money, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { limiteDeStructure } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
+import { integer, money, text } from '../../../../m_moteur/api/m_validation.mjs';
 
 const PERIODES_ETALEMENT = limiteDeStructure('objectif.periodesSurplus');
 

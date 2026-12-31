@@ -7,9 +7,9 @@ import { loadSiteConfig } from '../src/config.mjs';
 loadSiteConfig();
 
 const [{ createSocle }, { SOCLE_MODULES }, { normalizeLogin }] = await Promise.all([
-  import('../src/moteur/m_index.mjs'),
+  import('../../m_moteur/api/m_index.mjs'),
   import('../src/modules/index.mjs'),
-  import('../src/moteur/m_services/m_auth.mjs'),
+  import('../../m_moteur/api/m_services/m_auth.mjs'),
 ]);
 
 const [email, flag] = process.argv.slice(2);

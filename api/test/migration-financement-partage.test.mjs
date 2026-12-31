@@ -3,10 +3,10 @@
 // projet répond au centime ce qu'il répondait avant, pour un parent comme pour un enfant.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { creerFoyer, servirSite } from './famille-support.mjs';
 import { key, sqlEssai } from './helpers.mjs';
@@ -24,7 +24,7 @@ const FORME_D_AVANT = `
            CASE o.status WHEN 'approved' THEN 'accorde' WHEN 'refused' THEN 'refuse' ELSE 'demande' END, o."requestedBy", o."decidedBy", o."decidedAt", o."decisionNote"
     FROM "M_envelope_overruns" o JOIN "FB_projets" p ON (p.user_id, p."envelopeId") = (o.user_id, o."envelopeId") WHERE o.shared ORDER BY o.ord;
   ALTER TABLE "FB_projets" DROP COLUMN "envelopeId" CASCADE;
-  DELETE FROM "M_objet_meta" WHERE object_id IN (SELECT o.id FROM "M_envelope_overruns" o WHERE o.shared UNION ALL SELECT e.id FROM "M_envelopes" e WHERE e.shared);
+  DELETE FROM "M_object_meta" WHERE object_id IN (SELECT o.id FROM "M_envelope_overruns" o WHERE o.shared UNION ALL SELECT e.id FROM "M_envelopes" e WHERE e.shared);
   UPDATE "SY_creation_requests" SET result = replace(replace(result::text, '"fno_', '"fde_'), '"kind": "envelopeOverrun"', '"kind": "depassement"')::jsonb WHERE command LIKE 'famille%';
   DELETE FROM "M_envelope_overruns" WHERE shared;
   DELETE FROM "M_envelope_sources" s USING "M_envelopes" e WHERE e.id = s.parent_id AND e.shared;

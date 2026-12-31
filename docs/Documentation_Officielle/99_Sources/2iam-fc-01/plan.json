@@ -52,8 +52,8 @@
     },
     {
      "num": "2.2",
-     "titre": "Bus **`CHUB.2IAM.*`** à **`13` demandes** : Pivot Autonome **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**",
-     "page": 11
+     "titre": "Bus **`CHUB.2IAM.*`** unifié : **`13 / 13` demandes** sur le Pivot Autonome **`:3430`** (PR `#358`)",
+     "page": 10
     },
     {
      "num": "2.3",

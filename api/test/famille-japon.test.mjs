@@ -127,7 +127,7 @@ test('cas témoin · Voyage au Japon en famille, de bout en bout par le CHUB', a
 
   // Chacun des lots de Budget Famille et du budget partagé a des lignes ici, et la lecture rend celles que la base a calculées.
   await creer(Alice, 'OBJECTIFS.CREER', { nom: 'Fonds de secours', cible: 8000, echeance: '2027-11-01' });
-  const { screenData } = await import('../src/moteur/m_lectures/m_donnees_ecran.mjs');
+  const { screenData } = await import('../../m_moteur/api/m_readings/m_screen_data.mjs');
   await site.socle.store.within(Alice, () => {
     const etat = site.socle.stateOf({ userId: Alice });
     const noms = [...site.socle.lectures.keys()].filter((n) => /^(famille|partage)/.test(n));

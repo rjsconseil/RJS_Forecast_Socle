@@ -1,6 +1,6 @@
 -- Postes et plafonds du budget de vie (section Mon budget, MB_).
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_MB_postes',
   'profil text, jour date',
   $$TABLE (id text, "periodKey" text, ref text, key text, direction text, label text, standard boolean,
@@ -36,12 +36,12 @@ CALL "M_PROC_declarer_traitement"(
     live_pf AS MATERIALIZED (
       SELECT v.vie, pf.ref, pf."capCents"
       FROM (SELECT DISTINCT vie FROM p) v
-      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, v.vie, NULL) pf
+      CROSS JOIN LATERAL "M_EXT_2_caps"($1, v.vie, NULL) pf
     ),
     per_pf AS MATERIALIZED (
       SELECT p."periodKey", pf.ref, pf."capCents"
       FROM p
-      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p.cloture END) pf
+      CROSS JOIN LATERAL "M_EXT_2_caps"($1, p.vie, CASE WHEN p."capsFrozen" THEN p.cloture END) pf
     ),
     r AS (
       SELECT x."periodKey", x.ref, x.direction,
@@ -132,5 +132,5 @@ LANGUAGE sql STABLE AS $$
   FROM u
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_procedure"('MB', 'postes', 30, '16-postes.sql', p_lecture => 'postes');
-CALL "M_PROC_declarer_procedure"('MB', 'postes_totaux', 40, '16-postes.sql', p_lecture => 'postesTotaux');
+CALL "M_PROC_declare_procedure"('MB', 'postes', 30, '16-postes.sql', p_lecture => 'postes');
+CALL "M_PROC_declare_procedure"('MB', 'postes_totaux', 40, '16-postes.sql', p_lecture => 'postesTotaux');

@@ -1,6 +1,6 @@
 // Petites écritures communes des lectures de BPM (montants, dates, pluriels) : une seule définition pour tout le
 // module, au lieu d'une copie par fichier. Le format reste celui affiché sur le site (« 3 nov. 2026 », « 12,50 € »).
-import { centsTexte, date } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { centsTexte, date } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 
 /** « 2026-11-03 » → « 3 nov. 2026 » (selon le format des dates réglé) ; chaîne vide sans date. */
 export const frDate = (ymd) => date(ymd);

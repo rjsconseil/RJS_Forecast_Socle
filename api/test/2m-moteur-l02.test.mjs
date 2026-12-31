@@ -13,7 +13,7 @@ import {
 } from '../../2m_moteur/2m_shell/2m_shell.mjs';
 import { _2m_checkStage } from '../../2m_moteur/base-de-donnees/2m_extensions_sql.mjs';
 import { _2m_createScript } from '../../2m_moteur/base-de-donnees/2m_script.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 function ouvrirSchemasL02(t) {
   const suffix = randomUUID().slice(0, 8);

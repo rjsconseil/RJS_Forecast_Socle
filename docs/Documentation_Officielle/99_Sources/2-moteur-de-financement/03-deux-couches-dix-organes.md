@@ -53,9 +53,9 @@ L'organe des enveloppes du Moteur du site, M8, tenait en une synthèse. Il est d
 | Dans la base, une fois installée | Nombre | Dans le dossier `f_moteur/` | Nombre |
 |---|--:|---|--:|
 | Tables | 31 | Fichiers JavaScript | 50 |
-| Vues | 8 | Lignes de JavaScript | 4 706 |
+| Vues | 8 | Lignes de JavaScript | 4 707 |
 | Fonctions, dont 12 pistons | 32 | Fichiers SQL | 17 |
-| Procédures | 13 | Lignes de SQL | 974 |
+| Procédures | 13 | Lignes de SQL | 975 |
 | Modèles de déclencheurs | 5 | Leviers | 28 |
 | Réglages d'usine | 7 | Messages, en deux langues | 92 |
 | Formules d'usine | 22 | Codes d'erreur | 13 |

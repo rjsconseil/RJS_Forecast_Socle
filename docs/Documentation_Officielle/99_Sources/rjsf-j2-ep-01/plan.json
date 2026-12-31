@@ -58,7 +58,7 @@
     {
      "num": "2.3",
      "titre": "Inventaire des 12 tables résultats `EP_res_<TRIG>_*` et des 12 lectures `ep<Trig>*`",
-     "page": 11
+     "page": 10
     }
    ]
   },
@@ -76,12 +76,12 @@
     {
      "num": "3.2",
      "titre": "Regroupement fonctionnel par famille sur la Jambe 2",
-     "page": 14
+     "page": 13
     },
     {
      "num": "3.3",
      "titre": "Cohabitation maîtrisée pendant la transition V2 → V3",
-     "page": 15
+     "page": 14
     }
    ]
   },
@@ -177,25 +177,25 @@
  ],
  "branchements": [],
  "pieces": {
+  "m_core": [
+   {
+    "num": "1.2",
+    "page": null
+   }
+  ],
   "M_EXT_C_schema": [
    {
     "num": "2.2",
     "page": null
    }
   ],
-  "M_lectures": [
+  "M_readings": [
    {
     "num": "2.1",
     "page": null
    },
    {
     "num": "2.3",
-    "page": null
-   }
-  ],
-  "m_noyau": [
-   {
-    "num": "1.2",
     "page": null
    }
   ],

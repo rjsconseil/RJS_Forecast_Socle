@@ -14,7 +14,7 @@ RETURNS TABLE (id text, "envelopeId" text, source text, "allocatedCents" bigint,
     WHERE r.multiple
     UNION ALL
     SELECT r.envelope_id, r.source, coalesce(e."amountCents", 0), 0, 0, 0, 0
-    FROM rules r JOIN "F_envelopes" e ON e.id = r.envelope_id
+    FROM rules r JOIN "F_envelopes" e ON e.user_id = p_profile AND e.id = r.envelope_id
     WHERE NOT r.multiple
     UNION ALL
     SELECT r.envelope_id, r.overrun_source, 0, coalesce(o."amountCents", 0), 0, 0, 0

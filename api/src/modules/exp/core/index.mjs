@@ -1,5 +1,5 @@
 // Sous-module EP_EXP_ : Core, Inventaire des instances Forecast, Synthèse SQL et Manifestes forecast-instance.yaml.
-import { text } from '../../../moteur/m_validation.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { validerManifesteYaml } from '../utilitaires.mjs';
 
@@ -24,7 +24,7 @@ export function ep_exp_creerServiceCore({ om, stateOf, lecture, exige }) {
 
     creerInstance(ctx, input) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.core.instance.creer', ctx, input, {
+      return om.M_EXT_L_mutate('exp.core.instance.creer', ctx, input, {
         kind: 'ep_exp_instance',
         mode: 'create',
         fields: {
@@ -46,7 +46,7 @@ export function ep_exp_creerServiceCore({ om, stateOf, lecture, exige }) {
 
     modifierInstance(ctx, id, input) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.core.instance.modifier', ctx, input, {
+      return om.M_EXT_L_mutate('exp.core.instance.modifier', ctx, input, {
         kind: 'ep_exp_instance',
         mode: 'update',
         id,
@@ -120,7 +120,7 @@ export function ep_exp_creerServiceCore({ om, stateOf, lecture, exige }) {
 
     validerManifeste(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.core.manifeste.valider', ctx, input, {
+      return om.M_EXT_L_mutate('exp.core.manifeste.valider', ctx, input, {
         kind: 'ep_exp_manifest',
         mode: 'update',
         id,

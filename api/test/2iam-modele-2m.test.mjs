@@ -1,7 +1,7 @@
 // Essais PostgreSQL 17 du socle unique du modèle de données `2IAM` (schéma dédié `"2IAM"` / `"2IAM_<sch>"` — SSOT,
 // exact parallèle de `"Financement"` pour `F_*`, zéro table `2M_*` dupliquée dans `"Operations"`).
 // Vérifie :
-//   1. Installation automatique via `installerMoteurExploitation` (`31` tables dans `"2IAM"`, `0` table `2M_*` dans `"Operations"`) ;
+//   1. Installation automatique via `installerMoteurExploitation` (`32` tables dans `"2IAM"`, `0` table `2M_*` dans `"Operations"`) ;
 //   2. Amorçage canonique (`19` types neutres + `19` contrats `'GLOBAL' v0.1`) + installation contrats spécialisés `v1.0` ;
 //   3. Standard de facto + héritage automatique des propriétés intrinsèques (`2M_EXT_1_contrats_resolus`) ;
 //   4. Codage par Exception (rejet dérive silencieuse, rejet exception sans motif, rejet clé non surchargeable, acceptation motivée) ;
@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
 import {
@@ -22,7 +22,7 @@ import {
 
 const q = (s) => `"${String(s).replaceAll('"', '""')}"`;
 
-test('Modèle unique 2IAM (SSOT schéma "2IAM") : 31 tables, 0 doublon dans "Operations", contrats de facto & Codage par Exception PG 17', async (t) => {
+test('Modèle unique 2IAM (SSOT schéma "2IAM") : 32 tables, 0 doublon dans "Operations", contrats de facto & Codage par Exception PG 17', async (t) => {
   const pgUrl = adresseDesEssais();
   const suffixe = `m2m_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
   const { program: schPrg, operations: schOps } = schemasExploitationDe(suffixe);
@@ -57,7 +57,7 @@ test('Modèle unique 2IAM (SSOT schéma "2IAM") : 31 tables, 0 doublon dans "Ope
   assert.equal(verif0.anomalies, 0);
   assert.equal(verif0.moteur2iam.installe, true);
   assert.equal(verif0.moteur2iam.schema, sch2iam);
-  assert.equal(verif0.moteur2iam.tables, 31);
+  assert.equal(verif0.moteur2iam.tables, 32);
   assert.equal(verif0.moteur2iam.typesElements, 19);
   assert.equal(verif0.moteur2iam.contratsActifs, 19);
   assert.equal(verif0.moteur2iam.anomalies, 0);

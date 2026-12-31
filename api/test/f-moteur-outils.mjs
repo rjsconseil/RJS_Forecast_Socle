@@ -2,7 +2,7 @@
 // Les connexions n'ont aucun schéma par défaut (`search_path` vide) : rien du moteur ne peut compter dessus.
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { f_createEngine } from '../../f_moteur/api/f_engine.mjs';
 import { f_install } from '../../f_moteur/base-de-donnees/f_installer.mjs';
 import { f_assemble } from '../../f_moteur/shared/f_assembly.mjs';

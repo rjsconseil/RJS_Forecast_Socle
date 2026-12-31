@@ -11,9 +11,9 @@ Trois choses suffisent au moteur pour savoir ce qui arrive à une enveloppe.
 
 | Prise | Ce qu'elle reçoit | Issue de |
 |---|---|---|
-| `F_EXT_0_movements` | Les dépenses et les rentrées, réglées ou prévues | `M_EXT_0_mouvements` |
+| `F_EXT_0_movements` | Les dépenses et les rentrées, réglées ou prévues | `M_EXT_0_movements` |
 | `F_EXT_0_series` | Les choses qui se répètent | `M_EXT_0_series` |
-| `F_EXT_0_links` | Quel **conteneur** dépense quelle enveloppe | `M_EXT_0_liens_enveloppes` |
+| `F_EXT_0_links` | Quel **conteneur** dépense quelle enveloppe | `M_EXT_0_envelope_links` |
 
 Un conteneur est l'endroit où l'hôte range ses dépenses : un budget, un compte, un dossier. Le moteur n'a pas besoin d'en savoir plus. Une enveloppe peut avoir plusieurs conteneurs, mais un conteneur n'appartient qu'à une enveloppe, sinon une même dépense la viderait deux fois.
 
@@ -55,7 +55,7 @@ Au 25 décembre, l'enveloppe du vélo voit passer trois mouvements : l'acompte d
 :::
 
 :::branchement D'où viennent les mouvements aujourd'hui
-Dans Forecast, au 30 décembre 2026, aucune table du site n'est branchée sur les prises `F_EXT_0_…`. Le site verse ses lignes dans les boîtes d'entrée du moteur : ses opérations dans `F_movements`, ses répétitions dans `F_series`, ses liens entre budgets et enveloppes dans `F_links`. Il les tire des prises du Moteur du site, `M_EXT_0_mouvements`, `M_EXT_0_series` et `M_EXT_0_liens_enveloppes`, et les remet à jour à chaque écriture. C'est ensuite `F_EXT_2_flows` qui les rattache aux enveloppes, avec les règles décrites ici.
+Dans Forecast, au 30 décembre 2026, aucune table du site n'est branchée sur les prises `F_EXT_0_…`. Le site verse ses lignes dans les boîtes d'entrée du moteur : ses opérations dans `F_movements`, ses répétitions dans `F_series`, ses liens entre budgets et enveloppes dans `F_links`. Il les tire des prises du Moteur du site, `M_EXT_0_movements`, `M_EXT_0_series` et `M_EXT_0_envelope_links`, et les remet à jour à chaque écriture. C'est ensuite `F_EXT_2_flows` qui les rattache aux enveloppes, avec les règles décrites ici.
 :::
 
 :::retenir

@@ -1,8 +1,8 @@
 // Écrans des projets : la liste, puis une fiche avec ses finances, ses décisions et son programme.
 import { ETATS, codesDe, estDansGroupe, transitionPermise } from '../../../../shared/produit/etats.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { masquer } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { masquer } from '../../../../m_moteur/api/m_validation.mjs';
 import { estActif, estPresent } from './droits.mjs';
 import { etapesDuMois, humeurDuMois, ordreDuJour, premiersPas } from './parcours.mjs';
 import { alertesEnVigueur } from './parametres.mjs';

@@ -19,11 +19,11 @@ RJS Forecast est construit comme un assemblage de six strates superposées (`S1`
 2. **Séparation hermétique des deux moteurs (`M_` ≠ `F_`).** Le Moteur du site (`M_`) et le Moteur de Financement (`F_`) ne partagent aucune ligne de code, afin que chacun puisse être extrait et installé seul dans une autre solution.
 3. **Goulet d'étranglement unique `CHUB`.** 100 % des requêtes du navigateur transitent par trois transports (`/api/chub/demande`, `/api/chub/flux`, `/api/chub/telecharger`). Les routes HTTP historiques directes répondent `404` (`horsChub: true`).
 4. **Frontière #1 côté interface.** Aucun composant de présentation Angular (`@Component`) n'effectue de transport réseau : toute lecture ou écriture passe par sa Zone Tampon (`*.relais.ts` ou contrôleur de cadre).
-5. **Zéro texte, couleur, format ou seuil en dur.** Tous les libellés vivent dans `RJSF TM`, toutes les couleurs dans les jetons CSS, tous les seuils et formats dans `M_reglages` / `REG_parameters`.
+5. **Zéro texte, couleur, format ou seuil en dur.** Tous les libellés vivent dans `RJSF TM`, toutes les couleurs dans les jetons CSS, tous les seuils et formats dans `M_settings` / `REG_parameters`.
 6. **Contrat strictement additif.** Une route, une demande CHUB ou un champ existant ne peut ni disparaître ni changer de sens sans rompre les interfaces actives (`npm run contrat`).
 
 :::detail Clés Pivots `PF-*` (section)
-`M_procedures` (`PF-J1M-0604`) ; `M_reglages` (`PF-J1M-0605`) ; `REG_parameters` (`PF-J1M-0614`) — Onglet(s) : `03e_J1_Moteur1_public`.
+`M_procedures` (`PF-J1M-0604`) ; `M_settings` (`PF-J1M-0605`) ; `REG_parameters` (`PF-J1M-0614`) — Onglet(s) : `03e_J1_Moteur1_public`.
 :::
 
 ## La preuve par le code plutôt que par la discipline

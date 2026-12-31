@@ -8,11 +8,11 @@
 //   4. Peuple `"Operations"."EP_FID_ids"` (via OM officiel `dev-fab-2iam-ids`) pour l'utilisateur Jambe 2.
 // Ne modifie JAMAIS `public`, `"Financement"` ni aucun fichier scellé du Gel Jambe 1.
 import pg from 'pg';
-import { adresseDuSite } from '../base-de-donnees/moteur/m_base_essai.mjs';
-import { CLE_VERSION, versionInstallation } from '../base-de-donnees/moteur/m_version.mjs';
+import { adresseDuSite } from '../m_moteur/base-de-donnees/m_test_database.mjs';
+import { CLE_VERSION, versionInstallation } from '../m_moteur/base-de-donnees/m_version.mjs';
 import { desinstallerMoteur2iam, installerMoteur2iam, schemaMoteur2iamDe, verifierMoteur2iam } from '../base-de-donnees/installation/moteur-2iam.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../base-de-donnees/installation/programme-exploitation.mjs';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES_JAMBE2_AUTONOME } from '../api/src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../api/src/modules/exploitation/index.mjs';
 import {
@@ -44,9 +44,9 @@ try {
       await c.query(`DROP FUNCTION IF EXISTS ${q(schemaOperations)}."2M_FUNC_stats"(), ${q(schemaOperations)}."2M_FUNC_projection_json"(), ${q(schemaOperations)}."2M_FUNC_lister_par_type"(text, text), ${q(schemaOperations)}."2M_FUNC_lister_par_pivot"(text)`);
       await c.query(`DROP TABLE IF EXISTS ${q(schemaOperations)}."2M_mapping_pivots", ${q(schemaOperations)}."2M_elements_detail", ${q(schemaOperations)}."2M_pivots_registre", ${q(schemaOperations)}."2M_contrats_proprietes", ${q(schemaOperations)}."2M_types_elements"`);
       await c.query(`DROP FUNCTION IF EXISTS ${q(schemaOperations)}."2M_FUNC_valider_detail"()`);
-      const hasObjSql = Boolean((await c.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(schemaProgram)}."M_objets_sql"`])).rows[0]?.ok);
+      const hasObjSql = Boolean((await c.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(schemaProgram)}."M_sql_objects"`])).rows[0]?.ok);
       if (hasObjSql) {
-        await c.query(`DELETE FROM ${q(schemaProgram)}."M_objets_sql" WHERE fichier = '2iam-modele-moteur2.sql'`);
+        await c.query(`DELETE FROM ${q(schemaProgram)}."M_sql_objects" WHERE fichier = '2iam-modele-moteur2.sql'`);
       }
       await c.query('COMMIT');
     }

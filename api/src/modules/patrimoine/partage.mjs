@@ -5,9 +5,9 @@
 // Une application l'ouvre avec : `nom` et `droits` (comme pour le budget partagé), `cycleOuvert(etat, jour, champ)` (refuse un
 // cycle clos), `projets` (facultatif : designer, doter, ligne) et `disponible(etat)` (facultatif : le stock et le libre, une
 // fois retiré ce que ses projets réservent).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { booleen, date, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { traduire, verifierVersion } from '../../produit/traduction.mjs';
 import { patrimoineDe as patrimoineDuCompte } from './gestes.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -107,13 +107,13 @@ export const ouvrirEpargnePartagee = (socle, gestes, assets) => ({ nom, droits, 
     const auteur = droits.exiger(avant, ctx, 'gerer');
     const projetId = projets.designer(avant, ctx, 'projetId', input.projetId);
     if (!projetId && !input.objectifId) fail('VALIDATION', 'Choisis un projet ou un objectif.', { field: 'projetId' });
-    const { draft } = await om.simulate(`${nom}SimulerPatrimoine`, ctx, input, (tx) => {
+    const { base: avantSim, draft } = await om.simulate(`${nom}SimulerPatrimoine`, ctx, input, (tx) => {
       if (!projetId) return { id: ecrire(tx, ctx, input, auteur).id };
       projets.doter(tx, projetId, money('montant', input.montant, { positive: true }));
       return { id: projetId };
     });
     const vue = (etat) => ({ patrimoine: epargne(etat), projet: projetId ? projets.ligne(etat, projetId) : null, objectif: input.objectifId ? ligneObjectif(etat, input.objectifId) : null });
-    const [a, b] = [vue(avant), vue(draft)];
+    const [a, b] = [vue(avantSim), vue(draft)];
     return { possible: b.patrimoine.libreCents >= 0, avant: a, apres: b };
   }
 

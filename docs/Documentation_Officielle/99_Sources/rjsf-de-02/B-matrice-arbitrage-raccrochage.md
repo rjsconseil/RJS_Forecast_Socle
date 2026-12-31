@@ -63,8 +63,8 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2M-0633` | `M_app_module_params` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0651` | `M_interfaces` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2S-0010` | `api/src/modules/index.mjs` | `04d_J2_m_shell` |
-| `PF-CHS-0001` | `api/src/moteur/m_services/m_chub_bu…` | `02b_CHUB_Serveur_Auth` |
-| `PF-CHS-0024` | `api/src/moteur/m_services/m_http.mjs` | `02b_CHUB_Serveur_Auth` |
+| `PF-CHS-0001` | `m_moteur/api/m_services/m_chub_bu…` | `02b_CHUB_Serveur_Auth` |
+| `PF-CHS-0024` | `m_moteur/api/m_services/m_http.mjs` | `02b_CHUB_Serveur_Auth` |
 | `PF-J2M-0565` | `base-de-donnees/scripts/base.mjs` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2N-0692` | `financement` | `04c_J2_MW_N2_Exp_Forge` |
 | `PF-J2N-0688` | `budget` | `04c_J2_MW_N2_Exp_Forge` |

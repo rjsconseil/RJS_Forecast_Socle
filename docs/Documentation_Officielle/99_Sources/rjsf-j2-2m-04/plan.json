@@ -42,12 +42,12 @@
   {
    "n": 2,
    "partie": "I",
-   "titre": "Bus CHUB.2IAM.* (8 sur Pivot :3430 / 5 sur J2 :3420), 4 N2 et Relais 2m_moteur/",
+   "titre": "Bus CHUB.2IAM.* unifié (13/13 sur Pivot :3430), 4 N2 et Relais 2m_moteur/",
    "page": 11,
    "sections": [
     {
      "num": "2.1",
-     "titre": "Répartition live des `13` demandes `CHUB.2IAM.*` : Pivot **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**",
+     "titre": "Routage unifié des `13 / 13` demandes `CHUB.2IAM.*` sur le Pivot Autonome **`:3430`** (PR `#358`)",
      "page": 11
     },
     {
@@ -58,7 +58,7 @@
     {
      "num": "2.3",
      "titre": "Résolution RAM `O(1)` (`< 0,005 ms`) & purge définitive des reliquats",
-     "page": 13
+     "page": 14
     }
    ]
   },
@@ -76,7 +76,7 @@
     {
      "num": "3.2",
      "titre": "Trois parcours documentés exécutables à la volée par `2M9`",
-     "page": 16
+     "page": 17
     },
     {
      "num": "3.3",

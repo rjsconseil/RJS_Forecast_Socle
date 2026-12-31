@@ -11,7 +11,7 @@ import {
   estChampTechniqueEntrant,
   estSousTypePilotage,
   separerFluxReponse,
-} from '../../shared/moteur/m_flux.mjs';
+} from '../../m_moteur/shared/m_flows.mjs';
 import { camille, key, makeSocle, makeUser, operation, rejects, TODAY } from './helpers.mjs';
 
 test('contrats-flux · 4 classes normatives, 6 sous-types de Classe 4 (4a–4f) et séparation mécanique Classe 1 / Classe 4', () => {

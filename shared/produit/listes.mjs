@@ -1,12 +1,12 @@
-// Catalogue produit RJS Forecast des 22 listes système (enregistré dans le moteur pur `shared/moteur/m_listes.mjs`).
+// Catalogue produit RJS Forecast des 22 listes système (enregistré dans le moteur pur `m_moteur/shared/m_lists.mjs`).
 import { CATALOGUE_ETATS, valeursListeSysteme } from './etats.mjs';
 import {
   CATALOGUE_LISTES,
   CODES_LISTES,
   lignesParamListes,
   listesDepuisLignes,
-  m_enregistrerCatalogueListes,
-} from '../moteur/m_listes.mjs';
+  m_registerListCatalog,
+} from '../../m_moteur/shared/m_lists.mjs';
 
 export { CATALOGUE_LISTES, CODES_LISTES, lignesParamListes, listesDepuisLignes };
 
@@ -122,4 +122,4 @@ const CATALOGUE_LISTES_PRODUIT = Object.freeze([
 ]);
 
 
-m_enregistrerCatalogueListes(CATALOGUE_LISTES_PRODUIT);
+m_registerListCatalog(CATALOGUE_LISTES_PRODUIT);

@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { UniteSql } from '../src/moteur/m_stockage/m_sgbd.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { currentCorrelation, pgApplicationName, withCorrelation } from '../src/moteur/m_services/m_correlation.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { UniteSql } from '../../m_moteur/api/m_storage/m_sgbd.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { currentCorrelation, pgApplicationName, withCorrelation } from '../../m_moteur/api/m_services/m_correlation.mjs';
 import {
   base32Decode,
   base32Encode,
@@ -22,7 +22,7 @@ import {
   otpauthUri,
   totpCode,
   verifyTotpCode,
-} from '../src/moteur/m_services/m_totp.mjs';
+} from '../../m_moteur/api/m_services/m_totp.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 test('m_totp · vecteur RFC 6238 officiel, Base32, fenêtre ±30 s et codes de secours à usage unique', () => {
@@ -145,6 +145,10 @@ test('2FA TOTP bout-en-bout via CHUB (authMode=required) + conservation au chang
   // 5. Connexion avec un code de secours → 200, puis rejet si réutilisé (usage unique)
   const loginBackup = await post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode0 });
   assert.equal(loginBackup.status, 200);
+  // Deux connexions en même temps avec le même code de secours : une seule passe.
+  const backupCode1 = enabled.body.donnees.backupCodes[1];
+  const simultanees = await Promise.all([1, 2, 3].map(() => post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode1 })));
+  assert.deepEqual(simultanees.map((r) => r.status).sort(), [200, 401, 401]);
   const loginBackupReplay = await post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode0 });
   assert.equal(loginBackupReplay.status, 401);
   assert.equal(loginBackupReplay.body.error.code, 'AUTH_INVALID');

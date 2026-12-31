@@ -8,7 +8,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 |---|---:|---|
 | Demandes CHUB | 563 | `api/src/produit/chub-catalogue.mjs` |
 | Routes déclarées par les modules N0 à N3 | 304 | `api/src/modules/` |
-| Cibles HTTP particulières | 14 | `api/src/moteur/m_services/m_http.mjs` |
+| Cibles HTTP particulières | 14 | `m_moteur/api/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 94 | `api/src/produit/chub-catalogue.mjs` |
 | Autres demandes : socle, administration, noyau, services, applications | 469 | `api/src/produit/chub-catalogue.mjs` |
@@ -24,24 +24,24 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 564 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 184 | `api/test/contrat/interface-site.json` |
-| Codes d’erreur | 41 | `api/src/moteur/m_erreurs.mjs` |
+| Codes d’erreur | 41 | `m_moteur/api/m_errors.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Métriques du tableau de bord par défaut | 17 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
 | Variables sources des métriques | 26 | `api/src/modules/` |
-| Pages sémantiques de /forecast | 19 | `shared/moteur/m_cibles.mjs` |
-| Champs de classe 3 | 9 | `shared/moteur/m_flux.mjs` |
+| Pages sémantiques de /forecast | 19 | `m_moteur/shared/m_targets.mjs` |
+| Champs de classe 3 | 9 | `m_moteur/shared/m_flows.mjs` |
 | Champs saisis | 229 | `api/src/produit/saisies.mjs` |
 | Champs affichés | 287 | `api/src/produit/champs.mjs` |
 | Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
 | Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
-| Tables | 128 | base neuve |
+| Tables | 129 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |
 | Collections enregistrées (M_tables) | 64 | base neuve |
-| Colonnes des tables et des vues | 1853 | `docs/FORECAST-CHAMPS.csv` |
+| Colonnes des tables et des vues | 1857 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
-| Index | 295 | base neuve |
-| Fonctions et procédures stockées | 389 | base neuve |
+| Index | 298 | base neuve |
+| Fonctions et procédures stockées | 394 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |
 | Garanties CHECK | 203 | base neuve |
@@ -49,18 +49,18 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | dont procédures des cinq sections | 55 | base neuve |
 | dont procédures du financement (FN) | 5 | base neuve |
 | dont procédures de Budget Famille (FB) | 24 | base neuve |
-| Lectures nommées (M_lectures) | 76 | base neuve |
+| Lectures nommées (M_readings) | 76 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
-| Formules (M_formules) | 203 | base neuve |
-| Réglages (M_reglages) | 937 | base neuve |
-| Lignes de listes (M_listes) | 135 | base neuve |
-| États (M_etats) | 190 | base neuve |
+| Formules (M_formulas) | 203 | base neuve |
+| Réglages (M_settings) | 937 | base neuve |
+| Lignes de listes (M_lists) | 135 | base neuve |
+| États (M_states) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |
 | Diagnostics (M_diagnostics) | 111 | base neuve |
-| Modèles de traitement (M_traitements) | 33 | base neuve |
-| Champs de classe 4a | 25 | `shared/moteur/m_flux.mjs` |
-| Champs de classe 4b | 7 | `shared/moteur/m_flux.mjs` |
-| Champs de classe 4c | 14 | `shared/moteur/m_flux.mjs` |
-| Champs de classe 4d | 6 | `shared/moteur/m_flux.mjs` |
-| Champs de classe 4e | 8 | `shared/moteur/m_flux.mjs` |
-| Champs de classe 4f | 7 | `shared/moteur/m_flux.mjs` |
+| Modèles de traitement (M_treatments) | 33 | base neuve |
+| Champs de classe 4a | 25 | `m_moteur/shared/m_flows.mjs` |
+| Champs de classe 4b | 7 | `m_moteur/shared/m_flows.mjs` |
+| Champs de classe 4c | 14 | `m_moteur/shared/m_flows.mjs` |
+| Champs de classe 4d | 6 | `m_moteur/shared/m_flows.mjs` |
+| Champs de classe 4e | 8 | `m_moteur/shared/m_flows.mjs` |
+| Champs de classe 4f | 7 | `m_moteur/shared/m_flows.mjs` |

@@ -64,20 +64,13 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
       },
       stateOf: () => ({ ok: true }),
       observabilite: {
-        async pgSante() {
-          return {
-            pgVersion: 'PostgreSQL 17.2',
-            topBloat: [
-              { schemaname: 'public', relname: 'M_users' },
-              { schemaname: 'public', relname: 'MQ_operations' },
-              { schemaname: 'Financement', relname: 'envelopes' },
-              { schemaname: 'Program', relname: 'PRG_lots' },
-              { schemaname: 'Operations', relname: 'EP_EXP_instances' },
-              { schemaname: 'Operations', relname: 'EP_EXP_manifests' },
-              { schemaname: 'Operations', relname: 'EP_MCO_nights' },
-            ],
-          };
-        },
+        schemasSql: async () => ({
+          pgVersion: '17.2',
+          schemas: [
+            { nom: 'public', tablesCount: 2 }, { nom: 'Financement', tablesCount: 1 },
+            { nom: 'Program', tablesCount: 0 }, { nom: 'Operations', tablesCount: 3 },
+          ],
+        }),
       },
       exige: () => {},
       racine: dossierTmp,
@@ -87,18 +80,19 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
     assert.equal(topo.pgVersion, 'PostgreSQL 17.2');
     assert.equal(topo.nodeVersion, process.version);
     assert.equal(topo.moteurPrincipalOk, true);
-    assert.equal(topo.moteurExploitationOk, true);
+    assert.equal(topo.moteurExploitationOk, false, 'le schéma Program est vide');
     assert.equal(topo.sbomPresent, true);
     assert.equal(topo.sbomPath, '.livraison/sbom-cyclonedx-1.5.json');
 
-    assert.equal(topo.schemas.length, 4);
+    assert.equal(topo.schemas.length, 5);
     assert.deepEqual(
       topo.schemas.map((s) => [s.nom, s.tablesCount, s.status]),
       [
         ['public', 2, 'ok'],
         ['Financement', 1, 'ok'],
-        ['Program', 1, 'ok'],
+        ['Program', 0, 'warning'],
         ['Operations', 3, 'ok'],
+        ['2IAM', 0, 'missing'],
       ],
     );
     assert.deepEqual(topo.liensAdmin, [
@@ -112,52 +106,19 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
   }
 });
 
-test('ep_ins_creerServiceMaintenanceV2.lireTopologie supporte lireSanteSql avec schemas explicites et le repli sans observabilite', async () => {
+test('ep_ins_creerServiceMaintenanceV2.lireTopologie n’annonce rien en bon état quand la base ne répond pas', async () => {
   const dossierVide = mkdtempSync(join(tmpdir(), 'rjs-exp-v2-mnt-empty-'));
   try {
-    const serviceAvecLireSante = ep_ins_creerServiceMaintenanceV2({
-      om: { list: () => [] },
-      stateOf: () => ({}),
-      observabilite: {
-        async lireSanteSql() {
-          return {
-            schemas: [
-              { nom: 'public', present: true, tablesCount: 42, status: 'ok' },
-              { nom: 'Financement', present: true, tablesCount: 8, status: 'ok' },
-              { nom: 'Program', present: false, tablesCount: 0, status: 'missing' },
-              { nom: 'Operations', present: true, tablesCount: 22, status: 'ok' },
-            ],
-          };
-        },
-      },
-      exige: () => {},
-      racine: dossierVide,
-    });
-
-    const topo1 = await serviceAvecLireSante.lireTopologie({ userId: 'usr_1' });
-    assert.equal(topo1.sbomPresent, false);
-    assert.equal(topo1.sbomPath, '.livraison/sbom-cyclonedx-1.5.json');
-    assert.equal(topo1.schemas.find((s) => s.nom === 'public')?.tablesCount, 42);
-    assert.equal(topo1.schemas.find((s) => s.nom === 'Program')?.status, 'missing');
-
-    // Repli sans erreur si observabilite jette une exception
-    const serviceRepli = ep_ins_creerServiceMaintenanceV2({
-      om: { list: () => [{ id: 'eci_1', isLocal: true, pgVersion: '17' }] },
-      stateOf: () => ({}),
-      observabilite: {
-        async pgSante() {
-          throw new Error('PG_INDISPONIBLE');
-        },
-      },
-      exige: () => {},
-      racine: dossierVide,
-    });
-
-    const topo2 = await serviceRepli.lireTopologie({ userId: 'usr_1' });
-    assert.equal(topo2.pgVersion, 'PostgreSQL 17');
-    assert.equal(topo2.schemas.length, 4);
-    assert.equal(topo2.schemas.find((s) => s.nom === 'Operations')?.status, 'ok');
-    assert.ok((topo2.schemas.find((s) => s.nom === 'Operations')?.tablesCount ?? 0) > 0);
+    for (const observabilite of [undefined, { schemasSql: async () => { throw new Error('PG_INDISPONIBLE'); } }]) {
+      const service = ep_ins_creerServiceMaintenanceV2({
+        om: { list: () => [{ id: 'eci_1', isLocal: true, pgVersion: '17' }] }, stateOf: () => ({}), observabilite, exige: () => {}, racine: dossierVide,
+      });
+      const topo = await service.lireTopologie({ userId: 'usr_1' });
+      assert.equal(topo.pgVersion, 'PostgreSQL 17');
+      assert.equal(topo.sbomPresent, false);
+      assert.ok(topo.schemas.every((s) => s.status === 'warning' && !s.present));
+      assert.deepEqual([topo.moteurPrincipalOk, topo.moteurExploitationOk], [false, false]);
+    }
   } finally {
     rmSync(dossierVide, { recursive: true, force: true });
   }

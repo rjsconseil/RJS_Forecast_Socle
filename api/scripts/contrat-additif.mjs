@@ -41,6 +41,9 @@ const INVENTAIRES = Object.freeze({
   'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:envelope|figures|target|envelopeId)(?:\.|$)/,
 });
 
+/** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */
+const INTERNES = new Set(['_viaOpsEvent', '_depuisPivotOutil']);
+
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
 export function champsChubRetires(avant, maintenant) {
   const retires = [];
@@ -48,7 +51,7 @@ export function champsChubRetires(avant, maintenant) {
     const apres = maintenant?.[demande];
     if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
     for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
-      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
     }
   }
   return retires.sort();

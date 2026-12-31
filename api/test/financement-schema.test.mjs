@@ -4,11 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -57,7 +57,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
   t.after(() => essai.supprimer());
 
   await avecClient(essai.url, async (c) => {
-    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans M_VIEW_garanties ; tables legacy absentes.
+    // 1. Toutes les garanties CHECK et FK sont présentes et validées dans M_VIEW_guarantees ; tables legacy absentes.
     const { rows: legacyTables } = await c.query(`
       SELECT relname FROM pg_class
       WHERE relnamespace = current_schema()::regnamespace
@@ -65,7 +65,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
     `);
     assert.deepEqual(legacyTables, [], 'tables legacy retirées en F5');
 
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_guarantees"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée sur base vierge');
     const fks = garanties.filter((g) => g.garantie.startsWith('fk_M_envelope') || g.garantie.startsWith('fk_MP_')).map((g) => g.garantie).sort();
     assert.deepEqual(fks, [
@@ -173,7 +173,7 @@ test('FN_ F1/F5 · contraintes natives PostgreSQL (FK composites multi-tenant DE
       (err) => err.code === '23505' && err.constraint === 'M_envelope_returns_source_uniq',
     );
 
-    const { rows: orphelins } = await c.query('SELECT * FROM "M_VIEW_orphelins"');
+    const { rows: orphelins } = await c.query('SELECT * FROM "M_VIEW_orphans"');
     assert.deepEqual(orphelins, [], '0 lien orphelin');
   });
 });
@@ -206,7 +206,7 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
     await c.query(`
       ALTER TABLE "MP_core_projects" DROP COLUMN IF EXISTS "envelopeId", DROP COLUMN IF EXISTS "envelopeAmountCents";
       ALTER TABLE "MP_tasks" DROP COLUMN IF EXISTS "allocatedShareCents", DROP COLUMN IF EXISTS "budgetGaugeCents", DROP COLUMN IF EXISTS "effectiveSpentCents";
-      DELETE FROM \"M_colonnes\"
+      DELETE FROM \"M_columns\"
       WHERE (table_name = 'MP_core_projects' AND field_key IN ('envelopeId', 'envelopeAmountCents'))
          OR (table_name = 'MP_tasks' AND field_key IN ('allocatedShareCents', 'budgetGaugeCents', 'effectiveSpentCents'));
       ${DDL_LEGACY_FINANCEMENT}
@@ -311,7 +311,7 @@ test('FN_ F1/F5 · rechargerDepuis migre directement une sauvegarde pre-F1 vers 
       { id: 'req-ovr-1', createdObjects: [{ id: 'fno_1', kind: 'envelopeOverrun' }], result: { overrunId: 'fno_1' } },
     ]);
 
-    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphans"')).rows, []);
   });
 
   // 3. Le socle s'ouvre sur la base rechargée et passe tous les contrôles d'intégrité Object Management.

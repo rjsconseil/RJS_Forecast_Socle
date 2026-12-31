@@ -51,7 +51,7 @@ Une base de données parle par codes. Le moteur les traduit pour que l'applicati
 | La connexion est perdue | `STORAGE_UNAVAILABLE` : revenir plus tard |
 
 :::branchement Qui tient les objets aujourd'hui
-Dans Forecast, au 30 décembre 2026, l'hôte est le m_shell. Une petite pièce du site, `m_hote.mjs`, présente Object Management sous la forme des dix fonctions attendues, et le moteur y est monté sans accès à la base. L'hôte natif sert à côté, dans le service autonome du moteur, qui répond sur son propre port (chapitre 23).
+Dans Forecast, au 30 décembre 2026, l'hôte est le m_shell. Une petite pièce du site, `m_host.mjs`, présente Object Management sous la forme des dix fonctions attendues, et le moteur y est monté sans accès à la base. L'hôte natif sert à côté, dans le service autonome du moteur, qui répond sur son propre port (chapitre 23).
 :::
 
 :::retenir
@@ -59,5 +59,5 @@ Le moteur sépare ce qu'il fait de ce qui le range. Le même geste sert donc ave
 :::
 
 :::detail
-**L'hôte natif :** `f_moteur/api/f_objects/f_native_host.mjs`. **L'accès à la base :** `f_moteur/api/f_storage/f_database.mjs`. **La prise du site :** `api/src/moteur/m_objets/m_hote.mjs`. **Le jumeau :** {{MR-01 § 16}}.
+**L'hôte natif :** `f_moteur/api/f_objects/f_native_host.mjs`. **L'accès à la base :** `f_moteur/api/f_storage/f_database.mjs`. **La prise du site :** `m_moteur/api/m_objects/m_host.mjs`. **Le jumeau :** {{MR-01 § 16}}.
 :::

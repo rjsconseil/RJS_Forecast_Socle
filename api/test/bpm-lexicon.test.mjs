@@ -1,11 +1,11 @@
 // Lexique des actions de BPM : aucun bouton ni action déclarée de Mon projet de vie (bpm/) ne commence
-// par un verbe écarté. La liste vient du grand noyau (`VERBES_ORIGINE` dans `m_vocabulaire.mjs`).
+// par un verbe écarté. La liste vient du grand noyau (`VERBES_ORIGINE` dans `m_vocabulary.mjs`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERBES_ORIGINE } from '../src/moteur/m_reglages/m_vocabulaire.mjs';
+import { VERBES_ORIGINE } from '../../m_moteur/api/m_settings/m_vocabulary.mjs';
 
 const root = fileURLToPath(new URL('../../web/src/app/mon-projet-de-vie/', import.meta.url));
 const sources = async (dir) => (await Promise.all((await readdir(dir)).map(async (name) => {

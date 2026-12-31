@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { TOUS_LES_MODULES } from '../api/src/modules/index.mjs';
-import { FICHES, lirePiece } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES, lirePiece } from '../m_moteur/shared/m_registrations.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const TARGET = join(ROOT, 'web/src/app/chub/chub-contrats.gen.ts');

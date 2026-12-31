@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { socleEssai } from './helpers.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
-import { planDInstallation } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { missingColumns, requiredFields } from '../src/moteur/m_stockage/m_payload.mjs';
+import { planDInstallation } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { missingColumns, requiredFields } from '../../m_moteur/api/m_storage/m_payload.mjs';
 
 test('pg-schema : zéro colonne manquante ou type incompatible sur les collections créées par les flux critiques', async () => {
   const socle = await socleEssai();

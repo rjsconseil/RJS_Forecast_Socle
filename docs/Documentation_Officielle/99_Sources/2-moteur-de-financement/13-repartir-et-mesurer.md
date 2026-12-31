@@ -61,7 +61,7 @@ L'effort est arrondi au-dessus, pour que le compte soit atteint à la fin. Une d
 Le moteur calcule la dotation. Il ne la déclenche pas de lui-même, car il ne sait pas quand une période commence : c'est l'hôte qui le lui demande.
 
 :::branchement D'où viennent les sous-éléments aujourd'hui
-Dans Forecast, au 30 décembre 2026, les sous-éléments viennent de `M_EXT_0_elements`, remplie par les modules Budget et Famille : les tâches et achats d'un projet d'un côté, les lots du foyer de l'autre. Le site les verse dans la boîte d'entrée `F_items`. Leurs soldes sont calculés par `F_EXT_3_balances`, et la lecture `balances` les rend au site.
+Dans Forecast, au 30 décembre 2026, les sous-éléments viennent de `M_EXT_0_items`, remplie par les modules Budget et Famille : les tâches et achats d'un projet d'un côté, les lots du foyer de l'autre. Le site les verse dans la boîte d'entrée `F_items`. Leurs soldes sont calculés par `F_EXT_3_balances`, et la lecture `balances` les rend au site.
 :::
 
 :::retenir

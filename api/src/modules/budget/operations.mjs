@@ -1,6 +1,6 @@
 // Budget Management — opérations du budget d'une personne : saisie (prévue ou réglée), modification, règlement, annulation.
 // Ce fichier ouvre les commandes ; les gestes eux-mêmes sont ceux de tous les budgets (gestes.mjs).
-import { oneOf } from '../../moteur/m_validation.mjs';
+import { oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { CADENCES } from './recurrence.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 
@@ -12,7 +12,7 @@ export function operationCommands(socle, kit) {
   /** Applique un geste à une opération, sur la version que la personne a lue. */
   async function appliquer(commande, geste, ctx, id, input) {
     let conclure;
-    await om.M_EXT_L_muter(commande, ctx, input, {
+    await om.M_EXT_L_mutate(commande, ctx, input, {
       kind: 'operation',
       id,
       expectedRevision: true,

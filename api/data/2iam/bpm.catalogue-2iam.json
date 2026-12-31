@@ -3449,7 +3449,7 @@
         }
       },
       "reglesMetier": [
-        "Simulation pure (`m_simulateur`) : projette la courbe du patrimoine en euros courants/constants et évalue la couverture de chaque objectif daté."
+        "Simulation pure (`m_simulator`) : projette la courbe du patrimoine en euros courants/constants et évalue la couverture de chaque objectif daté."
       ],
       "erreursPossibles": [
         "401 AUTH_REQUIRED"

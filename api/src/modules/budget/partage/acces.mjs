@@ -1,6 +1,6 @@
 // Budget partagé : lignes calculées par la base (lectures nommées) et objets rendus dans le vocabulaire du contrat.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { masquer } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { masquer } from '../../../../../m_moteur/api/m_validation.mjs';
 import { closuresOf, cycleLinkOf } from '../cycles.mjs';
 import { capsMapOf } from '../plafonds.mjs';
 import { CADRE, CLOTURE, FOYER, MOUVEMENT, PART, PARTICIPANT, PIECE, POSTE, SERIE } from './vocabulaire.mjs';

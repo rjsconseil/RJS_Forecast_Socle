@@ -54,6 +54,15 @@ Grâce à la relecture ciblée post-écriture (`planRelecture(..., cible)` + `lo
 `CHUB.ENTREE.CREER` (`PF-J1A-0101`) — Onglet(s) : `03b_J1_Apps_N3_Demo`.
 :::
 
+## Façade Multi-CHUB, piles parallèles et réplicas sticky
+
+Au-dessus du bus CHUB unitaire de chaque instance, la façade de la plateforme (`scripts/dispatcheur-bi-chub.mjs` en développement sur `:3400`, intégrée à `scripts/site-server.mjs` en production sur `:4300`) peut désormais piloter **autant de CHUB parallèles que déclarés** dans le bloc `chubs[]` de `api/data/plateforme-topologie.json` (PR `#360`, guide `docs/socle/MULTI-CHUB.md`) :
+
+- **Résolution du CHUB avant routage** : adresse `/api/c/<id>/…` (refus `404` si inconnu), sinon en-tête `x-rjs-chub`, sinon cookie porte `rjs_chub` (posé par `GET /api/c/<id>/enter?to=/…`), sinon CHUB principal (`jambe1`).
+- **Isolation totale des sessions** : chaque CHUB supplémentaire utilise son propre cookie `rjs_session_<id>` (le principal conserve `rjs_session`) ; un même navigateur peut rester connecté à plusieurs CHUB à la fois sans fuite de session.
+- **Montée en charge horizontale par réplicas sticky** : un même CHUB peut tourner sur plusieurs instances (`replicas`) partageant sa base, avec affinité de session calculée par hachage FNV-1a sur le cookie du CHUB.
+- **Indépendance de la Jambe 2** : la Jambe 2 d'exploitation (`:3420`) ne lit la table SQL d'aucun CHUB ; elle résout les comptes via l'annuaire signé HMAC-SHA256 `shared/exploitation/identity-directory.mjs` (`GET /internal/identity/v1/<userId>`) et continue de servir ses comptes déjà projetés même si un ou tous les CHUB sont arrêtés.
+
 ## Cycle de vie complet d'une écriture
 
 {{figure: cycle-vie-requete | Trajet bout-en-bout d'une mutation utilisateur de l'interface jusqu'à la mise à jour temps réel des autres onglets. :: Chaque étape reste traçable et atomique.}}
@@ -63,9 +72,9 @@ CHUB n'est pas un simple proxy HTTP : c'est un contrat exécutable, mesuré (p50
 :::
 
 :::detail
-Catalogue et bus : `api/src/produit/chub-catalogue.mjs`, `api/src/moteur/m_services/m_chub_bus.mjs`, `api/src/moteur/m_services/m_chub_client.mjs`, `e2e/chub-integral.e2e.mjs`, `scripts/controle-chub.mjs`.
+Catalogue et bus : `api/src/produit/chub-catalogue.mjs`, `m_moteur/api/m_services/m_chub_bus.mjs`, `m_moteur/api/m_services/m_chub_client.mjs`, `e2e/chub-integral.e2e.mjs`, `scripts/controle-chub.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `api/src/moteur/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_client.mjs` (`PF-CHC-0074`) ; `scripts/controle-chub.mjs` (`PF-GOU-0025`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `02b_CHUB_Serveur_Auth`, `05_Gouvernance_CI_Liv`.
+`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `m_moteur/api/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_chub_client.mjs` (`PF-CHC-0074`) ; `scripts/controle-chub.mjs` (`PF-GOU-0025`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `02b_CHUB_Serveur_Auth`, `05_Gouvernance_CI_Liv`.
 :::

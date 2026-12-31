@@ -20,7 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import pg from 'pg';
-import { normaliserFiche, verifierEnsemble } from '../shared/moteur/m_inscriptions.mjs';
+import { normaliserFiche, verifierEnsemble } from '../m_moteur/shared/m_registrations.mjs';
 import { PROTOCOLE_PAQUET_APP_SCHEMA, validerCarteOutil } from '../shared/produit/protocole-outils.mjs';
 import { chargerFicheApplication, collecterFichiersApplication } from './empaqueter-application.mjs';
 

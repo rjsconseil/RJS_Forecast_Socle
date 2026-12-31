@@ -2,12 +2,12 @@
 // aperçu avant écriture. Mêmes lignes que le registre (budgetLines, dépenses validées des tâches) ; aucune lecture n'écrit.
 // BPM ne lit pas les catégories de dépense du middleware Budget (abandonnées le 22 nov. 2026, à reprendre quand cette
 // classification sera mûre) : leurs données restent conservées, mais aucun plafond ni aucune alerte ne les compte.
-import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
-import { date, money, oneOf } from '../../moteur/m_validation.mjs';
+import { DomainError, fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, money, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { CADENCES, PER_YEAR, STD, monthlyAverageCents, occurrenceDates, operationAccountingDateOf, operationRealizedDateOf, periodContaining, projectFundingSource, today } from '../budget/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { cents } from './format.mjs';
-import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
+import { jaugesOf } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { clePoste } from './lectures.mjs';
 
 /** Mois entiers écoulés entre deux dates (AAAA-MM-JJ), jamais négatif. */
@@ -241,18 +241,25 @@ export function createCapsReads(socle, h, { budget, base, contextOf, statusOf, d
     const effectiveDate = recurring ? (d > b.cs.current.start ? d : b.cs.current.start) : operationAccountingDateOf(item) ?? operationRealizedDateOf(item) ?? d;
     const period = periodContaining(effectiveDate, b.cycle.anchorDay, b.cycle.frequency);
     const table = recurring ? 'recurrences' : 'operations';
-    const { draft: state } = await om.simulate('previewCaps', ctx, input, (tx) => { tx.draft[table][item.id] = item; });
-    const before = capsRead({ ...b, period });
+    const { base: beforeState, draft: state } = await om.simulate(
+      'previewCaps',
+      ctx,
+      input,
+      (tx) => { tx.draft[table][item.id] = item; },
+      { noms: ['periodes', 'echeances', 'postings'] },
+    );
+    const bBefore = { ...b, state: beforeState, period };
+    const before = capsRead(bBefore);
     const relevant = (r) => ({ center: r.centers.find((c) => c.ref === ref) ?? null });
-    if (budgetId !== b.comp.budgetId && projectFundingSource(item, om.get(b.state, 'budget', budgetId), b.state) === ETATS.source.patrimoine) return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
+    if (budgetId !== b.comp.budgetId && projectFundingSource(item, om.get(beforeState, 'budget', budgetId), beforeState) === ETATS.source.patrimoine) return { mutation: false, period, before: relevant(before), after: relevant(before), alerts: [], note: 'Ce flux sera imputé au patrimoine après validation, hors plafonds du cycle.' };
     let after = capsRead({ ...b, state, period });
     // Pour un projet, anticiper la charge avant sa validation dans le budget de vie.
     if (budgetId !== b.comp.budgetId) {
       const window = { from: period.start, to: period.end };
       const candidate = l => recurring ? l.recurrenceId === item.id : l.operationId === item.id;
       const keep = l => !candidate(l);
-      const realized = [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'realized' }), ...validatedProjectLines(b, { ...window, by: 'realized' }).filter(keep), ...budget().budgetLines(state, [budgetId], { ...window, by: 'realized' }).filter(candidate)];
-      const planned = capPlannedLines({ ...b, state }, [...budget().budgetLines(b.state, [b.comp.budgetId], { ...window, by: 'planned' }), ...budget().budgetLines(state, [budgetId], { ...window, by: 'planned' }).filter(candidate)]);
+      const realized = [...budget().budgetLines(beforeState, [b.comp.budgetId], { ...window, by: 'realized' }), ...validatedProjectLines(bBefore, { ...window, by: 'realized' }).filter(keep), ...budget().budgetLines(state, [budgetId], { ...window, by: 'realized' }).filter(candidate)];
+      const planned = capPlannedLines({ ...b, state }, [...budget().budgetLines(beforeState, [b.comp.budgetId], { ...window, by: 'planned' }), ...budget().budgetLines(state, [budgetId], { ...window, by: 'planned' }).filter(candidate)]);
       after = budget().capReport({ centers: budget().costCentersOf(state, b.userId), caps: budget().capsMapOf(state, b.comp.budgetId), realized, planned, levels: jaugesOf(socle, state) });
     }
     return { mutation: false, period, before: relevant(before), after: relevant(after),

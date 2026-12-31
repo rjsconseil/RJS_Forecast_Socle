@@ -18,7 +18,7 @@ Le Moteur de Financement est construit sur le même dessin. On peut donc lui pr�
 | **Partie générale**, F1 à F5 | Le bloc | Elle assemble, range, écrit, calcule et répond. Elle ne sait pas ce qu'est une enveloppe. | Moteur Général |
 | **Partie orientée Forecast**, F6 à F10 | L'équipement ajouté pour financer | Les échéances, les enveloppes, leur répartition, les décisions, la fin de vie. | Moteur Forecast |
 | **Pistons `F_EXT_`** | Les emplacements prévus pour l'hôte | L'hôte y branche ses mouvements, ses mots, sa période, son propre rangement. | `M_EXT_` |
-| **`F_settings`, `F_formulas`** | Les réglages d'usine | La valeur d'origine de chaque réglage et de chaque formule. | `M_reglages`, `M_formules` |
+| **`F_settings`, `F_formulas`** | Les réglages d'usine | La valeur d'origine de chaque réglage et de chaque formule. | `M_settings`, `M_formulas` |
 | **Code `f_` et module N2** | L'enveloppe et les câbles | Le JavaScript qui actionne la base, et le relais qui le branche sur Forecast. | m_shell |
 
 La partie générale est le vrai bloc, comme dans le premier moteur. Un test le démontre : on y a monté un organe de **prêts** à la place des enveloppes, et il fonctionne.

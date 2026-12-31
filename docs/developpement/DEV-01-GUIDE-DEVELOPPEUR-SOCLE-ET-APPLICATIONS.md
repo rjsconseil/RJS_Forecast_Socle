@@ -6,7 +6,7 @@
 | **Public cible** | Développeurs back-office, front Angular, SQL et agents IA |
 | **Strates couvertes** | `S1` (SQL `M_`/`F_`) · `S2` (`m_shell`/`f_shell`) · `S3` (`N0`–`N3`) · `S4` (`CHUB`) · `S5` (Zone Tampon) · `S6` (Interfaces) |
 | **Statut** | **Officiel V2.0** — Référence prescriptive alignée sur la Bible `0..11` et la topologie Bi-Jambe |
-| **Documents liés** | [Tome 10](../socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 5](../socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 11](../socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · [Tome 7](../socle/Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) |
+| **Documents liés** | [Plusieurs CHUB (`MULTI-CHUB.md`)](../socle/MULTI-CHUB.md) · [Tome 10](../socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 5](../socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 11](../socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · [Tome 7](../socle/Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) |
 
 ---
 
@@ -16,13 +16,14 @@
 - **Outils requis** : Node.js `>= 22.22`, PostgreSQL `17` (local `17.x`, ou `>= 16` minimum), Git, et Playwright Chromium (`npx playwright-core install chromium`) pour les scénarios E2E.
 - **Règle d'or absolue** : **ne jamais lancer tests, jeux d'essai ou certification sur la base réelle du site** (`rjs_forecast`, pointée par `api/data/site.env`). Travailler dans un worktree dédié (`RJS_Forecast_Travail/`) ou avec `SOCLE_PG_URL_ESSAIS` pointant vers une base jetable dédiée (`socle_test`) où chaque test crée puis détruit son propre schéma `essai_<uuid>`.
 
-> **Architecture V2.0 Bi-Jambe PG 17 (6 ports & 3 moteurs)** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) avec 6 ports locaux :
+> **Architecture V2.0 Multi-CHUB & Jambe 2 indépendante (PR `#358` & `#360`, voir [`MULTI-CHUB.md`](../socle/MULTI-CHUB.md))** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) derrière une façade unique, avec autant de CHUB parallèles que souhaité (`chubs[]`) :
 > - `:4300` : site Angular / `site-server.mjs` ;
-> - `:3400` : dispatcheur Bi-CHUB (`scripts/dispatcheur-bi-chub.mjs`) ;
-> - `:3410` : **Jambe 1** (`serveur-jambe1.mjs`, schéma `public`, **gelée** sous garde `npm run controle:gel-jambe1`) ;
-> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`) ;
-> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`) ;
-> - `:3440` : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
+> - `:3400` : dispatcheur Multi-CHUB (`scripts/dispatcheur-bi-chub.mjs` — portes `/api/c/<id>/enter`, cookies de session isolés `rjs_session_<id>`, réplicas sticky FNV-1a) ;
+> - `:3410` *(+ réplicas)* : **CHUB principal** (`serveur-jambe1.mjs`, schéma `public`, **gelé** sous garde `npm run controle:gel-jambe1`) ;
+> - `<port>` *(0 à N CHUB dans `chubs[]`)* : **CHUB supplémentaires** (`scripts/serveur-chub.mjs`, lot d'apps filtré par `scripts/chub-modules.mjs`, schéma `chub_<id>` + copie propre `Financement_chub_<id>` installés par `npm run base:installer:chub`) ;
+> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`), **indépendante de tout CHUB** via l'annuaire signé `shared/exploitation/identity-directory.mjs` ;
+> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`, 13/13 demandes `CHUB.2IAM.*`) ;
+> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
 
 ```bash
 # 1. Installer les dépendances (racine + site Angular)
@@ -56,16 +57,16 @@ npm run api:check && npm run lint && npm run contrat && npm run controle:gel-jam
 flowchart TB
   S6["S6 · Interfaces Angular (Présentation pure)\nJ1 : mon-projet-de-vie/ · famille/ · financement/\nJ2 : programme/ · exp/ · forge/ · suite-cadre/"]
   S5["S5 · Coquille neutre (/forecast) & Zone Tampon\nplatform/tampon/ (creerRelaisEcran, champsVisibles)"]
-  S4["S4 · Goulet Bi-CHUB V2.0 (protocole 1.0.0 · :3400 / :4300)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger"]
-  S3["S3 · Modules Métier N0 → N3 (31 modules Bi-Jambe)\nJ1 (:3410 · 14 modules) · J2 (:3420 · 14 middlewares N2 ops-*/dev-* + 3 apps N3)"]
-  S2["S2 · Enveloppes Moteur N-1\napi/src/moteur/ (m_*) · f_moteur/ (:3440 · f_*) · 2m_moteur/ (:3430 · 2m_*)"]
-  S1["S1 · Cœur SQL PostgreSQL 17 (5 schémas)\npublic (M_*) · Program & Operations (PRG_*/EP_*) · Financement (F_*) · 2IAM (2M_*)"]
+  S4["S4 · Goulet Multi-CHUB V2.0 (protocole 1.0.0 · :3400 / :4300)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger · /api/c/<id>/enter"]
+  S3["S3 · Modules Métier N0 → N3 (piles CHUB parallèles + Jambe 2 indépendante)\nCHUB principal (:3410) · CHUBs <id> (serveur-chub.mjs) · Jambe 2 (:3420 via annuaire signé)"]
+  S2["S2 · Enveloppes Moteur N-1\nm_moteur/api/ (m_*) · f_moteur/ (:3440 / par CHUB · f_*) · 2m_moteur/ (:3430 · 2m_*)"]
+  S1["S1 · Cœur SQL PostgreSQL 17 (5 schémas socles + 2 par CHUB)\npublic / chub_<id> (M_*) · Program & Operations (PRG_*/EP_*) · Financement[_<schema>] (F_*) · 2IAM (2M_*)"]
 
   S6 -->|"Props & événements (Frontière #1)"| S5
   S5 -->|"ChubClient uniquement (Porte #2)"| S4
   S4 -->|"CHUB_CATALOGUE (563 + moteurs autonomes)"| S3
   S3 -->|"Pistons M_EXT_* / F_EXT_* / 2M_EXT_*"| S2
-  S2 -->|"2 RTT max (M_PROC_ouvrir_lots)"| S1
+  S2 -->|"2 RTT max (M_PROC_open_batches)"| S1
 ```
 
 ### 2.1 Règles du Cœur SQL et des trois Moteurs (`M_`, `F_` et `2M_`)
@@ -86,21 +87,21 @@ flowchart TB
 | Principe | Règle contraignante | Vérification automatisée |
 | --- | --- | --- |
 | **P1 · Sens unique** | Un module n'appelle que les modules explicitement listés dans son `dependsOn` et jamais un niveau supérieur (`N0 < N1 < N2 < N3`). | Garde runtime `LAYER_VIOLATION` + `api/test/application-isolation.test.mjs` |
-| **P2 · Propriété des écritures** | Seul le module propriétaire d'une nature d'objet écrit dans ses collections via `om.create` / `om.update` / `om.M_EXT_L_muter`. | Garde runtime Object Management + tests d'isolation |
+| **P2 · Propriété des écritures** | Seul le module propriétaire d'une nature d'objet écrit dans ses collections via `om.create` / `om.update` / `om.M_EXT_L_mutate`. | Garde runtime Object Management + tests d'isolation |
 | **P3 · Façade unique** | Aucun module n'importe un fichier interne d'un autre module ; seul `<module>/api.mjs` est public. | `npm run api:check` + tests d'architecture |
 | **P4 · États pilotés** | Aucun littéral d'état écrit en dur dans `api/src/modules/` : utiliser `ETATS.*` et `PREDICATS_ETATS.*` (`shared/produit/etats.mjs`). | `npm run controle:etats -- --verifier` (plafond `0`) |
 | **P5 · Accès standardisés** | Aucun parcours brut de l'état en mémoire : utiliser `om.owned`, `om.by`, `objectsWith`, `objectById` ou `socle.lecture`. | `npm run controle:acces -- --verifier` (plafond `0`) |
 | **P6 · Rôle explicite** | Chaque module déclare son niveau (`0..3`), son rôle (`transverse`, `noyau`, `technique`, `metier`, `applicatif`) et ses paramètres administrables. | `npm run controle:pilotage -- --verifier` |
 
 ### 3.2 Écritures atomiques, idempotence et concurrence optimiste
-- Toute mutation passe par `om.command(nom, ctx, input, (tx) => …, { creation })` ou `om.M_EXT_L_muter(...)`.
+- Toute mutation passe par `om.command(nom, ctx, input, (tx) => …, { creation })` ou `om.M_EXT_L_mutate(...)`.
 - **Créations (`creation: true`)** : exigent une clé d'idempotence `requestKey` stockée dans **`SY_creation_requests`** (côté moteur `M_` ; `F_receipts` côté moteur `F_` et `2M_recus` côté moteur `2IAM`), garantissant qu'un rejeu réseau rend exactement le même objet (`replayed: true`) sans doublon.
 - **Modifications / suppressions** : exigent `expectedRevision` (`om.checkRevision`), retournant `409 STALE_VERSION` en cas d'écriture concurrente.
 - **Modularité `N2 ↔ N3`** : un module `N2` ne nomme **jamais** une application `N3` dans son code. Il lit ses réglages modulables via `socle.configService(state)['<cle>']` (résolus automatiquement à partir de la signature de l'application appelante dans **`M_app_module_params`**). Un module `N3` déclare sa signature et ses valeurs par défaut dans son fichier `services.mjs` et peut lire ses propres paramètres via `socle.profilApplication(state)`.
 - **Appels entre applications `N3`** : une application `N3` n'appelle une autre application `N3` que si toutes deux appartiennent à un même groupe actif déclaré dans `M_app_groups` (voir [Applications et services](../socle/APPLICATIONS-ET-SERVICES.md)).
 
 ### 3.3 Ajouter une nouvelle application `N3` ou une application autonome (`AA_`)
-- **Nouvelle application `N3` du socle** : créer le dossier `api/src/modules/<app>/` (avec `index.mjs`, `services.mjs`, `routes.mjs`, `demandes.mjs`) et poser sa **fiche déclarative unique** `shared/applications/<app>.json` (incluant `categorie` et `moteur: "principal" | "exploitation"`). L'assistant CLI `npm run app:creer` ou l'atelier `/forge` génèrent ce squelette ; `shared/moteur/m_inscriptions.mjs` alimente automatiquement `SOCLE_MODULES` / `MOTEURS_SECONDAIRES_MODULES`, `CHUB_CATALOGUE`, `CHUB_INTERFACES` et `M_interfaces` sans édition manuelle dispersée. Voir [docs/APPLICATIONS.md](../APPLICATIONS.md) et [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md).
+- **Nouvelle application `N3` du socle** : créer le dossier `api/src/modules/<app>/` (avec `index.mjs`, `services.mjs`, `routes.mjs`, `demandes.mjs`) et poser sa **fiche déclarative unique** `shared/applications/<app>.json` (incluant `categorie` et `moteur: "principal" | "exploitation"`). L'assistant CLI `npm run app:creer` ou l'atelier `/forge` génèrent ce squelette ; `m_moteur/shared/m_registrations.mjs` alimente automatiquement `SOCLE_MODULES` / `MOTEURS_SECONDAIRES_MODULES`, `CHUB_CATALOGUE`, `CHUB_INTERFACES` et `M_interfaces` sans édition manuelle dispersée. Voir [docs/APPLICATIONS.md](../APPLICATIONS.md) et [Tome 8](../socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md).
 - **Application autonome hors-socle (`AA_`)** : logée dans `web/src/app/sections/<section>/`, tables préfixées `AA_<PREFIXE>_*` déclarées dans `donnees.json`, accès au socle exclusivement via `CHUB.AA.*` et `platform/grand-noyau.ts`. Soumise à une PR dédiée en **mode application** (`node scripts/mode-pr.mjs`).
 
 ---

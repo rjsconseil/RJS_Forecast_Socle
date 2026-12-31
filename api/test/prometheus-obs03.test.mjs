@@ -9,9 +9,9 @@ import {
   createMetricsCollector,
   normaliserDomaineChub,
   normaliserEffetChub,
-} from '../src/moteur/m_services/m_prometheus.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+} from '../../m_moteur/api/m_services/m_prometheus.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 
 const SERIES_EXISTANTES = [
   'rjs_http_requests_total{instance="api-prod"} 42',

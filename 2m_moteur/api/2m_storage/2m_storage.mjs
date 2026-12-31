@@ -62,10 +62,60 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
   const names = _2m_createNames(schema);
   let cachedVersion = null;
   const expectedVersion = () => (cachedVersion ??= _2m_createScript({ assembly, schema, sensors }).version);
-  const database = _2m_createDatabase({ pool, schema, expectedVersion, registry });
+  const cache = _2m_createLruCache(256);
+  // Surface en mémoire : vidée à l'écriture (la transaction relit ce qu'elle vient d'écrire), puis une seconde fois après
+  // sa validation. Sans ce second passage, une lecture parallèle remettrait en mémoire l'état d'avant la validation.
+  // `surfaceGeneration` avance à chaque vidage : une lecture commencée avant ne peut plus déposer son résultat.
+  let surfaceGeneration = 0;
+  const dirtyClients = new WeakSet();
+  function _2m_dropSurfaces() {
+    surfaceGeneration += 1;
+    cache.deletePrefix('surface:');
+  }
+  function _2m_markSurfaceDirty(client) {
+    dirtyClients.add(client);
+    _2m_dropSurfaces();
+  }
+  const rawDatabase = _2m_createDatabase({ pool, schema, expectedVersion, registry });
+  const database = Object.freeze({
+    ...rawDatabase,
+    async transaction(work, options) {
+      let used = null;
+      try {
+        return await rawDatabase.transaction((client, abandon) => {
+          used = client;
+          return work(client, abandon);
+        }, options);
+      } finally {
+        if (used && dirtyClients.delete(used)) _2m_dropSurfaces();
+      }
+    },
+  });
   const rows = _2m_createRows({ assembly, names });
   const { feed } = _2m_createIntake({ assembly, names, database, registry });
-  const cache = _2m_createLruCache(256);
+  // Une écriture du catalogue passe par une table `2M_*` ou par une fonction qui écrit (`2M_FUNC_archiver_seq`…).
+  const RE_CATALOG_WRITE_SQL = /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+(?:"[^"]+"\.)?"2M_(?!journal"|journal_stats"|recus"|empreintes"|res_)|"2M_FUNC_(?:creer_projet|allouer_seq|archiver_seq)"/i;
+  async function _2m_trackedQuery(client, text, values) {
+    const res = await _2m_query(client, text, values);
+    if (typeof text === 'string' && RE_CATALOG_WRITE_SQL.test(text)) _2m_markSurfaceDirty(client);
+    return res;
+  }
+  const statsCache = new Map(); // scopeKey -> { at: number, byAction: Map<string, { action, total, firstAt, lastAt }> }
+  const statsInFlight = new Map();
+  const STATS_TTL_MS = 30000;
+
+  function _2m_bumpStatsCache(scopeKey, action, at) {
+    const entry = statsCache.get(scopeKey);
+    if (!entry) return;
+    const prev = entry.byAction.get(action);
+    if (prev) {
+      prev.total += 1;
+      if (at && (!prev.lastAt || at > prev.lastAt)) prev.lastAt = at;
+      if (at && (!prev.firstAt || at < prev.firstAt)) prev.firstAt = at;
+    } else {
+      entry.byAction.set(action, { action, total: 1, firstAt: at, lastAt: at });
+    }
+  }
 
   async function bumpVersion(client, tableName, scopeId = '*') {
     const scope = scopeId || '*';
@@ -75,6 +125,7 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
       [scope, tableName],
     );
     cache.deletePrefix(`${scope}:${tableName}:`);
+    _2m_markSurfaceDirty(client);
     return Number(row.ver);
   }
 
@@ -89,11 +140,14 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
   }
 
   async function writeJournal(client, { scopeId = '*', action, requestKey = null, created = [], updated = [] }) {
+    const scope = scopeId || '*';
     const { rows: [row] } = await _2m_query(
       client,
       names.sql('INSERT INTO "2M_journal" (scope_id, action, request_key, created, updated) VALUES ($1::text, $2::text, $3::text, $4::text[], $5::text[]) RETURNING id, at'),
-      [scopeId || '*', action, requestKey, created, updated],
+      [scope, action, requestKey, created, updated],
     );
+    _2m_bumpStatsCache(scope, action, row.at);
+    _2m_bumpStatsCache('__ALL__', action, row.at);
     return { id: Number(row.id), at: row.at };
   }
 
@@ -138,19 +192,103 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
       names.sql('CALL "2M_PROC_purger_journal"($1::integer, NULL)'),
       [days],
     ));
+    statsCache.clear();
     return { deleted: Number(row?.p_deleted ?? 0), retentionDays: days };
+  }
+
+  /** Lecture paginée du journal ACID `2M_journal` (tri décroissant sur clé primaire `id`). */
+  async function readJournal(_ctx, { scopeId = null, action = null, requestKey = null, id = null, limit = 50 } = {}) {
+    const cap = Math.min(Math.max(Number.parseInt(String(limit ?? 50), 10) || 50, 1), 200);
+    const idNum = id !== null && id !== undefined && /^\d+$/.test(String(id).trim()) ? Number(String(id).trim()) : null;
+    return database.transaction(async (client) => {
+      const clauses = [];
+      const values = [];
+      const push = (expr, val) => {
+        values.push(val);
+        clauses.push(expr.replace('?', `$${values.length}`));
+      };
+      if (idNum !== null) push('id = ?::bigint', idNum);
+      if (scopeId) push('scope_id = ?::text', String(scopeId).trim());
+      if (action) push('action = ?::text', String(action).trim());
+      if (requestKey) push('request_key = ?::text', String(requestKey).trim());
+      values.push(cap);
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const { rows: found } = await _2m_query(
+        client,
+        names.sql(`SELECT id, scope_id, at, action, request_key, created, updated FROM "2M_journal" ${where} ORDER BY id DESC LIMIT $${values.length}::integer`),
+        values,
+      );
+      return found.map((r) => ({
+        id: Number(r.id),
+        scopeId: r.scope_id,
+        at: r.at,
+        action: r.action,
+        requestKey: r.request_key,
+        created: r.created ?? [],
+        updated: r.updated ?? [],
+      }));
+    });
+  }
+
+  /** Agrégation statistique O(1) du journal ACID via la table de compteurs sharded `2M_journal_stats` (0 seq_scan sur `2M_journal`). */
+  async function statsJournal(_ctx, { scopeId = null } = {}) {
+    const scope = scopeId ? String(scopeId).trim() : null;
+    const cacheKey = scope ?? '__ALL__';
+    const now = Date.now();
+    const cached = statsCache.get(cacheKey);
+    if (cached && now - cached.at < STATS_TTL_MS) {
+      return [...cached.byAction.values()]
+        .map((r) => ({ ...r }))
+        .sort((a, b) => (b.total - a.total) || a.action.localeCompare(b.action));
+    }
+    const existing = statsInFlight.get(cacheKey);
+    if (existing) return existing.then((rows) => rows.map((r) => ({ ...r })));
+    const load = database.transaction(async (client) => {
+      const sql = scope
+        ? names.sql(`
+            SELECT action, sum(total)::bigint AS total, min(first_at) AS first_at, max(last_at) AS last_at
+            FROM "2M_journal_stats"
+            WHERE scope_id = $1::text
+            GROUP BY action
+            ORDER BY total DESC, action ASC
+          `)
+        : names.sql(`
+            SELECT action, sum(total)::bigint AS total, min(first_at) AS first_at, max(last_at) AS last_at
+            FROM "2M_journal_stats"
+            GROUP BY action
+            ORDER BY total DESC, action ASC
+          `);
+      const { rows: found } = await _2m_query(client, sql, scope ? [scope] : []);
+      const byAction = new Map();
+      const out = found.map((r) => {
+        const rec = { action: r.action, total: Number(r.total), firstAt: r.first_at, lastAt: r.last_at };
+        byAction.set(rec.action, rec);
+        return { ...rec };
+      });
+      statsCache.set(cacheKey, { at: Date.now(), byAction });
+      return out;
+    });
+    statsInFlight.set(cacheKey, load);
+    try {
+      return await load;
+    } finally {
+      statsInFlight.delete(cacheKey);
+    }
   }
 
   return {
     names,
     database,
-    query: _2m_query,
+    query: _2m_trackedQuery,
     rows,
     feed,
     cache,
+    surfaceGeneration: () => surfaceGeneration,
     bumpVersion,
     readVersion,
     writeJournal,
+    readJournal,
+    statsJournal,
     withReceipt,
     purgeJournal,
   };

@@ -8,7 +8,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOTS_ORIGINE, VERBES_ORIGINE } from '../api/src/moteur/m_reglages/m_vocabulaire.mjs';
+import { MOTS_ORIGINE, VERBES_ORIGINE } from '../m_moteur/api/m_settings/m_vocabulary.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const ROOTS = ['web/src/app', 'api/src/modules'];

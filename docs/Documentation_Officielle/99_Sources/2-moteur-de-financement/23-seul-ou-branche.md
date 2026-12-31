@@ -76,7 +76,9 @@ Le même moteur peut aussi répondre seul, dans son propre programme. Un petit s
 Les enveloppes que montre Forecast n'en dépendent pas : elles passent par le module Financement. Ce service est fait pour une autre application, pour un outil d'exploitation ou pour un essai.
 
 :::attention Deux portes vers les mêmes tables
-Dans Forecast, ce service travaille sur le même schéma que le site. Ce qu'on y écrit, une enveloppe par exemple, ne remonte pas vers le site. Et comme le moteur lui-même, il ne gère pas les droits (chapitre 18). Mieux vaut donc le réserver à la lecture et aux calculs à blanc.
+Dans Forecast, ce service travaille sur le même schéma que le site. Ce qu'on y écrit, une enveloppe par exemple, ne remonte pas vers le site. Mieux vaut donc le réserver à la lecture et aux calculs à blanc.
+
+Le service contrôle ce que le moteur ne contrôle pas (chapitre 18). Il vérifie que la session est encore ouverte et que le compte existe. Un réglage commun à tous ou une formule ne changent que par un administrateur ; les autres reçoivent un refus, `FORBIDDEN`.
 :::
 
 ## Ce qui n'a pas changé

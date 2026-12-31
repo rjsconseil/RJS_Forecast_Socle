@@ -84,10 +84,10 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2M-0712` | `EP_OUT_tool_state_history` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2S-0034` | `CHUB.OPS.ETATS_OUTILS.DIRECTIVES.LIRE` | `04d_J2_m_shell` |
 | `PF-J2M-0632` | `M_app_groups` | `04e_J2_Moteur2_Prg_Ops` |
-| `PF-J2S-0236` | `m_services_apps.mjs` | `04d_J2_m_shell` |
-| `PF-J2S-0001` | `api/src/moteur/m_registre.mjs` | `04d_J2_m_shell` |
+| `PF-J2S-0236` | `m_app_services.mjs` | `04d_J2_m_shell` |
+| `PF-J2S-0001` | `m_moteur/api/m_registry.mjs` | `04d_J2_m_shell` |
 | `PF-GOU-0092` | `technique` | `05_Gouvernance_CI_Liv` |
-| `PF-J2S-0001` | `m_registre.mjs` | `04d_J2_m_shell` |
+| `PF-J2S-0001` | `m_registry.mjs` | `04d_J2_m_shell` |
 | `PF-J2S-0148` | `inScope` | `04d_J2_m_shell` |
 | `PF-J2S-0031` | `CHUB.OPS.ETATS_OUTILS.COMMUNIQUER` | `04d_J2_m_shell` |
 | `PF-J2M-0634` | `M_app_signatures` | `04e_J2_Moteur2_Prg_Ops` |

@@ -7,24 +7,30 @@ moteur, sur le poste comme en ligne.
 
 ## 1. Schéma
 
-### Topologie V2.0 Bi-CHUB & Moteurs Autonomes (6 ports — mode `bi-jambe` par défaut)
+### Topologie V2.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (mode `bi-jambe` par défaut)
 
-Depuis la version `2.0.0` (`api/data/plateforme-topologie.json`), `site-server.mjs` (`:4300`) embarque le dispatcheur Bi-CHUB (`scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`) et route automatiquement chaque demande vers **4 upstreams actifs** :
+Depuis la version `2.0.0` (et la PR `#360` Multi-CHUB, voir [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md)), `site-server.mjs` (`:4300`) embarque le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`) et route chaque demande vers **autant de CHUB parallèles que déclarés dans `chubs[]`**, les moteurs autonomes et une **Jambe 2 indépendante de tout CHUB** (via l'annuaire signé `shared/exploitation/identity-directory.mjs`) :
 
 ```
 navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, hébergeur)
                           │  HTTP, réseau privé
                           ▼
                      site-server.mjs (port 4300, /healthz, br/gzip, CSP nonce)
-                          │  Dispatcheur Bi-CHUB (dev :3400 / prod intégré dans :4300)
-                          ├──▶ Jambe 1 · Metier      (port 3410, serveur-jambe1.mjs, schéma public)
+                          │  Dispatcheur Multi-CHUB (dev :3400 / prod intégré dans :4300)
+                          │  (/api/c/<id>/…, x-rjs-chub, cookie rjs_chub, réplicas sticky FNV-1a)
+                          ├──▶ CHUB principal        (port 3410 [+ réplicas], serveur-jambe1.mjs, schéma public)
+                          │     └─ Moteur Financement principal (port 3440, serveur-financement.mjs, schéma "Financement")
+                          ├──▶ CHUB « <id> » (0..N)  (port <p> [+ réplicas], serveur-chub.mjs, schéma chub_<id>)
+                          │     └─ Moteur Financement « <id> »  (optionnel financing.servicePort, schéma "Financement_chub_<id>")
                           ├──▶ Jambe 2 · Exploitation(port 3420, serveur-jambe2.mjs, schémas Program + Operations)
-                          ├──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs,   schéma "2IAM")
-                          └──▶ Moteur Autonome Fin.  (port 3440, serveur-financement.mjs, schéma "Financement")
+                          │     └─ Annuaire signé HTTP (GET /internal/identity/v1/<userId>, 0 SQL vers les CHUB)
+                          └──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs, schéma "2IAM", 13/13 CHUB.2IAM.*)
                                        │
                                        ▼
-                                 PostgreSQL 17 (5 schémas : public, Program, Operations, Financement, 2IAM)
+                                 PostgreSQL 17 (5 schémas socles + 2 par CHUB supplémentaire, ou bases dédiées)
 ```
+
+Sans entrée dans `chubs[]`, la plateforme démarre exactement les 4 upstreams socles (`:3410`, `:3420`, `:3430`, `:3440`). Chaque CHUB supplémentaire ajouté dans `api/data/plateforme-topologie.json` s'installe avec `npm run base:installer:chub` et s'ouvre dans le navigateur via `/api/c/<id>/enter?to=/…` (cookie de session isolé `rjs_session_<id>`).
 
 ### Mode mono-jambe multi-répliques (`SOCLE_API_UPSTREAMS`)
 
@@ -40,7 +46,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           └──▶ server.mjs #2 (port 3411, SOCLE_INSTANCE_ID=api-2)
                                        │
                                        ▼
-                                 PostgreSQL 17 (SOCLE_PG_URL, LISTEN/NOTIFY + M_limites)
+                                 PostgreSQL 17 (SOCLE_PG_URL, LISTEN/NOTIFY + M_limits)
 ```
 
 Le site et l'API sont servis sous **la même origine** : le cookie de session (`HttpOnly`, `SameSite=Lax`) et le
@@ -51,8 +57,10 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | Variable | Valeur en ligne | Pourquoi |
 |---|---|---|
 | `SOCLE_AUTH` | `required` | Seul un jeton signé donne un user ; l'en-tête `x-user-id` est ignoré. |
-| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base du site, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut ; `SOCLE_PARTITION_CACHE` : profils gardés en mémoire, 64 par défaut, 2,5 à 4 Mo chacun). Plusieurs serveurs partagent la même base. |
+| `SOCLE_PG_URL` | `postgres://…` | Adresse de la base du site, obligatoire (`SOCLE_PG_POOL` : connexions par serveur, 10 par défaut ; `SOCLE_PG_FAST_POOL` : pool rapide dédié aux contrôles de session/identité ; `SOCLE_PARTITION_CACHE` : profils gardés en mémoire, 64 par défaut, 2,5 à 4 Mo chacun). Plusieurs serveurs partagent la même base. |
 | `SOCLE_PG_URL_ESSAIS` | (poste de travail / CI uniquement) | Base PostgreSQL de test pour les schémas jetables `essai_…` (tests, jeux d'essai, E2E). Jamais celle du site. |
+| `SOCLE_PG_URL_CHUB_<ID>` *(ou `pgUrlEnv`)* | `postgres://…` (optionnel) | Base PostgreSQL 17 dédiée à un CHUB supplémentaire déclaré dans `chubs[]` (`api/data/plateforme-topologie.json`). Par défaut, le CHUB partage `SOCLE_PG_URL` dans son propre schéma `chub_<id>` + `Financement_chub_<id>`. |
+| `SOCLE_J1_REPLICAS_URLS` / `SOCLE_J1_INSTANCES` | (optionnel) | Réplicas horizontaux du CHUB principal (aussi configurables par `chubs[].replicas`), routés en affinité de session (FNV-1a) par le dispatcheur. |
 | `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. Pour une rotation sans déconnexion, renseigner l'ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS`. |
 | `SOCLE_COOKIE_SECURE` | `1` | Cookie de session envoyé en HTTPS seulement (déduit aussi de `X-Forwarded-Proto: https`). |
 | `SOCLE_ALLOWED_HOSTS` | `forecast.exemple.fr` | Noms d'hôte acceptés (contre le « DNS rebinding »). |
@@ -71,6 +79,10 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_PG_URL_EXP` | `postgres://…` | Adresse PostgreSQL 17 dédiée à la Jambe 2 (`"Program"` + `"Operations"` ; repli sur `SOCLE_PG_URL` si même instance). |
 | `SOCLE_MODE` | `jambe2-seule` (optionnel) | Démarre un processus `server.mjs` isolé sur le seul moteur d'exploitation Jambe 2. |
 | `SOCLE_JAMBE1_LIVRAISON` | `demo` (défaut) ou `nue` | Mode de livraison fonctionnelle de la Jambe 1 (apps métier incluses ou socle nu). |
+| `SOCLE_NUIT_CONTROLES_MINUTES` / `SOCLE_NUIT_PREPARATION_MINUTES` | `60` / `60` (par défaut) | Durée maximale, chaque nuit, du contrôle des résultats gardés et de leur préparation. Les profils modifiés le plus récemment passent d'abord ; le rapport de la nuit dit combien il en reste. |
+| `SOCLE_SAUVEGARDES` | (vide) ou `non` | `non` coupe toutes les sauvegardes de la base : nuit, mises à jour, déploiement et Exploitation. Les contrôles faits sur la copie s'arrêtent aussi. Les données ne sont alors plus protégées. `npm run base:sauvegarder -- --forcer` en fait une quand même. |
+| `SOCLE_CHUB_SERVI` | posé par `npm start` | Identifiant du CHUB dont le moteur de Financement autonome sert les comptes. Absent : le CHUB principal. |
+| `SOCLE_FORGE_ESSAIS` | jamais en ligne | `1` autorise les essais de la Forge à écrire dans le dossier temporaire du système. Sans elle, une demande ne peut pas choisir où la Forge écrit. |
 
 Le site (`scripts/site-server.mjs`) :
 - `SOCLE_SITE_HOST` (`127.0.0.1` par défaut), `SOCLE_SITE_PORT` (`4300`) ;
@@ -80,7 +92,7 @@ Le site (`scripts/site-server.mjs`) :
 
 ## 3. Étapes
 
-1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V2.0 Bi-Jambe : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
+1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V2.0 : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, puis `npm run base:installer:chub` pour tout CHUB supplémentaire déclaré dans `chubs[]`, et `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
 2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur une base vide, puis `npm run base:mettre-a-jour` si la version d'installation a évolué, et `npm run base:preparer` pour préchauffer les lots de calcul.
 3. Construire le site : `npm ci && npm ci --prefix web && npm run build` (produit `web/dist/` et `api/generated/socle-manifest.json`).
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
@@ -93,14 +105,14 @@ Le site (`scripts/site-server.mjs`) :
 ## 4. Exploitation
 
 - **Santé & rolling restart** :
-  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe`, détaillant `jambe1`, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt).
+  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe` sans CHUB supplémentaire, détaillant `jambe1` avec ses `replicas[]`, `chubs.<id>` avec leurs `replicas[]` et leur `financement` optionnel, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt). Les CHUB supplémentaires tournent en processus indépendants (`scripts/start.mjs`) : l'arrêt d'un CHUB n'interrompt ni les autres CHUB ni la Jambe 2.
   - `GET /api/health` sur chaque API rend `200 {"status":"ok",…}` si la base répond, `503 {"status":"draining",…}` (avec `x-socle-draining: 1`) dès réception de `SIGTERM`, et `503 {"status":"unavailable",…}` si PostgreSQL est injoignable.
   - `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservé administrateur ; la route directe `GET /api/admin/runtime` est fermée en `404 horsChub`) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
   - Redémarrage sans coupure d'une réplique : envoyer `SIGTERM` à l'instance #1 (elle passe immédiatement en `503 draining`, `site-server.mjs` bascule sur #2, les requêtes en vol se terminent), redémarrer #1, vérifier `/api/health` → `200`, puis répéter sur #2.
   - Les deux serveurs règlent `keepAliveTimeout = 65 s` / `headersTimeout = 66 s` (au-dessus du défaut 60 s de nginx/Caddy/ALB) et exemptent `/api/chub/flux` des timeouts socket.
 - **Journaux** : sortie standard et erreur, avec identifiant `x-request-id` par requête (format JSON structuré si `SOCLE_LOG_JSON=1`).
 - **Sécurité des pages** : le site envoie une CSP (scripts, styles, appels et cadres du site seul), `X-Frame-Options`,
-  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `api/src/moteur/m_services/m_http.mjs`).
+  `Referrer-Policy`, `Permissions-Policy`. L'API envoie ses propres en-têtes (voir `m_moteur/api/m_services/m_http.mjs`).
   Aucun script en ligne n'est accepté : le seul, celui de l'aperçu de la navigation, est autorisé par son empreinte
   SHA-256 (`shared/navigation-preview-csp.json`, partagé entre `scripts/site-server.mjs` et Angular). Si le proxy
   d'hébergement pose sa propre CSP, il doit reprendre celle de `site-server.mjs` telle quelle (empreinte comprise),
@@ -111,7 +123,7 @@ Le site (`scripts/site-server.mjs`) :
   `style` restent permis (`style-src-attr`). Derrière un proxy HTTPS (`X-Forwarded-Proto: https`), le site envoie
   aussi `Strict-Transport-Security` (un an).
 - **Connexion** : 8 échecs par identifiant ou par adresse en 15 minutes bloquent les essais suivants ; avec PostgreSQL,
-  les compteurs sont dans la base (`M_limites`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
+  les compteurs sont dans la base (`M_limits`), communs à tous les serveurs. « Se déconnecter » révoque le jeton de
   l'appareil ; « se déconnecter partout » révoque tous les jetons du compte.
 
 ## 5. Vérifications avant ouverture
@@ -128,7 +140,7 @@ Le site (`scripts/site-server.mjs`) :
 ## Installation et mise à jour de la base
 
 - Tout ce qui met en place la base est dans `base-de-donnees/` (voir [son README](../base-de-donnees/README.md)). Le site ne fait aucune DDL : il refuse de démarrer sur une base qui n'a pas été installée par les scripts du dépôt (erreur `BASE_NON_INSTALLEE`, avec la commande à lancer).
-- Base neuve : `npm run base:installer`. Base existante, quand la base change : arrêter toutes les API, `npm run base:mettre-a-jour` (sauvegarde `pg_dump`, base neuve installée par les scripts à jour, données rechargées et comparées ligne à ligne, échange des noms ; l'ancienne base est gardée sous `<base>_avant_<date>`), puis redémarrer les API.
+- Base neuve : `npm run base:installer` (et `npm run base:installer:chub` pour les CHUB supplémentaires de `chubs[]`). Base existante, quand la base change : arrêter toutes les API (tous les CHUB, réplicas, Jambe 2 et moteurs autonomes), `npm run base:mettre-a-jour` (sauvegarde `pg_dump`, base neuve installée par les scripts à jour, données du site **et de tous les CHUB partageant cette base** rechargées et comparées ligne à ligne, échange des noms ; l'ancienne base est gardée sous `<base>_avant_<date>` — pour un CHUB sur base dédiée, lancer `npm run base:mettre-a-jour -- --url <adresse>`), puis redémarrer les API.
 - Les colonnes métier sont typées (`date`, `timestamptz`, `bigint`, `integer`, sinon `text`, `numeric`, `boolean`, `jsonb` ; voir FORECAST-SQL.md). Toutes les collections du socle et des applications autonomes sont déclarées dans `base-de-donnees/schema/declarations.mjs` ; `api/test/pg-schema-sync.test.mjs` vérifie en CI que les flux critiques n'écrivent aucun champ non déclaré.
 
 ## Artefacts de production, sauvegardes et observabilité
@@ -149,7 +161,7 @@ Le site (`scripts/site-server.mjs`) :
   - Sur le Mac : `npm run base:sauvegarder` (aussi lancé à chaque déploiement) produit un `.dump` et son empreinte. `npm run base:eprouver` en restaure un dans une base jetable et compare toutes les tables. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée (`npm run base:copier` rattrape les copies manquées). Restaurer ou annuler une mise à jour : [guide de sauvegarde et de retour arrière](SAUVEGARDE-ET-RETOUR-ARRIERE.md). Le format est celui de `restore-pg.sh`.
   - Sauvegarde compressée + empreinte SHA-256 + rétention : `SOCLE_PG_URL=postgres://... BACKUP_DIR=/var/backups/rjs-forecast ./deploy/backup-pg.sh`.
   - Restauration vers une cible dédiée (fichier compagnon `.sha256` obligatoire, transaction unique, contrôle `M_tables`/`M_partitions` + `base:verifier`) : `TARGET_PG_URL=postgres://... ./deploy/restore-pg.sh <fichier.dump>`.
-  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_lancements` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd`).
+  - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_runs` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd`).
   - Sur le Mac, `npm run mac:automatismes -- --installer` pose deux agents `launchd` de session, aux chemins du poste : l'ouverture du site à l'ouverture de session, et le travail de la nuit (`npm run nuit`, 3 h 30) qui sauvegarde, restaure la sauvegarde dans une base jetable, compare toutes les tables, contrôle l'intégrité de tous les profils et prépare les calculs. Bilan dans `api/data/nuit.json`, lu par Réglages › État du site. Journaux dans `~/Library/Logs/rjs-forecast/`.
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
 - **Observabilité & métriques** :

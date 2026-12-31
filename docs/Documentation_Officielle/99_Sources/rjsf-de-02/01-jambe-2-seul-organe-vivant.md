@@ -1,6 +1,6 @@
 ---
 titre: La Jambe 2, seul organe vivant de Forecast
-chapeau: Architecture du mode de déploiement autonome jambe2-seule supporté par api/data/plateforme-topologie.json (le mode nominal V2.0 actif étant désormais bi-jambe 4/4 :3410/:3420/:3430/:3440) : 2 schémas dédiés "Program" + "Operations" (Financement détaché), auth locale et bus CHUB autonome.
+chapeau: Architecture de la Jambe 2 autonome et totalement indépendante de tout CHUB (en mode nominal V2.0 Multi-CHUB via l’annuaire signé identity-directory.mjs comme en mode jambe2-seule) : 2 schémas dédiés "Program" + "Operations" (Financement détaché), auth locale et bus CHUB autonome.
 image: un organisme complet qui respire, s’authentifie, s’administre et calcule sur ses trois schémas propres pendant que la Jambe 1 demeure débranchée
 pieces: `M_tables`, `M_interfaces`, `M_store`, `SY_users`, `SY_credentials`, `m_http.mjs`, `m_chub_bus.mjs`, `F_VIEW_integrity`
 ---
@@ -8,7 +8,7 @@ pieces: `M_tables`, `M_interfaces`, `M_store`, `SY_users`, `SY_credentials`, `m_
 
 Lorsque RJS Forecast démarre en mode **`SOCLE_MODE=jambe2-seule`** (`npm run api:jambe2`), la séparation avec la Jambe 1 n’est pas cosmétique : elle est **physique et vérifiable** à chaque strate :
 
-1. **Mode nominal V2.0 `bi-jambe` actif (4/4) & mode optionnel `jambe2-seule`.** Le raccrochage est accompli en V2.0 (`mode: "bi-jambe"` actif avec `:3410`, `:3420`, `:3430`, `:3440`). En mode de déploiement optionnel `jambe2-seule`, la Jambe 2 tourne sans `public` sur ses **2 schémas dédiés** **`"Program"`** (`98` tables, `154` routines) et **`"Operations"`** (`37` tables `EP_*`), **détachée de `"Financement"`** (Option 3A `:3440`), avec accès optionnel au Pivot Autonome `"2IAM"` (`:3430`).
+1. **Indépendance complète de la Jambe 2 dans tous les modes (PR `#360`).** Même en mode nominal `bi-jambe` Multi-CHUB (`api/data/plateforme-topologie.json`), `scripts/serveur-jambe2.mjs` **ne lit plus jamais la table SQL `public."SY_users"` d’aucun CHUB** : elle interroge uniquement l’annuaire signé HTTP (`shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`) et continue de servir ses comptes déjà projetés même si un ou tous les CHUB sont arrêtés. En mode de déploiement optionnel `jambe2-seule`, la Jambe 2 tourne sans aucun CHUB sur ses **2 schémas dédiés** **`"Program"`** (`98` tables, `154` routines) et **`"Operations"`** (`37` tables `EP_*`), **détachée de `"Financement"`** (Option 3A `:3440`), avec accès optionnel au Pivot Autonome `"2IAM"` (`:3430`).
 2. **Zéro instance du Moteur `#1` en Node.js.** Dans `api/src/server.mjs`, `SOCLE_MODULES` (Jambe 1) n’est jamais instancié : un unique `createSocle()` est ouvert sur le schéma `"Program"` avec l’assemblage dédié **`SOCLE_MODULES_JAMBE2_AUTONOME`**.
 3. **Zéro application métier historique exposée.** Les trois applications historiques de la Jambe 1 (`mon-projet-de-vie`, `famille`, `financer`) sont absentes du registre mémoire ; toute tentative d’appel d’une demande CHUB Jambe 1 renvoie immédiatement **`404 NOT_FOUND`** (*Acteur back-office indisponible*).
 
@@ -49,9 +49,9 @@ Avec `SOCLE_MODE=jambe2-seule`, la coupure de la Jambe 1 est complète et vérif
 :::
 
 :::detail
-Pièces techniques du mode autonome : `api/src/modules/index.mjs` (`SOCLE_MODULES_JAMBE2_AUTONOME`), `api/src/moteur/m_services/m_chub_bus.mjs` (`moteurUnique`), `api/src/moteur/m_services/m_http.mjs`, `api/src/server.mjs` (`SOCLE_MODE=jambe2-seule`), `base-de-donnees/scripts/base.mjs` (`installer-jambe2` / `verifier-jambe2`).
+Pièces techniques du mode autonome : `api/src/modules/index.mjs` (`SOCLE_MODULES_JAMBE2_AUTONOME`), `m_moteur/api/m_services/m_chub_bus.mjs` (`moteurUnique`), `m_moteur/api/m_services/m_http.mjs`, `api/src/server.mjs` (`SOCLE_MODE=jambe2-seule`), `base-de-donnees/scripts/base.mjs` (`installer-jambe2` / `verifier-jambe2`).
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`programme` (`PF-J2A-0243`) ; `exp` (`PF-J2A-0666`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_interfaces` (`PF-J2M-0651`) ; `api/src/modules/index.mjs` (`PF-J2S-0010`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `api/src/moteur/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `api/src/moteur/m_services/m_http.mjs` (`PF-CHS-0024`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`programme` (`PF-J2A-0243`) ; `exp` (`PF-J2A-0666`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_interfaces` (`PF-J2M-0651`) ; `api/src/modules/index.mjs` (`PF-J2S-0010`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `m_moteur/api/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_moteur/api/m_services/m_http.mjs` (`PF-CHS-0024`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::

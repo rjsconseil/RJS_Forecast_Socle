@@ -32,7 +32,7 @@ function corps(src, debut) {
 
 /** Les tables de libellés écrites en dur dans les sources du serveur et du site. */
 export function releveListes() {
-  const files = [...walk(path.join(root, 'api/src')), ...walk(path.join(root, 'web/src/app'))]
+  const files = [...walk(path.join(root, 'api/src')), ...walk(path.join(root, 'm_moteur')), ...walk(path.join(root, 'web/src/app'))]
     .filter((f) => /\.(mjs|ts)$/.test(f) && !/\.(spec|test)\.(ts|mjs)$/.test(f));
   const out = [];
   for (const file of files) {
