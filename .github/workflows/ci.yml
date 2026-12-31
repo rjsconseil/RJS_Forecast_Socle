@@ -38,15 +38,15 @@ jobs:
           MODE_TRANSITION: ${{ contains(github.event.pull_request.labels.*.name, 'transition-socle') && '1' || '' }}
 
   api-tests:
-    name: Tests API (lot ${{ matrix.shard }}/3)
+    name: Tests API (lot ${{ matrix.shard }}/4)
     needs: [mode]
     if: always() && (github.event_name != 'pull_request' || (needs.mode.result == 'success' && needs.mode.outputs.docs_only != 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17
@@ -57,6 +57,7 @@ jobs:
           TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
+          --shm-size=256m
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
@@ -83,9 +84,19 @@ jobs:
             -c "ALTER SYSTEM SET jit = off" \
             -c "ALTER SYSTEM SET checkpoint_timeout = '30min'" \
             -c "ALTER SYSTEM SET max_wal_size = '4GB'" \
-            -c "SELECT pg_reload_conf()"
-      - name: Tests API lot ${{ matrix.shard }}/3 (avec couverture LCOV)
-        run: node scripts/api-coverage-threshold.mjs --shard ${{ matrix.shard }}/3 --lcov coverage-shards/shard-${{ matrix.shard }}.lcov
+            -c "ALTER SYSTEM SET max_locks_per_transaction = 256" \
+            -c "ALTER SYSTEM SET max_connections = 200"
+          CID=$(docker ps --filter ancestor=postgres:17 --format '{{.ID}}' | head -n 1)
+          if [ -z "$CID" ]; then CID=$(docker ps --filter name=postgres --format '{{.ID}}' | head -n 1); fi
+          test -n "$CID" || { echo "✗ Conteneur service postgres:17 introuvable"; exit 1; }
+          docker restart "$CID" >/dev/null
+          for i in $(seq 1 40); do
+            if PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -tAc "SHOW max_locks_per_transaction" | grep -qx "256"
+      - name: Tests API lot ${{ matrix.shard }}/4 (avec couverture LCOV)
+        run: node scripts/api-coverage-threshold.mjs --shard ${{ matrix.shard }}/4 --lcov coverage-shards/shard-${{ matrix.shard }}.lcov
       - uses: actions/upload-artifact@v4
         with:
           name: api-coverage-shard-${{ matrix.shard }}
@@ -109,6 +120,7 @@ jobs:
           TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
+          --shm-size=256m
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
@@ -143,7 +155,17 @@ jobs:
             -c "ALTER SYSTEM SET jit = off" \
             -c "ALTER SYSTEM SET checkpoint_timeout = '30min'" \
             -c "ALTER SYSTEM SET max_wal_size = '4GB'" \
-            -c "SELECT pg_reload_conf()"
+            -c "ALTER SYSTEM SET max_locks_per_transaction = 256" \
+            -c "ALTER SYSTEM SET max_connections = 200"
+          CID=$(docker ps --filter ancestor=postgres:17 --format '{{.ID}}' | head -n 1)
+          if [ -z "$CID" ]; then CID=$(docker ps --filter name=postgres --format '{{.ID}}' | head -n 1); fi
+          test -n "$CID" || { echo "✗ Conteneur service postgres:17 introuvable"; exit 1; }
+          docker restart "$CID" >/dev/null
+          for i in $(seq 1 40); do
+            if PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -tAc "SHOW max_locks_per_transaction" | grep -qx "256"
           PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c 'CREATE DATABASE socle_installation'
           npm run base:installer -- --url postgres://rjs:rjs@localhost:5432/socle_installation
           npm run base:verifier -- --url postgres://rjs:rjs@localhost:5432/socle_installation
@@ -245,9 +267,9 @@ jobs:
           pattern: api-coverage-shard-*
           path: coverage-shards
           merge-multiple: true
-      - name: Couverture globale API fusionnée (3 lots)
+      - name: Couverture globale API fusionnée (4 lots)
         if: needs.mode.outputs.docs_only != 'true'
-        run: node scripts/api-coverage-threshold.mjs --fusion coverage-shards/shard-1.lcov coverage-shards/shard-2.lcov coverage-shards/shard-3.lcov
+        run: node scripts/api-coverage-threshold.mjs --fusion coverage-shards/shard-1.lcov coverage-shards/shard-2.lcov coverage-shards/shard-3.lcov coverage-shards/shard-4.lcov
 
   web:
     name: Site (tests, build de production)
@@ -314,6 +336,7 @@ jobs:
           TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
+          --shm-size=256m
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
@@ -390,6 +413,7 @@ jobs:
           TZ: Europe/Paris
         ports: ['5432:5432']
         options: >-
+          --shm-size=256m
           --health-cmd "pg_isready -U rjs -d socle_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
@@ -417,7 +441,17 @@ jobs:
             -c "ALTER SYSTEM SET jit = off" \
             -c "ALTER SYSTEM SET checkpoint_timeout = '30min'" \
             -c "ALTER SYSTEM SET max_wal_size = '4GB'" \
-            -c "SELECT pg_reload_conf()"
+            -c "ALTER SYSTEM SET max_locks_per_transaction = 256" \
+            -c "ALTER SYSTEM SET max_connections = 200"
+          CID=$(docker ps --filter ancestor=postgres:17 --format '{{.ID}}' | head -n 1)
+          if [ -z "$CID" ]; then CID=$(docker ps --filter name=postgres --format '{{.ID}}' | head -n 1); fi
+          test -n "$CID" || { echo "✗ Conteneur service postgres:17 introuvable"; exit 1; }
+          docker restart "$CID" >/dev/null
+          for i in $(seq 1 40); do
+            if PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -c "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -tAc "SHOW max_locks_per_transaction" | grep -qx "256"
           npm run livrer:certifier-installation -- --sans-e2e --sortie .livraison
       - uses: actions/upload-artifact@v4
         with:
