@@ -117,6 +117,7 @@ export function construirePlanPhases({ rapide = false, securiteSeulement = false
       ['npm', ['run', 'vocabulaire', '--', '--verifier']],
       ['npm', ['run', 'controle:moteur', '--', '--verifier']],
       ['npm', ['run', 'controle:chub', '--', '--verifier']],
+      ['npm', ['run', 'controle:multi-chub']],
       ['npm', ['run', 'controle:acces', '--', '--verifier']],
       ['npm', ['run', 'controle:etats', '--', '--verifier']],
       ['npm', ['run', 'controle:procedures', '--', '--verifier']],

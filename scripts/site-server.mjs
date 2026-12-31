@@ -8,7 +8,7 @@ import { brotliCompress, constants as zlibConstants, createBrotliCompress, creat
 import { promisify } from 'node:util';
 import preview from '../shared/navigation-preview-csp.json' with { type: 'json' };
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
-import { createBiChubRouter } from './dispatcheur-bi-chub.mjs';
+import { createMultiChubRouter } from './dispatcheur-bi-chub.mjs';
 
 const brotliAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
@@ -87,7 +87,7 @@ export function createSiteServer({
   unhealthyCooldownMs = Number(process.env.SOCLE_UPSTREAM_COOLDOWN_MS) || 5000,
   healthPollMs = Number(process.env.SOCLE_HEALTH_POLL_MS ?? 2000),
 } = {}) {
-  const biChub = topologie ? createBiChubRouter(topologie, { proxyTimeoutMs }) : null;
+  const biChub = topologie ? createMultiChubRouter(topologie, { proxyTimeoutMs }) : null;
   const pool = upstreams.map((u) => ({ ...u, unhealthyUntil: 0 }));
   let cursor = 0;
   let draining = false;

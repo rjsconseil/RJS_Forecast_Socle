@@ -1,0 +1,88 @@
+# Profil d'exploitation Cas A haute concurrence (CA-01 + CA-06 + CA-07)
+# 6 occurrences CHUB devant la même application (4 standard + 2 protégées VIP),
+# single-flight en vol sur les lectures CHUB JSON et PgBouncer 1.21+ transactionnel
+# bornant les connexions réelles sur PostgreSQL 17 à 48 pour 1 000 clients simultanés.
+apiVersion: forecast.rjs/v1
+kind: ForecastInstance
+instance:
+  code: forecast-cas-a-prod
+  label: "RJS Forecast — Profil Cas A Intensif (PgBouncer + CHUB protégés)"
+  owner: "RJS Conseil"
+  release: v2.0.0
+  installDir: /opt/rjs-forecast
+environment: prod
+installMode: M3
+domain:
+  host: forecast.rjsconseil.fr
+  tls: caddy-letsencrypt
+  allowedHosts:
+    - forecast.rjsconseil.fr
+  allowedOrigins:
+    - https://forecast.rjsconseil.fr
+  trustProxy: true
+  trustedHops: 2
+ports:
+  apiStart: 3410
+  site: 4300
+  postgres: 5432
+  pgbouncer: 6432
+  mcoExporter: 9410
+postgresql:
+  engine: postgresql-17
+  host: 127.0.0.1
+  database: rjs_forecast
+  role: rjs_app
+  sslMode: require
+  poolSize: 16
+  partitionCache: 512
+  passwordEnvRef: SOCLE_PG_PASSWORD
+  pgbouncer:
+    enabled: true
+    host: 127.0.0.1
+    port: 6432
+    poolMode: transaction
+    maxClientConn: 1000
+    defaultPoolSize: 40
+    reservePoolSize: 8
+    reservePoolTimeoutSec: 5
+    serverIdleTimeoutSec: 60
+    maxDbConnections: 48
+    maxPreparedStatements: 200
+apiReplicas:
+  count: 6
+  drainMs: 10000
+  chubRateLimitPerMin: 1200
+  singleFlight: true
+  useManifest: true
+  logJson: true
+  logLevel: info
+  replicaPools:
+    - id: standard
+      tier: standard
+      replicas: 4
+      default: true
+    - id: vip
+      tier: protected
+      replicas: 2
+      maxUsers: 250
+backup321:
+  enabled: true
+  schedule: "03:00"
+  retentionDays: 30
+  localDir: /var/backups/rjs-forecast
+  verifyRestore: true
+monitoring:
+  enabled: true
+  prometheusScrape: true
+  metricsTokenEnvRef: SOCLE_METRICS_TOKEN
+  mcoExporterEnabled: true
+  alertChannels:
+    - email
+    - slack
+security:
+  authMode: required
+  authSecretEnvRef: SOCLE_AUTH_SECRET
+  authSecretPreviousEnvRef: SOCLE_AUTH_SECRET_PREVIOUS
+  cookieSecure: true
+  totpRecommended: true
+  disableRecetteReset: true

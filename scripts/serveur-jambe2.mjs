@@ -43,7 +43,8 @@ function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 
 
   async function synchroniser(userId, { hint = null, strict = false } = {}) {
     if (!userId || typeof userId !== 'string') return;
-    const cleCache = `${strict && hint ? hint : ''}:${userId}`;
+    const origine = typeof hint === 'string' && hint.trim() ? hint.trim() : '';
+    const cleCache = `${origine}:${userId}`;
     const now = Date.now();
     const dernier = cacheSync.get(cleCache);
     if (dernier && now - dernier < ttlMs) return;
@@ -53,7 +54,10 @@ function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 
 
     const tache = (async () => {
       // 1. Le compte, donné par le CHUB qui le tient. Absent ou CHUB injoignable : ne bloque jamais la Jambe 2.
-      const { found, unavailable } = await directory.find(userId, { hint, strict });
+      const { found, unavailable, collision } = await directory.find(userId, { hint: origine || null, strict });
+      if (collision) {
+        return { inconnu: true, collision };
+      }
       if (!found) {
         // CHUB injoignable : ce profil garde ce que la Jambe 2 sait déjà, et la question est reposée cinq secondes plus tard.
         if (unavailable.length) cacheSync.set(cleCache, Date.now() - ttlMs + Math.min(5000, ttlMs));
@@ -145,8 +149,12 @@ function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 
 
   return {
     synchroniser,
-    invalider: (userId) => {
+    invalider: (userId, chubId = null) => {
       if (!userId) { cacheSync.clear(); return; }
+      if (chubId) {
+        cacheSync.delete(`${String(chubId).trim()}:${userId}`);
+        return;
+      }
       for (const k of [...cacheSync.keys()]) {
         if (k === userId || k.endsWith(`:${userId}`)) cacheSync.delete(k);
       }
@@ -240,13 +248,18 @@ export async function demarrerServeurJambe2({
     }
   }
   const projecteurSso = activerSso
-    ? creerProjecteurSso({ socle, directory: createIdentityDirectory(sources), ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000 })
+    ? creerProjecteurSso({
+      socle,
+      directory: createIdentityDirectory(sources, { rejectCollisions: true }),
+      ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000,
+    })
     : null;
 
   const server = createServer(async (req, res) => {
     res.setHeader('x-rjs-jambe', 'jambe2');
     res.setHeader('x-rjs-chub-id', topo.jambe2.chubId);
     const headerChub = String(req.headers[CHUB_HEADER] ?? '').trim() || null;
+    if (headerChub) res.setHeader(CHUB_HEADER, headerChub);
     let sess = null;
     if (projecteurSso) {
       try {

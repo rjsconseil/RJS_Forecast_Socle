@@ -9,7 +9,7 @@ moteur, sur le poste comme en ligne.
 
 ### Topologie V2.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (mode `bi-jambe` par défaut)
 
-Depuis la version `2.0.0` (et la PR `#360` Multi-CHUB, voir [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md)), `site-server.mjs` (`:4300`) embarque le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`) et route chaque demande vers **autant de CHUB parallèles que déclarés dans `chubs[]`**, les moteurs autonomes et une **Jambe 2 indépendante de tout CHUB** (via l'annuaire signé `shared/exploitation/identity-directory.mjs`) :
+Depuis la version `2.0.0` (standard Multi-CHUB V2.0, voir [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md)), `site-server.mjs` (`:4300`) embarque le routeur Multi-CHUB (`createMultiChubRouter` dans `scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`), piloté par la vue commune `chubStacks` (`shared/exploitation/chub-stacks.mjs`), et route chaque demande vers **autant de CHUB parallèles que déclarés dans `chubs[]`**, les moteurs autonomes et une **Jambe 2 indépendante de tout CHUB** (via l'annuaire signé `shared/exploitation/identity-directory.mjs`) :
 
 ```
 navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, hébergeur)
@@ -24,7 +24,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           │     └─ Moteur Financement « <id> »  (optionnel financing.servicePort, schéma "Financement_chub_<id>")
                           ├──▶ Jambe 2 · Exploitation(port 3420, serveur-jambe2.mjs, schémas Program + Operations)
                           │     └─ Annuaire signé HTTP (GET /internal/identity/v1/<userId>, 0 SQL vers les CHUB)
-                          └──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs, schéma "2IAM", 13/13 CHUB.2IAM.*)
+                          └──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs, schéma "2IAM", 14/14 CHUB.2IAM.*)
                                        │
                                        ▼
                                  PostgreSQL 17 (5 schémas socles + 2 par CHUB supplémentaire, ou bases dédiées)
@@ -61,7 +61,7 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_PG_URL_ESSAIS` | (poste de travail / CI uniquement) | Base PostgreSQL de test pour les schémas jetables `essai_…` (tests, jeux d'essai, E2E). Jamais celle du site. |
 | `SOCLE_PG_URL_CHUB_<ID>` *(ou `pgUrlEnv`)* | `postgres://…` (optionnel) | Base PostgreSQL 17 dédiée à un CHUB supplémentaire déclaré dans `chubs[]` (`api/data/plateforme-topologie.json`). Par défaut, le CHUB partage `SOCLE_PG_URL` dans son propre schéma `chub_<id>` + `Financement_chub_<id>`. |
 | `SOCLE_J1_REPLICAS_URLS` / `SOCLE_J1_INSTANCES` | (optionnel) | Réplicas horizontaux du CHUB principal (aussi configurables par `chubs[].replicas`), routés en affinité de session (FNV-1a) par le dispatcheur. |
-| `SOCLE_AUTH_SECRET` | 32 caractères au moins, **le même pour tous les serveurs** (`openssl rand -base64 32`) | Signature des jetons. Exigé au démarrage en `required`. Pour une rotation sans déconnexion, renseigner l'ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS`. |
+| `SOCLE_AUTH_SECRET` | 32 caractères au moins (`openssl rand -base64 32`) | Secret maître de signature des jetons (`principal` l'utilise tel quel ; chaque CHUB secondaire reçoit une clé 256 bits dérivée par HKDF-SHA256 ou sa propre variable `sessionSecretEnv`, jamais partagée entre piles). Rotation sans déconnexion via `SOCLE_AUTH_SECRET_PREVIOUS` (ou `<sessionSecretEnv>_PREVIOUS`). |
 | `SOCLE_COOKIE_SECURE` | `1` | Cookie de session envoyé en HTTPS seulement (déduit aussi de `X-Forwarded-Proto: https`). |
 | `SOCLE_ALLOWED_HOSTS` | `forecast.exemple.fr` | Noms d'hôte acceptés (contre le « DNS rebinding »). |
 | `SOCLE_ALLOWED_ORIGINS` | (vide) | Autres origines autorisées à écrire, s'il en faut ; la même origine passe toujours. |
@@ -105,7 +105,7 @@ Le site (`scripts/site-server.mjs`) :
 ## 4. Exploitation
 
 - **Santé & rolling restart** :
-  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe` sans CHUB supplémentaire, détaillant `jambe1` avec ses `replicas[]`, `chubs.<id>` avec leurs `replicas[]` et leur `financement` optionnel, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt). Les CHUB supplémentaires tournent en processus indépendants (`scripts/start.mjs`) : l'arrêt d'un CHUB n'interrompt ni les autres CHUB ni la Jambe 2.
+  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M,…}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe` nominal : pile `principal` + `F_` + `J2` + `2IAM`). Il expose la vue commune **`chubStacks`** (alignée avec `GET /api/topologie` et `npm run --silent topologie:verifier -- --json` : `configuredReplicas`, `replicas` actives, `financing` par pile) ainsi que `jambe1`, `jambe2`, `chubs.<id>` et `moteursAutonomes`. En cas d'arrêt d'une pile, `/healthz` peut répondre `503` dégradé avec `jambe2.ok: true`. Sous `npm start` (`scripts/chub-processes.mjs`), **tout processus `J1` (principal ou secondaire) et tout compagnon `F_` redémarre isolément après 5 secondes** sans interrompre `J2` ni les piles voisines ; `J2` et `2IAM` reçoivent la même URL de retour `SOCLE_BI_CHUB_URL`. En mise à jour progressive, installer les répondants d'identité (`J1` / CHUB) avant les clients (`J2` / Pivots).
   - `GET /api/health` sur chaque API rend `200 {"status":"ok",…}` si la base répond, `503 {"status":"draining",…}` (avec `x-socle-draining: 1`) dès réception de `SIGTERM`, et `503 {"status":"unavailable",…}` si PostgreSQL est injoignable.
   - `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservé administrateur ; la route directe `GET /api/admin/runtime` est fermée en `404 horsChub`) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
   - Redémarrage sans coupure d'une réplique : envoyer `SIGTERM` à l'instance #1 (elle passe immédiatement en `503 draining`, `site-server.mjs` bascule sur #2, les requêtes en vol se terminent), redémarrer #1, vérifier `/api/health` → `200`, puis répéter sur #2.
@@ -164,6 +164,11 @@ Le site (`scripts/site-server.mjs`) :
   - Préparation nocturne à chaud des 4 lots (`PROC_CL_lot`, `PROC_FN_lot`, `PROC_MB_lot`, `PROC_MP_lot`) + purge de `M_runs` (> 30 jours) et des caches orphelins : `SOCLE_PG_URL=postgres://... RETENTION_DAYS=30 ./deploy/preparer-nuit.sh` (planifiable via `deploy/rjs-forecast-preparer-nuit.timer` sous Linux `systemd`).
   - Sur le Mac, `npm run mac:automatismes -- --installer` pose deux agents `launchd` de session, aux chemins du poste : l'ouverture du site à l'ouverture de session, et le travail de la nuit (`npm run nuit`, 3 h 30) qui sauvegarde, restaure la sauvegarde dans une base jetable, compare toutes les tables, contrôle l'intégrité de tous les profils et prépare les calculs. Bilan dans `api/data/nuit.json`, lu par Réglages › État du site. Journaux dans `~/Library/Logs/rjs-forecast/`.
 - **Rotation de secret sans déconnexion** : renseigner l’ancien secret dans `SOCLE_AUTH_SECRET_PREVIOUS` et le nouveau dans `SOCLE_AUTH_SECRET` sur toutes les instances ; les jetons existants restent vérifiés pendant la transition, puis retirer `SOCLE_AUTH_SECRET_PREVIOUS` après expiration du TTL de session.
+- **Profil Cas A haute concurrence (`CA-01` + `CA-06` + `CA-07`)** :
+  - Manifeste prêt à l'emploi : `deploy/examples/forecast-instance.cas-a-intensif.yaml` (`npm run instance:setup -- --valider deploy/examples/forecast-instance.cas-a-intensif.yaml` ou `--generer ... --sortie <dir>`).
+  - **PgBouncer 1.21+ (`postgresql.pgbouncer`)** : génère automatiquement `pgbouncer/pgbouncer.ini` (`pool_mode = transaction`, `track_extra_parameters = search_path` pour préserver `-c search_path=` de `m_sgbd.mjs`, `max_prepared_statements = 200`, `max_db_connections`), `pgbouncer/userlist.txt.template` (zéro secret en clair), l'unité `systemd/rjs-forecast-pgbouncer.service` (`M3`) ou le service `pgbouncer` (`M4`). Les processus CHUB utilisent `SOCLE_PG_URL` (port PgBouncer `:6432`) tandis que les opérations DDL / sauvegardes / `nuit.mjs` utilisent `SOCLE_PG_URL_DIRECT` (port PG `:5432`).
+  - **Groupes CHUB typés (`replicaPools`)** : permet de dédier des répliques `tier: "protected"` sur une même pile applicative sans fuite depuis le groupe `standard`.
+  - **Single-flight en vol (`SOCLE_SINGLE_FLIGHT=1`, désactivable via `0`)** : fusionne en vol les lectures CHUB JSON strictement identiques d'un même appelant, sans cache persistant.
 - **Observabilité & métriques** :
   - Journaux JSON structurés (`SOCLE_LOG_JSON=1`, `SOCLE_LOG_LEVEL=info|warn|error`, rédaction automatique des champs sensibles) corrélés par `x-request-id` et W3C `traceparent`.
   - Supervision opérationnelle `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservée administrateur ; `GET /api/admin/runtime` direct fermé en `404`) : statut, `engine`, `auth`, `sse`, `store`, `pg` (`poolStats`) et **`cacheSql`** (`empreintes`, `lancements`, `tuplesMorts`, `tailleOctets`).

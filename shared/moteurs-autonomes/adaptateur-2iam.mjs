@@ -24,6 +24,7 @@ import {
   listerManuels2iamFichiers,
 } from '../../api/src/modules/exploitation/ops-2iam/registre-json.mjs';
 import { chubsOf, publicChubs } from '../exploitation/chubs.mjs';
+import { publicChubStacks } from '../exploitation/chub-stacks.mjs';
 import { chargerTopologie } from '../exploitation/topologie-plateforme.mjs';
 import { construireResultat2iam, validerManuel2iam } from '../produit/forge-contrats.mjs';
 import { MoteurAutonomeError } from './contrat-pivot.mjs';
@@ -259,11 +260,13 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
         const topo = obtenirTopologie();
         if (demande === 'CHUB.2IAM.CHUBS.LISTER') {
           const chubs = listerChubsPublics(topo);
+          const chubStacks = topo ? publicChubStacks(topo) : [];
           return {
             donnees: {
               source: 'moteur-2iam-autonome',
               total: chubs.length,
               chubs,
+              chubStacks,
               items: chubs,
             },
           };
@@ -424,6 +427,14 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
             const t0 = performance.now();
             const runId = `2iam_${randomUUID().slice(0, 12)}`;
 
+            // En mode `jambe2-seule` (ou sans en-tête `x-rjs-chub` entrant ni cible explicite), ne pas fabriquer
+            // un en-tête `x-rjs-chub: principal` sur le rappel amont : la passerelle `jambe2-seule` suspend `principal`
+            // et refuse en 503 toute désignation explicite d'une pile inactive.
+            const chubAmont = (cibleChub.repliJambe2Seule || (cibleChub.source === 'defaut' && !ctx.http?.chubId))
+              ? null
+              : cibleChub.chubId;
+            const ctx2mExec = chubAmont ? ctx2m : { ...ctx2m, chubId: null };
+
             // Propager le contexte HTTP entrant + CHUB cible dans `pont-moteur-2iam.mjs` (AsyncLocalStorage) pour le transport amont.
             const resultat = await executerDansContexteHttp2iam(
               {
@@ -431,23 +442,23 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
                 authorization: ctx.http?.authorization ?? null,
                 userId: ctx.userId ?? null,
                 hop: ctx.http?.hop ?? 0,
-                chubId: cibleChub.chubId,
+                chubId: chubAmont,
               },
               () => (estParcours
-                ? pont.engine.protocole.executerParcours(ctx2m, idProjet, {
+                ? pont.engine.protocole.executerParcours(ctx2mExec, idProjet, {
                   depart,
                   etapes: entree.etapes,
                   ecransVisites,
                   autoNaviguer,
-                  cibleHote: cibleChub.chubId,
+                  ...(chubAmont ? { cibleHote: chubAmont } : {}),
                 })
-                : pont.engine.protocole.executerInteraction(ctx2m, idProjet, {
+                : pont.engine.protocole.executerInteraction(ctx2mExec, idProjet, {
                   cible: entree.cible,
                   ...(depart ? { ecranActuel: depart } : {}),
                   autoNaviguer,
                   payload,
                   ecransVisites,
-                  cibleHote: cibleChub.chubId,
+                  ...(chubAmont ? { cibleHote: chubAmont } : {}),
                   ...(requestKey ? { requestKey } : {}),
                 })),
             );

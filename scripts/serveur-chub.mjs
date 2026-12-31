@@ -16,8 +16,11 @@ export function startChub({ chub, replica = 1, port = chub.port + replica - 1, p
   const resolved = sessionSecret !== null
     ? { sessionSecret, previousSessionSecret: previousSessionSecret ?? null }
     : resolveChubSessionSecrets(chub, { env: rest.env ?? process.env, shared: authMode === 'required' });
+  const effectiveChub = Number(chub.replicas ?? 1) > 1
+    ? { ...chub, chubId: `${chub.chubId}#${replica}` }
+    : chub;
   return demarrerServeurJambe1({
-    chub,
+    chub: effectiveChub,
     pgUrl,
     schema: chub.schema,
     port,

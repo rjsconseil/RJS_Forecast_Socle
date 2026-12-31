@@ -72,7 +72,7 @@ export function bibleJambe2Cover({ clair = false, avant = null } = {}) {
   if (!clair) {
     const legendes = [
       { pt: [286, 85, 283], y: 66, titre: 'Habitacle Angular (S5–S6)', sous: 'Cadre 0 → 1 → 2 → 2.x · Poupées russes' },
-      { pt: [306, 85, 219], y: 144, titre: 'Bi-CHUB 4/4 (:3420)', sous: '563 demandes · SSE unifié · RBAC 5 rôles' },
+      { pt: [306, 85, 219], y: 144, titre: 'Multi-CHUB 4/4 (:3420)', sous: '564 demandes · SSE unifié · RBAC 5 rôles' },
       { pt: [324, 85, 151], y: 224, titre: '1 Outil = 1 N3 · 5 Groupes', sous: 'M_app_groups · Coopération inter-N3' },
       { pt: [324, 85, 75], y: 312, titre: 'Bassin N2 & Pivot 360°', sous: 'Pool #1 + EP_OUT_tool_states + 4 *-sync' },
       { pt: [324, 85, -2], y: 400, titre: 'Moteur #2 + Pivot 2IAM', sous: '8 N0–N2 filtrés · F_ détaché (:3440)' },
@@ -90,7 +90,7 @@ export default () => ({
     s.zone(0, 0, 272, 234, 'Jambe 1 · Plateforme Forecast (RJSF-DA-01)', { ton: 'm' });
     s.boite('j1a', 12, 32, 248, 56, 'Livrée NUE aux DSI', '0 application métier imposée (3 apps démo hors livraison DSI)', { ton: 'm', plein: true, taille: 'mini' });
     s.boite('j1b', 12, 100, 248, 54, 'Socle N0–N2 + Moteur #1 (`public`)', 'Prêt pour les applications N3 propres à la DSI (`app:creer`)', { ton: 'b', taille: 'mini' });
-    s.boite('j1c', 12, 166, 248, 54, 'Active (`:3410`) · Gel optionnel (`1 381`)', 'Mode nominal `bi-jambe` · Garde-fou SHA-256 rescellable', { ton: 'p', taille: 'mini' });
+    s.boite('j1c', 12, 166, 248, 54, 'Active (`:3410`) · Gel optionnel (`1 384`)', 'Mode nominal `bi-jambe` · Garde-fou SHA-256 rescellable', { ton: 'p', taille: 'mini' });
 
     s.zone(355, 0, 272, 234, 'Jambe 2 · Exploitation (`RJSF-DA-02`)', { ton: 'f' });
     s.boite('j2a', 367, 32, 248, 56, 'Livrée COMPLÈTE d’usine (`:3420`)', '`3` N3 livrées (`programme`, `exp`, `forge`) · cible `5` familles', { ton: 'f', plein: true, taille: 'mini' });
@@ -239,7 +239,7 @@ export default () => ({
     s.boite('l6', 526, 30, 89, 50, '`operationnel`', 'L3 `reel`', { ton: 'g', plein: true, taille: 'mini' });
 
     s.zone(0, 112, 627, 182, 'Porte de Certification (9 critères) → Packaging `.rjs-app.tgz` → Raccrochage JSON `DE-02`', { ton: 'm' });
-    s.boite('p1', 12, 144, 194, 134, 'Porte 9 Critères (`N2-C1..C8` + `N3-G1`)', '1 transverse/famille · P1–P6 · Gel Jambe 1 (`1 381`) · 0 calcul JS · 100 % `requisL3` · Bijection CHUB · Groupe `M_app_groups`', { ton: 'f', taille: 'mini' });
+    s.boite('p1', 12, 144, 194, 134, 'Porte 9 Critères (`N2-C1..C8` + `N3-G1`)', '1 transverse/famille · P1–P6 · Gel Jambe 1 (`1 384`) · 0 calcul JS · 100 % `requisL3` · Bijection CHUB · Groupe `M_app_groups`', { ton: 'f', taille: 'mini' });
     s.boite('p2', 216, 144, 195, 134, 'Distribution `.rjs-app.tgz`', 'Manifeste SHA-256 · Anti-collision SQL · Déploiement indépendant outil par outil · Purge 2 temps `RESTRICT 2BP01`', { ton: 'v', taille: 'mini' });
     s.boite('p3', 421, 144, 194, 134, 'Topologie JSON `plateforme-topologie.json`', 'Mode nominal `bi-jambe` (`4/4` : `:3410/:3420/:3430/:3440`) · modes `jambe2-seule` · `jambe1-seule` · `federe`', { ton: 'm', plein: true, taille: 'mini' });
 

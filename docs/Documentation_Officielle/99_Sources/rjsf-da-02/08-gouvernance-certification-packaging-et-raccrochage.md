@@ -27,7 +27,7 @@ Avant qu’une famille ou un outil d’exploitation ne soit promu en phase `oper
 |---|---|---|
 | **N2-C1 · Unicité transverse** | Exactement `1` module N2 `role: 'transverse'` (`<famille>-sync`) dans la famille ; `0` appel direct des N2 métier vers `EP_OUT_tool_states`. | Registre + `principles.test.mjs` |
 | **N2-C2 · Isolation P1–P6** | `0` violation P1 à P6 ; `0` dépendance N2 inter-familles ; `0` couplage `metier → metier`. | `node --test api/test/principles.test.mjs` |
-| **N2-C3 · Garde-fou Gel Jambe 1** | Les `1 381` fichiers SHA-256 protégés de la Jambe 1 sont intacts (`0` anomalie, verrou optionnel/rescellable ; mode nominal `bi-jambe` actif). | `npm run controle:gel-jambe1` |
+| **N2-C3 · Garde-fou Gel Jambe 1** | Les `1 384` fichiers SHA-256 protégés de la Jambe 1 sont intacts (`0` anomalie, verrou optionnel/rescellable ; mode nominal `bi-jambe` actif ; standard Multi-CHUB vérifié par `controle:multi-chub`). | `npm run controle:gel-jambe1 && npm run controle:multi-chub` |
 | **N2-C4 · Zéro calcul JS & DDL** | `0` calcul métier en JavaScript / template Angular et `0` DDL dans `api/src/`. | `controle:calculs-js` + `controle:calculs` + `controle:procedures` |
 | **N2-C5 · Nommage moteurs** | `0` préfixe `M_`/`m_` ou `F_`/`f_` hors des deux moteurs. | `npm run controle:moteur -- --verifier` |
 | **N2-C6 · Complétude contrat** | `100 %` des champs `requisL3` de la famille fournis et validés (`validerMetriquesFamille`). | Test PG 17 dédié + `DETAIL_360` |

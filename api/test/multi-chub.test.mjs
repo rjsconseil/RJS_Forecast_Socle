@@ -524,10 +524,13 @@ test('Cross-CHUB cryptographic isolation (PG 17) · same userId collision, *_PRE
   const tempDbName = `rjs_lot1a_iso_${suffix}`;
   const baseRoot = new URL(adresseDesEssais());
   baseRoot.searchParams.delete('options');
-  const adminRoot = new pg.Pool({ connectionString: baseRoot.href, max: 2 });
+  const maintenanceUrl = Object.assign(new URL(baseRoot.href), { pathname: '/postgres' }).href;
+  const adminRoot = new pg.Pool({ connectionString: maintenanceUrl, max: 2 });
+  adminRoot.on('error', () => {});
   await adminRoot.query(`CREATE DATABASE "${tempDbName}" TEMPLATE template0`);
   const tempDbUrl = Object.assign(new URL(baseRoot.href), { pathname: `/${tempDbName}` }).href;
   const tempPool = new pg.Pool({ connectionString: tempDbUrl, max: 2 });
+  tempPool.on('error', () => {});
 
   const open = [];
   t.after(async () => {

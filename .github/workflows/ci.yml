@@ -201,6 +201,8 @@ jobs:
         run: npm run controle:mpv -- --verifier
       - name: Gel Plateforme Forecast Jambe 1 (empreintes SHA-256 + règles Point 3)
         run: npm run controle:gel-jambe1
+      - name: Architecture Multi-CHUB (topologie, façade, annuaire, supervision, pivot)
+        run: npm run controle:multi-chub
       - name: Audit des styles
         run: npm run styles:audit
       - name: Feuilles tirées des hôtes à jour

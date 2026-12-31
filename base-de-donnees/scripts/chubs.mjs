@@ -1,6 +1,7 @@
 // CODE D'INSTALLATION DE LA BASE — the stack of each extra CHUB: its own schema (every application table, the site engine)
 // and, next to it, its own copy of the Financing engine. Leg 2 is never installed here: it belongs to no CHUB.
 import { SOCLE_MODULES } from '../../api/src/modules/index.mjs';
+import { schemaFinancementDe } from '../installation/financement.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
 import { memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
@@ -15,7 +16,11 @@ export function chubStores(topology, { env = process.env, principalUrl = env.SOC
   return topology.chubs.filter((c) => !c.principal).map((chub) => {
     const database = chub.pgUrlEnv === 'SOCLE_PG_URL' ? principalUrl : env[chub.pgUrlEnv];
     if (!database) throw new Error(`CHUB « ${chub.id} » : la variable ${chub.pgUrlEnv} (adresse de sa base) manque.`);
-    return { chub, database, url: m_urlWithSchema(database, chub.schema) };
+    const financingSchema = chub.financing?.schema ?? schemaFinancementDe(chub.schema);
+    if (financingSchema !== schemaFinancementDe(chub.schema)) {
+      throw new Error(`CHUB « ${chub.id} » : schéma Financement incohérent (${financingSchema} ≠ ${schemaFinancementDe(chub.schema)}).`);
+    }
+    return { chub, database, financingSchema, url: m_urlWithSchema(database, chub.schema) };
   });
 }
 
