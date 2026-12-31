@@ -257,8 +257,10 @@ export class BpmExpensesController {
 
   search = linkedSignal(() => this.ctx.q('q')());
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
-  // Page quittée : la recherche en attente ne doit plus toucher l'adresse.
-  private readonly finDeRecherche = inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  constructor() {
+    // Page quittée : la recherche en attente ne doit plus toucher l'adresse.
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  }
   onSearch(value: string) {
     this.search.set(value);
     clearTimeout(this.searchTimer);

@@ -39,14 +39,15 @@ export function bpmRoutes(socle) {
   const LOTS_PROJET_DETAIL_ABANDON = { lotsApres: LOTS_APRES_PROJET_DETAIL, lotsAvant: ['fnEnveloppes', 'fnVentilations', 'fnAbandon'] };
   const LOTS_DASHBOARD = {
     lotsApres: [
-      'periodes', 'vieSynthese', 'vieFinancement', 'postes', 'postesTotaux',
+      'periodes', 'vieSynthese', 'vieFinancement', 'overruns', 'postes', 'postesTotaux',
       'projects', 'fnEnveloppes', 'fnVentilations', 'operations', 'postings',
       'monthly', 'echeances', 'sommesPeriodes', 'running',
     ],
   };
+  // `vieSynthese` et `vieFinancement` : la clôture fige aussi les chiffres des projets de la vie (enveloppes, parts, réglé).
   const LOTS_CLOTURE = {
     lotsApres: [
-      'periodes', 'cloture', 'cloturePoints', 'clotureImpacts',
+      'periodes', 'vieSynthese', 'vieFinancement', 'overruns', 'cloture', 'cloturePoints', 'clotureImpacts',
       'bilans', 'bilansProjets', 'bilansPostes', 'bilansTotaux', 'bilansRegistre', 'allocations',
       'postes', 'postesTotaux', 'fnEnveloppes', 'fnVentilations',
       'operations', 'postings', 'monthly', 'echeances', 'sommesPeriodes', 'running',

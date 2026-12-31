@@ -11,6 +11,8 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Moteur du site** : les vieux reçus de demandes sont effacés par la base seule ; une série de dates ancienne est lue en entier.
 - **Services** : une coupure de PostgreSQL n'arrête plus la Jambe 2, 2IAM ni Financement.
 - **Écrans** : Mon projet de vie, Budget Famille, Financement, Réglages, Exploitation, Programme et Forge (réponses tardives ignorées, conflits signalés, commandes réelles et clôtures confirmées, sondes réelles seulement, lecture des articles sans blocage).
+- **Clôture d'un cycle** : les chiffres des projets de la vie (enveloppes, parts, réglé, reste à répartir) sont de nouveau figés dans la clôture.
+- **Annuaire des comptes** : le refus d'une réplique n'est plus masqué par la panne d'une autre.
 - La version de la base ne change pas.
 
 ## Socle — Finalisation Multi-CHUB étanche, 2IAM multi-CHUB, sécurité P0/P1/P2, docs et certification 3,25 M — 31 décembre 2026

@@ -92,7 +92,8 @@ export class ChubFileHorsLigneService {
     if (this.chubContext.chubId() === chubCible) {
       this.file.set(liste);
     }
-    return this.enAttente();
+    const profil = this.profil();
+    return liste.filter((m) => (m.utilisateur ?? null) === profil).length;
   }
 
   async lister(chubId = this.chubContext.chubId()): Promise<MutationHorsLigne[]> {
