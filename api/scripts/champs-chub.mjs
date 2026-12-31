@@ -17,6 +17,24 @@ import { totpCode } from '../../m_moteur/api/m_services/m_totp.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';
+
+/**
+ * Fait tourner l'horloge du processus au jour du scénario, à l'heure réelle et en avançant normalement. `SOCLE_TODAY` ne fixe que
+ * le jour lu par le socle : les heures d'écriture, elles, suivaient l'horloge réelle, et les actions du cycle de décembre
+ * disparaissaient de la photo dès le 1er janvier. Rend la fonction qui remet l'horloge réelle.
+ */
+function mettreALHeureDuScenario() {
+  const Reelle = globalThis.Date;
+  const [annee, mois, jour] = JOUR.split('-').map(Number);
+  const cible = new Reelle();
+  cible.setFullYear(annee, mois - 1, jour);
+  const ecart = cible.getTime() - Reelle.now();
+  globalThis.Date = class Date extends Reelle {
+    constructor(...args) { super(...(args.length ? args : [Reelle.now() + ecart])); }
+    static now() { return Reelle.now() + ecart; }
+  };
+  return () => { globalThis.Date = Reelle; };
+}
 /** Les applications qui apportent leur propre scénario (`essais.champs` de leur fiche d'inscription). */
 const AVEC_SCENARIO = FICHES.filter((f) => f.essais.champs);
 const NUIT_D_EXEMPLE = {
@@ -160,10 +178,12 @@ export async function photoDesChampsChub({ essayer } = {}) {
   writeFileSync(process.env.SOCLE_ETAT_NUIT, JSON.stringify({ version: 1, nuits: [NUIT_D_EXEMPLE] }));
   const avant = process.env.SOCLE_TODAY;
   process.env.SOCLE_TODAY = JOUR;
+  const remettreLHeure = mettreALHeureDuScenario();
   let ecritures;
   try {
     ecritures = await apiWriteContracts(crochets);
   } finally {
+    remettreLHeure();
     if (avant === undefined) delete process.env.SOCLE_TODAY;
     else process.env.SOCLE_TODAY = avant;
     if (avantNuit === undefined) delete process.env.SOCLE_ETAT_NUIT;

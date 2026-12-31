@@ -7,6 +7,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 - `docs/` ne montre plus que la documentation officielle, les textes techniques liés au code et un seul dossier d'historique : les dossiers de départ, les relevés des livraisons et les notes des versions 1.0 à 1.3 rejoignent [`docs/archives/`](docs/archives/). Rien n'est supprimé, les liens suivent.
 - La publication d'une version lit aussi ses notes dans `docs/archives/versions/`.
+- La photo du contrat et trois tests ne dépendent plus du jour où ils tournent : ils échouaient depuis le 1er janvier, sans défaut du site.
 
 ## Socle — Documentation officielle V3 et plateforme 3.0.0 — 31 décembre 2026
 

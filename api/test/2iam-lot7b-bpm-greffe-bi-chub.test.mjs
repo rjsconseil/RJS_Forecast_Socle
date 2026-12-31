@@ -186,7 +186,7 @@ test('LOT 7B-2 · Bi-CHUB Cross-Leg Live (CHUB #2 2IAM → CHUB #1 BPM), Campagn
   assert.equal(unauthRes.status, 401, 'Appel 2IAM sans cookie HMAC refusé en 401');
 
   // 3. Inscription SSO sur Jambe 1 (BPM initialisé : stock 15 000 €, objectif 80 000 €, cycle mensuel actif du mois courant)
-  const aujourdHuiIso = new Date().toISOString().slice(0, 10);
+  const aujourdHuiIso = new Date().toLocaleDateString('sv-SE'); // jour local, comme le socle
   const debutMoisCourant = `${aujourdHuiIso.slice(0, 7)}-01`;
   const email = `lot7b-bpm-${Date.now()}@rjs-forecast.local`;
   const regRes = await fetch(`${gw.url}/api/chub/demande`, {
@@ -279,7 +279,7 @@ test('LOT 7B-2 · Bi-CHUB Cross-Leg Live (CHUB #2 2IAM → CHUB #1 BPM), Campagn
     };
   };
 
-  const aujourdHui = new Date().toISOString().slice(0, 10);
+  const aujourdHui = new Date().toLocaleDateString('sv-SE'); // jour local, comme le socle
   const payloadSimuOp = {
     direction: 'charge',
     label: 'Achat vélo cargo simulé 2IAM',
