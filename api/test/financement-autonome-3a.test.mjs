@@ -94,6 +94,14 @@ test('OPTION 3A-1 · Contrat pur Moteur Autonome de Financement sur base vierge 
   assert.equal(sante.body.donnees.anomalies, 0);
   assert.equal(sante.body.donnees.dependancesExternesSql, 0);
   assert.equal(sante.body.donnees.hermetique, true);
+  assert.equal(sante.body.donnees.versionInstallee, sante.body.donnees.versionAttendue);
+  // Une autre version installée : le moteur refuserait toutes ses opérations, la santé le dit donc aussi.
+  const version = (texte) => pool.query(`CREATE OR REPLACE FUNCTION ${qi(schemaFin)}."F_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT '${texte}'::text $$`);
+  await version('1.0.0+ancienne');
+  const perimee = await appeler('CHUB.MOTEUR_FINANCEMENT.SANTE.LIRE', {}, false);
+  assert.equal(perimee.body.donnees.ok, false);
+  assert.equal(perimee.body.donnees.versionInstallee, '1.0.0+ancienne');
+  await version(sante.body.donnees.versionInstallee);
 
   // 3. Ouverture d'une enveloppe autonome de 2 000 € via le levier standard du moteur
   const envRes = await appeler('CHUB.MOTEUR_FINANCEMENT.LEVIER.EXECUTER', {

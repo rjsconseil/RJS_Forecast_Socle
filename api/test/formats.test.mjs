@@ -78,3 +78,31 @@ test('format des heures : « 14 h 05 » à l’origine, « 14:05 » au choix, re
   const { socle } = await makeSocle();
   await rejects(socle.modules.administration.setParameter('format.heure.style', { value: '24h', expectedRevision: 0 }), 'VALIDATION');
 });
+
+test('formats : le point ne sert jamais aux deux séparateurs, dans un sens comme dans l’autre, et une restauration passe de l’un à l’autre', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const rev = (k) => admin.formats({}).parameters.find((p) => p.key === k).revision;
+  const regler = (k, value) => admin.setParameter(k, { value, expectedRevision: rev(k) });
+  // Point 1 : décimale au point, milliers à l'espace. Puis l'inverse : décimale à la virgule, milliers au point.
+  await regler('format.separateur.decimal', '.');
+  const point = (await admin.createSettingsSnapshot({}, { label: 'Décimale au point' })).snapshot;
+  const fichier = admin.exportSettings({});
+  await regler('format.separateur.decimal', ',');
+  await regler('format.separateur.milliers', 'point');
+  await rejects(regler('format.separateur.decimal', '.'), 'VALIDATION');
+  // Le fichier se contrôle d'un bloc : « . » y va avec des milliers à l'espace.
+  await admin.importSettings({}, { fichier });
+  await admin.restoreSettingsSnapshot({}, point.id, {});
+  assert.equal(admin.formats({}).formats.separateurDecimal, '.');
+  assert.equal(admin.formats({}).formats.separateurMilliers, 'espace');
+});
+
+test('formats : un montant arrondi à zéro s’écrit sans signe', async () => {
+  const { euros, nombre, appliquerFormats, FORMATS_ORIGINE } = await import('../../m_moteur/api/m_settings/m_number_format.mjs');
+  appliquerFormats(FORMATS_ORIGINE);
+  assert.equal(euros(-0.4, 'carte'), '0 €');
+  assert.equal(euros(-0.001), '0,00 €');
+  assert.equal(euros(-1234.5), '-1 234,50 €');
+  assert.equal(nombre(-0.01, 2, 2), '-0,01');
+});

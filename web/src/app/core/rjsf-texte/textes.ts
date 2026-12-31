@@ -1,7 +1,7 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { type HttpInterceptorFn } from '@angular/common/http';
 import { ChubClient, estUrlChub } from '../../chub/chub-client.service';
-// Clé → texte d'origine, tiré de api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
+// Clé → texte d'origine, tiré de api/src/produit/textes/contenus/standard/textes-du-site.json par « npm run textes:site » (sans les familles).
 import catalogue from './textes-initiaux.site.json';
 import dictionnaire from '../../../../../shared/rjsf-texte/dictionnaire-du-socle.json';
 import { composer, REGLAGES_DU_MOTEUR_ORIGINE, type FormatDeValeur, type OutilsDuMoteur, type ReglagesDuMoteur, type Termes, type TermeDuDictionnaire } from '../../../../../m_moteur/shared/m_text.mjs';
@@ -11,10 +11,10 @@ import { NOMS_D_ORIGINE } from '../noms-des-chiffres';
 
 /**
  * RJSF Texte Management › textes de l'interface (Réglages › RJSF Texte Management) : les textes des écrans, déclarés une
- * fois par une clé dans api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
+ * fois par une clé dans api/src/produit/textes/contenus/standard/textes-du-site.json (lu aussi par le serveur), et réglables par un administrateur.
  * Les textes en vigueur, le dictionnaire du socle et les réglages du moteur sont lus au démarrage, puis à l'entrée d'une autre
  * interface (GET /api/reglages/textes) ; sans réponse, ceux d'origine s'appliquent. Un texte est une phrase à trous composée par le moteur commun au serveur
- * (api/src/socle/rjsf-texte/moteur.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
+ * (m_moteur/shared/m_text.mjs) : valeurs `{nom}`, termes standard du dictionnaire `{terme:TS_Poste|le}`, accords
  * `{accord:nombre|singulier|pluriel}`.
  */
 export let TEXTES_D_ORIGINE: Readonly<Record<string, string>> = Object.freeze({ ...(catalogue.textes as Record<string, string>) });
@@ -61,7 +61,7 @@ export const OUTILS: OutilsDuMoteur = {
   liste: (cle, valeur) => { try { return listeDuSite(cle)[valeur]; } catch { return undefined; } },
 };
 
-// ---------- Contenu standard et forks des interfaces spécifiques (api/src/socle/rjsf-texte/contenus/) ----------
+// ---------- Contenu standard et forks des interfaces spécifiques (api/src/produit/textes/contenus/) ----------
 
 /** Un terme réécrit par un fork : son mot, son genre (sinon celui du standard), son pluriel s'il en donne un. */
 export interface MotDuFork { mot: string; genre?: 'm' | 'f'; pluriel?: string }

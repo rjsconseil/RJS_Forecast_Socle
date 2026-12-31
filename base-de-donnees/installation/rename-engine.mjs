@@ -5,6 +5,7 @@
 // donnée du site. Tout tient dans une transaction, comparée avant validation à une base modèle installée par les scripts
 // à jour : au premier écart, rien n'est gardé.
 import { ENGINE_NAMES } from './engine-names.mjs';
+import { remettreFinancementANiveau } from './financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 
 const q = (name) => `"${String(name).replaceAll('"', '""')}"`;
@@ -141,6 +142,9 @@ export async function renameEngine(client, reference) {
       for (const table of CATALOGS) report.catalogRows += await translateCatalog(client, schema, table);
       await client.query(`UPDATE ${q(schema)}."M_store" SET value = $2 WHERE key = $1`, [CLE_VERSION, JSON.stringify(versionInstallation())]);
     }
+    // Un moteur de Financement d'une autre version, que son serveur refuserait de servir, est remis à niveau dans la même transaction.
+    report.financing = [];
+    for (const schema of schemas) report.financing.push(...await remettreFinancementANiveau(client, schema));
     Object.assign(report, await compare(client, reference, schemas));
     await client.query("SELECT set_config('search_path', $1, false)", [before]);
     await client.query('COMMIT');

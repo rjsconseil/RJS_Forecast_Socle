@@ -892,6 +892,23 @@ export async function installerFinancement(client, { hostSchema = 'public', tabl
 }
 
 /**
+ * Remet à niveau, dans la transaction de l'appelant, le schéma Financement de `hostSchema` quand sa version installée n'est pas celle
+ * du code. Les données sont gardées ; l'hôte renvoie ensuite ses réglages et ses formules. Rend une ligne par schéma changé.
+ */
+export async function remettreFinancementANiveau(client, hostSchema = 'public') {
+  const schema = schemaFinancementDe(hostSchema);
+  if (!await f_installedVersion(client, schema)) return [];
+  const { previous, version, changed } = await f_install(client, { assembly: assemblerFinancementAutonome(), schema, sensors: true, transaction: false });
+  if (!changed) return [];
+  for (const nom of ['PROC_FN_sync_settings', 'PROC_FN_sync_formulas']) {
+    const procedure = `${q(hostSchema)}.${q(nom)}()`;
+    const { rows: [connue] } = await client.query('SELECT to_regprocedure($1) IS NOT NULL AS oui', [procedure]);
+    if (connue.oui) await client.query(`CALL ${procedure}`);
+  }
+  return [{ schema, previous, version }];
+}
+
+/**
  * Installe ou met à niveau de manière autonome le schéma `"Financement"` (utilisable même sans Jambe 1 ni Jambe 2
  * pour une maintenance / réinstallation à chaud du serveur Financement :3440).
  */

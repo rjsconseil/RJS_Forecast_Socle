@@ -1,4 +1,4 @@
-// Contrôle de la carte des réglages (api/src/socle/carte-des-reglages.mjs) : chaque page du site a son écran, et la carte
+// Contrôle de la carte des réglages (m_moteur/api/m_services/m_introspection/m_settings_map.mjs) : chaque page du site a son écran, et la carte
 // relève, pour chaque page, les réglages qui la pilotent.
 //   npm run controle:carte                 relevé par page
 //   npm run controle:carte -- --verifier   échoue si une page n'a pas d'écran

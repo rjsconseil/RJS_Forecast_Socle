@@ -219,8 +219,19 @@ export class Parameters {
    * différentiel des clés réellement modifiées, évitant d'enfler SYSTEM_PARTITION de ~1,8 Mo à chaque édition (REV-09).
    */
   #compactHistoryDiff(key, previous, value) {
+    const textes = key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.');
+    // Les textes sont une liste d'entrées { cle, texte } : on garde les seules entrées ajoutées, retirées ou réécrites.
+    if (textes && Array.isArray(previous) && Array.isArray(value)) {
+      const avant = new Map(previous.map((x) => [x?.cle, x]));
+      const apres = new Map(value.map((x) => [x?.cle, x]));
+      return {
+        value: value.filter((x) => !isDeepStrictEqual(avant.get(x?.cle), x)),
+        previous: previous.filter((x) => !isDeepStrictEqual(apres.get(x?.cle), x)),
+        diff: true,
+      };
+    }
     if (
-      (key === 'vocabulaire.textes' || key.startsWith('vocabulaire.textes.'))
+      textes
       && previous && value && typeof previous === 'object' && typeof value === 'object'
       && !Array.isArray(previous) && !Array.isArray(value)
     ) {

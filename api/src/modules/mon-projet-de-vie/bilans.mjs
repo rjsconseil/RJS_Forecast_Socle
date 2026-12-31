@@ -1,4 +1,4 @@
-// Bilans des cycles budgétaires (docs/LORE-BPM.md) : pour chaque période du cycle, tous les faits
+// Bilans des cycles budgétaires (docs/archives/historique-2026-11/LORE-BPM.md) : pour chaque période du cycle, tous les faits
 // (entrées, dépenses par nature, résultat, patrimoine avant et après, projets de la vie, postes,
 // plafonds, échéances, décisions) et les faits marquants qui s'en dégagent.
 // - À la clôture, le bilan est ENREGISTRÉ dans la clôture : il ne change plus ensuite (source « enregistré »).

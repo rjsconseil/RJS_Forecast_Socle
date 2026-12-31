@@ -38,3 +38,16 @@ test('textes de l’interface : valeurs remplies, garde-fous, réglage lu par la
   after.vocabulaire({});
   assert.equal(texteDuSite('meteo.regle.soleil'), 'Tous les signaux sont en règle.');
 });
+
+test('textes de l’interface : l’historique et le journal ne gardent que les textes réécrits', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  await admin.setParameter('vocabulaire.textes', { value: avec('meteo.regle.soleil', 'Rien à signaler.'), expectedRevision: 0 });
+  const [entree] = socle.parameters.effective(socle.stateOf({}), 'vocabulaire.textes').history;
+  assert.equal(entree.diff, true);
+  assert.deepEqual(entree.value.map(({ cle, texte }) => [cle, texte]), [['meteo.regle.soleil', 'Rien à signaler.']]);
+  assert.deepEqual(entree.previous.map(({ cle, texte }) => [cle, texte]), [['meteo.regle.soleil', 'Tous les signaux sont en règle.']]);
+  assert.equal(socle.stateOf({}).settingsJournal['vocabulaire.textes#1'].value.length, 1);
+  // La valeur en vigueur reste entière.
+  assert.equal(socle.parameters.value(socle.stateOf({}), 'vocabulaire.textes').length, TEXTES_ORIGINE.length);
+});

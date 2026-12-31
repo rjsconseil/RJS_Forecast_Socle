@@ -1,6 +1,6 @@
 // RJSF Texte Management › contenus des interfaces : le contenu STANDARD et un FORK par interface spécifique.
 //
-//   api/src/socle/rjsf-texte/contenus/
+//   api/src/produit/textes/contenus/
 //     standard/                    le contenu de l'interface standard, BPM-Astra (tout le contenu du site)
 //       textes-du-site.json        les textes, par clé
 //       dictionnaire-du-socle.json les mots du dictionnaire (termes TS_…)

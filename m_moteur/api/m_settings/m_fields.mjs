@@ -110,7 +110,7 @@ export function champsDesCalculsAppeles(apiDirs = API_DIRS, sqlDir = SQL_DIR) {
     + (fs.existsSync(sqlDir) ? fs.readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => fs.readFileSync(path.join(sqlDir, f), 'utf8')).join('\n') : '');
   const out = new Map();
   for (const d of calculsDeclares()) {
-    const appelee = FORMULES_DELEGUEES.has(d.key) || new RegExp(`(?:\\b(?:calcul|agregat)\\(|"(?:M_)?FUNC_formule_(?:appliquee|arrondie)"\\(|@(?:formule|formule_brute|somme|somme_brute|somme_filtre)\\()\\s*['"]?${d.key.replace('.', '\\.')}['"]?\\b`).test(sources);
+    const appelee = FORMULES_DELEGUEES.has(d.key) || new RegExp(`(?:\\b(?:calcul|agregat)\\(|"M_FUNC_formula_applied"\\(|@(?:formule|formule_brute|somme|somme_brute|somme_filtre)\\()\\s*['"]?${d.key.replace('.', '\\.')}['"]?\\b`).test(sources);
     if (!appelee) continue;
     for (const ch of d.champs) out.set(ch, [...(out.get(ch) ?? []), d.key]);
   }

@@ -1,6 +1,6 @@
 // RJSF Texte Management (RJS Forecast Texte Management) — la porte d'entrée unique de la gestion du texte côté site.
 // Méta-fonctionnalité TRANSVERSE du grand noyau, rangée dans la section Réglages (page Réglages › RJSF Texte Management).
-// Le moteur des phrases à trous est partagé avec le serveur (shared/rjsf-texte/moteur.mjs) : le site et
+// Le moteur des phrases à trous est partagé avec le serveur (m_moteur/shared/m_text.mjs) : le site et
 // le serveur écrivent exactement la même phrase. Notice pour qui code : docs/socle/rjsf-texte-management.md.
 //
 //   {{ 'cle' | texte }}                       une phrase du catalogue

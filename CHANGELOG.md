@@ -3,6 +3,17 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Lecture complète, première partie : mise à niveau d'une base, réglages et formats — 31 décembre 2026
+
+- **Mise à niveau sur place** : `base:renommer-moteur` remet aussi à niveau un moteur de Financement installé dans une autre version, dans la même transaction, données gardées. L'écart faisait annuler toute l'opération.
+- **Santé du moteur de Financement** : elle compare la version installée à celle du code. Elle répondait « ok » alors que toutes ses opérations étaient refusées.
+- **Réglages** : le point ne peut plus servir à la fois aux décimales et aux milliers, dans aucun ordre ; une restauration ou un import passe d'un jeu de séparateurs à l'autre. L'historique des textes ne garde que les textes réécrits (il recopiait tout le dictionnaire à chaque changement).
+- **Montants** : un montant arrondi à zéro ne s'écrit plus « -0 € », sur le serveur comme à l'écran.
+- **Calendrier** : une condition sur une nature d'objet inconnue est refusée à l'enregistrement, au lieu de faire échouer la lecture.
+- **Export CSV** : tout texte qui ressemble à une formule de tableur est neutralisé ; un retour à la ligne reste dans sa cellule.
+- **Commentaires** : les chemins de fichiers qui n'existaient plus depuis le rangement du code sont corrigés.
+- Essais : `inspecteur-csv`, `formats`, `textes`, `calendar`, `moteur-renommage-sur-place`, `financement-autonome-3a`.
+
 ## Socle — Revue de la plateforme : droits, exploitation, exactitude et documentation — 31 décembre 2026
 
 - **Droits** : le moteur du site applique désormais `adminOnly` à toute route qui le déclare, y compris sur la Jambe 2 seule. Dans la Forge, écrire du code, des identifiants ou la topologie est réservé à l'administrateur, et aucune demande ne choisit l'emplacement des fichiers. Les commandes d'exploitation réelles exigent l'administrateur.

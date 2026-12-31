@@ -323,7 +323,7 @@ export function exempleDe(key, formule = null) {
 }
 
 // ---------- Formules en base ----------
-// Les procédures de calcul en base appliquent les formules en vigueur, traduites en SQL (shared/calc/formula-sql.mjs).
+// Les procédures de calcul en base appliquent les formules en vigueur, traduites en SQL (m_moteur/shared/m_formulas_sql.mjs).
 // Catalogue M_formulas (installé par base-de-donnees/) : une ligne par (calcul, texte de formule) avec sa
 // traduction ; `origine` marque la formule du code. La formule en vigueur se lit en base : celle réglée dans
 // REG_parameters (`calcul.<clé>`, hors défaut), sinon l'origine ("M_FUNC_formula_sql"). Le site écrit les

@@ -17,7 +17,7 @@ export const CATALOGUE_DU_SITE = path.join(ROOT, 'web/src/app/core/rjsf-texte/te
 /** Le contenu du fichier du site, tiré du catalogue (même ordre que le catalogue). */
 export function catalogueDuSite(catalogue = JSON.parse(fs.readFileSync(CATALOGUE, 'utf8')), forks = FORKS) {
   const site = {
-    $commentaire: 'Généré par « npm run textes:site » depuis api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.',
+    $commentaire: 'Généré par « npm run textes:site » depuis api/src/produit/textes/contenus/standard/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.',
     textes: Object.fromEntries(catalogue.textes.map((t) => [t.cle, t.texte])),
     // Le fork d'origine de chaque interface spécifique (contenus/<interface>/) : ses textes et ses mots du dictionnaire.
     interfaces: Object.fromEntries(Object.values(forks).map((f) => [f.id, {

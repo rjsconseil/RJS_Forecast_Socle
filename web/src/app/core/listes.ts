@@ -4,7 +4,7 @@ import { ChubClient } from '../chub/chub-client.service';
 /**
  * Listes système du site (Réglages › Formats et listes) : les listes de valeurs dont le code dépend (statuts,
  * cadences, natures…). Clés fixes, libellés et ordre réglables pour tout le site. Mêmes listes et mêmes valeurs
- * d'origine que le grand noyau (api/src/socle/listes-systeme.mjs ; un test de l'API vérifie qu'elles concordent).
+ * d'origine que le grand noyau (m_moteur/api/m_settings/m_system_lists.mjs ; un test de l'API vérifie qu'elles concordent).
  * Chaque écran lit la table vivante `listeDuSite(clé)` ; le site la règle au démarrage (GET /api/reglages/listes).
  */
 export interface ValeurDeListe { cle: string; libelle: string }
