@@ -17,7 +17,7 @@ existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm r
 | Fonction métier | `FUNC_<SEC>_<nom>` | `FUNC_MB_moyenne_mensuelle` |
 | Vue métier | aucune : une relation commune à plusieurs calculs est une fonction `FUNC_<SEC>_<nom>(profil)` | `FUNC_MB_budgets` |
 | Déclencheur métier | `TRIG_{PRE\|AFT\|UPD}_<SEC>_<nom>` | `TRIG_AFT_EP_FID_*` |
-| Moteur technique `M_` | `M_{FUNC\|PROC\|VIEW\|TRIG\|EXT}_<nom>` | `M_FUNC_empreinte`, `M_PROC_declarer_procedure`, `M_EXT_2_enveloppes` |
+| Moteur technique `M_` | `M_{FUNC\|PROC\|VIEW\|TRIG\|EXT}_<nom>` | `M_FUNC_fingerprint`, `M_PROC_declare_procedure`, `M_EXT_2_envelopes` |
 | Moteurs autonomes `F_` / `2M_` | `F_{FUNC\|PROC\|EXT}_*` · `2M_{FUNC\|PROC\|EXT}_*` | `F_PROC_envelopes`, `2M_PROC_projection_o1` |
 
 ### Volumétrie live PostgreSQL 17 (`rjs_forecast`, 30 décembre 2026)
@@ -32,7 +32,7 @@ existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm r
 
 Les noms contiennent des majuscules : en SQL, ils s'écrivent **entre guillemets** (`SELECT … FROM "FUNC_MB_budgets"(profil)`).
 Les tables métier gardent leur nom de section (`MB_budgets`, `CL_res_periodes`) ; les tables techniques et organes
-moteur portent le préfixe `M_` (`M_versions`, `M_traitements`, `M_procedures`, `M_empreintes`, `M_lancements`, `M_snapshots`).
+moteur portent le préfixe `M_` (`M_versions`, `M_treatments`, `M_procedures`, `M_fingerprints`, `M_runs`, `M_snapshots`).
 
 ## Principe
 
@@ -40,7 +40,7 @@ moteur portent le préfixe `M_` (`M_versions`, `M_traitements`, `M_procedures`, 
 - Une **fonction** ne sert que de complément appelé par une procédure (lecture des entrées, règle, calcul unitaire).
 - Les petites conversions de présentation restent directement dans les `SELECT`.
 - Ce qui revient dans plusieurs procédures va dans la boîte à outils commune du moteur sur `current_schema()` :
-  les fonctions `M_FUNC_*` et procédures `M_PROC_*` définies dans [m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql)
+  les fonctions `M_FUNC_*` et procédures `M_PROC_*` définies dans [m_core.sql](../m_moteur/base-de-donnees/m_core.sql)
   (zéro schéma `outils`, formellement interdit par `scripts/controle-moteur.mjs`). On s'en sert au lieu de dupliquer.
 - Chaque section a un **lot complet** `PROC_<SEC>_lot(profil, jour, mode)` qui appelle toutes ses procédures, et une
   procédure par **fonctionnalité de page**, pour lancer les calculs d'une page sans toute la section.
@@ -70,50 +70,50 @@ COMMIT;
 ## Mécanisme (V2 moteur `M_`)
 
 1. **Invalidation O(1) via `M_versions`** : chaque table gérée dispose de triggers statement-level (`M_TRIG_ver_*`) qui
-   incrémentent un compteur `(user_id, table_name)` dans `M_versions`. `M_FUNC_empreinte_tables` calcule l'empreinte en
-   O(1) à partir des seules tables versionnées découvertes automatiquement par `M_FUNC_graphe_sql` (mémoïsée en GUC
-   transactionnel `m_entrees.<proc>` en lecture seule ou sous `M_FUNC_figer_entrees()`). Aucune table `<SEC>_ent_*`
+   incrémentent un compteur `(user_id, table_name)` dans `M_versions`. `M_FUNC_table_fingerprint` calcule l'empreinte en
+   O(1) à partir des seules tables versionnées découvertes automatiquement par `M_FUNC_sql_graph` (mémoïsée en GUC
+   transactionnel `m_inputs.<proc>` en lecture seule ou sous `M_FUNC_freeze_inputs()`). Aucune table `<SEC>_ent_*`
    n'est nécessaire.
-2. **Traitement pré-compilé (`M_traitements`)** : les fonctions utilisant des formules administrées sont déclarées via
-   `CALL "M_PROC_declarer_traitement"(...)` avec des macros `@formule(...)`, `@somme(...)`, `@somme_filtre(...)` et
-   pré-compilées par `M_PROC_compiler_calculs` en fonctions natives **`LANGUAGE plpgsql STABLE SET jit = off SET plan_cache_mode = force_generic_plan`**
+2. **Traitement pré-compilé (`M_treatments`)** : les fonctions utilisant des formules administrées sont déclarées via
+   `CALL "M_PROC_declare_treatment"(...)` avec des macros `@formule(...)`, `@somme(...)`, `@somme_filtre(...)` et
+   pré-compilées par `M_PROC_compile_treatments` en fonctions natives **`LANGUAGE plpgsql STABLE SET jit = off SET plan_cache_mode = force_generic_plan`**
    (avec `#variable_conflict use_column` pour exploiter `plancache.c` sans ré-inlining coûteux). Toute modification dans
-   `M_formules` ou `REG_parameters` déclenche leur recompilation sélective automatique (`M_TRIG_formules_recompile` et
-   `M_TRIG_reg_formules_recompile`).
+   `M_formulas` ou `REG_parameters` déclenche leur recompilation sélective automatique (`M_TRIG_formulas_recompile` et
+   `M_TRIG_reg_formulas_recompile`).
 3. **Cache et verrouillage** :
-   - empreinte à jour (`M_FUNC_resultat_a_jour`) : l'écran lit directement `<SEC>_res_<traitement>` ;
+   - empreinte à jour (`M_FUNC_result_is_current`) : l'écran lit directement `<SEC>_res_<traitement>` ;
    - sinon : la fonction native calcule le résultat immédiatement, puis le site enregistre `<SEC>_res_<traitement>` en
-     arrière-plan (`mode = 'enregistrer'`, transaction `REPEATABLE READ`, verrou consultatif `M_FUNC_verrou`).
+     arrière-plan (`mode = 'enregistrer'`, transaction `REPEATABLE READ`, verrou consultatif `M_FUNC_lock`).
    - **lecture simple** (`p_enregistrer => false`) : la procédure relit ses lignes à chaque appel (issue `direct`), sans table
-     de résultat, sans verrou et sans ligne dans `M_empreintes`. À choisir quand relire coûte moins que garder un résultat
+     de résultat, sans verrou et sans ligne dans `M_fingerprints`. À choisir quand relire coûte moins que garder un résultat
      à jour : libellés, totaux courts, cumuls (toutes celles de `02-lectures.sql`).
-   - **exclusion réglée en base** (`M_materialisation_exclusions`) : `CALL "M_PROC_regler_materialisation"('<procédure>', false, '<raison>', true)`
+   - **exclusion réglée en base** (`M_materialization_exclusions`) : `CALL "M_PROC_set_materialization"('<procédure>', false, '<raison>', true)`
      rend une procédure à la lecture simple sans la redéclarer, et purge ce qu'elle gardait ; `true` la rétablit. Ce choix
      est repris lors d'un rechargement de la base.
-4. **Traces et entretien** : `M_empreintes`, `M_lancements`, `npm run base:preparer` et `npm run base:nettoyer`
-   (`CALL "M_PROC_nettoyer_cache"(...)`).
+4. **Traces et entretien** : `M_fingerprints`, `M_runs`, `npm run base:preparer` et `npm run base:nettoyer`
+   (`CALL "M_PROC_clean_cache"(...)`).
 
 ## Réglages et formules dans une procédure
 
 Une procédure ne reçoit pas les réglages du site du JavaScript : elle les lit en base, typés
-([m_noyau.sql](../base-de-donnees/moteur/m_noyau.sql)) :
+([m_core.sql](../m_moteur/base-de-donnees/m_core.sql)) :
 
-- **Réglages** : `"M_FUNC_reglage_entier"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `"M_FUNC_reglage"` en jsonb),
-  résolus dans l'ordre `REG_profile_parameters` → `REG_parameters` → `M_reglages`.
+- **Réglages** : `"M_FUNC_setting_integer"(clé, profil)`, `_nombre`, `_texte`, `_booleen` (et `"M_FUNC_setting"` en jsonb),
+  résolus dans l'ordre `REG_profile_parameters` → `REG_parameters` → `M_settings`.
 - **Un réglage se lit une fois par requête, jamais une fois par ligne** : la fonction appelée sur chaque ligne est
   `IMMUTABLE` et reçoit le réglage déjà lu, écrit `(SELECT "FUNC_…_reglage"())` dans l'appel. PostgreSQL ne l'évalue
   alors qu'une fois. Exemple : `"FUNC_MB_nature_charge"(…, (SELECT "FUNC_MB_charges_indispensables"()))`.
-- **Formules de Réglages** : pré-compilées via les macros `@formule` / `@somme` / `@somme_filtre` dans `M_traitements`,
-  ou évaluées ponctuellement par `"M_FUNC_calcul"(clé, noms, valeurs)` depuis `M_formules`.
+- **Formules de Réglages** : pré-compilées via les macros `@formule` / `@somme` / `@somme_filtre` dans `M_treatments`,
+  ou évaluées ponctuellement par `"M_FUNC_calculation"(clé, noms, valeurs)` depuis `M_formulas`.
 
 ## Ajouter une procédure
 
 > **Gel Jambe 1 (`npm run controle:gel-jambe1`)** : `base-de-donnees/objets/` appartient au périmètre gelé de la Jambe 1 (`1 381` fichiers scellés SHA-256). Toute nouvelle procédure Jambe 2 (`Program`) s'ajoute dans `base-de-donnees/installation/*-moteur2.sql` sans toucher à `base-de-donnees/objets/`.
 
-Dans un fichier de `base-de-donnees/objets/` (listé dans `FICHIERS` de [m_installer.mjs](../base-de-donnees/moteur/m_installer.mjs)) ou `base-de-donnees/installation/*-moteur2.sql` côté Jambe 2 :
+Dans un fichier de `base-de-donnees/objets/` (listé dans `FICHIERS` de [m_installer.mjs](../m_moteur/base-de-donnees/m_installer.mjs)) ou `base-de-donnees/installation/*-moteur2.sql` côté Jambe 2 :
 
-1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declarer_traitement"(...)` si elle utilise des formules). Un paramètre de plus doit avoir une valeur par défaut : la procédure ne passe que le profil et le jour ;
-2. déclarer la procédure en une ligne : `CALL "M_PROC_declarer_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_lectures` et `M_procedures`, appelables en lot 2-RTT via `M_PROC_ouvrir_lots`. Ajouter `p_enregistrer => false` si relire coûte moins que garder le résultat ;
+1. déclarer la fonction `FUNC_<SEC>_<traitement>(profil text, jour date)` (directement ou via `CALL "M_PROC_declare_treatment"(...)` si elle utilise des formules). Un paramètre de plus doit avoir une valeur par défaut : la procédure ne passe que le profil et le jour ;
+2. déclarer la procédure en une ligne : `CALL "M_PROC_declare_procedure"('<SEC>', '<traitement>', <ordre>, '<fichier>.sql', p_lecture => '<nomLecture>')` — génère automatiquement `<SEC>_res_<traitement>`, `PROC_<SEC>_<traitement>`, `PROC_<SEC>_lot`, `M_readings` et `M_procedures`, appelables en lot 2-RTT via `M_PROC_open_batches`. Ajouter `p_enregistrer => false` si relire coûte moins que garder le résultat ;
 3. déclarer la lecture dans le module (`lectures: [{ nom, cle, pages }]`) ;
 4. vérifier avec `npm run controle:procedures -- --verifier`, `npm run controle:moteur -- --verifier` et `npm run controle:gel-jambe1`.
 

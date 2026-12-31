@@ -12,10 +12,10 @@ Chaque pull request vers `main` traverse sept étapes automatisées exécutées 
 
 | Porte en échec | Cause habituelle | Correction immédiate |
 |---|---|---|
-| `contrat` | Nouvelle route ou nouveau champ CHUB non figé, ou champ retiré par erreur. | Si ajout légitime : `npm run contrat -- --maj && npm run chub:schemas -- --maj`. Si retrait : rétablir le champ (contrat additif). |
+| `contrat` | Nouvelle route ou nouveau champ CHUB non figé, ou champ retiré par erreur. | Si ajout légitime : `npm run contrat -- --maj`, puis `npm run chub:schemas -- --maj`. Si retrait : rétablir le champ (contrat additif). |
 | `controle:chub` | Route oubliée dans `chub-catalogue.mjs`, contrat TS désynchronisé ou appel direct `/api/*` dans Angular. | Mettre à jour `chub-catalogue.mjs` + `npm run chub:contrats -- --maj`, ou router l'appel front par `ChubClient`. |
 | `controle:moteur` | Identifiant custom préfixé `M_`/`m_` ou `F_`/`f_` hors moteur, ou import croisé entre `M_` et `F_`. | Renommer la variable/table hors moteur ou supprimer toute dépendance croisée `M_` ↔ `F_`. |
-| `controle:textes` | Libellé français en dur dans un gabarit Angular ou catalogue compilé non régénéré. | Déplacer le texte dans `api/src/produit/textes/contenus/` et lancer `npm run textes:site -- --maj`. |
+| `controle:textes` | Libellé français en dur dans un gabarit Angular ou catalogue compilé non régénéré. | Déplacer le texte dans `api/src/produit/textes/`, puis lancer `npm run textes:site -- --maj`. |
 | `controle:couleurs` / `styles:audit` | Couleur hex en dur (même dans `index.html`), classe CSS inutilisée ou règle écrasée. | Utiliser un jeton `var(--...)` et supprimer les classes mortes ; si `presentation/styles/` modifié, vérifier `npm run styles:extract -- --check`. |
 | `controle:carte` | Nouvelle page routée ou composant hors page non rattaché. | Déclarer la page dans `api/src/produit/carte.mjs` (`pagesSupplementaires` ou `cadresParSection`). |
 | `build:budgets` | Bundle initial > plafond ou fuite d'un composant paresseux dans `main-*.js`. | Remplacer l'import statique par un `loadComponent` paresseux. |

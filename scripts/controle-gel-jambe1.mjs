@@ -20,9 +20,9 @@ const MANIFESTE_REL = 'scripts/gel-jambe1.manifest.json';
 /** Dossiers figés de la Plateforme Forecast (Jambe 1 + socle partagé + 3 apps de démonstration + docs officielles). */
 export const DOSSIERS_SCELLES_JAMBE1 = Object.freeze([
   // Point 1a — Moteur du site M_ et enveloppe m_shell (socle partagé figé)
-  'base-de-donnees/moteur',
-  'api/src/moteur',
-  'shared/moteur',
+  'm_moteur/base-de-donnees',
+  'm_moteur/api',
+  'm_moteur/shared',
   // Point 1b — Socle N0–N2 historique de la Plateforme Forecast (déjà copié sur la Jambe 2)
   'api/src/modules/users',
   'api/src/modules/administration',

@@ -1,7 +1,7 @@
 // Formes de ligne des agrégats du serveur : comment une ligne lue (ligne de budget, dépassement, projet, cycle…) se
 // présente à la formule par ligne de son agrégat. Les montants sont en centimes (les exemples en euros, comme pour les
 // calculs à formule) ; un indicateur vaut 1 (oui) ou 0 (non) et se teste avec si(…).
-import { formeDeLigne } from '../../moteur/m_reglages/m_calculs.mjs';
+import { formeDeLigne } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 
 const e = (label, exemple, unite) => ({ label, exemple, ...(unite ? { unite } : {}) });
 const oui = (label) => e(label, 1, 'indicateur');

@@ -1,10 +1,10 @@
 // Construit le document maître RJSF-DE-01 (Plateforme Forecast — Dossier d'architecture & Suite d'Exploitation).
 // Réutilise en lecture seule les moteurs typographiques, CSS et géométriques de la Documentation Officielle
 // (zéro modification dans docs/Documentation_Officielle/), vérifie les renvois croisés contre les plan.json officiels,
-// contrôle 0 défaut géométrique dans Chrome et produit le PDF à la racine de docs/Documentation_Exploitation/.
+// contrôle 0 défaut géométrique dans Chrome et produit le PDF dans docs/Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/.
 //
 // Usage :
-//   node docs/Documentation_Exploitation/sources/rjsf-de-01/construire-de01.mjs [--sans-pdf] [--html dossier]
+//   node docs/Documentation_Officielle/99_Sources/rjsf-de-01/construire-de01.mjs [--sans-pdf] [--html dossier]
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,8 +24,11 @@ const { ancre, code, enLigne, lireChapitre, suivi, typographie, versHtml } = awa
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const POLICES = pathToFileURL(path.join(RACINE, 'web/node_modules')).href;
 
-const police = (famille, fichier, graisse, style = 'normal') =>
-  `@font-face{font-family:'${famille}';font-style:${style};font-weight:${graisse};src:url('${POLICES}/${fichier}') format('woff2');}`;
+const police = (famille, fichier, graisse, style = 'normal') => {
+  // Sans ses polices, Chrome en prend d'autres sans le dire : la fabrique s'arrête plutôt que de changer l'allure du document.
+  if (!existsSync(path.join(RACINE, 'web/node_modules', fichier))) throw new Error(`Police introuvable : web/node_modules/${fichier}. Lancer « npm ci » dans web/, puis reconstruire.`);
+  return `@font-face{font-family:'${famille}';font-style:${style};font-weight:${graisse};src:url('${POLICES}/${fichier}') format('woff2');}`;
+};
 const POLICES_CSS = [
   police('Newsreader', '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2', '200 800'),
   police('Newsreader', '@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2', '200 800', 'italic'),

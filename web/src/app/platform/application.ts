@@ -91,7 +91,7 @@ export interface ApplicationDeclaration {
    * Rôle de l'interface. `'standard'` : l'interface standard du site (une seule, BPM-Astra) ; elle seule fait évoluer le
    * contrat d'interface (`bpm/contrat-interface.ts`), la façon standard d'utiliser le back office. `'specifique'` : une
    * interface bâtie sur ce contrat (Mon projet de vie…), avec son fork de contenu
-   * (`api/src/socle/rjsf-texte/contenus/<id>/`). Sans rôle : une application qui n'est pas une interface de BPM.
+   * (`api/src/produit/textes/contenus/<id>/`). Sans rôle : une application qui n'est pas une interface de BPM.
    */
   role?: 'standard' | 'specifique';
   /**

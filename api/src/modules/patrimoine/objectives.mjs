@@ -1,5 +1,5 @@
 // Objectifs et hypothèses patrimoniales : services du middleware, utilisables sans BPM.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import {
   date,
   expectedRevisionOf,
@@ -8,13 +8,13 @@ import {
   oneOf,
   percent,
   text,
-} from '../../moteur/m_validation.mjs';
-import { anneeDe, euros } from '../../moteur/m_horloge.mjs';
+} from '../../../../m_moteur/api/m_validation.mjs';
+import { anneeDe, euros } from '../../../../m_moteur/api/m_clock.mjs';
 import { CADENCES } from '../cycle/api.mjs';
 import { patrimoineDe } from './gestes.mjs';
 import { GOAL_TYPES, project } from './projection.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
-import { seuilEnVigueur } from '../../moteur/m_reglages/m_seuils.mjs';
+import { seuilEnVigueur } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 /** Le rythme des versements tant que la personne n'en a pas choisi un. */
 export const CADENCE_APPORT_PARAMETER = 'patrimoine.cadenceApportParDefaut';
 
@@ -213,7 +213,7 @@ export function createObjectives(socle, gestes) {
     },
 
     async updateGoal(ctx, id, input = {}) {
-      await om.M_EXT_L_muter('updateGoal', ctx, input, {
+      await om.M_EXT_L_mutate('updateGoal', ctx, input, {
         kind: 'lifeGoal',
         mode: 'update',
         id,
@@ -226,7 +226,7 @@ export function createObjectives(socle, gestes) {
 
     /** Retrait d'un objectif : conservé dans l'historique (traçabilité), exclu des projections. */
     async removeGoal(ctx, id, input = {}) {
-      await om.M_EXT_L_muter('removeGoal', ctx, input, {
+      await om.M_EXT_L_mutate('removeGoal', ctx, input, {
         kind: 'lifeGoal',
         mode: 'update',
         id,

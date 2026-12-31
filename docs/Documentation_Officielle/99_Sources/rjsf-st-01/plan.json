@@ -124,13 +124,19 @@
     "page": null
    }
   ],
-  "M_PROC_executer_lot": [
+  "M_PROC_run_batch": [
    {
     "num": "1.2",
     "page": null
    }
   ],
   "m_rechargerDepuis": [
+   {
+    "num": "4.1",
+    "page": null
+   }
+  ],
+  "m_reloadFrom": [
    {
     "num": "1.2",
     "page": null

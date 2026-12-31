@@ -9,12 +9,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { createSiteServer, parseUpstreams } from '../../scripts/site-server.mjs';
 

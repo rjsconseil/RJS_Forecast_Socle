@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
-import { authSecret, clientAddress, createSessions, createThrottle, hashPassword, memoryThrottleStore, verifyPassword } from '../src/moteur/m_services/m_auth.mjs';
+import { authSecret, clientAddress, createSessions, createThrottle, hashPassword, memoryThrottleStore, verifyPassword } from '../../m_moteur/api/m_services/m_auth.mjs';
 import { key, makeSocle } from './helpers.mjs';
 
 async function serve(authMode) {

@@ -468,17 +468,7 @@
     "page": 37
    }
   ],
-  "M_lectures": [
-   {
-    "num": "3",
-    "page": 13
-   },
-   {
-    "num": "3.3",
-    "page": 14
-   }
-  ],
-  "M_PROC_archiver_journal": [
+  "M_PROC_archive_journal": [
    {
     "num": "10",
     "page": 36
@@ -502,7 +492,17 @@
     "page": 14
    }
   ],
-  "M_reglages": [
+  "M_readings": [
+   {
+    "num": "3",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 14
+   }
+  ],
+  "M_settings": [
    {
     "num": "1.2",
     "page": 10

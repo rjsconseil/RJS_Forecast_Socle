@@ -2,7 +2,7 @@
 titre: Lire, régler, reconnaître qui demande
 chapeau: Un module demande un chiffre par son nom et le reçoit tout calculé. Mais tout le monde n'a pas les mêmes droits, et toutes les applications n'attendent pas le même comportement d'un service.
 image: la clé de contact, qui dit qui conduit et règle le siège à sa place
-pieces: `m_lectures.mjs`, `m_ecrans.mjs`, `m_droits.mjs`, `m_services_apps.mjs`, `M_lectures`, `M_app_signatures`, `M_app_module_params`
+pieces: `m_readings.mjs`, `m_screens.mjs`, `m_rights.mjs`, `m_app_services.mjs`, `M_readings`, `M_app_signatures`, `M_app_module_params`
 ---
 ## Demander un chiffre par son nom
 
@@ -88,9 +88,9 @@ Un chiffre se demande par son nom. Un droit se donne par famille. Une applicatio
 :::
 
 :::detail
-**Dans le code :** `m_lectures/m_lectures.mjs` et `m_stockage/m_ecrans.mjs` pour les lectures, `m_reglages/m_droits.mjs` pour les droits, `m_reglages/m_services_apps.mjs` pour les signatures. **À lire aussi :** `docs/socle/APPLICATIONS-ET-SERVICES.md`. **Les listes :** RJSF-RP-01 pour les lectures, RJSF-RP-03 pour les réglages de chaque application.
+**Dans le code :** `m_readings/m_readings.mjs` et `m_storage/m_screens.mjs` pour les lectures, `m_settings/m_rights.mjs` pour les droits, `m_settings/m_app_services.mjs` pour les signatures. **À lire aussi :** `docs/socle/APPLICATIONS-ET-SERVICES.md`. **Les listes :** RJSF-RP-01 pour les lectures, RJSF-RP-03 pour les réglages de chaque application.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_app_signatures` (`PF-J1M-0577` · `PF-J2M-0634`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) ; `M_app_groups` (`PF-J1M-0575` · `PF-J2M-0632`) ; `M_app_group_members` (`PF-J1M-0574` · `PF-J2M-0631`) ; `M_interfaces` (`PF-J1M-0595` · `PF-J2M-0651`) ; `REG_settings_journal` (`PF-J1M-0616` · `PF-J2M-0672`) ; `m_lectures/m_lectures.mjs` (`PF-J1M-0240` · `PF-J2M-0240`) ; `m_stockage/m_ecrans.mjs` (`PF-J1M-0064` · `PF-J2M-0064`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_app_signatures` (`PF-J1M-0577` · `PF-J2M-0634`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) ; `M_app_groups` (`PF-J1M-0575` · `PF-J2M-0632`) ; `M_app_group_members` (`PF-J1M-0574` · `PF-J2M-0631`) ; `M_interfaces` (`PF-J1M-0595` · `PF-J2M-0651`) ; `REG_settings_journal` (`PF-J1M-0616` · `PF-J2M-0672`) ; `m_readings/m_readings.mjs` (`PF-J1M-0240` · `PF-J2M-0240`) ; `m_storage/m_screens.mjs` (`PF-J1M-0064` · `PF-J2M-0064`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

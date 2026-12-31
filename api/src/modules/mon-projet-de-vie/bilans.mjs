@@ -1,4 +1,4 @@
-// Bilans des cycles budgétaires (docs/LORE-BPM.md) : pour chaque période du cycle, tous les faits
+// Bilans des cycles budgétaires (docs/archives/historique-2026-11/LORE-BPM.md) : pour chaque période du cycle, tous les faits
 // (entrées, dépenses par nature, résultat, patrimoine avant et après, projets de la vie, postes,
 // plafonds, échéances, décisions) et les faits marquants qui s'en dégagent.
 // - À la clôture, le bilan est ENREGISTRÉ dans la clôture : il ne change plus ensuite (source « enregistré »).
@@ -11,11 +11,11 @@
 // base-de-donnees/objets/12-bilans.sql), lus par les lectures nommées `bilans`, `bilansProjets`, `bilansPostes`,
 // `bilansTotaux` et `bilansRegistre`. Le site compose les faits et leurs textes à partir de ces lignes et des
 // métriques administrées du cycle (Réglages › Calculs de base).
-import { DomainError, fail } from '../../moteur/m_erreurs.mjs';
+import { DomainError, fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { NATURES, NATURE_LABEL } from './natures.mjs';
 import { cents, plural } from './format.mjs';
 import { closureSnapshotOf, frozenSavingsTargetOf } from './composition.mjs';
-import { centsInsecables, nombre } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { centsInsecables, nombre } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 import { calcul } from '../../produit/calculs/index.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { CODES_LISTES } from '../../../../shared/produit/listes.mjs';

@@ -63,11 +63,11 @@ L’ensemble des agrégats, notes de maturité, plannings Gantt, matrices 5×5, 
 | `ops-n2-moteur2.sql` | `FUNC_PRG_risques_analyse` / `comite` | `prgRisquesAnalyse`, `prgComiteSynthese` | Réduction brut → résiduel `%` et météo comité (`vert\|ambre\|rouge`) |
 | `ops-n2-moteur2.sql` | `FUNC_EP_TCK_sla` | `EP_res_TCK_sla` / `epTckSla` | SLA `P1–P4`, conformité `%`, MTTA, MTTR et ventilations IA/Outil/Humain |
 | `ops-n2-moteur2.sql` | `FUNC_EP_OUT_sante_live` / `pivot_360` / `avancement_familles` | `epOutSanteLive`, `epOutPivot`, `epOutAvancementFamilles` | Santé live Portail, consolidation 360° par outil et synthèse par famille |
-| `ops-n2-moteur2.sql` | Lectures directes SQL (`5`) | `FUNC_EP_SAV_kb_rechercher`, `kb_suggerer`, `recherche_globale`, `FUNC_PRG_projet_audit`, `FUNC_EP_TCK_incidents_unifies`, `FUNC_EP_OUT_matrice_croisee_n2`, `FUNC_EP_MCO_cle_verrou` | Plein texte français `ts_headline`, `Cmd+K`, audit `M_objet_meta`, union `TCK↔INC`, verrou consultatif |
+| `ops-n2-moteur2.sql` | Lectures directes SQL (`5`) | `FUNC_EP_SAV_kb_rechercher`, `kb_suggerer`, `recherche_globale`, `FUNC_PRG_projet_audit`, `FUNC_EP_TCK_incidents_unifies`, `FUNC_EP_OUT_matrice_croisee_n2`, `FUNC_EP_MCO_cle_verrou` | Plein texte français `ts_headline`, `Cmd+K`, audit `M_object_meta`, union `TCK↔INC`, verrou consultatif |
 
 ## Verrouillage par `M_transitions` (`SQLSTATE 23514`)
 
-Neuf automates d’états sont enregistrés dans `M_etats` / `M_transitions` du Moteur `#2` et protégés par triggers PostgreSQL avant écriture (rejet immédiat `SQLSTATE 23514` sur toute transition illégale, même hors API) :
+Neuf automates d’états sont enregistrés dans `M_states` / `M_transitions` du Moteur `#2` et protégés par triggers PostgreSQL avant écriture (rejet immédiat `SQLSTATE 23514` sur toute transition illégale, même hors API) :
 
 - **`PRG_programs.status`** : `actif ↔ en_pause → cloture → archive` (état `archive` strictement terminal, aucun retour arrière).
 - **`PRG_deliverables.maturityStage`** : `brouillon_md → ebauche_pdf → en_approfondissement → eprouve_terrain → pret_promotion → promu_officiel` (retour autorisé en `en_approfondissement` avant promotion officielle).

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { CHUB_UI_COOKIE } from '../../../chub/chub-context.service';
 import { MpvAcces, ClosingJourney } from '../../tampon';
 import { MpvCloturePage } from './mpv-cloture.page';
 import { bilan, caps, checks, journey, overrun, point, targets } from '../../testing/cloture.testing';
@@ -42,7 +43,8 @@ describe('page Clôture du cycle', () => {
       await settle();
     }
   }
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => { sessionStorage.clear(); document.cookie = `${CHUB_UI_COOKIE}=; path=/; max-age=0`; });
+  afterEach(() => { document.cookie = `${CHUB_UI_COOKIE}=; path=/; max-age=0`; });
 
   it('à l’ouverture : sections repliées (le compte rendu déplié), sans synthèse ; la clôture grisée tant qu’elle n’est pas débloquée', async () => {
     const scrolled: string[] = [];
@@ -317,5 +319,26 @@ describe('page Clôture du cycle', () => {
     final.click();
     await settle();
     expect(api['finalizeClosing']).toHaveBeenCalledWith({ requestKey: expect.any(String), periodKey: '2026-11', expectedResultCents: 130000 });
+  });
+
+  it('cloisonne le repère de dernier passage (bpm.closing.visit.*) par CHUB', async () => {
+    const atPrincipal = new Date(2026, 10, 23, 9, 15).toISOString();
+    const atSandbox = new Date(2026, 10, 23, 16, 45).toISOString();
+    sessionStorage.setItem('bpm.closing.visit.anonyme.2026-11', JSON.stringify({ at: atPrincipal, open: ['loyer'], checks: {} }));
+    document.cookie = `${CHUB_UI_COOKIE}=sandbox; path=/`;
+
+    await open(journey());
+    // La visite mémorisée sur principal ne fuit pas vers sandbox.
+    expect(texts('.closing-path .kb-box:nth-child(2) small')).not.toContain('+1 depuis votre passage de 9 h 15');
+    // La sauvegarde de sortie écrit sous la clé préfixée sandbox sans altérer principal.
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem('chub:sandbox:bpm.closing.visit.anonyme.2026-11')).toBeTruthy();
+    expect(sessionStorage.getItem('bpm.closing.visit.anonyme.2026-11')).toContain(atPrincipal);
+
+    // Avec un repère dédié sur sandbox, seule l'heure sandbox est affichée.
+    TestBed.resetTestingModule();
+    sessionStorage.setItem('chub:sandbox:bpm.closing.visit.anonyme.2026-11', JSON.stringify({ at: atSandbox, open: ['loyer', 'alim'], checks: {} }));
+    await open(journey());
+    expect(texts('.closing-path .kb-box:nth-child(2) small')).toContain('+1 depuis votre passage de 16 h 45');
   });
 });

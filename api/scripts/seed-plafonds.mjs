@@ -2,7 +2,7 @@
 // npm run seed:plafonds — une nouvelle exécution conserve le jeu existant.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const base = process.env.J1_API_URL ?? `http://localhost:${process.env.J1_API_PORT ?? 3410}`;

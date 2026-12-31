@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import {
   CHAMPS_CSV,
   ENTETE,
@@ -43,7 +43,7 @@ test('champs-base : formatage CSV, types SQL et comparaison d’écarts', () => 
   assert.deepEqual(resumerChamps([
     { objet: 'M_envelopes', categorie: 'collection' },
     { objet: 'M_envelopes', categorie: 'collection' },
-    { objet: 'M_VIEW_calendrier', categorie: 'vue' },
+    { objet: 'M_VIEW_calendar', categorie: 'vue' },
   ]), { objets: 2, champs: 3, parCategorie: { collection: 1, vue: 1 } });
 
   assert.deepEqual(comparerChamps(csv, csv), []);
@@ -109,7 +109,7 @@ test('champs-base : docs/FORECAST-CHAMPS.csv et docs/FORECAST-CONTROLES.sql sont
         resultats.push(res);
       }
       const garanties = resultats.find((r) => r.fields.some((f) => f.name === 'garantie'));
-      assert.ok(garanties && garanties.rowCount > 0, 'La requête M_VIEW_garanties doit remonter les garanties installées');
+      assert.ok(garanties && garanties.rowCount > 0, 'La requête M_VIEW_guarantees doit remonter les garanties installées');
       assert.equal(garanties.rows.filter((r) => !r.validee).length, 0);
       const vuesDict = resultats.find((r) => r.fields.some((f) => f.name === 'table_name'));
       const vuesTrouvees = new Set(vuesDict.rows.map((r) => r.table_name));

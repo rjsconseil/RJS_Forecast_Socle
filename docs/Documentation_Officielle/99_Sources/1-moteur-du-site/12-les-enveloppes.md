@@ -2,7 +2,7 @@
 titre: Les enveloppes
 chapeau: Une enveloppe est de l'argent mis de côté pour une chose précise. L'organe M8 sait dire, à tout moment, ce qu'elle contient encore, ce qui est déjà promis et si elle va tenir.
 image: les réservoirs, avec leur jauge et leur témoin de réserve
-pieces: `M_envelopes`, `M_envelope_sources`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_EXT_2_enveloppes`
+pieces: `M_envelopes`, `M_envelope_sources`, `M_envelope_requests`, `M_envelope_overruns`, `M_envelope_returns`, `M_EXT_2_envelopes`
 ---
 ## Réserver n'est pas dépenser
 
@@ -55,11 +55,11 @@ Trois tables accompagnent la vie d'une enveloppe.
 Le détail de cette vie, avec ses règles et ses leviers, est le sujet du manuel du Moteur de Financement ({{MR-02 § 12}} et suivants). Le Moteur du site garde les tables et sait faire la synthèse ; le Moteur de Financement porte toutes les règles.
 
 :::branchement Où sont rangées les enveloppes aujourd'hui
-Au 25 décembre 2026, les enveloppes du site vivent dans les tables `M_envelopes` et `M_envelope_…` du Moteur du site, avec leurs règles dans `FN_envelope_rules`. Le Moteur de Financement les emploie par ce branchement : ses leviers travaillent, mais les données et les calculs restent dans le schéma du site. Son propre schéma, `Financement`, n'est pas installé dans la base de production.
+Au 31 décembre 2026, le site écrit ses enveloppes dans les tables `M_envelopes` et `M_envelope_…` du Moteur du site, avec leurs règles dans `FN_envelope_rules`. Dans la même transaction, ces lignes sont recopiées dans le schéma `Financement`, où le Moteur de Financement fait tous les calculs. Le site garde donc les objets ; le Moteur de Financement compte. Le trajet complet est décrit dans {{MR-02 § 23}}.
 :::
 
 :::attention La synthèse que lisent les écrans
-`M_EXT_2_enveloppes` donne la synthèse générique décrite ici. Les écrans lisent une version plus riche, `PROC_FN_enveloppes`. Elle part de la synthèse du Moteur et y ajoute les règles du financement : épargne par période, enveloppe arrêtée, part couverte, plan d'abandon.
+`M_EXT_2_envelopes` donne la synthèse générique décrite ici. Les écrans lisent une version plus riche, `PROC_FN_enveloppes`. Elle rapporte les résultats du Moteur de Financement, avec ses règles : épargne par période, enveloppe arrêtée, part couverte, plan d'abandon.
 :::
 
 :::retenir
@@ -67,9 +67,9 @@ Payé, engagé, disponible : trois chiffres différents, trois questions différ
 :::
 
 :::detail
-**Dans la base :** `m_enveloppes.sql`. **Dans le code :** `api/src/moteur/m_enveloppes/m_regles.mjs`, avec le traducteur `M_EXT_T_enveloppe`. **La suite :** RJSF-MR-02, Moteur de Financement.
+**Dans la base :** `m_envelopes.sql`. **Dans le code :** `m_moteur/api/m_envelopes/m_rules.mjs`, avec le traducteur `M_EXT_T_envelope`. **La suite :** RJSF-MR-02, Moteur de Financement.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_envelope_requests` (`PF-J1M-0590` · `PF-J2M-0646`) ; `M_envelope_overruns` (`PF-J1M-0589` · `PF-J2M-0645`) ; `M_envelope_returns` (`PF-J1M-0591` · `PF-J2M-0647`) ; `M_envelopes` (`PF-J1M-0592` · `PF-J2M-0648`) ; `FN_envelope_rules` (`PF-J1M-0682` · `PF-J2M-0776`) ; `M_EXT_2_enveloppes` (`PF-J1M-0372` · `PF-J2M-0383`) ; `PROC_FN_enveloppes` (`PF-J1N-0348` · `PF-J2M-1068`) ; `m_enveloppes.sql` (`PF-J1M-0372` · `PF-J2M-0383`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03c_J1_Socle_N0_N2`.
+`M_envelope_requests` (`PF-J1M-0590` · `PF-J2M-0646`) ; `M_envelope_overruns` (`PF-J1M-0589` · `PF-J2M-0645`) ; `M_envelope_returns` (`PF-J1M-0591` · `PF-J2M-0647`) ; `M_envelopes` (`PF-J1M-0592` · `PF-J2M-0648`) ; `FN_envelope_rules` (`PF-J1M-0682` · `PF-J2M-0776`) ; `M_EXT_2_envelopes` (`PF-J1M-0372` · `PF-J2M-0383`) ; `PROC_FN_enveloppes` (`PF-J1N-0348` · `PF-J2M-1068`) ; `m_envelopes.sql` (`PF-J1M-0372` · `PF-J2M-0383`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03c_J1_Socle_N0_N2`.
 :::

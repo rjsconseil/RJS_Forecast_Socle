@@ -2,7 +2,7 @@
 titre: La mémoire et la transaction
 chapeau: Le serveur garde en mémoire les données de chaque profil, prêtes à être lues. Quand il faut écrire, tout passe d'un bloc dans la base, ou rien ne passe.
 image: la boîte de vitesses, où un rapport est engagé ou ne l'est pas, jamais entre les deux
-pieces: `m_gestionnaire.mjs`, `m_sgbd.mjs`, `m_brouillon.mjs`, `m_changements.mjs`, `M_partitions`, `M_versions`
+pieces: `m_manager.mjs`, `m_sgbd.mjs`, `m_draft.mjs`, `m_changes.mjs`, `M_partitions`, `M_versions`
 ---
 ## Une partition par profil
 
@@ -49,14 +49,14 @@ Une partition qui porte dix ans d'historique rassemble plusieurs dizaines de mil
 Le m_shell résout ce problème de façon générique, sans aucune règle propre à Forecast :
 
 - une route d'écriture peut déclarer les lots dont elle a besoin juste après confirmation (`lotsApres`) ;
-- `planRelecture` (`m_relecture.mjs`) n'accepte alors de relire en base que ces lots précis et leurs dépendances dans le graphe vivant ;
-- `lireLotsDansUnite` (`m_sgbd.mjs`) ne rapatrie que les tables concernées, et `m_changements.mjs` charge la base de comparaison de manière paresseuse ;
-- à l'échelle des millions de profils (consolidations PR `#358` et cycle `3M`), `m_sgbd.mjs` isole l'ensemble du plan de contrôle O(1) (`revisions`, `receipt`, `pg_notify`, `ping()`, `throttleStore()`, annuaire signé `identity-directory.mjs`) dans un second pool dédié **`#fastPool`** (`SOCLE_PG_FAST_POOL`, `engine.fastPool`), passe `{ lotsApres: [] }` sur les contrôles purement identité/auth/révision (`m_http.mjs`), exécute ses requêtes chaudes en **requêtes préparées** PostgreSQL 17, et charge `M_objet_meta` par profil en une requête dédiée plutôt que par 51 jointures `LEFT JOIN` sur chaque lecture de partition (`readPartition`).
+- `planRelecture` (`m_reread.mjs`) n'accepte alors de relire en base que ces lots précis et leurs dépendances dans le graphe vivant ;
+- `lireLotsDansUnite` (`m_sgbd.mjs`) ne rapatrie que les tables concernées, et `m_changes.mjs` charge la base de comparaison de manière paresseuse ;
+- à l'échelle des millions de profils (consolidations PR `#358` et cycle `3M`), `m_sgbd.mjs` isole l'ensemble du plan de contrôle O(1) (`revisions`, `receipt`, `pg_notify`, `ping()`, `throttleStore()`, annuaire signé `identity-directory.mjs`) dans un second pool dédié **`#fastPool`** (`SOCLE_PG_FAST_POOL`, `engine.fastPool`), passe `{ lotsApres: [] }` sur les contrôles purement identité/auth/révision (`m_http.mjs`), exécute ses requêtes chaudes en **requêtes préparées** PostgreSQL 17, et charge `M_object_meta` par profil en une requête dédiée plutôt que par 51 jointures `LEFT JOIN` sur chaque lecture de partition (`readPartition`).
 
 Sur PostgreSQL 17, l'ajout d'une écriture (`CHUB.ENTREE.CREER`) descend ainsi à **9,03 ms** (médiane) sur **10 800 opérations** (10 ans) et **17,94 ms** sur **50 400 opérations**, avec un parcours d'index mesuré à `0,031 ms`. Le tout est empaquetable d'un seul bloc en `@rjs/moteur-site`.
 
 :::detail Clés Pivots `PF-*` (section)
-`planRelecture` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_relecture.mjs` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_sgbd.mjs` (`PF-J1M-0058` · `PF-J2M-0058`) ; `m_changements.mjs` (`PF-J1M-0057` · `PF-J2M-0057`) ; `CHUB.ENTREE.CREER` (`PF-J1A-0101`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03b_J1_Apps_N3_Demo`.
+`planRelecture` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_reread.mjs` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_sgbd.mjs` (`PF-J1M-0058` · `PF-J2M-0058`) ; `m_changes.mjs` (`PF-J1M-0057` · `PF-J2M-0057`) ; `CHUB.ENTREE.CREER` (`PF-J1A-0101`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03b_J1_Apps_N3_Demo`.
 :::
 
 ## Quand deux écritures se croisent
@@ -102,9 +102,9 @@ La mémoire sert à lire vite, la base fait foi. Une écriture passe entière ou
 :::
 
 :::detail
-**Dans le code :** `api/src/moteur/m_stockage/`, en particulier `m_gestionnaire.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_relecture.mjs` (`planRelecture`), `m_changements.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
+**Dans le code :** `m_moteur/api/m_storage/`, en particulier `m_manager.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_changes.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site) ; `m_moteur/api/m_readings/m_reread.mjs` pour la relecture (`planRelecture`). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`m_gestionnaire.mjs` (`PF-J1M-0056` · `PF-J2M-0056`) ; `m_relecture.mjs` (`PF-J1M-0244` · `PF-J2M-0244`) ; `planRelecture` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_changements.mjs` (`PF-J1M-0057` · `PF-J2M-0057`) ; `m_sgbd.mjs` (`PF-J1M-0058` · `PF-J2M-0058`) ; `M_partitions` (`PF-J1M-0603` · `PF-J2M-0659`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`m_manager.mjs` (`PF-J1M-0056` · `PF-J2M-0056`) ; `m_reread.mjs` (`PF-J1M-0244` · `PF-J2M-0244`) ; `planRelecture` (`PF-J1M-0244` · `PF-J2M-0244`) ; `m_changes.mjs` (`PF-J1M-0057` · `PF-J2M-0057`) ; `m_sgbd.mjs` (`PF-J1M-0058` · `PF-J2M-0058`) ; `M_partitions` (`PF-J1M-0603` · `PF-J2M-0659`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

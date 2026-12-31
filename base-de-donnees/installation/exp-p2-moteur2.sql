@@ -175,7 +175,7 @@ RETURNS TABLE (
   FROM calc c
   ORDER BY c.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'SUP_slo', 4, 'exp-p2-moteur2.sql', 'epSupSlo');
+CALL "M_PROC_declare_procedure"('EP', 'SUP_slo', 4, 'exp-p2-moteur2.sql', 'epSupSlo');
 
 -- 5. Évaluation SQL des règles d'alerte : compare le dernier snapshot + état MCO + santé SQL à EP_SUP_metric_catalog.
 CREATE OR REPLACE FUNCTION "FUNC_EP_SUP_evaluer_alertes"(profil text, jour date)
@@ -371,7 +371,7 @@ RETURNS TABLE (
   FROM evalue e
   ORDER BY e.instance_id, e.family, e.metric_name
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'SUP_evaluer_alertes', 5, 'exp-p2-moteur2.sql', 'epSupAlertesEval');
+CALL "M_PROC_declare_procedure"('EP', 'SUP_evaluer_alertes', 5, 'exp-p2-moteur2.sql', 'epSupAlertesEval');
 
 -- 6. Comparaison SQL des bancs de performance enregistrés (EP_PRF_benchmarks) face aux baselines (EP_PRF_baselines).
 CREATE OR REPLACE FUNCTION "FUNC_EP_PRF_comparer_baselines"(profil text, jour date)
@@ -440,7 +440,7 @@ RETURNS TABLE (
   FROM calc c
   ORDER BY c."ranAt" DESC NULLS LAST, c.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'PRF_comparer_baselines', 6, 'exp-p2-moteur2.sql', 'epPrfBaselinesComp');
+CALL "M_PROC_declare_procedure"('EP', 'PRF_comparer_baselines', 6, 'exp-p2-moteur2.sql', 'epPrfBaselinesComp');
 
 -- 7. Simulateur capacitaire SQL pur selon les 4 abaques officiels RJSF-ME-03 §4 (T1, T2, T3, T4).
 CREATE OR REPLACE FUNCTION "FUNC_EP_PRF_dimensionner"(

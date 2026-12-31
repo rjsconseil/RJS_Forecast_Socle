@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import {
   installerFinancementAutonome,
@@ -18,8 +18,8 @@ import {
   verifierIntegriteFinancement,
 } from '../../base-de-donnees/installation/financement.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
-import { createSessions } from '../src/moteur/m_services/m_auth.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSessions } from '../../m_moteur/api/m_services/m_auth.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { validerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 import { demarrerDispatcheurBiChub } from '../../scripts/dispatcheur-bi-chub.mjs';
@@ -94,6 +94,14 @@ test('OPTION 3A-1 · Contrat pur Moteur Autonome de Financement sur base vierge 
   assert.equal(sante.body.donnees.anomalies, 0);
   assert.equal(sante.body.donnees.dependancesExternesSql, 0);
   assert.equal(sante.body.donnees.hermetique, true);
+  assert.equal(sante.body.donnees.versionInstallee, sante.body.donnees.versionAttendue);
+  // Une autre version installée : le moteur refuserait toutes ses opérations, la santé le dit donc aussi.
+  const version = (texte) => pool.query(`CREATE OR REPLACE FUNCTION ${qi(schemaFin)}."F_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT '${texte}'::text $$`);
+  await version('1.0.0+ancienne');
+  const perimee = await appeler('CHUB.MOTEUR_FINANCEMENT.SANTE.LIRE', {}, false);
+  assert.equal(perimee.body.donnees.ok, false);
+  assert.equal(perimee.body.donnees.versionInstallee, '1.0.0+ancienne');
+  await version(sante.body.donnees.versionInstallee);
 
   // 3. Ouverture d'une enveloppe autonome de 2 000 € via le levier standard du moteur
   const envRes = await appeler('CHUB.MOTEUR_FINANCEMENT.LEVIER.EXECUTER', {

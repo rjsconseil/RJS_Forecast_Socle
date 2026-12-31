@@ -6,11 +6,11 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import pg from 'pg';
 import { _2m_assemble, _2m_createEngine, _2m_install } from '../../2m_moteur/2m_shell/2m_shell.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { createBiChubRouter } from '../../scripts/dispatcheur-bi-chub.mjs';
 import { httpIdentitySource, sqlIdentitySource } from '../../shared/exploitation/identity-directory.mjs';
 import { validerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 import { makeSocle } from './helpers.mjs';
 
 const listen = (server) => new Promise((done) => { server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}`)); });
@@ -44,17 +44,17 @@ test('Matérialisation · une procédure exclue calcule à la volée, puis repre
       client.release();
     }
   };
-  const kept = async () => (await pool.query('SELECT count(*)::integer AS total FROM "M_empreintes" WHERE procedure = $1::text', [target.nom])).rows[0].total;
+  const kept = async () => (await pool.query('SELECT count(*)::integer AS total FROM "M_fingerprints" WHERE procedure = $1::text', [target.nom])).rows[0].total;
 
   await run('enregistrer');
   assert.equal(await kept(), 1);
   assert.notEqual(await run(), 'direct');
 
-  await pool.query('CALL "M_PROC_regler_materialisation"($1::text, false, $2::text, true)', [target.nom, 'essai']);
+  await pool.query('CALL "M_PROC_set_materialization"($1::text, false, $2::text, true)', [target.nom, 'essai']);
   assert.equal(await kept(), 0, 'la purge retire ce qui était gardé');
   assert.equal(await run(), 'direct');
 
-  await pool.query('CALL "M_PROC_regler_materialisation"($1::text, true)', [target.nom]);
+  await pool.query('CALL "M_PROC_set_materialization"($1::text, true)', [target.nom]);
   await run('enregistrer');
   assert.equal(await kept(), 1);
   assert.notEqual(await run(), 'direct');

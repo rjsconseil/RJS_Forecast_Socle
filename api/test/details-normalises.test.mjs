@@ -8,12 +8,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { loadCatalogSchemas } from '../src/moteur/m_stockage/m_payload.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { loadCatalogSchemas } from '../../m_moteur/api/m_storage/m_payload.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -47,7 +47,7 @@ test('S5b · zéro colonne de plomberie OM sur les tables métier et catalogue P
       { table_name: 'SY_credentials', field_key: 'revokedSessions', detail_table: 'SY_revoked_sessions', read_fn: 'FUNC_SY_revoked_sessions', write_proc: 'PROC_SY_revoked_sessions', detail_type: 'object' },
     ]);
 
-    const { rows: stockages } = await c.query('SELECT stockage, count(*)::int AS n FROM \"M_colonnes\" GROUP BY stockage ORDER BY stockage');
+    const { rows: stockages } = await c.query('SELECT stockage, count(*)::int AS n FROM \"M_columns\" GROUP BY stockage ORDER BY stockage');
     const parStockage = Object.fromEntries(stockages.map((r) => [r.stockage, r.n]));
     assert.equal(parStockage.detail, 5);
     assert.ok(parStockage.constante >= 40, 'natures constantes déclarées dans PARAM_tables.kind');
@@ -141,7 +141,7 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "SY_revoked_sessions"')).rows[0].n, 2);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "M_envelope_abandonments"')).rows[0].n, 1);
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 2);
-      assert.equal((await c.query('SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE user_id = $1', [u])).rows[0].n, 4);
+      assert.equal((await c.query('SELECT count(*)::int AS n FROM \"M_object_meta\" WHERE user_id = $1', [u])).rows[0].n, 4);
 
       // Garde-fous des PROC_* : type invalide, attribut inconnu (perte), parent absent.
       await assert.rejects(
@@ -202,7 +202,7 @@ test('S5b · aller-retour fidèle des 3 détails (SY_revoked_sessions, FN_abando
     }]);
     await avecClient(essai.url, async (c) => {
       assert.equal((await c.query('SELECT count(*)::int AS n FROM "PT_corrections"')).rows[0].n, 0);
-      assert.equal((await c.query(`SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE table_name = 'PT_patrimoines' AND object_id = 'pat_1'`)).rows[0].n, 0);
+      assert.equal((await c.query(`SELECT count(*)::int AS n FROM \"M_object_meta\" WHERE table_name = 'PT_patrimoines' AND object_id = 'pat_1'`)).rows[0].n, 0);
     });
   } finally {
     await socle.close();
@@ -226,7 +226,7 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
 
   await avecClient(ancienne.url, async (c) => {
     await c.query(`
-      DROP TABLE \"M_objet_meta\", "SY_revoked_sessions", "M_envelope_abandonments", "PT_corrections" CASCADE;
+      DROP TABLE \"M_object_meta\", "SY_revoked_sessions", "M_envelope_abandonments", "PT_corrections" CASCADE;
       ALTER TABLE "SY_users"
         ADD COLUMN data_id text, ADD COLUMN data_revision bigint, ADD COLUMN "userId" text, ADD COLUMN kind text,
         ADD COLUMN provenance jsonb, ADD COLUMN "lastChange" jsonb, ADD COLUMN _forecast_json_nulls text[] NOT NULL DEFAULT '{}';
@@ -308,9 +308,9 @@ test('S5b · rechargerDepuis migre une base pré-S5b (data_revision, OM meta, 3 
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'SY_revoked_sessions').lignes, 1);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'M_envelope_abandonments').lignes, 1);
   assert.equal(cr2.recharge.tables.find((x) => x.table === 'PT_corrections').lignes, 1);
-  assert.ok(cr2.recharge.tables.find((x) => x.table === 'M_objet_meta').lignes >= 4);
+  assert.ok(cr2.recharge.tables.find((x) => x.table === 'M_object_meta').lignes >= 4);
   await avecClient(seconde.url, async (c) => {
-    const { rows: [{ n }] } = await c.query(`SELECT count(*)::int AS n FROM \"M_objet_meta\" WHERE user_id = 'usr_1'`);
+    const { rows: [{ n }] } = await c.query(`SELECT count(*)::int AS n FROM \"M_object_meta\" WHERE user_id = 'usr_1'`);
     assert.equal(n, 4);
   });
 });
@@ -329,7 +329,7 @@ test('S5b · le moteur refuse un champ de détail sans sa déclaration de lectur
 });
 
 test('Recherche unique · une ambiguïté empêche de choisir arbitrairement le premier objet', async () => {
-  const { DataManager } = await import('../src/moteur/m_stockage/m_gestionnaire.mjs');
+  const { DataManager } = await import('../../m_moteur/api/m_storage/m_manager.mjs');
   const store = { engine: { findBy: async () => [{ id: 'a' }, { id: 'b' }] } };
   const chercher = options => DataManager.prototype.findBy.call(store, 'credentials', 'login', 'test', options);
   await assert.rejects(chercher({ unique: true }), { code: 'UNIQUENESS_VIOLATION' });

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { duneApplication } from './helpers/applications.mjs';
 
@@ -17,7 +17,7 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
   try {
-    const { rows: traitements } = await c.query('SELECT nom, formules, fichier, "compileLe" FROM "M_traitements" ORDER BY nom');
+    const { rows: traitements } = await c.query('SELECT nom, formules, fichier, "compileLe" FROM "M_treatments" ORDER BY nom');
     assert.equal(traitements.filter((t) => !duneApplication(t)).length, 17);
     assert.ok(traitements.every((t) => t.compileLe !== null && t.formules.length > 0));
     const fSchema = `Financement_${essai.schema}`.slice(0, 63);
@@ -34,9 +34,9 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
     assert.equal(duSocle.length, 60);
     assert.equal(duSocle.filter((p) => p.tableResultat).length, 29);
 
-    // Chaque procédure de calcul recensée dans M_objets_sql doit figurer dans M_procedures.
+    // Chaque procédure de calcul recensée dans M_sql_objects doit figurer dans M_procedures.
     const { rows: objs } = await c.query(`
-      SELECT nom FROM "M_objets_sql"
+      SELECT nom FROM "M_sql_objects"
       WHERE sorte = 'procedure' AND nom ~ '^PROC_[A-Z]+_' AND nom NOT LIKE '%_lot'
       ORDER BY nom
     `);
@@ -54,7 +54,7 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
 
     const vieSynth = procs.find((p) => p.nom === 'PROC_MP_vie_synthese');
     assert.ok(vieSynth.formulesLues.includes('financement.sommeDesEnveloppes'));
-    assert.ok(vieSynth.tablesVersionnees.includes('M_formules'));
+    assert.ok(vieSynth.tablesVersionnees.includes('M_formulas'));
     assert.ok(vieSynth.tablesVersionnees.includes('REG_parameters'));
 
     const { rows: depRows } = await c.query(`
@@ -62,9 +62,9 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
              CASE WHEN l.procedure IS NULL THEN g.tables_lues ELSE p."tablesLues" END AS "tablesLues",
              CASE WHEN l.procedure IS NULL THEN g.formules_lues ELSE p."formulesLues" END AS "formulesLues",
              CASE WHEN l.procedure IS NULL THEN g.reglages_lus ELSE p."reglagesLus" END AS "reglagesLus"
-      FROM "M_lectures" l
+      FROM "M_readings" l
       LEFT JOIN "M_procedures" p ON p.nom = l.procedure
-      LEFT JOIN LATERAL "M_FUNC_graphe_sql"(l.texte) g ON l.procedure IS NULL
+      LEFT JOIN LATERAL "M_FUNC_sql_graph"(l.texte) g ON l.procedure IS NULL
       ORDER BY l.nom COLLATE "C"
     `);
     const graphe = Object.fromEntries(depRows.map((r) => [r.nom, r]));
@@ -79,7 +79,7 @@ test('M_procedures · catalogue exhaustif des 60 procédures du socle (29 à ré
   }
 });
 
-test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, total, enregistrer, deja_enregistre et invalidation O(1) via M_versions', async () => {
+test('M_procedures · cadre unique M_PROC_run_treatment : modes entrees, total, enregistrer, deja_enregistre et invalidation O(1) via M_versions', async () => {
   const essai = await ouvrirBaseEssai();
   const socle = await createSocle({ pgUrl: essai.url, modules: SOCLE_MODULES });
   const c = new pg.Client({ connectionString: essai.url });
@@ -142,13 +142,13 @@ test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, t
     assert.deepEqual(chaudRows.rows, froidRows.rows);
     await c.query('COMMIT');
 
-    // 6. Exécution des 4 lots complets via M_PROC_executer_lot
+    // 6. Exécution des 4 lots complets via M_PROC_run_batch
     await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
     for (const lot of ['PROC_CL_lot', 'PROC_FN_lot', 'PROC_MB_lot', 'PROC_MP_lot']) {
       await c.query(`CALL "${lot}"($1::text, $2::date, 'enregistrer')`, [uid, jour]);
     }
     await c.query('COMMIT');
-    const { rows: [cnt] } = await c.query('SELECT count(*)::int AS n FROM "M_empreintes" WHERE user_id = $1', [uid]);
+    const { rows: [cnt] } = await c.query('SELECT count(*)::int AS n FROM "M_fingerprints" WHERE user_id = $1', [uid]);
     assert.equal(cnt.n, 29);
   } finally {
     await c.end();
@@ -157,7 +157,7 @@ test('M_procedures · cadre unique M_PROC_executer_traitement : modes entrees, t
   }
 });
 
-test('Le graphe M_FUNC_graphe_sql suit les vues imbriquées, les fonctions récursives, les surcharges et les traitements @formule', async () => {
+test('Le graphe M_FUNC_sql_graph suit les vues imbriquées, les fonctions récursives, les surcharges et les traitements @formule', async () => {
   const essai = await ouvrirBaseEssai({ frais: true });
   const c = new pg.Client({ connectionString: essai.url });
   await c.connect();
@@ -176,8 +176,8 @@ test('Le graphe M_FUNC_graphe_sql suit les vues imbriquées, les fonctions récu
       CREATE FUNCTION "FUNC_ZZ_a"() RETURNS bigint LANGUAGE sql AS $$ SELECT "FUNC_ZZ_b"() $$;
     `);
     const { rows: [dep] } = await c.query(`
-      SELECT tables_lues, formules_lues, reglages_lus FROM "M_FUNC_graphe_sql"($1)
-    `, [`SELECT "FUNC_ZZ_a"(), "M_FUNC_reglage"('budget.centresStandards'), "M_FUNC_formule_sql"('exemple.future')`]);
+      SELECT tables_lues, formules_lues, reglages_lus FROM "M_FUNC_sql_graph"($1)
+    `, [`SELECT "FUNC_ZZ_a"(), "M_FUNC_setting"('budget.centresStandards'), "M_FUNC_formula_sql"('exemple.future')`]);
     assert.deepEqual(dep.tables_lues.sort(), ['MP_core_projects', 'MP_tasks', 'REG_parameters', 'REG_profile_parameters']);
     assert.deepEqual(dep.formules_lues, ['exemple.future']);
     assert.deepEqual(dep.reglages_lus, ['budget.centresStandards']);
@@ -193,14 +193,14 @@ test('M_procedures refuse les incohérences à la déclaration (fonction absente
   await c.connect();
   try {
     await assert.rejects(
-      c.query(`CALL "M_PROC_declarer_procedure"('CL', 'inexistante', 99, 'test.sql')`),
+      c.query(`CALL "M_PROC_declare_procedure"('CL', 'inexistante', 99, 'test.sql')`),
       /introuvable/,
     );
     await assert.rejects(
-      c.query(`CALL "M_PROC_declarer_procedure"('CL', 'periodes', 10, 'test.sql', 'periodes', 'f."cycleLinkId" || ''@'' || f."periodKey"', 'absent')`),
+      c.query(`CALL "M_PROC_declare_procedure"('CL', 'periodes', 10, 'test.sql', 'periodes', 'f."cycleLinkId" || ''@'' || f."periodKey"', 'absent')`),
       /colonne de tri inconnue/,
     );
-    await c.query(`CALL "M_PROC_declarer_procedure"('CL', 'periodes', 10, 'test.sql', 'periodes', 'f."cycleLinkId" || ''@'' || f."periodKey"', 'periodKey')`);
+    await c.query(`CALL "M_PROC_declare_procedure"('CL', 'periodes', 10, 'test.sql', 'periodes', 'f."cycleLinkId" || ''@'' || f."periodKey"', 'periodKey')`);
     const { rows: [p] } = await c.query(`SELECT "sqlCalcSelect", "sqlResSelect" FROM "M_procedures" WHERE nom = 'PROC_CL_periodes'`);
     assert.ok(p.sqlCalcSelect.endsWith('ORDER BY "periodKey"'));
     assert.ok(p.sqlResSelect.endsWith('ORDER BY r."periodKey"'));

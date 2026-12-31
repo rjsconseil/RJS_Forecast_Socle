@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, rejects } from './helpers.mjs';
 import { agregat, calcul } from '../src/produit/calculs/index.mjs';
-import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../src/moteur/m_reglages/m_calculs.mjs';
+import { calculsDeclares, exempleDe, FAMILLES_CALCULS, reinitialiserCalculs } from '../../m_moteur/api/m_settings/m_calculations.mjs';
 import { CHAMPS } from '../src/produit/champs.mjs';
-import { scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
+import { scan } from '../../m_moteur/api/m_services/m_introspection/m_screen_control.mjs';
 import { capReport } from '../src/modules/budget/lines.mjs';
 
 test('calculs du serveur : chacun a un nom unique, une famille, une description et des champs nommés', () => {

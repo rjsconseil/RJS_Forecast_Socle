@@ -1,5 +1,5 @@
 // Contrôle des seuils : une borne de saisie métier (rendement, inflation, horizon…) se déclare dans les seuils du grand
-// noyau (api/src/socle/seuils.mjs) et se règle dans Réglages › Paramètres du site › Bornes de saisie. Un appel
+// noyau (m_moteur/api/m_settings/m_thresholds.mjs) et se règle dans Réglages › Paramètres du site › Bornes de saisie. Un appel
 // `percent(…)` ou `integer(…)` du serveur avec des bornes chiffrées écrites en dur y échappe.
 //   npm run controle:seuils                 liste les bornes écrites en dur
 //   npm run controle:seuils -- --verifier   échoue si leur nombre dépasse le plafond (il ne peut que baisser)
@@ -20,7 +20,7 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 /** Les bornes chiffrées écrites en dur dans les sources du serveur. */
 export function releveSeuils() {
   const out = [];
-  for (const file of walk(path.join(root, 'api/src')).filter((f) => f.endsWith('.mjs'))) {
+  for (const file of ['api/src', 'm_moteur'].flatMap((d) => walk(path.join(root, d))).filter((f) => f.endsWith('.mjs'))) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const src = fs.readFileSync(file, 'utf8');
     const lignes = src.split('\n');
@@ -38,7 +38,7 @@ export const plafond = () => (!fs.existsSync(PLAFOND_PATH) ? Infinity : JSON.par
 export function verifier(releve = releveSeuils()) {
   const max = plafond();
   return releve.length > max
-    ? [`${releve.length} bornes de saisie écrites en dur, plus que le plafond (${max}). Déclare la borne dans api/src/socle/seuils.mjs et lis-la avec seuilEnVigueur(…).`]
+    ? [`${releve.length} bornes de saisie écrites en dur, plus que le plafond (${max}). Déclare la borne dans m_moteur/api/m_settings/m_thresholds.mjs et lis-la avec seuilEnVigueur(…).`]
     : [];
 }
 

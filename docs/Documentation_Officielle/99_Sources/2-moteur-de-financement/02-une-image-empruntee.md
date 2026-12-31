@@ -18,7 +18,7 @@ Le Moteur de Financement est construit sur le même dessin. On peut donc lui pr�
 | **Partie générale**, F1 à F5 | Le bloc | Elle assemble, range, écrit, calcule et répond. Elle ne sait pas ce qu'est une enveloppe. | Moteur Général |
 | **Partie orientée Forecast**, F6 à F10 | L'équipement ajouté pour financer | Les échéances, les enveloppes, leur répartition, les décisions, la fin de vie. | Moteur Forecast |
 | **Pistons `F_EXT_`** | Les emplacements prévus pour l'hôte | L'hôte y branche ses mouvements, ses mots, sa période, son propre rangement. | `M_EXT_` |
-| **`F_settings`, `F_formulas`** | Les réglages d'usine | La valeur d'origine de chaque réglage et de chaque formule. | `M_reglages`, `M_formules` |
+| **`F_settings`, `F_formulas`** | Les réglages d'usine | La valeur d'origine de chaque réglage et de chaque formule. | `M_settings`, `M_formulas` |
 | **Code `f_` et module N2** | L'enveloppe et les câbles | Le JavaScript qui actionne la base, et le relais qui le branche sur Forecast. | m_shell |
 
 La partie générale est le vrai bloc, comme dans le premier moteur. Un test le démontre : on y a monté un organe de **prêts** à la place des enveloppes, et il fonctionne.
@@ -33,8 +33,9 @@ Dans le Moteur du site, le programme est rangé à part, dans des tables sans pr
 | `F_formula_values` | La cartographie, côté calculs | Les formules changées, pour tous | `REG_parameters` |
 | `F_envelope_rules` | La consigne donnée à un réservoir le jour où on le pose | Les règles que chaque enveloppe a reçues à son ouverture | `FN_envelope_rules` |
 | `F_receipts` | Le carnet de reçus | Les créations déjà faites, pour ne pas les refaire | `SY_creation_requests` |
+| `F_setting_history` | Le carnet des reprogrammations | Chaque changement de réglage : quand, par qui, avant, après | `REG_settings_journal` |
 
-Le carnet des reprogrammations, les cartographies sauvegardées et la liste de ceux qui ont accès à la prise n'ont pas d'équivalent ici. Le moteur laisse ce soin à son hôte. Le chapitre 6 y revient, et le chapitre 25 en mesure la conséquence.
+Les cartographies sauvegardées et la liste de ceux qui ont accès à la prise n'ont pas d'équivalent ici. Le moteur laisse ce soin à son hôte. Son carnet, lui, ne note que les réglages : un changement de formule n'y laisse pas de trace. Le chapitre 6 y revient.
 
 ## Même mécanique, autre conduite
 
@@ -55,7 +56,7 @@ Voici ce qui distingue vraiment les deux moteurs. Le premier est né dans RJS Fo
 **Branché**, il laisse à l'hôte ce que l'hôte sait déjà faire : garder les objets, calculer les lectures, tenir les réglages. Il garde ce qui est à lui, les règles du financement.
 
 :::branchement Le montage choisi par le site aujourd'hui
-RJS Forecast emploie le second montage, et l'emploie à fond : il fournit les objets, les lectures et les réglages. La base `F_` n'a donc rien à faire pour l'instant. Tout le code des règles, lui, est celui du moteur.
+Au 30 décembre 2026, RJS Forecast se sert des deux. Il garde chez lui les objets, les réglages et les dépenses, comme dans le second montage. Mais il laisse le moteur calculer dans sa propre base, comme dans le premier : le site y verse ce qu'il faut compter, et relit les résultats (chapitre 23).
 :::
 
 ## Jusqu'où va l'image

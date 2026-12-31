@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle } from './helpers.mjs';
-import { composer, FORMATS_DE_VALEUR, trousDe } from '../../shared/moteur/m_texte.mjs';
-import { composerEnVigueur, TEXTES_ORIGINE, validateTextes } from '../src/moteur/m_services/m_texte/m_index.mjs';
-import { sourcesDesTextes } from '../src/moteur/m_services/m_texte/m_sources.mjs';
+import { composer, FORMATS_DE_VALEUR, trousDe } from '../../m_moteur/shared/m_text.mjs';
+import { composerEnVigueur, TEXTES_ORIGINE, validateTextes } from '../../m_moteur/api/m_services/m_text/m_index.mjs';
+import { sourcesDesTextes } from '../../m_moteur/api/m_services/m_text/m_sources.mjs';
 
 test('moteur : trous de format, de nom et de liste, avec et sans outils', () => {
   const outils = {
@@ -70,7 +70,7 @@ test('sources du contenu : les trous branchés disent leur format, leur liste et
 test('noms d’origine : chaque {nom:} des textes d’origine nomme un champ, un calcul ou une saisie de Réglages › Calculs', async () => {
   const { socle } = await makeSocle();
   socle.stateOf({});
-  const { parametreDuNomDe } = await import('../src/moteur/m_services/m_texte/m_catalogue.mjs');
+  const { parametreDuNomDe } = await import('../../m_moteur/api/m_services/m_text/m_catalog.mjs');
   const noms = TEXTES_ORIGINE.flatMap((x) => [...trousDe(x.texte).noms].map((n) => [x.cle, n]));
   assert.ok(noms.length > 0);
   for (const [cle, n] of noms) assert.ok(parametreDuNomDe(n), `${cle} : {nom:${n}} ne nomme rien`);

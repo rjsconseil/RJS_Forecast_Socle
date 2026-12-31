@@ -7,7 +7,7 @@
 //     `mon-projet-de-vie`, `famille`, `financer`, et futures applications).
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
-import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, chargerPiece } from '../../../m_moteur/shared/m_registrations.mjs';
 import { DEMANDES_MIDDLEWARES_EXPLOITATION_N2 } from '../modules/exploitation/index.mjs';
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({
@@ -261,7 +261,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.AA.COLLECTION.DETAIL.LIRE', 'applications', 'applications', 'GET', '/api/aa/:app/:collection/:id', 'aa', { projection: PROJECTION_AA_DETAIL }),
   d('CHUB.AA.COLLECTION.MODIFIER', 'applications', 'applications', 'PUT', '/api/aa/:app/:collection/:id', 'aa', { revision: true, projection: PROJECTION_AA_ITEM }),
 
-  // Domaine 20 et suivants — Middlewares N2 d'exploitation (`exploitation/index.mjs`) et applications N3 inscrites.
+  // Domaine 20 et suivants — Middlewares N2 d'exploitation (`api/src/modules/exploitation/index.mjs`) et applications N3 inscrites.
   ...demandesMiddlewaresExploitation,
   ...demandesDesApplications,
 ]);

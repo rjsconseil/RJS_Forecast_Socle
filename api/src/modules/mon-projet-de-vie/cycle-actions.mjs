@@ -17,8 +17,8 @@
 // Une nouvelle action du site = une ligne du catalogue. Une commande absente du catalogue paraît dans « Autres
 // actions » avec son nom, pour que rien d'enregistré ne manque ; les commandes sans effet sur un cycle (préférences,
 // tâches sans argent, réglages techniques) sont écartées.
-import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { m_jourLocal, m_reconstituerActions, m_regrouperActions } from '../../moteur/m_cycles/m_cloture.mjs';
+import { objectById } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
+import { m_localDay, m_rebuildActions, m_groupActions } from '../../../../m_moteur/api/m_cycles/m_closure.mjs';
 import {
   budgetOfEnvelope, CADENCE_LABEL, capsMapOf, costCenterIdOf, envelopeOf, occurrenceDates,
   operationAccountingDateOf, operationRealizedDateOf, OVERRUN_REASONS, standardCostCenterOf,
@@ -26,7 +26,7 @@ import {
 import { envelopeSourceOf } from '../financement/api.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { frDate, sum, fmt } from './format.mjs';
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
 
 /** Catégories, de la plus proche de l'argent du cycle à la plus lointaine. */
 /** Noms des catégories : liste système « Catégories du suivi de clôture » (Réglages › Formats et listes). */
@@ -53,7 +53,7 @@ const COLLECTIONS = {
   costCenter: 'costCenters', coreProject: 'coreProjects', bpmComposition: 'bpmCompositions',
 };
 /** Jour local d'un horodatage. */
-const dayOf = m_jourLocal;
+const dayOf = m_localDay;
 const humanize = (command) => command.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 const isPlannedEntry = (o) => (o.entryStatus ? o.entryStatus === ETATS.statutSaisie.planned : !PREDICATS_ETATS.estMouvementRegle(o.status) || !!o.closedAt || o.lastChange?.command === 'realizeOperation');
@@ -234,7 +234,7 @@ export function cycleActions(state, userId, period, x) {
     return { category, command, verb: spec.verb(hit.o), at, source, objectId: hit.o.id, ...describe(hit.kind, hit.o) };
   }
 
-  const { items, journalFrom, complete } = m_reconstituerActions(state, {
+  const { items, journalFrom, complete } = m_rebuildActions(state, {
     userId,
     since: period.start,
     collections: Object.values(COLLECTIONS),
@@ -244,7 +244,7 @@ export function cycleActions(state, userId, period, x) {
 }
 
 /** Une action par commande, objet et jour : les répétitions (plafonds réglés plusieurs fois) se comptent. */
-export const regrouperLesActions = m_regrouperActions;
+export const regrouperLesActions = m_groupActions;
 
 /** Total des plafonds d'un réglage de plafonds (montants du réglage tels que journalisés). */
 export const totalDesPlafonds = (caps) => sum(caps, (c) => c);

@@ -1,7 +1,7 @@
 // Règle « l'API ne fait qu'ajouter » (11/12/2026) : plusieurs interfaces (dont l'archive BPM-Astra) parlent au même
 // back office ; on ajoute des routes et des champs, on n'en retire ni n'en renomme jamais un. Ce module repère les
 // retraits entre deux photos : routes de l'API (api/test/contrat/routes-api.json) et champs des réponses de recette
-// (web/src/app/bpm/testing/api-fixtures.json).
+// (web/src/app/mon-projet-de-vie/testing/api-fixtures.json).
 
 /** Les routes présentes avant et absentes maintenant (« MÉTHODE /api/… »), tous modules confondus. */
 export function routesRetirees(avant, maintenant) {
@@ -41,6 +41,9 @@ const INVENTAIRES = Object.freeze({
   'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:envelope|figures|target|envelopeId)(?:\.|$)/,
 });
 
+/** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */
+const INTERNES = new Set(['_viaOpsEvent', '_depuisPivotOutil']);
+
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
 export function champsChubRetires(avant, maintenant) {
   const retires = [];
@@ -48,7 +51,7 @@ export function champsChubRetires(avant, maintenant) {
     const apres = maintenant?.[demande];
     if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
     for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
-      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
     }
   }
   return retires.sort();

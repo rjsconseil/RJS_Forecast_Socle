@@ -14,8 +14,8 @@ export interface NuitDuSite {
   erreurs: { etape: string; message: string }[];
 }
 
-/** `jamais` : aucune nuit notée ; `retard` : la dernière date de plus de 36 heures ; sinon l'issue de la dernière. */
-export type EtatDesNuits = 'ok' | 'anomalies' | 'echec' | 'retard' | 'jamais';
+/** `coupees` : sauvegardes arrêtées par réglage ; `jamais` : aucune nuit notée ; `retard` : la dernière date de plus de 36 heures ; sinon l'issue de la dernière. */
+export type EtatDesNuits = 'ok' | 'anomalies' | 'echec' | 'retard' | 'jamais' | 'coupees';
 export interface EtatDuSite { etat: EtatDesNuits; derniereSauvegardeLe: string | null; nuits: NuitDuSite[] }
 
 /** Ce que dit chaque état, et ce qu'il y a à faire. */
@@ -24,5 +24,6 @@ export const ETATS_LISIBLES: Readonly<Record<EtatDesNuits, { nom: string; consei
   anomalies: { nom: 'À regarder', conseil: 'La sauvegarde est bonne, mais le contrôle a trouvé une anomalie dans les données.' },
   echec: { nom: 'En échec', conseil: 'Le travail de la dernière nuit n’est pas allé au bout.' },
   retard: { nom: 'En retard', conseil: 'Aucune nuit notée depuis plus de 36 heures. Le travail reprend à la prochaine ouverture de session du poste.' },
+  coupees: { nom: 'Coupées', conseil: 'Les sauvegardes automatiques sont arrêtées par réglage (SOCLE_SAUVEGARDES=non). Tes données ne sont plus copiées.' },
   jamais: { nom: 'Pas encore lancé', conseil: 'Le travail de la nuit n’a pas encore tourné sur ce poste.' },
 };

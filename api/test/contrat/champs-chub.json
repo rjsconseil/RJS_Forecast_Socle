@@ -15150,7 +15150,6 @@
   },
   "CHUB.OPS.GOUVERNANCE.LACUNES.CREER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "category": "texte",
       "deliverableId": "texte",
       "description": "facultatif",
@@ -15810,8 +15809,6 @@
   },
   "CHUB.OPS.TICKETS.CREER": {
     "entree": {
-      "_depuisPivotOutil": "facultatif",
-      "_viaOpsEvent": "facultatif",
       "assignee": "facultatif",
       "author": "facultatif",
       "closedAt": "facultatif",
@@ -16062,7 +16059,6 @@
   },
   "CHUB.OPS.TICKETS.COMMENTER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "author": "facultatif",
       "eventType": "facultatif",
       "id": "texte",
@@ -16722,9 +16718,41 @@
       "replayed": "oui-non"
     }
   },
-  "CHUB.2IAM.MANUELS.LISTER": {
+  "CHUB.2IAM.CHUBS.LISTER": {
     "entree": {},
     "sortie": {
+      "chubs": "liste",
+      "chubs[]": "objet",
+      "chubs[].active": "oui-non",
+      "chubs[].applications": "vide",
+      "chubs[].chubId": "texte",
+      "chubs[].delivery": "texte",
+      "chubs[].financingSchema": "texte",
+      "chubs[].id": "texte",
+      "chubs[].name": "texte",
+      "chubs[].principal": "oui-non",
+      "chubs[].replicas": "nombre",
+      "items": "liste",
+      "items[]": "objet",
+      "items[].active": "oui-non",
+      "items[].applications": "vide",
+      "items[].chubId": "texte",
+      "items[].delivery": "texte",
+      "items[].financingSchema": "texte",
+      "items[].id": "texte",
+      "items[].name": "texte",
+      "items[].principal": "oui-non",
+      "items[].replicas": "nombre",
+      "source": "texte",
+      "total": "nombre"
+    }
+  },
+  "CHUB.2IAM.MANUELS.LISTER": {
+    "entree": {
+      "chubId": "facultatif"
+    },
+    "sortie": {
+      "chubId": "texte",
       "items": "liste",
       "items[]": "objet",
       "items[].appCode": "texte",
@@ -16742,11 +16770,13 @@
   },
   "CHUB.2IAM.MANUEL.LIRE": {
     "entree": {
-      "appCode": "texte"
+      "appCode": "texte",
+      "chubId": "facultatif"
     },
     "sortie": {
       "appCode": "texte",
       "cheminRelatif": "texte",
+      "chubId": "texte",
       "id2iamService": "texte",
       "manuel": "objet",
       "manuel.appCode": "texte",
@@ -16806,10 +16836,12 @@
   },
   "CHUB.2IAM.IDS.POOL.LIRE": {
     "entree": {
+      "chubId": "facultatif",
       "cle": "texte"
     },
     "sortie": {
       "cheminRelatif": "texte",
+      "chubId": "texte",
       "cle": "texte",
       "genereLe": "horodatage",
       "id2iamService": "texte",
@@ -16848,9 +16880,11 @@
   "CHUB.2IAM.REGISTRE.VALIDER": {
     "entree": {
       "appCode": "texte",
+      "chubId": "facultatif",
       "manuel": "facultatif"
     },
     "sortie": {
+      "chubId": "texte",
       "erreurs": "liste",
       "namespace": "texte",
       "ok": "oui-non",
@@ -16862,8 +16896,11 @@
     }
   },
   "CHUB.2IAM.LOGS.STATS": {
-    "entree": {},
+    "entree": {
+      "chubId": "facultatif"
+    },
     "sortie": {
+      "chubId": "texte",
       "parAction": "liste",
       "parAction[]": "objet",
       "parAction[].backendActionId": "texte",
@@ -16873,14 +16910,17 @@
       "parAction[].ok": "nombre",
       "parAction[].p95Ms": "texte",
       "parAction[].total": "nombre",
-      "source": "texte"
+      "source": "texte",
+      "total": "nombre"
     }
   },
   "CHUB.2IAM.LOGS.DETAIL": {
     "entree": {
+      "chubId": "facultatif",
       "runId": "texte"
     },
     "sortie": {
+      "chubId": "texte",
       "item": "objet",
       "item.actorId": "texte",
       "item.actorType": "texte",
@@ -16911,14 +16951,17 @@
     "entree": {
       "appCode": "facultatif",
       "backendActionId": "texte",
+      "chubId": "facultatif",
       "limite": "facultatif",
       "runId": "facultatif",
       "triggerUiId": "facultatif"
     },
     "sortie": {
+      "chubId": "texte",
       "filtres": "objet",
       "filtres.appCode": "vide",
       "filtres.backendActionId": "texte",
+      "filtres.chubId": "texte",
       "filtres.limite": "nombre",
       "filtres.runId": "vide",
       "filtres.triggerUiId": "vide",
@@ -16953,11 +16996,13 @@
   },
   "CHUB.2IAM.PROJECTION.LIRE": {
     "entree": {
+      "chubId": "facultatif",
       "idProjet": "texte"
     },
     "sortie": {
       "checksumSeq": "nombre",
       "checksumSha256": "texte",
+      "chubId": "texte",
       "couvertureIso": "objet",
       "couvertureIso.nbControles": "nombre",
       "couvertureIso.nbControlesActifs": "nombre",
@@ -16985,10 +17030,12 @@
   "CHUB.2IAM.SITEMAP.LIRE": {
     "entree": {
       "arrivee": "texte",
+      "chubId": "facultatif",
       "depart": "texte",
       "idProjet": "texte"
     },
     "sortie": {
+      "chubId": "texte",
       "idProjet": "texte",
       "plusCourtChemin": "objet",
       "plusCourtChemin.arrivee": "texte",
@@ -17054,10 +17101,12 @@
   },
   "CHUB.2IAM.ECRANS.LIRE": {
     "entree": {
+      "chubId": "facultatif",
       "codeEcran": "facultatif",
       "idProjet": "texte"
     },
     "sortie": {
+      "chubId": "texte",
       "ecrans": "liste",
       "ecrans[]": "objet",
       "ecrans[].code_ecran": "texte",
@@ -17116,9 +17165,11 @@
   },
   "CHUB.2IAM.COUVERTURE_ISO.LIRE": {
     "entree": {
+      "chubId": "facultatif",
       "idProjet": "texte"
     },
     "sortie": {
+      "chubId": "texte",
       "controles": "objet",
       "controles.nbActifs": "nombre",
       "controles.nbAvecContratAmont": "nombre",
@@ -17137,6 +17188,7 @@
   },
   "CHUB.2IAM.COHERENCE.AUDITER": {
     "entree": {
+      "chubId": "facultatif",
       "idProjet": "texte"
     },
     "sortie": {
@@ -17147,6 +17199,7 @@
       "audit.nbErreurs": "nombre",
       "audit.ok": "oui-non",
       "audit.parfait": "oui-non",
+      "chubId": "texte",
       "idProjet": "texte",
       "integrite": "objet",
       "integrite.anomalies": "liste",
@@ -17161,6 +17214,7 @@
   "CHUB.2IAM.PROTOCOLE.EXECUTER": {
     "entree": {
       "autoNaviguer": "oui-non",
+      "chubId": "facultatif",
       "cible": "nombre",
       "depart": "texte",
       "etapes": "facultatif",
@@ -17186,6 +17240,7 @@
       "_2iamResult.targetUiId": "texte",
       "_2iamResult.triggerSeq": "nombre",
       "_2iamResult.triggerUiId": "texte",
+      "chubId": "texte",
       "gatewayUrl": "texte",
       "idProjet": "texte",
       "logId": "texte",
@@ -35425,7 +35480,6 @@
   },
   "CHUB.PRG.LACUNES.CREER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "category": "texte",
       "deliverableId": "texte",
       "description": "texte",
@@ -35782,8 +35836,6 @@
   },
   "CHUB.PRG.TICKETS.CREER": {
     "entree": {
-      "_depuisPivotOutil": "facultatif",
-      "_viaOpsEvent": "facultatif",
       "assignee": "facultatif",
       "author": "facultatif",
       "closedAt": "facultatif",
@@ -35907,7 +35959,6 @@
   },
   "CHUB.PRG.TICKETS.COMMENTER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "author": "facultatif",
       "eventType": "texte",
       "id": "texte",
@@ -40282,11 +40333,13 @@
   },
   "CHUB.DEV.MANUEL_2IAM.LIRE": {
     "entree": {
-      "appCode": "texte"
+      "appCode": "texte",
+      "chubId": "facultatif"
     },
     "sortie": {
       "appCode": "texte",
       "cheminRelatif": "texte",
+      "chubId": "texte",
       "id2iamService": "texte",
       "manuel": "objet",
       "manuel.appCode": "texte",
@@ -40348,14 +40401,17 @@
     "entree": {
       "appCode": "facultatif",
       "backendActionId": "texte",
+      "chubId": "facultatif",
       "limite": "facultatif",
       "runId": "facultatif",
       "triggerUiId": "facultatif"
     },
     "sortie": {
+      "chubId": "texte",
       "filtres": "objet",
       "filtres.appCode": "vide",
       "filtres.backendActionId": "texte",
+      "filtres.chubId": "texte",
       "filtres.limite": "nombre",
       "filtres.runId": "vide",
       "filtres.triggerUiId": "vide",
@@ -40985,6 +41041,7 @@
       "topologie.chubs[].principal": "oui-non",
       "topologie.chubs[].replicas": "nombre",
       "topologie.chubs[].schema": "texte",
+      "topologie.chubs[].sessionSecretEnv": "vide",
       "topologie.chubs[].url": "texte",
       "topologie.facade": "objet",
       "topologie.facade.host": "texte",
@@ -41149,6 +41206,7 @@
       "topologieProposee.chubs[].principal": "oui-non",
       "topologieProposee.chubs[].replicas": "nombre",
       "topologieProposee.chubs[].schema": "texte",
+      "topologieProposee.chubs[].sessionSecretEnv": "vide",
       "topologieProposee.chubs[].url": "texte",
       "topologieProposee.facade": "objet",
       "topologieProposee.facade.host": "texte",
@@ -41318,6 +41376,7 @@
       "topologie.chubs[].principal": "oui-non",
       "topologie.chubs[].replicas": "nombre",
       "topologie.chubs[].schema": "texte",
+      "topologie.chubs[].sessionSecretEnv": "vide",
       "topologie.chubs[].url": "texte",
       "topologie.facade": "objet",
       "topologie.facade.host": "texte",

@@ -11,10 +11,10 @@
 import { createServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
-import { createHttpHandler } from '../api/src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 

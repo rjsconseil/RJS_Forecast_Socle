@@ -377,7 +377,7 @@
     "page": 30
    }
   ],
-  "M_formules": [
+  "M_formulas": [
    {
     "num": "4",
     "page": 21
@@ -429,7 +429,7 @@
     "page": 33
    }
   ],
-  "m_rechargerDepuis": [
+  "m_reloadFrom": [
    {
     "num": "4.1",
     "page": 23
@@ -493,13 +493,13 @@
     "page": 25
    }
   ],
-  "M_VIEW_garanties": [
+  "M_VIEW_guarantees": [
    {
     "num": "6",
     "page": 30
    }
   ],
-  "M_VIEW_orphelins": [
+  "M_VIEW_orphans": [
    {
     "num": "6",
     "page": 30

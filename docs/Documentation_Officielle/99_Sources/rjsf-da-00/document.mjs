@@ -54,7 +54,7 @@ export default {
     ['RJSF-DEV-01', '**Usine de construction** — `Forge Forecast` N3 sur Jambe 2 (`14` N2 livrés = `6 ops-*` + `8 dev-*` + 2IAM `:3430`, `98_Travail/` v0.1)'],
     ['RJSF-DA-01', '**Bible Jambe 1** — Plateforme Forecast livrée nue + démonstrations (`02_Architecture/2_Plateforme_Forecast/`, v1.1)'],
     ['RJSF-DA-02', '**Bible Jambe 2** — Plateforme Forecast d’Exploitation livrée complète (`02_Architecture/3_Plateforme_Forecast_Exploitation/`, v1.2)'],
-    ['RJSF-MR-01 / MR-02 / MD-01', '**Socle & Moteurs** — Manuels `M_`, `F_` (`:3440`) et Guide Développeur (`02_Architecture/1_Socle_et_Moteurs/`, v1.1)'],
+    ['RJSF-MR-01 / MR-02 / MD-01', '**Socle & Moteurs** — Manuels `M_`, `F_` (`:3440`) v1.2 et Guide Développeur v1.1 (`02_Architecture/1_Socle_et_Moteurs/`)'],
     ['RJSF-DE-01..03', 'Spécifications détaillées Jambe 2 (Exploitation, Topologie JSON Bi-CHUB, Pivot `EP_OUT_tool_states`)'],
     ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-IF0-0001..PF-IF0-0135, PF-IF1-0001..PF-IF1-0055, PF-CHF-0001..PF-CHF-0037, PF-CHS-0001..PF-CHS-0070, …)'],
   ],

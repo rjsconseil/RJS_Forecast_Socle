@@ -5,29 +5,29 @@
       "cle": "1-moteur-du-site",
       "reference": "RJSF-MR-01",
       "titre": "Moteur du site",
-      "version": "1.1",
+      "version": "1.2",
       "etat": "version officielle",
-      "date": "26 décembre 2026",
+      "date": "31 décembre 2026",
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-01_Moteur-du-site_Manuel-de-reference.pdf",
       "pages": 128,
       "figures": 50,
-      "taillePdf": 5802236,
-      "empreinteSources": "4b819e61f9be04594af9a60ac7def4051148efe460a19669e3e6d924a9409751",
-      "empreintePdf": "4d4c2b8678a730afff2f5672e9a2fc6451498e6b2e662f507009a962b64210cc"
+      "taillePdf": 5808071,
+      "empreinteSources": "b59029f0f84da192831bf8a59b4ff25c577e21b95e44d23c175c7c7d0f85cfc3",
+      "empreintePdf": "8cd3442b1b7e83d19da6ead793f5d494a787da81c9c2e6fd787e4f662edad3b8"
     },
     {
       "cle": "2-moteur-de-financement",
       "reference": "RJSF-MR-02",
       "titre": "Moteur de Financement",
-      "version": "1.1",
+      "version": "1.2",
       "etat": "version officielle",
-      "date": "26 décembre 2026",
+      "date": "31 décembre 2026",
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf",
-      "pages": 118,
+      "pages": 119,
       "figures": 47,
-      "taillePdf": 4683524,
-      "empreinteSources": "a8485f7e5a2ed54ec1e9d4999cecd5df20c9f63c94c2664afcecc52cb56572aa",
-      "empreintePdf": "65e2638c70472ea36433395a7b7d76a9f61fff51718f9577df4d34103a1f3de2"
+      "taillePdf": 4722379,
+      "empreinteSources": "65ccac8765e8426492aa5948c933c12ce3d770e0a5fc099484707439bee40ee7",
+      "empreintePdf": "ab8d03b97bb2c0a5165c9af187213b222ef6b2169a0e3fba47ecb25838d417ec"
     },
     {
       "cle": "3-architecture-plateforme",
@@ -39,9 +39,9 @@
       "pdf": "02_Architecture/2_Plateforme_Forecast/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf",
       "pages": 47,
       "figures": 7,
-      "taillePdf": 2506922,
-      "empreinteSources": "779d9802ef0a4e3622afabe575c5cc4b488c939ed08eaf5c71ad5bb33674ad0e",
-      "empreintePdf": "e78c607c1beb0876c88481d04309ddc37bc2f0746d4ba9b5bbef1e8c6db31a8a"
+      "taillePdf": 2507862,
+      "empreinteSources": "ce01875e2dd21cfb2fdb8bae8b1135d5e5753b4c6dcaa3ee50bfaf9eae7c56b1",
+      "empreintePdf": "755817dd83528dff5512561df0475f58014349123caee3d63d1b6eaf1663033a"
     },
     {
       "cle": "4-guide-developpeur-parametreur",
@@ -53,9 +53,9 @@
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf",
       "pages": 40,
       "figures": 5,
-      "taillePdf": 1978743,
-      "empreinteSources": "1ee4bc479436e2abae16959543e224402ac70282f33c974b4999f8ccd2de5ec0",
-      "empreintePdf": "5bd9c8784c281947d9f2629bbd30b35b3f567bdc4f738cd7be03e3365c8dc7d3"
+      "taillePdf": 1979038,
+      "empreinteSources": "1685725aa830e5c3ceaa6f5f620ed918bd6693c5450c76c59d2123e8e2e86549",
+      "empreintePdf": "f3c99a1d2237685e7c7abbc513650d92a83cb9f1c7a8ac6bf7d92ed0dbc63957"
     }
   ]
 }

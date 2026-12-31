@@ -1,13 +1,13 @@
-// Partition partagée (m_partage.mjs) et lecture à une date (`socle.lectureAu`) : deux fondations génériques, vérifiées
+// Partition partagée (m_sharing.mjs) et lecture à une date (`socle.lectureAu`) : deux fondations génériques, vérifiées
 // avec une application d'essai (un club et ses adhérents) qui n'appartient à aucun produit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { setTimeout as attendre } from 'node:timers/promises';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
-import { verifierPartage } from '../src/moteur/m_services/m_partage.mjs';
-import { m_datesOccurrences, m_moyenneMensuelle } from '../../shared/moteur/m_temps.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
+import { verifierPartage } from '../../m_moteur/api/m_services/m_sharing.mjs';
+import { m_occurrenceDates, m_monthlyAverage } from '../../m_moteur/shared/m_time.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { at, camille, key, makeSocle, makeUser, sqlEssai } from './helpers.mjs';
@@ -186,7 +186,7 @@ test('cadence trimestrielle · la base et le site donnent les mêmes dates', asy
   for (const first of ['2024-11-30', '2025-01-31', '2026-03-15']) {
     for (const last of [null, '2026-08-31']) {
       for (const [from, to] of [['2024-01-01', '2024-12-31'], ['2026-02-01', '2026-11-30'], ['2027-02-01', '2029-02-28']]) {
-        const attendu = m_datesOccurrences({ first, last, cadence: 'quarterly' }, from, to);
+        const attendu = m_occurrenceDates({ first, last, cadence: 'quarterly' }, from, to);
         const rows = await sqlEssai(pgUrl, `SELECT to_char(d, 'YYYY-MM-DD') AS d FROM "M_FUNC_occurrences"($1::date, 'quarterly', $2::date, $3::date, $4::date) d ORDER BY d`, [first, last, from, to]);
         assert.deepEqual(rows.map((r) => r.d), attendu, `${first} → ${last} sur ${from}..${to}`);
         comparees += attendu.length;
@@ -194,5 +194,5 @@ test('cadence trimestrielle · la base et le site donnent les mêmes dates', asy
     }
   }
   assert.ok(comparees > 20);
-  assert.equal(m_moyenneMensuelle(30000, 'quarterly'), 10000);
+  assert.equal(m_monthlyAverage(30000, 'quarterly'), 10000);
 });

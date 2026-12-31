@@ -833,6 +833,12 @@
     "page": 46
    }
   ],
+  "m_caps": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
   "m_cycles": [
    {
     "num": "2.2",
@@ -869,25 +875,19 @@
     "page": 19
    }
   ],
+  "m_envelopes": [
+   {
+    "num": "2.2",
+    "page": 18
+   }
+  ],
   "M_envelopes": [
    {
     "num": "2.3",
     "page": 19
    }
   ],
-  "m_enveloppes": [
-   {
-    "num": "2.2",
-    "page": 18
-   }
-  ],
-  "M_etats": [
-   {
-    "num": "4.2",
-    "page": 29
-   }
-  ],
-  "M_EXT_0_mouvements": [
+  "M_EXT_0_movements": [
    {
     "num": "2.5",
     "page": 21
@@ -897,7 +897,7 @@
     "page": 41
    }
   ],
-  "m_installerAutonome": [
+  "m_installStandalone": [
    {
     "num": "2",
     "page": 16
@@ -947,33 +947,13 @@
     "page": 40
    }
   ],
-  "M_lectures": [
-   {
-    "num": "1.3",
-    "page": 13
-   },
-   {
-    "num": "6",
-    "page": 40
-   },
-   {
-    "num": "6.3",
-    "page": 42
-   }
-  ],
-  "m_plafonds": [
-   {
-    "num": "2.2",
-    "page": 18
-   }
-  ],
   "m_primitives": [
    {
     "num": "2.2",
     "page": 18
    }
   ],
-  "M_PROC_ouvrir_lots": [
+  "M_PROC_open_batches": [
    {
     "num": "1.4",
     "page": 14
@@ -993,7 +973,27 @@
     "page": 40
    }
   ],
-  "m_rechargerDepuis": [
+  "M_readings": [
+   {
+    "num": "1.3",
+    "page": 13
+   },
+   {
+    "num": "6",
+    "page": 40
+   },
+   {
+    "num": "6.3",
+    "page": 42
+   }
+  ],
+  "M_relations": [
+   {
+    "num": "1.4",
+    "page": 14
+   }
+  ],
+  "m_reloadFrom": [
    {
     "num": "2",
     "page": 16
@@ -1012,24 +1012,18 @@
    },
    {
     "num": "8.1",
-    "page": 55
+    "page": 54
    },
    {
     "num": "8.2",
     "page": 56
    }
   ],
-  "M_reglages": [
+  "M_settings": [
    {
     "num": "1.3",
     "page": 13
    },
-   {
-    "num": "1.4",
-    "page": 14
-   }
-  ],
-  "M_relations": [
    {
     "num": "1.4",
     "page": 14
@@ -1055,6 +1049,12 @@
    {
     "num": "6.1",
     "page": 40
+   }
+  ],
+  "M_states": [
+   {
+    "num": "4.2",
+    "page": 29
    }
   ],
   "M_store": [
@@ -1101,7 +1101,7 @@
     "page": 56
    }
   ],
-  "m_temps": [
+  "m_time": [
    {
     "num": "2.2",
     "page": 18
@@ -1143,7 +1143,7 @@
     "page": 14
    }
   ],
-  "M_VIEW_garanties": [
+  "M_VIEW_guarantees": [
    {
     "num": "2",
     "page": 16
@@ -1161,7 +1161,7 @@
     "page": 54
    }
   ],
-  "M_VIEW_orphelins": [
+  "M_VIEW_orphans": [
    {
     "num": "2",
     "page": 16

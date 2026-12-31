@@ -1,8 +1,8 @@
 // Budget Management — gardes et imputations des écritures : gardes des niveaux supérieurs (périodes closes, cycle en
 // clôture, définitions récurrentes), imputation des règlements d'un projet de la vie, garde de validation d'un règlement.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { date, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { date, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { FUNDING_SOURCES, fundingSourceOf } from './funding-rules.mjs';
 import { effectiveOperationFundingSourceOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';

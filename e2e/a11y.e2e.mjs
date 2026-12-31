@@ -3,7 +3,7 @@
 //   npm run build && npm run e2e:a11y
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
-import { createChubClient } from '../api/src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
 const FORMATS = [

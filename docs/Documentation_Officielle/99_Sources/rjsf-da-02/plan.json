@@ -686,6 +686,22 @@
     "page": 39
    }
   ],
+  "m_app_services": [
+   {
+    "num": "8.2",
+    "page": 42
+   }
+  ],
+  "m_app_services.mjs": [
+   {
+    "num": "4.1",
+    "page": 23
+   },
+   {
+    "num": "5.3",
+    "page": 30
+   }
+  ],
   "M_app_signatures": [
    {
     "num": "1",
@@ -728,16 +744,6 @@
     "page": 14
    }
   ],
-  "M_etats": [
-   {
-    "num": "8",
-    "page": 41
-   },
-   {
-    "num": "8.1",
-    "page": 41
-   }
-  ],
   "m_http.mjs": [
    {
     "num": "5.6",
@@ -756,35 +762,19 @@
     "page": 11
    }
   ],
-  "M_lectures": [
-   {
-    "num": "2",
-    "page": 13
-   }
-  ],
   "M_procedures": [
    {
     "num": "2",
     "page": 13
    }
   ],
-  "m_registre.mjs": [
+  "M_readings": [
    {
-    "num": "5.3",
-    "page": 30
+    "num": "2",
+    "page": 13
    }
   ],
-  "m_services_apps": [
-   {
-    "num": "8.2",
-    "page": 42
-   }
-  ],
-  "m_services_apps.mjs": [
-   {
-    "num": "4.1",
-    "page": 23
-   },
+  "m_registry.mjs": [
    {
     "num": "5.3",
     "page": 30
@@ -802,6 +792,16 @@
    {
     "num": "2.4",
     "page": 16
+   }
+  ],
+  "M_states": [
+   {
+    "num": "8",
+    "page": 41
+   },
+   {
+    "num": "8.1",
+    "page": 41
    }
   ],
   "M_tables": [

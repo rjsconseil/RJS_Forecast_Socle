@@ -1,12 +1,12 @@
 // Test de non-régression Tome 10 §19.3 (P0.3) — Unification du contrat d'objectifs datés (`PT_life_goals`) :
 // Garantit la parité totale entre l'objet créé via `CHUB.OBJECTIFS.CREER`, `FUNC_PT_objectifs` (valeur aujourd'hui
-// vs coût futur avec inflation), `M_VIEW_calendrier` (`M_EXT_0_evenements`), le calendrier patrimoine, la liste et les provisions.
+// vs coût futur avec inflation), `M_VIEW_calendar` (`M_EXT_0_events`), le calendrier patrimoine, la liste et les provisions.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
 async function startServer(t) {
@@ -26,7 +26,7 @@ async function startServer(t) {
   return { socle, base };
 }
 
-test('PT_life_goals · parité intégrale objet, FUNC_PT_objectifs, M_VIEW_calendrier, calendrier, liste et provisions (cas Vélo · 1 200 € · 2 profils)', async (t) => {
+test('PT_life_goals · parité intégrale objet, FUNC_PT_objectifs, M_VIEW_calendar, calendrier, liste et provisions (cas Vélo · 1 200 € · 2 profils)', async (t) => {
   const { socle, base } = await startServer(t);
   const pool = socle.store.engine.pool;
   const chub = (payload, userId) => fetch(`${base}/api/chub/demande`, {
@@ -68,9 +68,9 @@ test('PT_life_goals · parité intégrale objet, FUNC_PT_objectifs, M_VIEW_calen
   assert.equal(rB.status, 201);
   const goalB = (await rB.json()).donnees.goal;
 
-  // 2. M_VIEW_calendrier (via M_EXT_0_evenements) retrouve exactement « Vélo » pour chaque profil isolément.
+  // 2. M_VIEW_calendar (via M_EXT_0_events) retrouve exactement « Vélo » pour chaque profil isolément.
   const { rows: calA } = await pool.query(
-    `SELECT id, sorte, date_evt::text AS date_evt, libelle, statut, montant FROM "M_VIEW_calendrier" WHERE user_id = $1 AND sorte = 'goal'`,
+    `SELECT id, sorte, date_evt::text AS date_evt, libelle, statut, montant FROM "M_VIEW_calendar" WHERE user_id = $1 AND sorte = 'goal'`,
     [userA],
   );
   assert.equal(calA.length, 1);
@@ -129,20 +129,20 @@ test('PT_life_goals · parité intégrale objet, FUNC_PT_objectifs, M_VIEW_calen
   assert.equal(rUpd.status, 200);
   const updatedA = (await rUpd.json()).donnees.goal;
   const { rows: calAfterUpd } = await pool.query(
-    `SELECT date_evt::text AS date_evt, libelle, montant FROM "M_VIEW_calendrier" WHERE user_id = $1 AND id = $2`,
+    `SELECT date_evt::text AS date_evt, libelle, montant FROM "M_VIEW_calendar" WHERE user_id = $1 AND id = $2`,
     [userA, goalA.id],
   );
   assert.deepEqual(calAfterUpd, [{ date_evt: '2027-10-15', libelle: 'Vélo électrique', montant: '150000' }]);
 
-  // 6. Retrait logique → disparaît de M_VIEW_calendrier, liste et provisions sans toucher Bob.
+  // 6. Retrait logique → disparaît de M_VIEW_calendar, liste et provisions sans toucher Bob.
   const rRem = await chub({
     demande: 'CHUB.OBJECTIFS.SUPPRIMER',
     entree: { id: goalA.id },
     contexte: { expectedRevision: updatedA.revision },
   }, userA);
   assert.equal(rRem.status, 200);
-  const { rows: calAfterRem } = await pool.query(`SELECT id FROM "M_VIEW_calendrier" WHERE user_id = $1 AND sorte = 'goal'`, [userA]);
+  const { rows: calAfterRem } = await pool.query(`SELECT id FROM "M_VIEW_calendar" WHERE user_id = $1 AND sorte = 'goal'`, [userA]);
   assert.equal(calAfterRem.length, 0);
-  const { rows: calBob } = await pool.query(`SELECT id FROM "M_VIEW_calendrier" WHERE user_id = $1 AND sorte = 'goal'`, [userB]);
+  const { rows: calBob } = await pool.query(`SELECT id FROM "M_VIEW_calendar" WHERE user_id = $1 AND sorte = 'goal'`, [userB]);
   assert.deepEqual(calBob, [{ id: goalB.id }]);
 });

@@ -474,6 +474,16 @@
     "page": 32
    }
   ],
+  "m_app_services.mjs": [
+   {
+    "num": "1.2",
+    "page": 12
+   },
+   {
+    "num": "8.3",
+    "page": 46
+   }
+  ],
   "M_app_signatures": [
    {
     "num": "1",
@@ -484,7 +494,19 @@
     "page": 13
    }
   ],
-  "M_etats": [
+  "m_prometheus": [
+   {
+    "num": "7.2",
+    "page": 41
+   }
+  ],
+  "m_registry.mjs": [
+   {
+    "num": "1.4",
+    "page": 13
+   }
+  ],
+  "M_states": [
    {
     "num": "3",
     "page": 20
@@ -492,28 +514,6 @@
    {
     "num": "3.3",
     "page": 22
-   }
-  ],
-  "m_prometheus": [
-   {
-    "num": "7.2",
-    "page": 41
-   }
-  ],
-  "m_registre.mjs": [
-   {
-    "num": "1.4",
-    "page": 13
-   }
-  ],
-  "m_services_apps.mjs": [
-   {
-    "num": "1.2",
-    "page": 12
-   },
-   {
-    "num": "8.3",
-    "page": 46
    }
   ],
   "M_transitions": [
@@ -959,7 +959,7 @@
    },
    {
     "num": "2.3",
-    "page": 18
+    "page": 17
    },
    {
     "num": "3.2",
@@ -1029,7 +1029,7 @@
    },
    {
     "num": "2.3",
-    "page": 18
+    "page": 17
    },
    {
     "num": "3.2",
@@ -1175,7 +1175,7 @@
    },
    {
     "num": "2.3",
-    "page": 18
+    "page": 17
    },
    {
     "num": "3.2",
@@ -1273,7 +1273,7 @@
    },
    {
     "num": "2.3",
-    "page": 18
+    "page": 17
    },
    {
     "num": "3.2",

@@ -17,10 +17,10 @@
 // le mot a plusieurs sens dans la langue (« part », « accord », « entrée »…) : à relire, le terme se règle dans
 // Réglages › Vocabulaire.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { ecrireCatalogueDuSite } from '../api/src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
+import { ecrireCatalogueDuSite } from '../m_moteur/api/m_services/m_text/m_site_catalog.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { composer, plurielDe, trousDe } from '../shared/moteur/m_texte.mjs';
+import { composer, plurielDe, trousDe } from '../m_moteur/shared/m_text.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(ICI, '..');

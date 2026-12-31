@@ -1,8 +1,8 @@
-// Déclaration des interfaces Angular RJS Forecast pour le scanner moteur `m_carte_reglages.mjs` (D1).
+// Déclaration des interfaces Angular RJS Forecast pour le scanner moteur `m_settings_map.mjs` (D1).
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from './chub-interfaces.mjs';
-import { m_enregistrerSourcesCarte } from '../moteur/m_services/m_introspection/m_carte_reglages.mjs';
+import { m_registerMapSources } from '../../../m_moteur/api/m_services/m_introspection/m_settings_map.mjs';
 
-m_enregistrerSourcesCarte({
+m_registerMapSources({
   basePrincipale: CHUB_INTERFACES.find((i) => i.id === CHUB_STANDARD_INTERFACE_ID).basePath,
   fichierParties: null,
   // Chaque interface à parcours range ses pages dans `web/src/app/<code>/parcours/` : rien à ajouter ici.

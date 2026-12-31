@@ -243,7 +243,7 @@ export default () => ({
 
     s.zone(430, 0, 197, 286, '3 raccourcis bloqués', { ton: 'r' });
     s.boite('x1', 442, 34, 173, 70, '✖ N3 Famille A → Famille B', 'Rejeté par `verifierHabilitation` (`M_app_groups`)', { ton: 'r', taille: 'mini' });
-    s.boite('x2', 442, 118, 173, 70, '✖ N2 métier → N2 métier', 'Rejeté au démarrage par `P6` (`m_registre.mjs`)', { ton: 'r', taille: 'mini' });
+    s.boite('x2', 442, 118, 173, 70, '✖ N2 métier → N2 métier', 'Rejeté au démarrage par `P6` (`m_registry.mjs`)', { ton: 'r', taille: 'mini' });
     s.boite('x3', 442, 202, 173, 70, '✖ Écriture directe Pivot / J1', 'Rejeté par `P2` (`WRITE_OUTSIDE_DOMAIN`) & gel SHA-256', { ton: 'r', taille: 'mini' });
     return s;
   },

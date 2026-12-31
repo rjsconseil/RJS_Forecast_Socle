@@ -50,10 +50,10 @@ Aucun module N2 de famille ne peut être promu en production sur la Jambe 2 sans
 | **N2-C6 · Complétude contrat** | `100 %` des champs `requisL3` de la famille renseignés et validés (`validerMetriquesFamille`). | Test PG 17 dédié + `DETAIL_360` |
 | **N2-C7 · Cycle & directives** | `DIRECTIVES.LIRE` consommé (`freezeActive` honoré) ; `bascule_reel` tracé ; protégé contre `SIMULER`. | Test PG 17 dédié |
 | **N2-C8 · Bijection CHUB** | Toutes les nouvelles routes enregistrées au catalogue CHUB, contrat TS, JSON Schema, OpenAPI et SDK. | `controle:chub` + `chub:contrats -- --verifier` |
-| **N3-G1 · Granularité N3 & `M_app_groups`** | Chaque outil est un module N3 signé (`sig:app:<outil>`) inscrit dans son unique groupe de famille `M_app_groups` ; tout appel N3 inter-familles non autorisé est refusé par `m_services_apps.mjs`. | Test PG 17 `verifierHabilitation` |
+| **N3-G1 · Granularité N3 & `M_app_groups`** | Chaque outil est un module N3 signé (`sig:app:<outil>`) inscrit dans son unique groupe de famille `M_app_groups` ; tout appel N3 inter-familles non autorisé est refusé par `m_app_services.mjs`. | Test PG 17 `verifierHabilitation` |
 
 :::detail Clés Pivots `PF-*` (section)
-`validerMetriquesFamille` (`PF-J2S-1000`) ; `M_app_groups` (`PF-J2M-0632`) ; `m_services_apps.mjs` (`PF-J2S-0236`) — Onglet(s) : `04d_J2_m_shell`, `04e_J2_Moteur2_Prg_Ops`.
+`validerMetriquesFamille` (`PF-J2S-1000`) ; `M_app_groups` (`PF-J2M-0632`) ; `m_app_services.mjs` (`PF-J2S-0236`) — Onglet(s) : `04d_J2_m_shell`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Gouvernance d’évolution du contrat `RJSF-TOOL-EXCHANGE`

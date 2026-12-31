@@ -1,7 +1,7 @@
 // Calculs du serveur — famille Budget : lignes du budget (prévu, réglé, en attente, non réalisé), postes et plafonds.
 // Une ligne lue par ces agrégats a la forme des lignes de budget servies au site (forme LIGNE_DE_BUDGET, formes.mjs) :
 // { direction, plannedCents, realizedCents, settled, status, special }.
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { LIGNE_DE_BUDGET, MOUVEMENT_SIGNE, montantSeul } from './formes.mjs';
 
 const F = 'Budget';

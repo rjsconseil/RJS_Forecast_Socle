@@ -407,7 +407,7 @@ const w4 = [14, 15, 34, 28, 36];
 const sqlRows = [
   ['OUT-MNT-01', 'Operations', 'EXP_C_instances (eci), EXP_C_manifests (ecm), EXP_I_deployments (eid), EXP_I_checks (eic)', 'PROC_EXP_C_synthese (p_ordre=1)', 'CHUB.EXP.{INITIALISER, CORE.* (7), INSTALL.* (4)}'],
   ['OUT-MNT-02', 'Operations', 'EXP_D_packages (edp), EXP_D_releases (edr), EXP_D_installations (edi), EXP_D_compat_checks (edc)', 'PROC_EXP_D_compatibilite (20), PROC_EXP_D_matrice_flotte (21)', 'CHUB.EXP.DISTRIB.* (8)'],
-  ['OUT-MNT-03', '4 schémas', 'M_VIEW_garanties, M_app_module_params, M_app_groups, M_tables (public/Financement/Program/Operations)', 'base:* (8 CLI), moteurs:empaqueter, sbom:generer', 'CHUB.ADMIN.* · CHUB.REGLAGES.* · CHUB.EXP.CORE.TOPOLOGIE.LIRE'],
+  ['OUT-MNT-03', '4 schémas', 'M_VIEW_guarantees, M_app_module_params, M_app_groups, M_tables (public/Financement/Program/Operations)', 'base:* (8 CLI), moteurs:empaqueter, sbom:generer', 'CHUB.ADMIN.* · CHUB.REGLAGES.* · CHUB.EXP.CORE.TOPOLOGIE.LIRE'],
   ['OUT-MCO-01', 'Operations', 'EXP_M_nights (emn), EXP_M_backups (emb), EXP_M_rituals (emr), EXP_M_secret_rotations (ems)', 'PROC_EXP_M_etat (p_ordre=2)', 'CHUB.EXP.MCO.* (9 dont SECRETS.CLORE_ROTATION)'],
   ['OUT-MCO-02', 'Operations', 'EXP_INC_runbooks (eir), EXP_INC_tickets (eit)', 'PROC_EXP_INC_statistiques (p_ordre=3) + M_transitions (23514)', 'CHUB.EXP.INCIDENTS.* (8 dont CAPITALISER_KB, PREUVE_PROGRAMME)'],
   ['OUT-MCO-03', 'Program+Ops', 'EXP_mco_tasks (mco), EXP_mco_runs (run), EXP_tickets (tck), EXP_ticket_events (tev), EXP_supervision_checks (sup), PRG_kb_articles (kba)', 'PROC_PRG_exploitation_stats', 'CHUB.PRG.{MCO(5),TICKETS(6),KB(5),SUPERVISION(2)}.* (18)'],

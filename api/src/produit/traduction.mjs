@@ -1,4 +1,4 @@
-import { expectedRevisionOf } from '../moteur/m_validation.mjs';
+import { expectedRevisionOf } from '../../../m_moteur/api/m_validation.mjs';
 
 // Un service parle le vocabulaire de son contrat ; ses lignes vivent dans des colonnes communes à d'autres usages.
 // `traduire` fait le passage dans les deux sens : `{ champ du contrat: colonne }`, plus les champs qui se déduisent.

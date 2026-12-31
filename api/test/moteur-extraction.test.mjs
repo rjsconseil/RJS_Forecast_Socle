@@ -1,15 +1,15 @@
 // Test boîte noire d'extraction hors dépôt (V3.6) :
-// Copie EXCLUSIVEMENT les 3 dossiers du moteur (`base-de-donnees/moteur/`, `shared/moteur/`, `api/src/moteur/`)
+// Copie EXCLUSIVEMENT les 3 dossiers du moteur (`m_moteur/base-de-donnees/`, `m_moteur/shared/`, `m_moteur/api/`)
 // dans un répertoire temporaire vierge `/tmp/moteur-v3-extraction-*` — ZÉRO fichier produit RJS Forecast
 // (ni `api/src/modules/`, ni `api/src/produit/`, ni `shared/produit/`, ni `shared/sections.json`, ni `base-de-donnees/schema/`,
 // ni `base-de-donnees/objets/`, ni `scripts/`, ni `web/`) — puis exécute un processus Node isolé hébergeant une
 // mini-application tierce de prévision financière (« Trésorerie Indie ») qui active :
-//   1. `m_installerAutonome` (tables M_*, M_EXT_C_schema, m_noyau + organes M6/M8/M9, @formule, M_PROC_declarer_procedure) ;
-//   2. `m_manifeste_moteur.mjs` (`M_ENGINE_VERSION`, `M_ENGINE_ORGANS`, `m_creerMoteur`, `createHttpHandler`, `M_EXT_L_*`, `M_EXT_T_*`) ;
-//   3. `M_EXT_L_muter` + garde `M_EXT_G_*` + hook `M_EXT_H_*` (dans la même transaction ACID) ;
-//   4. Pistons SQL `M_EXT_0_mouvements` + `M_EXT_0_liens_enveloppes` → `M_EXT_1_flux`, `M_EXT_2_enveloppes`, `M_EXT_2_plafonds` ;
-//   5. Pré-compilation `@formule` (`LANGUAGE plpgsql`, `force_generic_plan`), lecture 2-RTT (`M_PROC_ouvrir_lots`) et `M_versions` O(1) ;
-//   6. Instantané figé `M_EXT_L_figer` (`M_snapshots` / `M_snapshot_items`) relu en mémoire et via `M_EXT_2_plafonds`.
+//   1. `m_installStandalone` (tables M_*, M_EXT_C_schema, m_core + organes M6/M8/M9, @formule, M_PROC_declare_procedure) ;
+//   2. `m_engine_manifest.mjs` (`M_ENGINE_VERSION`, `M_ENGINE_ORGANS`, `m_createEngine`, `createHttpHandler`, `M_EXT_L_*`, `M_EXT_T_*`) ;
+//   3. `M_EXT_L_mutate` + garde `M_EXT_G_*` + hook `M_EXT_H_*` (dans la même transaction ACID) ;
+//   4. Pistons SQL `M_EXT_0_movements` + `M_EXT_0_envelope_links` → `M_EXT_1_flows`, `M_EXT_2_envelopes`, `M_EXT_2_caps` ;
+//   5. Pré-compilation `@formule` (`LANGUAGE plpgsql`, `force_generic_plan`), lecture 2-RTT (`M_PROC_open_batches`) et `M_versions` O(1) ;
+//   6. Instantané figé `M_EXT_L_freeze` (`M_snapshots` / `M_snapshot_items`) relu en mémoire et via `M_EXT_2_caps`.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,29 +19,29 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 
 const APP_TRESORERIE_SOURCE = `
 import assert from 'node:assert/strict';
-import { m_installerAutonome } from './base-de-donnees/moteur/m_autonome.mjs';
+import { m_installStandalone } from './m_moteur/base-de-donnees/m_standalone.mjs';
 import {
   M_ENGINE_VERSION,
   M_ENGINE_ORGANS,
-  m_creerMoteur,
+  m_createEngine,
   createHttpHandler,
   fail,
   parseFormula,
   versSql,
-  M_EXT_L_figer,
-  M_EXT_L_plafond,
-  M_EXT_T_enveloppe,
-  m_lireInstantane,
-  m_lignesInstantane,
-  m_niveauPlafond,
-} from './api/src/moteur/m_manifeste_moteur.mjs';
+  M_EXT_L_freeze,
+  M_EXT_L_cap,
+  M_EXT_T_envelope,
+  m_readSnapshot,
+  m_snapshotRows,
+  m_capLevel,
+} from './m_moteur/api/m_engine_manifest.mjs';
 
 assert.equal(M_ENGINE_VERSION, '3.0.0');
 assert.equal(M_ENGINE_ORGANS.length, 10);
@@ -118,12 +118,12 @@ const moduleTresorerie = {
   },
   M_EXT_sql: [
     {
-      bus: 'M_EXT_0_liens_enveloppes',
+      bus: 'M_EXT_0_envelope_links',
       tablesRequises: ['M_envelopes'],
       sql: \`SELECT e.user_id, e.id AS enveloppe_id, e.id AS conteneur_id FROM "M_envelopes" e\`,
     },
     {
-      bus: 'M_EXT_0_mouvements',
+      bus: 'M_EXT_0_movements',
       tablesRequises: ['SY_movements'],
       sql: \`SELECT m.user_id, m.id, coalesce(m."envelopeId", m.user_id) AS conteneur_id,
                    NULL::text AS element_type, NULL::text AS element_id,
@@ -138,7 +138,7 @@ const moduleTresorerie = {
             FROM "SY_movements" m\`,
     },
   ],
-  M_EXT_G_MontantPlafonne: {
+  M_EXT_G_CappedAmount: {
     kind: 'movement',
     mode: 'create',
     verifier(_tx, donnees) {
@@ -147,7 +147,7 @@ const moduleTresorerie = {
       }
     },
   },
-  M_EXT_H_SignalerGrosFlux: {
+  M_EXT_H_ReportLargeFlow: {
     kind: 'movement',
     mode: 'create',
     apres(tx, mvt) {
@@ -162,13 +162,13 @@ const moduleTresorerie = {
   setup(socle) {
     const { om } = socle;
     return {
-      creerCompte: (input) => om.M_EXT_L_muter('treso.creerCompte', { userId: null }, input, {
+      creerCompte: (input) => om.M_EXT_L_mutate('treso.creerCompte', { userId: null }, input, {
         kind: 'account',
         mode: 'create',
         fields: { nom: input.nom },
         options: { anonymous: true },
       }),
-      creerEnveloppe: (ctx, input) => om.M_EXT_L_muter('treso.creerEnveloppe', ctx, input, {
+      creerEnveloppe: (ctx, input) => om.M_EXT_L_mutate('treso.creerEnveloppe', ctx, input, {
         kind: 'envelope',
         mode: 'create',
         fields: {
@@ -180,7 +180,7 @@ const moduleTresorerie = {
           allocationDate: input.allocationDate,
         },
       }),
-      creerMouvement: (ctx, input) => om.M_EXT_L_muter('treso.creerMouvement', ctx, input, {
+      creerMouvement: (ctx, input) => om.M_EXT_L_mutate('treso.creerMouvement', ctx, input, {
         kind: 'movement',
         mode: 'create',
         fields: {
@@ -196,7 +196,7 @@ const moduleTresorerie = {
       }),
       fixerPlafond: (ctx, input) => om.command('treso.fixerPlafond', ctx, input, (tx) => {
         const byRef = new Map();
-        M_EXT_L_plafond(tx, om, byRef, {
+        M_EXT_L_cap(tx, om, byRef, {
           budgetId: input.budgetId,
           costCenterRef: input.posteRef,
           state: 'active',
@@ -205,7 +205,7 @@ const moduleTresorerie = {
         return { ok: true };
       }),
       figerCloture: (ctx, input) => om.command('treso.figerCloture', ctx, input, (tx) => {
-        M_EXT_L_figer(tx, {
+        M_EXT_L_freeze(tx, {
           id: input.id,
           scope: 'cloture_treso',
           entityId: input.periode,
@@ -253,7 +253,7 @@ const url = process.env.EXTRACTION_PG_URL;
 assert.ok(url, 'EXTRACTION_PG_URL requis');
 
 const formuleSolde = 'revenus - charges';
-const inst = await m_installerAutonome(url, {
+const inst = await m_installStandalone(url, {
   modules: [moduleTresorerie],
   formules: [{
     cle: 'treso.solde',
@@ -265,7 +265,7 @@ const inst = await m_installerAutonome(url, {
     entrees: ['revenus', 'charges'],
   }],
   sqlScripts: [\`
-    CALL "M_PROC_declarer_traitement"(
+    CALL "M_PROC_declare_treatment"(
       'FUNC_SY_solde',
       'p_user text, p_jour date',
       'TABLE(id text, "revenusCents" bigint, "chargesCents" bigint, "soldeNetCents" bigint)',
@@ -285,16 +285,16 @@ const inst = await m_installerAutonome(url, {
          FROM tot $$,
       'tresorerie.sql'
     );
-    CALL "M_PROC_declarer_procedure"('SY', 'solde', 1, 'tresorerie.sql', 'solde');
+    CALL "M_PROC_declare_procedure"('SY', 'solde', 1, 'tresorerie.sql', 'solde');
   \`],
 });
 
 assert.ok(inst.organesSql.includes('m_primitives'), 'organe m_primitives installé');
-assert.ok(inst.organesSql.includes('m_temps'), 'organe m_temps installé');
-assert.ok(inst.organesSql.includes('m_enveloppes'), 'organe m_enveloppes installé');
-assert.ok(inst.organesSql.includes('m_plafonds'), 'organe m_plafonds installé');
+assert.ok(inst.organesSql.includes('m_time'), 'organe m_time installé');
+assert.ok(inst.organesSql.includes('m_envelopes'), 'organe m_envelopes installé');
+assert.ok(inst.organesSql.includes('m_caps'), 'organe m_caps installé');
 
-const socle = await m_creerMoteur({ pgUrl: url, modules: [moduleTresorerie] });
+const socle = await m_createEngine({ pgUrl: url, modules: [moduleTresorerie] });
 const handler = createHttpHandler(socle, { authMode: 'local' });
 
 try {
@@ -315,7 +315,7 @@ try {
   assert.equal(rEnv.status, 201);
   const envId = rEnv.body.id;
 
-  // 3. Garde M_EXT_G_MontantPlafonne refuse un mouvement > 10 000 €
+  // 3. Garde M_EXT_G_CappedAmount refuse un mouvement > 10 000 €
   const rRefuse = await fakeHttp(handler, {
     method: 'POST', url: '/api/treso/mouvements',
     headers: { 'x-user-id': accId },
@@ -323,7 +323,7 @@ try {
   });
   assert.equal(rRefuse.status, 422);
 
-  // 4. Revenu de 4 000 € (déclenche hook M_EXT_H_SignalerGrosFlux) + charge de 1 200 € sur l'enveloppe
+  // 4. Revenu de 4 000 € (déclenche hook M_EXT_H_ReportLargeFlow) + charge de 1 200 € sur l'enveloppe
   const rInc = await fakeHttp(handler, {
     method: 'POST', url: '/api/treso/mouvements',
     headers: { 'x-user-id': accId },
@@ -349,9 +349,9 @@ try {
   assert.equal(rSolde.body.length, 1);
   assert.equal(rSolde.body[0].soldeNetCents, 280_000);
 
-  // 6. Piston SQL M_EXT_2_enveloppes (organe M8) calcule directement 5 000 € - 1 200 € = 3 800 € restants
+  // 6. Piston SQL M_EXT_2_envelopes (organe M8) calcule directement 5 000 € - 1 200 € = 3 800 € restants
   const { rows: [envSql] } = await socle.store.engine.pool.query(
-    'SELECT "allocationCents", "paidCents", "remainingCents", state FROM "M_EXT_2_enveloppes"($1, $2) WHERE id = $3',
+    'SELECT "allocationCents", "paidCents", "remainingCents", state FROM "M_EXT_2_envelopes"($1, $2) WHERE id = $3',
     [accId, '2026-12-15', envId],
   );
   assert.equal(Number(envSql.allocationCents), 500_000);
@@ -359,21 +359,21 @@ try {
   assert.equal(Number(envSql.remainingCents), 380_000);
   assert.equal(envSql.state, 'ok');
 
-  // 7. Piston SQL M_EXT_2_plafonds (Live puis Frozen via M_EXT_L_figer)
+  // 7. Piston SQL M_EXT_2_caps (Live puis Frozen via M_EXT_L_freeze)
   await socle.modules.tresorerie.fixerPlafond({ userId: accId }, { budgetId: accId, posteRef: 'infra', capCents: 150_000 });
   const { rows: liveCaps } = await socle.store.engine.pool.query(
-    'SELECT ref, "capCents" FROM "M_EXT_2_plafonds"($1, $2, NULL)',
+    'SELECT ref, "capCents" FROM "M_EXT_2_caps"($1, $2, NULL)',
     [accId, accId],
   );
   assert.equal(liveCaps.length, 1);
   assert.equal(Number(liveCaps[0].capCents), 150_000);
-  assert.equal(m_niveauPlafond(150_000, 120_000), 'high');
+  assert.equal(m_capLevel(150_000, 120_000), 'high');
 
   await socle.modules.tresorerie.figerCloture({ userId: accId }, {
     id: 'snap_treso_2026_12', periode: '2026-12', soldeNetCents: 280_000, posteRef: 'infra', capCents: 130_000,
   });
   const { rows: frozenCaps } = await socle.store.engine.pool.query(
-    'SELECT ref, "capCents" FROM "M_EXT_2_plafonds"($1, $2, $3)',
+    'SELECT ref, "capCents" FROM "M_EXT_2_caps"($1, $2, $3)',
     [accId, accId, 'snap_treso_2026_12'],
   );
   assert.equal(frozenCaps.length, 1);
@@ -381,12 +381,12 @@ try {
 
   await socle.store.within(accId, () => {
     const st = socle.stateOf({ userId: accId });
-    assert.equal(m_lireInstantane(st, 'cloture_treso', '2026-12')?.payload?.soldeNetCents, 280_000);
-    assert.equal(m_lignesInstantane(st, 'cloture_treso', '2026-12', 'cap')[0]?.payload?.capCents, 130_000);
+    assert.equal(m_readSnapshot(st, 'cloture_treso', '2026-12')?.payload?.soldeNetCents, 280_000);
+    assert.equal(m_snapshotRows(st, 'cloture_treso', '2026-12', 'cap')[0]?.payload?.capCents, 130_000);
   });
 
-  // 8. Traducteur M_EXT_T_enveloppe et versions O(1)
-  const trad = M_EXT_T_enveloppe({ statutAttenteFinanceur: 'awaiting-cfo' });
+  // 8. Traducteur M_EXT_T_envelope et versions O(1)
+  const trad = M_EXT_T_envelope({ statutAttenteFinanceur: 'awaiting-cfo' });
   assert.equal(trad.versProduitStatutDemande('awaiting-funder'), 'awaiting-cfo');
   const { rows: [ver] } = await socle.store.engine.pool.query(
     'SELECT ver FROM "M_versions" WHERE table_name = $1 AND user_id = $2',
@@ -416,7 +416,7 @@ describe('V3.6 · Extraction boîte noire hors dépôt (3 dossiers moteur unique
 
     try {
       // Copier EXCLUSIVEMENT les 3 dossiers du moteur (zéro fichier produit, zéro sections.json, zéro schema/objets).
-      for (const relDir of ['base-de-donnees/moteur', 'shared/moteur', 'api/src/moteur']) {
+      for (const relDir of ['m_moteur/base-de-donnees', 'm_moteur/shared', 'm_moteur/api']) {
         fs.cpSync(path.join(REPO_ROOT, relDir), path.join(tmpDir, relDir), { recursive: true });
       }
       fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'moteur-v3-boite-noire', type: 'module' }));
@@ -442,8 +442,8 @@ describe('V3.6 · Extraction boîte noire hors dépôt (3 dossiers moteur unique
       assert.equal(result.ok, true);
       assert.equal(result.engineVersion, '3.0.0');
       assert.equal(result.soldeNetCents, 280_000);
-      assert.ok(result.organesSql.includes('m_enveloppes'));
-      assert.ok(result.organesSql.includes('m_plafonds'));
+      assert.ok(result.organesSql.includes('m_envelopes'));
+      assert.ok(result.organesSql.includes('m_caps'));
     } finally {
       await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
       await admin.end();

@@ -32,7 +32,7 @@ test('Gel Jambe 1 : tests négatifs (modification, ajout, suppression Jambe 1 et
     };
 
     // Socle minimal simulé : 1 fichier dans chaque catégorie scellée + zones ouvertes Financement et Jambe 2.
-    ecrire('api/src/moteur/m_index.mjs', 'export const M = 1;\n');
+    ecrire('m_moteur/api/m_index.mjs', 'export const M = 1;\n');
     ecrire('api/src/modules/budget/index.mjs', 'export const B = 1;\n');
     ecrire('api/src/modules/mon-projet-de-vie/index.mjs', 'export const MPV = 1;\n');
     ecrire('api/src/modules/index.mjs', 'export const IDX = 1;\n');
@@ -61,12 +61,12 @@ test('Gel Jambe 1 : tests négatifs (modification, ajout, suppression Jambe 1 et
     assert.ok(resModif.anomalies.some((a) => a.includes('MODIFIÉ') && a.includes('api/src/modules/budget/index.mjs')));
     ecrire('api/src/modules/budget/index.mjs', 'export const B = 1;\n');
 
-    // 3. Test négatif Point 1 : ajouter un fichier pirate dans api/src/moteur/ → BLOQUÉ !
-    ecrire('api/src/moteur/intrusion.mjs', 'export {};\n');
+    // 3. Test négatif Point 1 : ajouter un fichier pirate dans m_moteur/api/ → BLOQUÉ !
+    ecrire('m_moteur/api/intrusion.mjs', 'export {};\n');
     const resAjout = verifierGelJambe1({ racine: dir, manifeste });
     assert.equal(resAjout.ok, false);
-    assert.ok(resAjout.anomalies.some((a) => a.includes('AJOUTÉ') && a.includes('api/src/moteur/intrusion.mjs')));
-    rmSync(join(dir, 'api/src/moteur/intrusion.mjs'));
+    assert.ok(resAjout.anomalies.some((a) => a.includes('AJOUTÉ') && a.includes('m_moteur/api/intrusion.mjs')));
+    rmSync(join(dir, 'm_moteur/api/intrusion.mjs'));
 
     // 4. Test négatif Point 3 : modifier le fichier d'enregistrement commun api/src/modules/index.mjs → BLOQUÉ !
     ecrire('api/src/modules/index.mjs', 'export const IDX = 999;\n');

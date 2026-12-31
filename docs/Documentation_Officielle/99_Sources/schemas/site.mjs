@@ -7,7 +7,7 @@ export default (fiche) => ({
 
   'deux-cartographies': () => deuxCartographies({
     ton: 'm',
-    piece: '`m_niveauPlafond`',
+    piece: '`m_capLevel`',
     cas: [
       { titre: 'Cartographie d’usine', programme: ['Seuils des jauges', '50, 75 et 90 %'], mesure: ['250 € sur 400 €', 'soit 62,5 %'], verdict: ['Niveau moyen', 'la jauge est bleue', 'm'] },
       { titre: 'Cartographie du site, modifiée', programme: ['Seuils des jauges', '40, 60 et 90 %'], mesure: ['250 € sur 400 €', 'soit 62,5 %'], verdict: ['Niveau haut', 'la jauge est jaune', 'p'] },
@@ -92,9 +92,9 @@ export default (fiche) => ({
   }),
 
   'anatomie-nom': () => anatomie([
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'FUNC_', l: 84, ton: 'p', sens: 'sorte : une fonction', note: 84 }, { texte: 'jauge_niveau', l: 158, ton: 'n', sens: 'ce qu’elle fait', note: 150 }],
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: '2_', l: 54, ton: 'v', sens: 'son étage, de 0 à 9', note: 56 }, { texte: 'enveloppes', l: 138, ton: 'n', sens: 'ce qu’il transmet', note: 130 }],
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: 'L_', l: 54, ton: 'v', sens: 'sa famille : un levier', note: 56 }, { texte: 'cloturer', l: 116, ton: 'n', sens: 'le geste qu’il actionne', note: 124 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'FUNC_', l: 84, ton: 'p', sens: 'sorte : une fonction', note: 84 }, { texte: 'gauge_level', l: 158, ton: 'n', sens: 'ce qu’elle fait', note: 150 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: '2_', l: 54, ton: 'v', sens: 'son étage, de 0 à 9', note: 56 }, { texte: 'envelopes', l: 138, ton: 'n', sens: 'ce qu’il transmet', note: 130 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: 'L_', l: 54, ton: 'v', sens: 'sa famille : un levier', note: 56 }, { texte: 'close', l: 116, ton: 'n', sens: 'le geste qu’il actionne', note: 124 }],
   ]),
 
   frontiere: () => {
@@ -122,9 +122,9 @@ export default (fiche) => ({
     haut: 62,
     carte: 35,
     cols: [
-      { titre: 'Où est rangée la donnée ?', sous: 'la structure', ton: 'm', items: [['`M_tables`', 'les tables gérées et leur sorte d’objet'], ['`M_entites`', 'leurs champs obligatoires'], ['`M_colonnes`', 'chaque champ et sa façon d’être rangé'], ['`M_relations`', 'quel champ désigne quel objet'], ['`M_details`', 'les listes rangées dans une autre table']] },
-      { titre: 'Que veut dire cette valeur ?', sous: 'le sens', ton: 'p', items: [['`M_etats`, `M_transitions`', 'les états et les passages permis'], ['`M_diagnostics`', 'les alertes : quand, où, quel ton'], ['`M_listes`', 'les listes de choix'], ['`M_formules`', 'chaque calcul, en clair et en SQL'], ['`M_reglages`', 'chaque réglage et sa valeur d’usine']] },
-      { titre: 'Comment est fait ce chiffre ?', sous: 'les calculs', ton: 'v', items: [['`M_traitements`', 'le modèle de chaque calcul'], ['`M_procedures`', 'ce qu’il lit, ce qu’il écrit'], ['`M_lectures`', 'les lectures nommées du serveur'], ['`M_objets_sql`', 'l’inventaire des objets installés'], ['`M_store`', 'la version installée']] },
+      { titre: 'Où est rangée la donnée ?', sous: 'la structure', ton: 'm', items: [['`M_tables`', 'les tables gérées et leur sorte d’objet'], ['`M_entities`', 'leurs champs obligatoires'], ['`M_columns`', 'chaque champ et sa façon d’être rangé'], ['`M_relations`', 'quel champ désigne quel objet'], ['`M_details`', 'les listes rangées dans une autre table']] },
+      { titre: 'Que veut dire cette valeur ?', sous: 'le sens', ton: 'p', items: [['`M_states`, `M_transitions`', 'les états et les passages permis'], ['`M_diagnostics`', 'les alertes : quand, où, quel ton'], ['`M_lists`', 'les listes de choix'], ['`M_formulas`', 'chaque calcul, en clair et en SQL'], ['`M_settings`', 'chaque réglage et sa valeur d’usine']] },
+      { titre: 'Comment est fait ce chiffre ?', sous: 'les calculs', ton: 'v', items: [['`M_treatments`', 'le modèle de chaque calcul'], ['`M_procedures`', 'ce qu’il lit, ce qu’il écrit'], ['`M_readings`', 'les lectures nommées du serveur'], ['`M_sql_objects`', 'l’inventaire des objets installés'], ['`M_store`', 'la version installée']] },
     ],
   }),
 
@@ -138,7 +138,7 @@ export default (fiche) => ({
       ['cst', 'Constante', 'une table ne contient qu’une sorte d’objet : rien à écrire', 'n', 78, [2]],
       ['col', 'Colonne', 'une vraie colonne typée, contrôlée par la base', 'g', 132, [3, 4]],
       ['det', 'Détail', 'une liste rangée dans `M_envelope_sources`', 'v', 186, [5]],
-      ['meta', 'Méta', 'l’origine et la dernière écriture, dans `M_objet_meta`', 'p', 240, [6]],
+      ['meta', 'Méta', 'l’origine et la dernière écriture, dans `M_object_meta`', 'p', 240, [6]],
     ];
     cibles.forEach(([n, a, b, ton, y]) => s.boite(n, 360, y, 267, 42, a, b, { ton, align: 'gauche' }));
     cibles.forEach(([n, , , ton, y, cs], k) => cs.forEach((i) => s.fleche(`c${i}`, n, { par: 'd g', ton: ton === 'n' ? 'n' : ton, via: 262 + k * 17 })));
@@ -149,7 +149,7 @@ export default (fiche) => ({
     niveaux: [
       { t: '1. La préférence du profil', s: '`REG_profile_parameters`, pour les réglages personnels', ton: 'p', oui: 'réglée', non: 'vide ou réglage commun', r: 'Elle l’emporte', rs: 'pour cette personne seule' },
       { t: '2. La valeur du site', s: '`REG_parameters`, sauf si elle est revenue au défaut', ton: 'p', oui: 'changée', non: 'jamais changée', r: 'Elle s’applique à tous' },
-      { t: '3. La valeur d’usine', s: '`M_reglages`, livrée avec le Moteur', ton: 'm', oui: 'toujours là', r: 'Le Moteur a toujours une réponse' },
+      { t: '3. La valeur d’usine', s: '`M_settings`, livrée avec le Moteur', ton: 'm', oui: 'toujours là', r: 'Le Moteur a toujours une réponse' },
     ],
   }),
 
@@ -172,7 +172,7 @@ export default (fiche) => ({
     s.boite('f', 160, 0, 307, 44, '`plafond - paye - aPayer`', 'la formule, telle qu’elle est écrite dans les réglages', { ton: 'p' });
     s.boite('arbre', 215, 74, 197, 44, 'Un seul arbre', 'lu une fois, vérifié une fois', { ton: 'm', plein: true });
     s.boite('js', 0, 158, 262, 72, 'Dans le serveur', 'le m_shell parcourt l’arbre et calcule, pour les aperçus et les simulations', { ton: 'm' });
-    s.boite('sql', 365, 158, 262, 72, 'Dans la base', 'l’arbre est traduit en SQL, rangé dans `M_formules`, puis placé dans les calculs', { ton: 'm' });
+    s.boite('sql', 365, 158, 262, 72, 'Dans la base', 'l’arbre est traduit en SQL, rangé dans `M_formulas`, puis placé dans les calculs', { ton: 'm' });
     s.fleche('f', 'arbre', { par: 'b h', ton: 'p' });
     s.fleche('arbre', 'js', { par: 'b0.2 h', ton: 'm' });
     s.fleche('arbre', 'sql', { par: 'b0.8 h', ton: 'm' });
@@ -182,12 +182,12 @@ export default (fiche) => ({
 
   precompilateur: () => {
     const s = new Scene(627, 252);
-    s.zone(0, 0, 196, 252, 'Le modèle', { ton: 'n', sous: '`M_traitements`' });
+    s.zone(0, 0, 196, 252, 'Le modèle', { ton: 'n', sous: '`M_treatments`' });
     s.texte(12, 44, 176, 'Une requête où les règles sont appelées par leur nom :', { taille: 'petit' });
     s.boite('modele', 10, 84, 176, 58, '`@formule(budget.marge …)`', 'au milieu d’une requête SQL', { ton: 'b', taille: 'mini' });
-    s.boite('formules', 226, 0, 175, 46, '`M_formules`', 'la règle d’usine, en SQL', { ton: 'm' });
+    s.boite('formules', 226, 0, 175, 46, '`M_formulas`', 'la règle d’usine, en SQL', { ton: 'm' });
     s.boite('reg', 226, 206, 175, 46, '`REG_parameters`', 'la règle choisie par le site', { ton: 'p' });
-    s.boite('atelier', 226, 84, 175, 58, 'Le précompilateur', '`M_PROC_compiler_calculs` met la règle à la place du nom', { ton: 'm', plein: true });
+    s.boite('atelier', 226, 84, 175, 58, 'Le précompilateur', '`M_PROC_compile_treatments` met la règle à la place du nom', { ton: 'm', plein: true });
     s.zone(431, 0, 196, 252, 'La fonction prête', { ton: 'm', sous: '`FUNC_<SEC>_…`' });
     s.boite('pret', 441, 84, 176, 58, 'Une fonction ordinaire', 'plus aucun nom à chercher pendant le calcul', { ton: 'b' });
     s.texte(443, 156, 172, 'Elle garde l’empreinte des règles employées. Si rien n’a changé, elle n’est pas refaite.', { taille: 'petit', ton: 'm' });
@@ -209,7 +209,7 @@ export default (fiche) => ({
     s.boite('emp', 232, 92, 132, 62, 'Empreinte', 'du code, du jour et des compteurs', { ton: 'm', plein: true });
     s.boite('oui', 409, 10, 218, 58, 'La même qu’au dernier calcul', 'on relit le résultat gardé', { ton: 'g' });
     s.boite('non', 409, 178, 218, 58, 'Différente', 'on refait le calcul, et lui seul', { ton: 'o' });
-    s.boite('garde', 409, 98, 218, 50, '`M_empreintes`', 'l’empreinte du résultat gardé', { ton: 'm' });
+    s.boite('garde', 409, 98, 218, 50, '`M_fingerprints`', 'l’empreinte du résultat gardé', { ton: 'm' });
     s.fleche('t1', 'emp', { par: 'd g', ton: 'm' });
     s.fleche('emp', 'garde', { par: 'd g', ton: 'm', texte: '=\u202f?' });
     s.fleche('garde', 'oui', { par: 'h b', ton: 'g' });
@@ -237,7 +237,7 @@ export default (fiche) => ({
       s.brut(`<path d="M${x + 66} 74 V250 M${x + 234} 74 V250" stroke="#94b2f0" stroke-width="1.2" stroke-dasharray="3 3"/>`);
     };
     panneau(0, 'Un calcul à la fois', 'chaque lecture attend la précédente', 0, 'r');
-    panneau(327, 'Tous ensemble', '`M_PROC_ouvrir_lots`', 0, 'g');
+    panneau(327, 'Tous ensemble', '`M_PROC_open_batches`', 0, 'g');
     for (let i = 0; i < 7; i += 1) {
       s.ligne([[66, 88 + i * 20], [234, 88 + i * 20]], { ton: 'r', sans: false, epais: 1.2 });
       s.ligne([[234, 97 + i * 20], [66, 97 + i * 20]], { ton: 'n', sans: false, epais: 1.2, tirets: true });
@@ -316,7 +316,7 @@ export default (fiche) => ({
     const s = new Scene(627, 262);
     s.boite('mvt', 0, 0, 200, 58, 'Mouvements enregistrés', 'réglés ou prévus', { ton: 'b' });
     s.boite('ser', 427, 0, 200, 58, 'Séries', 'loyer le 31, paie le 25', { ton: 'b' });
-    s.boite('flux', 214, 84, 199, 50, '`M_EXT_1_flux`', 'une seule liste, sans doublon', { ton: 'v', plein: true });
+    s.boite('flux', 214, 84, 199, 50, '`M_EXT_1_flows`', 'une seule liste, sans doublon', { ton: 'v', plein: true });
     s.fleche('mvt', 'flux', { par: 'b g', ton: 'v' });
     s.fleche('ser', 'flux', { par: 'b d', ton: 'v' });
     s.brut('<path d="M0 206 H619" stroke="#64748b" stroke-width="1.4"/><path d="M619 202 L627 206 L619 210 Z" fill="#64748b"/><path d="M270 168 V238" stroke="#b91c1c" stroke-width="1.4" stroke-dasharray="4 3"/>');
@@ -373,8 +373,8 @@ export default (fiche) => ({
     s.texte(12, 194, 172, 'La liste vient des modules, par le piston des points.', { taille: 'mini' });
     s.zone(216, 0, 196, 236, '2. On décide', { ton: 'p', sous: 'point par point' });
     s.boite('d1', 228, 48, 172, 40, 'Régler ou annuler', '', { ton: 'b', taille: 'mini' });
-    s.boite('d3', 228, 144, 172, 40, 'Reporter au cycle suivant', '`M_EXT_L_reporter`', { ton: 'b', taille: 'mini' });
-    s.zone(432, 0, 195, 236, '3. On clôture', { ton: 'm', sous: '`M_EXT_L_cloturer`' });
+    s.boite('d3', 228, 144, 172, 40, 'Reporter au cycle suivant', '`M_EXT_L_carryOver`', { ton: 'b', taille: 'mini' });
+    s.zone(432, 0, 195, 236, '3. On clôture', { ton: 'm', sous: '`M_EXT_L_close`' });
     s.boite('c1', 444, 48, 171, 40, 'Figer les chiffres', 'dans un instantané', { ton: 'm', taille: 'mini' });
     s.boite('c2', 444, 96, 171, 40, 'Porter ce qui est reporté', 'vers le cycle choisi', { ton: 'm', taille: 'mini' });
     s.boite('c3', 444, 144, 171, 40, 'Marquer les décisions appliquées', '', { ton: 'm', taille: 'mini' });
@@ -388,7 +388,7 @@ export default (fiche) => ({
 
   'vivant-fige': () => {
     const s = new Scene(627, 170);
-    s.boite('q', 214, 0, 199, 50, 'Ce cycle est-il clôturé ?', '`M_FUNC_est_fige`', { ton: 'n' });
+    s.boite('q', 214, 0, 199, 50, 'Ce cycle est-il clôturé ?', '`M_FUNC_is_frozen`', { ton: 'n' });
     s.boite('v', 0, 92, 296, 78, 'Non : les chiffres sont vivants', 'Ils sont calculés à partir des données du moment. Corriger une dépense les change aussitôt.', { ton: 'g' });
     s.boite('f', 331, 92, 296, 78, 'Oui : les chiffres sont figés', 'Ils sont relus dans `M_snapshots` et `M_snapshot_items`. Rien de ce qui se passe ensuite ne les modifie.', { ton: 'm' });
     s.fleche('q', 'v', { par: 'g h', ton: 'g' });
@@ -444,16 +444,19 @@ export default (fiche) => ({
 
   etages: () => {
     const s = new Scene(627, 326);
-    s.zone(0, 236, 627, 90, 'Étage 0 : l’admission', { ton: 'o', sous: 'sept vues, remplies par les modules' });
+    // Le titre de l’étage 0 est sous ses boîtes : les flèches montent sans le traverser.
+    s.zone(0, 236, 627, 90, '', { ton: 'o' });
+    s.texte(11, 288, 300, 'Étage 0 : l’admission', { taille: 'moyen', ton: 'o', gras: true });
+    s.texte(11, 304, 300, 'sept vues, remplies par les modules', { ton: 'o' });
     s.zone(0, 122, 627, 74, 'Étage 1 : la projection', { ton: 'v' });
     s.zone(0, 0, 627, 82, 'Étage 2 : la synthèse', { ton: 'm' });
-    const v0 = ['mouvements', 'series', 'liens_ enveloppes', 'elements', 'points', 'taxonomie', 'evenements'];
-    v0.forEach((n, i) => s.boite(`z${i}`, 10 + i * 87.6, 276, 82, 38, `\`${n.replace(' ', '')}\``, '', { ton: 'b', taille: 'mini' }));
-    s.boite('flux', 40, 146, 150, 38, '`M_EXT_1_flux`', '', { ton: 'v', plein: true, taille: 'mini' });
-    s.boite('taxo', 437, 146, 150, 38, '`M_EXT_1_taxonomie`', '', { ton: 'v', plein: true, taille: 'mini' });
-    s.boite('env', 122, 30, 150, 40, '`M_EXT_2_enveloppes`', '', { ton: 'm', plein: true, taille: 'mini' });
+    const v0 = ['movements', 'series', 'envelope_ links', 'items', 'points', 'taxonomy', 'events'];
+    v0.forEach((n, i) => s.boite(`z${i}`, 10 + i * 87.6, 245, 82, 38, `\`${n.replace(' ', '')}\``, '', { ton: 'b', taille: 'mini' }));
+    s.boite('flux', 40, 146, 150, 38, '`M_EXT_1_flows`', '', { ton: 'v', plein: true, taille: 'mini' });
+    s.boite('taxo', 437, 146, 150, 38, '`M_EXT_1_taxonomy`', '', { ton: 'v', plein: true, taille: 'mini' });
+    s.boite('env', 122, 30, 150, 40, '`M_EXT_2_envelopes`', '', { ton: 'm', plein: true, taille: 'mini' });
     s.boite('pts', 300, 30, 150, 40, '`M_EXT_2_points`', '', { ton: 'm', plein: true, taille: 'mini' });
-    s.boite('pla', 467, 30, 150, 40, '`M_EXT_2_plafonds`', '', { ton: 'm', plein: true, taille: 'mini' });
+    s.boite('pla', 467, 30, 150, 40, '`M_EXT_2_caps`', '', { ton: 'm', plein: true, taille: 'mini' });
     s.fleche('z0', 'flux', { par: 'h b0.1', ton: 'o', via: 216 });
     s.fleche('z1', 'flux', { par: 'h0.3 b0.6', ton: 'o', via: 216 });
     s.fleche('z2', 'env', { par: 'h b0.62', ton: 'o', via: 208 });
@@ -467,10 +470,10 @@ export default (fiche) => ({
     const s = new Scene(627, 236);
     const f = [
       ['C', 'Contrat', 'dit la forme attendue d’une donnée', '`M_EXT_C_schema`', 'm'],
-      ['G', 'Garde', 'refuse une écriture qui ne respecte pas une règle', '`M_EXT_G_PointDepartFige`', 'r'],
-      ['H', 'Suite', 'ajoute un geste après une écriture', '`M_EXT_H_SyncNomBudgetSurProjet`', 'g'],
-      ['T', 'Traducteur', 'fait correspondre les mots du Moteur et ceux du site', '`M_EXT_T_enveloppe`', 'v'],
-      ['L', 'Levier', 'actionne un geste du Moteur, d’un seul mouvement', '`M_EXT_L_cloturer`', 'o'],
+      ['G', 'Garde', 'refuse une écriture qui ne respecte pas une règle', '`M_EXT_G_FrozenStartPoint`', 'r'],
+      ['H', 'Suite', 'ajoute un geste après une écriture', '`M_EXT_H_SyncBudgetNameToProject`', 'g'],
+      ['T', 'Traducteur', 'fait correspondre les mots du Moteur et ceux du site', '`M_EXT_T_envelope`', 'v'],
+      ['L', 'Levier', 'actionne un geste du Moteur, d’un seul mouvement', '`M_EXT_L_close`', 'o'],
     ];
     f.forEach(([l, n, d, ex, ton], i) => {
       const y = i * 48;
@@ -698,7 +701,7 @@ export default (fiche) => ({
       { de: 0, a: 1, texte: 'la formule et la révision lue' },
       { chez: 1, t: 'A-t-il le droit ? La formule se lit-elle ?', s: 'ingrédients connus, puis traduction en SQL', l: 244, h: 38 },
       { de: 1, a: 2, texte: 'le réglage, le carnet, la traduction' },
-      { chez: 2, t: '`M_PROC_compiler_calculs`', s: 'seules les fonctions concernées sont refaites', l: 206, h: 38 },
+      { chez: 2, t: '`M_PROC_compile_treatments`', s: 'seules les fonctions concernées sont refaites', l: 206, h: 38 },
       { chez: 2, t: 'Les compteurs avancent', s: 'les anciens résultats ne servent plus', l: 206, h: 38 },
       { de: 2, a: 1, texte: 'confirmé', ton: 'g' },
       { de: 1, a: 0, texte: 'la formule en vigueur' },

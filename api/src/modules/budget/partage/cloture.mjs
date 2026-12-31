@@ -1,7 +1,7 @@
 // Clôture d'un cycle du budget partagé : son résultat et la part due de chacun sont figés tels que la base les a calculés,
 // puis le résultat rejoint l'épargne du budget. L'application ajoute ce qu'elle garde de ce jour (une photo, par exemple).
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { CODES_LISTES } from '../../../../../shared/produit/listes.mjs';
 import { assertClosable, exigerRelecture } from '../../cycle/api.mjs';
 import { CLOTURE } from './vocabulaire.mjs';

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { rechargerDepuis } from '../../base-de-donnees/moteur/m_recharger.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { rechargerDepuis } from '../../m_moteur/base-de-donnees/m_reload.mjs';
 
 test('migration : préserve les grands entiers et les séquences, refuse les tables oubliées', async t => {
   async function ouvrir() {

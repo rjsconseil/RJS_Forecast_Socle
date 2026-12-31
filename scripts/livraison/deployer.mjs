@@ -21,6 +21,56 @@ export const MIN_NODE = '22.22.0';
 export const MIN_PG_MAJOR = 16;
 export const MIN_DISQUE_MO = 512;
 
+const METACARACTERES_SHELL_RE = /[\s'"`$;|&<>(){}[\]\\!*?#~%\r\n\x00-\x1F\x7F]/;
+
+/** Échappe strictement une chaîne pour interpolation bash/SSH POSIX entre guillemets simples. */
+export function quoteSh(valeur) {
+  return `'${String(valeur ?? '').replaceAll("'", "'\\''")}'`;
+}
+
+/** Valide strictement le chemin du dossier cible de déploiement (absolu, normalisé, sans `..` ni métacaractère shell). */
+export function validerDossierDeploiement(dossier) {
+  const brut = String(dossier ?? '');
+  if (!brut || !brut.startsWith('/') || brut === '/') {
+    throw new Error('--dossier : chemin absolu normalisé requis.');
+  }
+  if (!/^[\/A-Za-z0-9._-]+$/.test(brut)) {
+    throw new Error(`--dossier invalide (caractères non autorisés) : « ${brut} ».`);
+  }
+  const segments = brut.slice(1).split('/');
+  if (segments.some((s) => s === '' || s === '.' || s === '..')) {
+    throw new Error(`--dossier invalide (segment vide ou relatif interdit) : « ${brut} ».`);
+  }
+  if (resolve(brut) !== brut) {
+    throw new Error('--dossier : chemin absolu normalisé requis.');
+  }
+  return brut;
+}
+
+/** Valide strictement l'URL publique (protocole http:/https:, `new URL`, zéro métacaractère shell). */
+export function validerUrlPublique(urlPublique) {
+  const brut = String(urlPublique ?? '').trim();
+  if (!brut) {
+    throw new Error('--url-publique : URL non vide requise.');
+  }
+  if (METACARACTERES_SHELL_RE.test(brut)) {
+    throw new Error(`--url-publique invalide (métacaractère shell interdit) : « ${brut} ».`);
+  }
+  let parsed;
+  try {
+    parsed = new URL(brut);
+  } catch {
+    throw new Error(`--url-publique invalide : « ${brut} ».`);
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error(`--url-publique : protocole http:// ou https:// requis (reçu ${parsed.protocol}).`);
+  }
+  if (!parsed.hostname || parsed.username || parsed.password) {
+    throw new Error(`--url-publique invalide : « ${brut} ».`);
+  }
+  return parsed.href.replace(/\/+$/, '');
+}
+
 /** Compare deux versions semver `a.b.c` : rend -1, 0 ou 1. */
 export function comparerSemver(a, b) {
   const pa = String(a).replace(/^v/, '').split('.').map((n) => Number.parseInt(n, 10) || 0);
@@ -94,18 +144,16 @@ export function analyserArgumentsDeploiement(argv = []) {
     throw new Error('--instances-api : ports distincts de 1 à 65535 requis.');
   }
   if (hote && !/^(?:[\w.][\w.-]*@)?[\w][\w.-]*$/.test(hote)) throw new Error('--hote invalide.');
-  if (dossier === '/' || resolve(dossier) !== dossier || (cible === 'serveur' && !/^\/[\w./-]+$/.test(dossier))) {
-    throw new Error('--dossier : chemin absolu normalisé requis.');
-  }
-  const urlPublique = valeur('--url-publique', null);
-  if (urlPublique && !/^https:\/\/[\w.-]+(?::\d+)?\/?$/.test(urlPublique)) throw new Error('--url-publique : origine HTTPS requise.');
+  const dossierValide = validerDossierDeploiement(dossier);
+  const urlPubliqueBrute = valeur('--url-publique', null);
+  const urlPublique = urlPubliqueBrute ? validerUrlPublique(urlPubliqueBrute) : null;
   return {
     source,
     cible,
     ref: valeur('--ref', 'main'),
     paquet: resolve(valeur('--paquet', join(RACINE, '.livraison'))),
     attestation: valeur('--attestation', null) ? resolve(valeur('--attestation')) : null,
-    dossier,
+    dossier: dossierValide,
     hote: hote || 'rjs@serveur.exemple',
     repoUrl: valeur('--repo-url', null),
     urlPublique,
@@ -241,35 +289,45 @@ export function genererScriptServeurLinux(opts, source) {
   if (source.mode === 'github' && !/^(?:https:\/\/[\w.-]+\/|git@[\w.-]+:|ssh:\/\/(?:[\w.-]+@)?[\w.-]+(?::\d+)?\/)[\w./-]+$/.test(source.repoUrl)) {
     throw new Error('Le dépôt doit être une URL HTTPS ou SSH sans secret.');
   }
-  const dossier = opts.dossier.replace(/\/+$/, '');
-  const shaCourt = (source.commit || '00000000').slice(0, 8);
-  const servicesApi = opts.instancesApi.map((p) => `rjs-forecast-api@${p}`).join(' ');
+  const dossier = validerDossierDeploiement(opts.dossier);
+  const urlPublique = opts.urlPublique ? validerUrlPublique(opts.urlPublique) : null;
+  const instancesApi = Array.isArray(opts.instancesApi) ? opts.instancesApi.map((p) => String(p).trim()) : [];
+  if (instancesApi.length === 0 || new Set(instancesApi).size !== instancesApi.length || instancesApi.some((p) => !/^[1-9]\d{0,4}$/.test(p) || Number(p) > 65535)) {
+    throw new Error('--instances-api : ports distincts de 1 à 65535 requis.');
+  }
+  const commitBrut = String(source.commit || '00000000').trim();
+  if (!/^[0-9a-f]{7,64}$/i.test(commitBrut)) {
+    throw new Error(`Commit invalide pour le déploiement serveur : « ${commitBrut} ».`);
+  }
+  const shaCourt = commitBrut.slice(0, 8);
+  const servicesApi = instancesApi.map((p) => `rjs-forecast-api@${p}`).join(' ');
   const blocSource = source.mode === 'local'
     ? [
-        `ARCHIVE_DISTANTE="${dossier}/releases/.incoming-${shaCourt}.tar.gz"`,
-        `ATTENDU_SHA="${source.sha256Archive}"`,
+        `ARCHIVE_DISTANTE=${quoteSh(`${dossier}/releases/.incoming-${shaCourt}.tar.gz`)}`,
+        `ATTENDU_SHA=${quoteSh(source.sha256Archive ?? '')}`,
         `REEL_SHA="$(sha256sum "$ARCHIVE_DISTANTE" | awk '{print $1}')"`,
         `[ "$REEL_SHA" = "$ATTENDU_SHA" ] || { echo "SHA-256 divergent sur le serveur ($REEL_SHA != $ATTENDU_SHA)" >&2; exit 1; }`,
         `tar -xzf "$ARCHIVE_DISTANTE" -C "$RELEASE_DIR"`,
         `rm -f "$ARCHIVE_DISTANTE"`,
       ]
     : [
-        `REPO_CACHE="${dossier}/shared/repo.git"`,
-        `if [ ! -d "$REPO_CACHE" ]; then git clone --mirror "${source.repoUrl}" "$REPO_CACHE"; else git --git-dir="$REPO_CACHE" fetch --prune origin; fi`,
-        `git --git-dir="$REPO_CACHE" archive "${source.commit}" | tar -x -C "$RELEASE_DIR"`,
+        `REPO_CACHE=${quoteSh(`${dossier}/shared/repo.git`)}`,
+        `if [ ! -d "$REPO_CACHE" ]; then git clone --mirror ${quoteSh(source.repoUrl)} "$REPO_CACHE"; else git --git-dir="$REPO_CACHE" fetch --prune origin; fi`,
+        `git --git-dir="$REPO_CACHE" archive ${quoteSh(commitBrut)} | tar -x -C "$RELEASE_DIR"`,
       ];
 
-  const blocUrlPublique = opts.urlPublique
-    ? `node "${dossier}/current/scripts/deploy-check.mjs" "${opts.urlPublique}"`
+  const blocUrlPublique = urlPublique
+    ? `node ${quoteSh(`${dossier}/current/scripts/deploy-check.mjs`)} ${quoteSh(urlPublique)}`
     : '# Ajoutez --url-publique https://votre-domaine pour contrôler aussi les en-têtes TLS/CSP publics';
 
   return [
     '#!/usr/bin/env bash',
     'set -Eeuo pipefail',
-    `BASE_DIR="${dossier}"`,
+    `BASE_DIR=${quoteSh(dossier)}`,
+    `SHA_COURT=${quoteSh(shaCourt)}`,
     `STAMP="$(date -u +%Y%m%dT%H%M%SZ)"`,
-    `RELEASE_DIR="$BASE_DIR/releases/\${STAMP}_${shaCourt}_$$"`,
-    `SERVICES_API="${servicesApi}"`,
+    'RELEASE_DIR="$BASE_DIR/releases/${STAMP}_${SHA_COURT}_$$"',
+    `SERVICES_API=${quoteSh(servicesApi)}`,
     '',
     '# 1. Preflight serveur (Node >= 22.22, PostgreSQL >= 16, systemd, site.env)',
     'node -e "const [M,m]=process.versions.node.split(\'.\').map(Number); if(M<22||(M===22&&m<22)) process.exit(1)"',
@@ -326,7 +384,7 @@ export function genererScriptServeurLinux(opts, source) {
     'sudo systemctl stop rjs-forecast-site $SERVICES_API',
     'trap rollback ERR',
     '# 5. base:verifier → base:mettre-a-jour si nécessaire → base:verifier → base:preparer',
-    `node base-de-donnees/scripts/retour-livraison.mjs "${source.versionInstallation ?? ''}"`,
+    `node base-de-donnees/scripts/retour-livraison.mjs ${quoteSh(source.versionInstallation ?? '')}`,
     'basculer "$RELEASE_DIR"',
     'sudo systemctl start $SERVICES_API rjs-forecast-site',
     '',
@@ -336,8 +394,8 @@ export function genererScriptServeurLinux(opts, source) {
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/healthz" >/dev/null',
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/api/health" >/dev/null',
     'curl -fsS --max-time 5 "http://127.0.0.1:${SITE_PORT}/" >/dev/null',
-    ...opts.instancesApi.map(port => `curl -fsS --max-time 5 "http://127.0.0.1:${port}/api/health" >/dev/null`),
-    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT CASE WHEN (SELECT count(*) FROM "M_procedures") > 0 AND (SELECT count(*) FROM "M_lectures") > 0 AND (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) > 0 AND (SELECT count(*) FROM "M_VIEW_garanties" WHERE NOT validee) = 0 AND (SELECT count(*) FROM "M_VIEW_orphelins") = 0 THEN 1 ELSE 0 END\')" = "1"',
+    ...instancesApi.map(port => `curl -fsS --max-time 5 ${quoteSh(`http://127.0.0.1:${port}/api/health`)} >/dev/null`),
+    'test "$(psql -X "$SOCLE_PG_URL" -Atc \'SELECT CASE WHEN (SELECT count(*) FROM "M_procedures") > 0 AND (SELECT count(*) FROM "M_readings") > 0 AND (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_sql_graph"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) > 0 AND (SELECT count(*) FROM "M_VIEW_guarantees" WHERE NOT validee) = 0 AND (SELECT count(*) FROM "M_VIEW_orphans") = 0 THEN 1 ELSE 0 END\')" = "1"',
     blocUrlPublique,
     'trap - ERR',
     'echo "✓ Déploiement serveur Linux réussi : $RELEASE_DIR"',
@@ -407,7 +465,7 @@ export function sonderBasePostDemarrage(pgUrl) {
     'psql',
     [
       '-X', pgUrl, '-Atc',
-      `SELECT (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_lectures") || '|' || (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_graphe_sql"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) || '|' || (SELECT count(*)::int FROM "M_VIEW_garanties" WHERE NOT validee) || '|' || (SELECT count(*)::int FROM "M_VIEW_orphelins")`,
+      `SELECT (SELECT count(*)::int FROM "M_procedures") || '|' || (SELECT count(*)::int FROM "M_readings") || '|' || (SELECT coalesce(array_length(tables_lues, 1), 0) FROM "M_FUNC_sql_graph"($$SELECT * FROM "FUNC_CL_periodes"($1, $2)$$)) || '|' || (SELECT count(*)::int FROM "M_VIEW_guarantees" WHERE NOT validee) || '|' || (SELECT count(*)::int FROM "M_VIEW_orphans")`,
     ],
     { encoding: 'utf8', timeout: 5000 },
   );
@@ -509,9 +567,12 @@ async function deployerSurMac(opts, source, { env = process.env } = {}) {
   }
 
   // 1. Sauvegarde horodatée avant toute écriture
-  const sortieSauv = executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd);
-  const infoSauv = extraireJson(sortieSauv);
-  noter('sauvegarde', true, infoSauv ?? { ok: true });
+  if (/^(?:non|0|off|false)$/i.test(envProd.SOCLE_SAUVEGARDES ?? '')) {
+    noter('sauvegarde', true, { coupee: true, message: 'SOCLE_SAUVEGARDES=non : aucune sauvegarde avant ce déploiement.' });
+  } else {
+    const infoSauv = extraireJson(executerDans(dossier, 'npm', ['run', 'base:sauvegarder'], envProd));
+    noter('sauvegarde', true, infoSauv ?? { ok: true });
+  }
 
   // 2. Arrêt propre du serveur en cours
   const arret = await arreterServeurMac(ports, dossier);
@@ -604,10 +665,19 @@ async function deployerSurServeur(opts, source) {
       script,
     };
   }
-  const shaCourt = (source.commit || '00000000').slice(0, 8);
+  const dossier = validerDossierDeploiement(opts.dossier);
+  if (!/^(?:[\w.][\w.-]*@)?[\w][\w.-]*$/.test(String(opts.hote ?? ''))) {
+    throw new Error('--hote invalide.');
+  }
+  const shaCourt = String(source.commit || '00000000').trim().slice(0, 8);
+  if (!/^[0-9a-f]{7,8}$/i.test(shaCourt)) {
+    throw new Error(`Commit invalide : « ${source.commit} ».`);
+  }
   if (source.mode === 'local') {
-    execFileSync('ssh', [opts.hote, `mkdir -p "${opts.dossier.replace(/\/+$/, '')}/releases"`], { stdio: 'inherit' });
-    execFileSync('scp', [source.cheminArchive, `${opts.hote}:${opts.dossier.replace(/\/+$/, '')}/releases/.incoming-${shaCourt}.tar.gz`], { stdio: 'inherit' });
+    const releasesDist = `${dossier}/releases`;
+    const archiveDist = `${releasesDist}/.incoming-${shaCourt}.tar.gz`;
+    execFileSync('ssh', [opts.hote, `mkdir -p ${quoteSh(releasesDist)}`], { stdio: 'inherit' });
+    execFileSync('scp', [source.cheminArchive, `${opts.hote}:${archiveDist}`], { stdio: 'inherit' });
   }
   const res = spawnSync('ssh', [opts.hote, 'bash -s'], { input: script, encoding: 'utf8', stdio: ['pipe', 'inherit', 'inherit'] });
   if (res.status !== 0) throw new Error(`Déploiement SSH sur ${opts.hote} en échec (code ${res.status}).`);

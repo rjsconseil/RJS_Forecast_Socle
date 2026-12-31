@@ -3,6 +3,48 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Finalisation Multi-CHUB étanche, 2IAM multi-CHUB, sécurité P0/P1/P2, docs et certification 3,25 M — 31 décembre 2026
+
+- **Multi-CHUB étanche (Lot 1A)** : secret de session configurable par CHUB (`sessionSecretEnv` + rotation `*_PREVIOUS`) et dérivation HKDF-SHA256 par défaut (`rjs-chub-session-v1:<chubId>`, CHUB `principal` inchangé). `start.mjs` n'injecte plus le secret maître dans les CHUB secondaires ; Jambe 2, annuaire signé (`strict: true`), Financement et 2IAM valident chaque jeton contre la clé exacte du CHUB porté par `x-rjs-chub`.
+- **2IAM nativement multi-CHUB (Lot 1B)** : réglage agnostique `protocole.cible_hote` dans `2m_moteur/`, routage amont `/api/c/<chubId>/chub/demande`, isolation `scope_id` par CHUB (`<chubId>::<idProjet>`), surcharges de manuels `api/data/2iam/chubs/<chubId>/` + filtrage par lot applicatif, nouvelle demande `CHUB.2IAM.CHUBS.LISTER` (`GET /api/ops/2iam/chubs`), parité Jambe 2 et mise à jour de [MULTI-CHUB.md](docs/socle/MULTI-CHUB.md).
+- **Cloisonnement navigateur par CHUB (Lot 1C)** : cookie compagnon `rjs_chub_ui` (non-HttpOnly, filtré en amont) + capture autoritaire de `x-rjs-chub` dans `ChubClient` (`ChubContextService`) ; brouillons (`TamponBrouillons`), file hors-ligne IndexedDB (`ChubFileHorsLigneService`) et 5 clés d'état utilisateur isolés par CHUB (`principal` rétro-compatible).
+- **Sécurité & durcissement — lecture complète, partie 2 (Lot 2A)** :
+  - *P0 sécurité* : fermeture du contournement RBAC `agent_ia` sur `modifierKb` (KB publiée), anti-SSRF strict sur `executerSondes` et `notifications-dispatch` (`redirect: 'error'`, `[::1]`, plages metadata/IPv4-mapped), correction du crash live `ntfy` Node 26 sur caractères français (RFC 2047 UTF-8), anti-injection shell distante dans `scripts/livraison/deployer.mjs` (`quoteSh` + validateurs), anti-symlink `.tgz` et protection `F_`/`2M_` dans `scripts/installer-application.mjs`.
+  - *Moteurs, intégrité & exploitation* : suppression définitive du reliquat SQL `FUNC_FN_trig_recompile_moteur()`, validation croisée des séparateurs profil + convergence `restaurerProfil`, `SAVEPOINT sp_pgss` dans `pgHealthStats`, `Object.hasOwn` dans `parseFormula` et `exportCsv`, neutralisation CSV étendue (tableaux, `\r`, `ops-gouvernance`), `−0 €`/pourcentage calendrier, `timingSafeEqual` sur `/metrics`, `limit` borné `[1..5000]`, `IMPORT_MAX_LIGNES` + `isSafeInteger` sur import bancaire direct, `decodeURIComponent`/`checkRow` 400 + `readResults` en transaction `REPEATABLE READ` unique + pré-validation `ENTREES.ALIMENTER`, `corpus-sync` sur `manuels`, pièces jointes post-commit, garde-fous ordonnanceur `ops-mco`, HTTP 413 sans `ECONNRESET`, `statsCache` post-commit borné (128), timeouts et fermeture propre des agents `keepAlive`.
+- **Documentation & PDF (Lot 2B + validation officielle)** : élimination des derniers anciens noms du Moteur du site dans l'étude 2IAM, `Documentation_Outils` et `Documentation_Exploitation` ; correction `MP_projects` → `MP_core_projects` (`DA-01`, `DE-01`) ; garde-fous `existsSync` sur les 9 polices `.woff2` étendus aux 3 fabriques restantes + alignement géométrie `> 629 px` ; **passage en version officielle validée de `RJSF-MR-01` v1.2 et `RJSF-MR-02` v1.2** (propagation `v1.2` dans `DA-00/01/02`, `DE-01/02/03`, `MD-01` et la cartographie officielle) ; synchronisation intégrale des 17 miroirs `03_Operationnel/` et **suppression définitive des 5 dossiers/PDF doublons obsolètes** `docs/Documentation_Exploitation/{sources/rjsf-*,RJSF-*.pdf}` ; tous les PDF et cartographies XLSX reconstruits avec 0 défaut.
+- **Performance & certification 3,25 M profils / 34,7 Go (Lot 3)** : coalescing `inFlight` sur `creerVerificateurDeCompte`, `SOCLE_PG_POOL_FINANCEMENT` configurable, `poolSante` dédié Financement, matérialisation des CTE dans `F_EXT_2_flows.sql` (scans `F_setting_values` ÷ 2 016×, Financement P50 `2 104,9 ms` → `9,1 ms`). Certification finale : `155 646 / 155 646` (100 %), `968,55 req/s`, P50 `38,0 ms`, `5/5` checkers `0` échec, `0` deadlock, `0` seq scan sur `2IAM.2M_journal`, intégrité 3 moteurs `0/0/0`.
+- Essais : `multi-chub`, `2iam-multi-chub`, `lot2a-moteur-durcissement`, `lot2a-secu-ops-scripts`, `lot2b-post1a`, `lot2b-post1b`, `moteur-renommage-sur-place`, `financement-autonome-3a`, `chub-context.service.spec.ts`.
+
+## Socle — Lecture complète, première partie : mise à niveau d'une base, réglages et formats — 31 décembre 2026
+
+- **Mise à niveau sur place** : `base:renommer-moteur` remet aussi à niveau un moteur de Financement installé dans une autre version, dans la même transaction, données gardées. L'écart faisait annuler toute l'opération.
+- **Santé du moteur de Financement** : elle compare la version installée à celle du code. Elle répondait « ok » alors que toutes ses opérations étaient refusées.
+- **Réglages** : le point ne peut plus servir à la fois aux décimales et aux milliers, dans aucun ordre ; une restauration ou un import passe d'un jeu de séparateurs à l'autre. L'historique des textes ne garde que les textes réécrits (il recopiait tout le dictionnaire à chaque changement).
+- **Montants** : un montant arrondi à zéro ne s'écrit plus « -0 € », sur le serveur comme à l'écran.
+- **Calendrier** : une condition sur une nature d'objet inconnue est refusée à l'enregistrement, au lieu de faire échouer la lecture.
+- **Export CSV** : tout texte qui ressemble à une formule de tableur est neutralisé ; un retour à la ligne reste dans sa cellule.
+- **Commentaires** : les chemins de fichiers qui n'existaient plus depuis le rangement du code sont corrigés.
+- Essais : `inspecteur-csv`, `formats`, `textes`, `calendar`, `moteur-renommage-sur-place`, `financement-autonome-3a`.
+
+## Socle — Revue de la plateforme : droits, exploitation, exactitude et documentation — 31 décembre 2026
+
+- **Droits** : le moteur du site applique désormais `adminOnly` à toute route qui le déclare, y compris sur la Jambe 2 seule. Dans la Forge, écrire du code, des identifiants ou la topologie est réservé à l'administrateur, et aucune demande ne choisit l'emplacement des fichiers. Les commandes d'exploitation réelles exigent l'administrateur.
+- **Moteurs autonomes** : ils vérifient que le compte et la session existent encore, contrôlent l'origine des appels comme les CHUB, et réservent à l'administrateur un réglage ou une formule qui vaut pour tous. Leurs réponses d'erreur ne montrent plus de détail technique.
+- **Commandes longues** : sauvegarde, préparation et travail de nuit ne sont plus coupés à 20 s ni à 5 min. L'écran répond « toujours en cours » après 20 s et le résultat final est enregistré. La « dernière nuit » affichée est bien la plus récente (c'était la plus ancienne).
+- **Travail de nuit borné** : 60 min de contrôles et 60 min de préparation au plus, profils récents d'abord (`SOCLE_NUIT_CONTROLES_MINUTES`, `SOCLE_NUIT_PREPARATION_MINUTES`). La recopie d'une base lit chaque table une seule fois.
+- **Couper les sauvegardes** : `SOCLE_SAUVEGARDES=non` dans `api/data/site.env` arrête toutes les sauvegardes (nuit, mises à jour, déploiement, Exploitation). État du site le dit au lieu d'annoncer un retard.
+- **Surveillance** : les cinq schémas sont mesurés, `2IAM` compris ; rien n'est affiché « OK » sans mesure.
+- **Exactitude** : deux créations identiques arrivant en même temps pouvaient répondre « introuvable » à la seconde ; créer une enveloppe par `/api/financement` répondait une erreur après avoir écrit ; un code de secours de la double authentification pouvait servir deux fois en même temps ; les codes numérotés (tickets, incidents, tâches, risques, articles) pouvaient se répéter ; un ticket rouvert gardait sa date de résolution.
+- **Documentation** alignée sur le code : architecture (cinq schémas mesurés), README, variables de déploiement, guides d'exploitation, fiches EP et OUT.
+- Essais : `api/test/revue-droits-et-commandes.test.mjs`.
+
+## Socle — Le moteur du site en anglais, rangé dans `m_moteur/` — 30 décembre 2026
+
+- **Un seul dossier** : `api/src/moteur/`, `shared/moteur/` et `base-de-donnees/moteur/` deviennent `m_moteur/api/`, `m_moteur/shared/` et `m_moteur/base-de-donnees/`, comme `f_moteur/`.
+- **Noms en anglais** : tout nom préfixé `M_` ou `m_` (tables, fonctions, procédures, branchements, fichiers, fonctions JavaScript). Correspondance complète : [MOTEUR-NOMS-ANGLAIS.md](docs/socle/MOTEUR-NOMS-ANGLAIS.md). Les tables `REG_*` et `SY_creation_requests` gardent leur nom.
+- **Mise à niveau** : `npm run base:renommer-moteur`, site arrêté, renomme sur place sans recopier les données (sauvegarde avant, ou `--sans-sauvegarde` pour ne garder que l'ancienne structure, tout ou rien, comparaison avec une base neuve ; 31 s pour 1,5 million de profils d'essai). `npm run base:mettre-a-jour` reprend aussi une base aux anciens noms, dans tous ses schémas ; `npm run base:verifier` lit encore une base pas encore mise à niveau. Essais : `api/test/moteur-noms-anglais.test.mjs`, `api/test/moteur-renommage-sur-place.test.mjs`.
+- **Aucun calcul, aucune donnée, aucune réponse du site ne change.**
+
 ## Socle — Plusieurs CHUB, et une jambe 2 qui ne dépend d'aucun — 30 décembre 2026
 
 - **Autant de CHUB qu'on veut** : une liste `chubs` dans la topologie. Chacun a son lot d'applications, ses services, son moteur du site et sa propre copie du moteur de Financement, dans son schéma ou sa base. Sans autre CHUB déclaré, rien ne change.
@@ -460,7 +502,6 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Lancement commun des essais et de la couverture, nettoyage limité au pool courant et fermeture des connexions après un échec.
 - Reprise par lots sans conversion des grands entiers en nombres JavaScript. Une table imprévue contenant des données interrompt la migration.
 - Certification du paquet installé en environnement isolé, contrôle de l’attestation et refus des audits incomplets.
-
 
 ## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
 

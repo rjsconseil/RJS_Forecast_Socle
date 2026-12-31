@@ -10,14 +10,14 @@ import { createServer } from 'node:http';
 import { mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import {
   analyserId2iam,
   construireId2iam,
@@ -33,6 +33,8 @@ import { lireManuel2iamFichier, lirePoolIdsJson } from '../src/modules/exploitat
 import { verifierSequencesParEspace } from '../src/modules/exploitation/dev-val-coherence-ids/index.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 
+// Les essais écrivent dans un dossier temporaire : le site en service le refuse.
+process.env.SOCLE_FORGE_ESSAIS = '1';
 const ROOT = resolve(import.meta.dirname, '../..');
 
 function percentile95(valeurs) {

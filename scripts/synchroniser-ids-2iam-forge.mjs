@@ -10,11 +10,11 @@
 //   4. Appelle la Ligne de Service #3 (`dev-fab-2iam-ids.synchroniserVersPoolJson`) pour extraire Base (0) → Pool JSON (1) ;
 //   5. Appelle le module N2 transverse (`dev-val-coherence-ids` via Ligne #4) pour certifier 100 % de cohérence
 //      Base ↔ Code ↔ Pool JSON et prouver l'absence de tout retour à 0 entre trigrammes.
-import { createSocle } from '../api/src/moteur/m_index.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
 import { MOTEURS_SECONDAIRES_MODULES } from '../api/src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../api/src/modules/exploitation/index.mjs';
 import { schemasExploitationDe } from '../base-de-donnees/installation/programme-exploitation.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const base = await ouvrirBaseEssai();
 const { program: schemaProgram } = schemasExploitationDe(base.schema);

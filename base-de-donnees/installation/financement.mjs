@@ -57,7 +57,7 @@ async function tablesAlimentantVue(client, hostSchema, viewName) {
   return rows.map((r) => r.table_name);
 }
 
-/** Construit la requête SQL traduisant les 22 formules Forecast (`M_formules` / `REG_parameters`) au contrat `F_formula_values`. */
+/** Construit la requête SQL traduisant les 22 formules Forecast (`M_formulas` / `REG_parameters`) au contrat `F_formula_values`. */
 function sourceFormulesAutonomeSql(host, avecReg) {
   const branches = FORMULES_DELEGUEES_FINANCEMENT.map(([cleFr, cleF, paires]) => {
     let sqlExpr = 'raw_sql';
@@ -69,19 +69,19 @@ function sourceFormulesAutonomeSql(host, avecReg) {
     const lectureSql = avecReg
       ? `coalesce(
           (SELECT mf."sql" FROM ${host}."REG_parameters" rp
-           JOIN ${host}."M_formules" mf ON mf.cle = ${lit(cleFr)} AND mf.formule = (rp.value #>> '{}')
+           JOIN ${host}."M_formulas" mf ON mf.cle = ${lit(cleFr)} AND mf.formule = (rp.value #>> '{}')
            WHERE rp.key = ${lit(`calcul.${cleFr}`)} AND NOT rp."isDefault" LIMIT 1),
-          (SELECT mf."sql" FROM ${host}."M_formules" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)
+          (SELECT mf."sql" FROM ${host}."M_formulas" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)
         )`
-      : `(SELECT mf."sql" FROM ${host}."M_formules" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)`;
+      : `(SELECT mf."sql" FROM ${host}."M_formulas" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)`;
     const lectureExpr = avecReg
       ? `coalesce(
           (SELECT mf.formule FROM ${host}."REG_parameters" rp
-           JOIN ${host}."M_formules" mf ON mf.cle = ${lit(cleFr)} AND mf.formule = (rp.value #>> '{}')
+           JOIN ${host}."M_formulas" mf ON mf.cle = ${lit(cleFr)} AND mf.formule = (rp.value #>> '{}')
            WHERE rp.key = ${lit(`calcul.${cleFr}`)} AND NOT rp."isDefault" LIMIT 1),
-          (SELECT mf.formule FROM ${host}."M_formules" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)
+          (SELECT mf.formule FROM ${host}."M_formulas" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)
         )`
-      : `(SELECT mf.formule FROM ${host}."M_formules" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)`;
+      : `(SELECT mf.formule FROM ${host}."M_formulas" mf WHERE mf.cle = ${lit(cleFr)} AND mf.origine LIMIT 1)`;
     return `SELECT ${lit(cleF)}::text AS key, (${exprTxt})::text AS expression, (${sqlExpr})::text AS sql
 FROM (SELECT (${lectureExpr}) AS raw_expr, (${lectureSql}) AS raw_sql) x
 WHERE raw_sql IS NOT NULL AND raw_expr IS NOT NULL`;
@@ -193,10 +193,10 @@ DECLARE
 BEGIN
   ${avecReg
     ? `SELECT coalesce(r.value, reg.origine) INTO v_global
-       FROM ${host}."M_reglages" reg
+       FROM ${host}."M_settings" reg
        LEFT JOIN ${host}."REG_parameters" r ON r.key = reg.cle AND NOT r."isDefault"
        WHERE reg.cle = 'seuil.horizon.engage' LIMIT 1;`
-    : `SELECT reg.origine INTO v_global FROM ${host}."M_reglages" reg WHERE reg.cle = 'seuil.horizon.engage' LIMIT 1;`}
+    : `SELECT reg.origine INTO v_global FROM ${host}."M_settings" reg WHERE reg.cle = 'seuil.horizon.engage' LIMIT 1;`}
   DELETE FROM ${fsch}."F_setting_values" WHERE key = 'time.horizonDays';
   IF v_global IS NOT NULL THEN
     INSERT INTO ${fsch}."F_setting_values" (user_id, key, value)
@@ -216,7 +216,7 @@ END $fn$;
 
 CREATE OR REPLACE FUNCTION ${host}."FUNC_FN_trig_sync_settings"() RETURNS trigger LANGUAGE plpgsql AS $fn$
 BEGIN
-  -- Alimentation de la boîte d'entrée ${fsch}."F_setting_values" (tracé par M_FUNC_graphe_sql)
+  -- Alimentation de la boîte d'entrée ${fsch}."F_setting_values" (tracé par M_FUNC_sql_graph)
   CALL ${host}."PROC_FN_sync_settings"();
   RETURN NULL;
 END $fn$;
@@ -257,19 +257,19 @@ BEGIN NULL; END $fn$;
 -- 1. Procédures d'alimentation des 4 boîtes d'entrée statiques (F_links, F_movements, F_series, F_items)
 CREATE OR REPLACE PROCEDURE ${host}."PROC_FN_sync_links"(p_profil text DEFAULT NULL) LANGUAGE plpgsql AS $fn$
 BEGIN
-  IF to_regclass(${lit(`${host}."M_EXT_0_liens_enveloppes"`)}) IS NULL THEN RETURN; END IF;
+  IF to_regclass(${lit(`${host}."M_EXT_0_envelope_links"`)}) IS NULL THEN RETURN; END IF;
   IF p_profil IS NULL THEN
     DELETE FROM ${fsch}."F_links";
     INSERT INTO ${fsch}."F_links" (user_id, envelope_id, container_id)
     SELECT l.user_id, l.enveloppe_id, l.conteneur_id
-    FROM ${host}."M_EXT_0_liens_enveloppes" l
+    FROM ${host}."M_EXT_0_envelope_links" l
     WHERE l.user_id IS NOT NULL AND l.conteneur_id IS NOT NULL
     ON CONFLICT (user_id, container_id) DO UPDATE SET envelope_id = EXCLUDED.envelope_id;
   ELSE
     DELETE FROM ${fsch}."F_links" WHERE user_id = p_profil;
     INSERT INTO ${fsch}."F_links" (user_id, envelope_id, container_id)
     SELECT l.user_id, l.enveloppe_id, l.conteneur_id
-    FROM ${host}."M_EXT_0_liens_enveloppes" l
+    FROM ${host}."M_EXT_0_envelope_links" l
     WHERE l.user_id = p_profil AND l.conteneur_id IS NOT NULL
     ON CONFLICT (user_id, container_id) DO UPDATE SET envelope_id = EXCLUDED.envelope_id;
   END IF;
@@ -277,12 +277,12 @@ END $fn$;
 
 CREATE OR REPLACE PROCEDURE ${host}."PROC_FN_sync_items"(p_profil text DEFAULT NULL) LANGUAGE plpgsql AS $fn$
 BEGIN
-  IF to_regclass(${lit(`${host}."M_EXT_0_elements"`)}) IS NULL THEN RETURN; END IF;
+  IF to_regclass(${lit(`${host}."M_EXT_0_items"`)}) IS NULL THEN RETURN; END IF;
   IF p_profil IS NULL THEN
     DELETE FROM ${fsch}."F_items";
     INSERT INTO ${fsch}."F_items" (user_id, envelope_id, item_type, item_id, share_cents, planned_units, spent_units, done, stored_gauge_cents, stored_spent_cents)
     SELECT e.user_id, e.enveloppe_id, e.element_type, e.element_id, e.part_allouee, e.unite_prevue, e.unite_passee, coalesce(e.termine, false), e.jauge_stockee, e.depense_stockee
-    FROM ${host}."M_EXT_0_elements" e
+    FROM ${host}."M_EXT_0_items" e
     WHERE e.user_id IS NOT NULL AND e.enveloppe_id IS NOT NULL AND e.element_id IS NOT NULL
     ON CONFLICT (user_id, envelope_id, item_id) DO UPDATE SET
       item_type = EXCLUDED.item_type, share_cents = EXCLUDED.share_cents, planned_units = EXCLUDED.planned_units,
@@ -292,7 +292,7 @@ BEGIN
     DELETE FROM ${fsch}."F_items" WHERE user_id = p_profil;
     INSERT INTO ${fsch}."F_items" (user_id, envelope_id, item_type, item_id, share_cents, planned_units, spent_units, done, stored_gauge_cents, stored_spent_cents)
     SELECT e.user_id, e.enveloppe_id, e.element_type, e.element_id, e.part_allouee, e.unite_prevue, e.unite_passee, coalesce(e.termine, false), e.jauge_stockee, e.depense_stockee
-    FROM ${host}."M_EXT_0_elements" e
+    FROM ${host}."M_EXT_0_items" e
     WHERE e.user_id = p_profil AND e.enveloppe_id IS NOT NULL AND e.element_id IS NOT NULL
     ON CONFLICT (user_id, envelope_id, item_id) DO UPDATE SET
       item_type = EXCLUDED.item_type, share_cents = EXCLUDED.share_cents, planned_units = EXCLUDED.planned_units,
@@ -303,7 +303,7 @@ END $fn$;
 
 CREATE OR REPLACE PROCEDURE ${host}."PROC_FN_sync_movements"(p_profil text DEFAULT NULL) LANGUAGE plpgsql AS $fn$
 BEGIN
-  IF to_regclass(${lit(`${host}."M_EXT_0_mouvements"`)}) IS NULL THEN RETURN; END IF;
+  IF to_regclass(${lit(`${host}."M_EXT_0_movements"`)}) IS NULL THEN RETURN; END IF;
   IF p_profil IS NULL THEN
     DELETE FROM ${fsch}."F_movements";
     INSERT INTO ${fsch}."F_movements" (
@@ -316,7 +316,7 @@ BEGIN
            m.montant, m.montant_prevu, m.date_imputation, m.date_effective,
            coalesce(m.regle, false), coalesce(m.compte, false), coalesce(m.partage, false),
            m.source_financement, m.serie_id, m.occurrence_date
-    FROM ${host}."M_EXT_0_mouvements" m
+    FROM ${host}."M_EXT_0_movements" m
     WHERE m.user_id IS NOT NULL AND m.id IS NOT NULL
     ON CONFLICT (user_id, id) DO UPDATE SET
       container_id = EXCLUDED.container_id, target_id = EXCLUDED.target_id, item_type = EXCLUDED.item_type,
@@ -337,7 +337,7 @@ BEGIN
            m.montant, m.montant_prevu, m.date_imputation, m.date_effective,
            coalesce(m.regle, false), coalesce(m.compte, false), coalesce(m.partage, false),
            m.source_financement, m.serie_id, m.occurrence_date
-    FROM ${host}."M_EXT_0_mouvements" m
+    FROM ${host}."M_EXT_0_movements" m
     WHERE m.user_id = p_profil AND m.id IS NOT NULL
     ON CONFLICT (user_id, id) DO UPDATE SET
       container_id = EXCLUDED.container_id, target_id = EXCLUDED.target_id, item_type = EXCLUDED.item_type,
@@ -618,8 +618,8 @@ ${triggersProfilPour(autresMovements, 'movements')}
 ${triggersProfilPour(autresSeries, 'series')}
 
 ${avecMReglages ? `
-DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_settings_reglages" ON ${host}."M_reglages";
-CREATE TRIGGER "TRIG_AFT_FN_sync_settings_reglages" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."M_reglages"
+DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_settings_reglages" ON ${host}."M_settings";
+CREATE TRIGGER "TRIG_AFT_FN_sync_settings_reglages" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."M_settings"
   FOR EACH STATEMENT EXECUTE FUNCTION ${host}."FUNC_FN_trig_sync_settings"();` : ''}
 ${avecMReglages && avecReg ? `
 DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_settings_params" ON ${host}."REG_parameters";
@@ -630,15 +630,16 @@ DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_settings_profile" ON ${host}."REG_profi
 CREATE TRIGGER "TRIG_AFT_FN_sync_settings_profile" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."REG_profile_parameters"
   FOR EACH STATEMENT EXECUTE FUNCTION ${host}."FUNC_FN_trig_sync_settings"();` : ''}
 ${avecMFormules ? `
-DROP TRIGGER IF EXISTS "TRIG_AFT_FN_recompile_formules" ON ${host}."M_formules";
-DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_formulas_mf" ON ${host}."M_formules";
-CREATE TRIGGER "TRIG_AFT_FN_sync_formulas_mf" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."M_formules"
+DROP TRIGGER IF EXISTS "TRIG_AFT_FN_recompile_formules" ON ${host}."M_formulas";
+DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_formulas_mf" ON ${host}."M_formulas";
+CREATE TRIGGER "TRIG_AFT_FN_sync_formulas_mf" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."M_formulas"
   FOR EACH STATEMENT EXECUTE FUNCTION ${host}."FUNC_FN_trig_sync_formulas"();` : ''}
 ${avecMFormules && avecReg ? `
 DROP TRIGGER IF EXISTS "TRIG_AFT_FN_recompile_reg_formules" ON ${host}."REG_parameters";
 DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_formulas_reg" ON ${host}."REG_parameters";
 CREATE TRIGGER "TRIG_AFT_FN_sync_formulas_reg" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."REG_parameters"
   FOR EACH STATEMENT EXECUTE FUNCTION ${host}."FUNC_FN_trig_sync_formulas"();` : ''}
+DROP FUNCTION IF EXISTS ${host}."FUNC_FN_trig_recompile_moteur"();
 
 -- 3. Miroirs synchrones des objets enveloppes/décisions/retours (${host} → ${fsch})
 CREATE OR REPLACE FUNCTION ${host}."FUNC_FN_trig_miroir_enveloppes"() RETURNS trigger LANGUAGE plpgsql AS $fn$
@@ -849,12 +850,12 @@ async function installerPontClientHote(client, { hostSchema, schemaFinancement, 
   const presentes = new Set(
     tables ?? (await client.query(`SELECT table_name FROM ${q(hostSchema)}."M_tables"`)).rows.map((r) => r.table_name),
   );
-  const tablesLinks = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_liens_enveloppes');
-  const tablesItems = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_elements');
-  const tablesMovements = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_mouvements');
+  const tablesLinks = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_envelope_links');
+  const tablesItems = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_items');
+  const tablesMovements = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_movements');
   const tablesSeries = await tablesAlimentantVue(client, hostSchema, 'M_EXT_0_series');
-  const { rows: [hasReglages] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(hostSchema)}."M_reglages"`]);
-  const { rows: [hasFormules] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(hostSchema)}."M_formules"`]);
+  const { rows: [hasReglages] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(hostSchema)}."M_settings"`]);
+  const { rows: [hasFormules] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${q(hostSchema)}."M_formulas"`]);
 
   await client.query(scriptClientFinancementSql(hostSchema, schemaFinancement, {
     avecReg: presentes.has('REG_parameters'),
@@ -889,6 +890,23 @@ export async function installerFinancement(client, { hostSchema = 'public', tabl
   });
   await installerPontClientHote(client, { hostSchema, schemaFinancement: schema, tables });
   return { schema, version: installed.version, hermetique: true };
+}
+
+/**
+ * Remet à niveau, dans la transaction de l'appelant, le schéma Financement de `hostSchema` quand sa version installée n'est pas celle
+ * du code. Les données sont gardées ; l'hôte renvoie ensuite ses réglages et ses formules. Rend une ligne par schéma changé.
+ */
+export async function remettreFinancementANiveau(client, hostSchema = 'public') {
+  const schema = schemaFinancementDe(hostSchema);
+  if (!await f_installedVersion(client, schema)) return [];
+  const { previous, version, changed } = await f_install(client, { assembly: assemblerFinancementAutonome(), schema, sensors: true, transaction: false });
+  if (!changed) return [];
+  for (const nom of ['PROC_FN_sync_settings', 'PROC_FN_sync_formulas']) {
+    const procedure = `${q(hostSchema)}.${q(nom)}()`;
+    const { rows: [connue] } = await client.query('SELECT to_regprocedure($1) IS NOT NULL AS oui', [procedure]);
+    if (connue.oui) await client.query(`CALL ${procedure}`);
+  }
+  return [{ schema, previous, version }];
 }
 
 /**

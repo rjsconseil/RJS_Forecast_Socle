@@ -88,7 +88,7 @@ li::marker { color: var(--a); font-family: 'Inter', sans-serif; font-size: .84em
 blockquote { margin: 0 0 10pt; padding: 0 0 0 5mm; border-left: 2pt solid var(--a-trait); font-style: italic; color: var(--encre-2); }
 
 /* ── Noms de pièces ── */
-code { font: 500 .83em/1.3 'IBM Plex Mono', monospace; padding: .06em .3em; border-radius: 3px; background: #eef1f5; color: #1e293b; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+code { font: 500 .83em/1.3 'IBM Plex Mono', monospace; padding: .06em .3em; border-radius: 3px; background: #eef1f5; color: #1e293b; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 code.c-m { background: var(--m-fond); color: #1d3b9c; }
 code.c-f { background: var(--f-fond); color: #0c5f58; }
 code.c-p { background: var(--p-fond); color: #74500a; }
@@ -101,12 +101,13 @@ pre.bloc { font: 400 8.2pt/1.55 'IBM Plex Mono', monospace; background: var(--fo
 table { width: 100%; border-collapse: collapse; margin: 1.6mm 0 5mm; font: 400 8.7pt/1.45 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 thead { display: table-header-group; }
 th { text-align: left; font-weight: 600; font-size: 8.3pt; color: var(--a-fonce); padding: 0 3mm 1.7mm 0; border-bottom: 1.1pt solid var(--a); vertical-align: bottom; }
-td { padding: 1.8mm 3mm 1.8mm 0; border-bottom: .6pt solid var(--filet); vertical-align: top; }
+td { padding: 1.8mm 3mm 1.8mm 0; border-bottom: .6pt solid var(--filet); vertical-align: top; overflow-wrap: break-word; }
 th:last-child, td:last-child { padding-right: 0; }
+table th:last-child:has(code), table td:last-child:has(code) { padding-right: .8mm; }
 tr { break-inside: avoid; }
 td.fin, th.fin { text-align: right; white-space: nowrap; }
 td.mil, th.mil { text-align: center; }
-td code { font-size: .9em; }
+th code, td code { font-size: .9em; padding: .04em .18em; }
 td:first-child { font-weight: 500; }
 
 /* ── Encadrés ── */

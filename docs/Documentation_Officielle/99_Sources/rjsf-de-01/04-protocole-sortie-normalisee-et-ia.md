@@ -68,7 +68,7 @@ Toute sortie émise par un outil, un script ou un agent IA est validée par JSON
 
 ### Les sept natures normalisées et leur routage automatique
 
-Chaque enveloppe déclare une `nature` choisie dans une liste fermée contrôlée par `M_etats` :
+Chaque enveloppe déclare une `nature` choisie dans une liste fermée contrôlée par `M_states` :
 
 | Nature (`nature`) | Émetteurs typiques | Effet déterministe dans le Moteur `#2` |
 |---|---|---|
@@ -81,7 +81,7 @@ Chaque enveloppe déclare une `nature` choisie dans une liste fermée contrôlé
 | `connaissance` | `MCO_Incidents` (post-mortem), `Pilotage_Programme`, agents IA | Crée un brouillon d’article structuré dans `PRG_kb_articles` prêt à être relu et publié dans la Base KB. |
 
 :::detail Clés Pivots `PF-*` (section)
-`CHUB.OPS.EMETTRE` (`PF-J2S-0026`) ; `ops-tickets` (`PF-J2N-0314`) ; `M_etats` (`PF-J2M-0649`) ; `EP_OUT_tools` (`PF-J2M-0714`) ; `PRG_gaps` (`PF-J2M-0719`) ; `EP_TCK_tickets` (`PF-J2M-0710`) ; `PRG_evidences` (`PF-J2M-0718`) ; `PRG_kb_articles` (`PF-J2M-0720`) — Onglet(s) : `04d_J2_m_shell`, `04c_J2_MW_N2_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
+`CHUB.OPS.EMETTRE` (`PF-J2S-0026`) ; `ops-tickets` (`PF-J2N-0314`) ; `M_states` (`PF-J2M-0649`) ; `EP_OUT_tools` (`PF-J2M-0714`) ; `PRG_gaps` (`PF-J2M-0719`) ; `EP_TCK_tickets` (`PF-J2M-0710`) ; `PRG_evidences` (`PF-J2M-0718`) ; `PRG_kb_articles` (`PF-J2M-0720`) — Onglet(s) : `04d_J2_m_shell`, `04c_J2_MW_N2_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## La boucle fermée Humain ↔ Outils ↔ Intelligence Artificielle

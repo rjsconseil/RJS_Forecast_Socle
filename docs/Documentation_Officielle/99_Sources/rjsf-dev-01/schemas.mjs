@@ -65,7 +65,7 @@ export default () => ({
     s.zone(10, 10, 600, 225, 'Page Console & Registre Paramètres CHUB — Vue Amont → CHUB (Multi-Instances) → Aval', { ton: 'n' });
     s.boite('am', 24, 40, 152, 118, 'AMONT (Émetteurs)', 'Coquille Angular · Zone Tampon · IA (2IAM) · plateforme-topologie.json · env · CLI', { ton: 'p', taille: 'petit' });
     s.boite('ch', 210, 40, 200, 118, 'CHUB (Paramètres Techniques)', 'multiInstances · nbInstances J1/J2 · Cellules 1k/10k/100k · Ports · Rate-Limit · SSE · SSO · Timeouts', { ton: 'm', plein: true, taille: 'petit' });
-    s.boite('av', 444, 40, 152, 118, 'AVAL (Routés en dessous)', 'CHUB #1..#N · Apps N3 · Middlewares N2 · M_ / F_ · REG_parameters · M_formules · M_app_module_params', { ton: 'f', taille: 'petit' });
+    s.boite('av', 444, 40, 152, 118, 'AVAL (Routés en dessous)', 'CHUB #1..#N · Apps N3 · Middlewares N2 · M_ / F_ · REG_parameters · M_formulas · M_app_module_params', { ton: 'f', taille: 'petit' });
 
     s.boite('tbl', 24, 174, 572, 46, 'Table Canonique Unifiée (4 Colonnes) : [ Amont ]  |  [ Aval ]  |  [ Nom du paramètre ]  |  [ Valeur active ]', 'Masquage *** secrets · Origine (usine/json/bdd/env) · Simulation Dry-Run · Codes 2IAM forge.chub.params.*', { ton: 'b', taille: 'petit' });
 

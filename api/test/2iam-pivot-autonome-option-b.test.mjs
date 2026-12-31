@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
-import { createSessions } from '../src/moteur/m_services/m_auth.mjs';
+import { createSessions } from '../../m_moteur/api/m_services/m_auth.mjs';
 import {
   FORECAST_PROJET_BPM,
   FORECAST_PROJET_FORGE,

@@ -8,8 +8,8 @@ La documentation officielle de RJS Forecast repose sur quatre documents de réf�
 
 | Référence | Titre | Périmètre exact |
 |---|---|---|
-| `RJSF-MR-01` | Moteur du site, Manuel de référence | Cœur SQL `M_` (`M1`–`M9`), tables `REG_`/`SY_`, transmission `M_EXT_` et `m_shell` (v1.1). |
-| `RJSF-MR-02` | Moteur de Financement, Manuel de référence | Schéma `"Financement"`, organes `F1`–`F10`, code `f_` et relais N2 (v1.1). |
+| `RJSF-MR-01` | Moteur du site, Manuel de référence | Cœur SQL `M_` (`M1`–`M9`), tables `REG_`/`SY_`, transmission `M_EXT_` et `m_shell` (v1.2). |
+| `RJSF-MR-02` | Moteur de Financement, Manuel de référence | Schéma `"Financement"`, organes `F1`–`F10`, code `f_` et relais N2 (v1.2). |
 | **`RJSF-DA-01`** | **Plateforme Forecast, Dossier d'architecture** | **Vue d'ensemble en six strates (`S1`–`S6`), couches N0–N3, modularité, goulet CHUB, habitacle Angular et exploitation (ce document, v1.1).** |
 | `RJSF-MD-01` | Développement et paramétrage, Guide pratique | Création d'une application N3 (`app:creer`), ajout CHUB/SQL, paramétrage RJSF TM, portes CI et chaîne release (v1.1). |
 

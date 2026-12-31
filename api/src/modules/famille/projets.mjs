@@ -1,7 +1,7 @@
 // Projets du foyer : enveloppe, participants, lots, étapes et demandes de dépassement. Rien ici n'est propre à un voyage :
 // les catégories de lots sont libres et le gabarit ne sert qu'à l'affichage.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../shared/produit/etats.mjs';
 import { estActif, estParent } from './droits.mjs';
 

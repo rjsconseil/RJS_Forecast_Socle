@@ -20,7 +20,7 @@ Chaque nuit à 3 h 30, le Mac fait seul ce travail, sans arrêter le site :
 2. il restaure cette sauvegarde dans une base jetable et compare toutes les tables avec l'original ;
 3. il contrôle les données de tous les profils sur cette copie, et refait les calculs gardés pour les comparer (si la base vient d'être réinstallée, il les prépare d'abord sur la copie) ;
 4. il garde les 30 dernières sauvegardes de la nuit et retire les plus anciennes ;
-5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_nettoyer_cache`) et archive le journal (`archiverJournal` / `M_PROC_archiver_journal`, rétention `moteur.journalRetentionJours`).
+5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_clean_cache`) et archive le journal (`archiverJournal` / `M_PROC_archive_journal`, rétention `moteur.journalRetentionJours`).
 
 > **Périmètre V2.0 Multi-CHUB de `npm run nuit` et `base:mettre-a-jour`** : `scripts/exploitation/nuit.mjs` contrôle et sauvegarde la base principale `SOCLE_PG_URL` (`rjs_forecast`, qui contient les `5` schémas socles `public`, `Program`, `Operations`, `Financement`, `2IAM` ainsi que tous les schémas `chub_<id>` et `Financement_chub_<id>` hébergés dans cette base). De même, `npm run base:mettre-a-jour` réinstalle le site principal et tous les CHUB partageant la même base avec leurs données. Les contrôles spécifiques Jambe 2 / `2IAM` s'exécutent via `npm run base:verifier:jambe2` (et l'ordonnanceur MCO Jambe 2) ; si `SOCLE_PG_URL_EXP`, `SOCLE_PG_URL_FINANCEMENT` ou un `pgUrlEnv` de CHUB supplémentaire pointent vers des bases PostgreSQL distinctes, elles doivent être sauvegardées, vérifiées et mises à jour séparément (`npm run base:mettre-a-jour -- --url <adresse>`).
 
@@ -191,6 +191,10 @@ Le code et la base vont ensemble : le site refuse de s'ouvrir si leurs versions 
 La mise à jour suivante repart de là : `livrer:deployer` ramène le code et la base à la dernière version.
 
 **Ce que la mise à jour fait déjà seule.** Si un contrôle échoue juste après le changement de base, avant l'ouverture du site, `livrer:deployer` rétablit la base précédente et, sur Mac, le code précédent. Une fois le site ouvert, le retour est toujours une décision humaine, avec ce guide.
+
+## Couper les sauvegardes
+
+`SOCLE_SAUVEGARDES=non` dans `api/data/site.env` arrête toutes les sauvegardes de cette base : la nuit, avant une mise à jour, au déploiement et depuis Exploitation. Réglages › État du site affiche alors « Coupées ». Plus rien ne protège les données tant que la ligne est là, et le retour en arrière de ce guide n'est plus possible après un renommage sur place. Pour en faire une quand même : `npm run base:sauvegarder -- --forcer`. Pour les remettre : retirer la ligne, puis `npm run mac:automatismes -- --installer`.
 
 ## Faire le ménage
 

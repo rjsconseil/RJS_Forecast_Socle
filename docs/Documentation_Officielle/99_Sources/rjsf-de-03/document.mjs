@@ -44,7 +44,7 @@ export default {
   ],
   historique: [
     ['1.0', '28 décembre 2026', 'Spécification normative initiale alignée sur l’implémentation live du Pivot 360° `ops-etats-outils`, du contrat `RJSF-TOOL-EXCHANGE-1.0` (`48` champs `familyMetrics`), des `16` demandes `CHUB.OPS.ETATS_OUTILS.*` et de la règle d’unicité du module N2 transverse par famille'],
-    ['1.1', '28 décembre 2026', 'Intégration de la granularité **1 outil d’exploitation = 1 application N3 dédiée**, regroupée fonctionnellement par famille via les **5 groupes `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) et les appels signés inter-N3 (`m_services_apps.mjs`), plus critère de certification `N3-G1` et alignement sur `RJSF-DA-00` et `RJSF-DA-02`'],
+    ['1.1', '28 décembre 2026', 'Intégration de la granularité **1 outil d’exploitation = 1 application N3 dédiée**, regroupée fonctionnellement par famille via les **5 groupes `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) et les appels signés inter-N3 (`m_app_services.mjs`), plus critère de certification `N3-G1` et alignement sur `RJSF-DA-00` et `RJSF-DA-02`'],
   ],
   lies: [
     ['RJSF-DA-00', 'Plateforme Forecast Globale — Document Chapeau démonstratif (Jambe 1 + Jambe 2, v1.0)'],
@@ -52,8 +52,8 @@ export default {
     ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture — Bible Jambe 1 nue & démos (v1.1 officielle)'],
     ['RJSF-DE-01', 'Plateforme Forecast, Dossier d’architecture — Plateforme nue bi-jambe (v0.7)'],
     ['RJSF-DE-02', 'Jambe 2 Autonome — Architecture temporaire sans Jambe 1 & Raccrochage JSON (v0.1)'],
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence — `M_` 3.0.0, principes P1–P6 et `m_shell` (v1.1 officielle)'],
-    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence — `F_` 1.0.0 partagé (v1.1 officielle)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence — `M_` 3.0.0, principes P1–P6 et `m_shell` (v1.2 officielle)'],
+    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence — `F_` 1.0.0 partagé (v1.2 officielle)'],
     ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-J2A-0001..PF-J2A-0908, PF-J2N-0001..PF-J2N-1055, PF-J2S-0001..PF-J2S-1093, PF-J2M-0001..PF-J2M-1978)'],
   ],
   couverture: () => bassinN2PivotCover(),

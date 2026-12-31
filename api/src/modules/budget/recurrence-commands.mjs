@@ -1,9 +1,9 @@
 // Budget Management — définitions récurrentes du budget d'une personne : création, modification (échéances attendues seulement),
 // règlement et écart d'une occurrence, report d'une ligne par la clôture d'un cycle. Les gestes sont ceux de tous les budgets
 // (gestes.mjs) ; ce fichier ouvre les commandes et porte ce que BPM demande en plus (correction et retrait d'échéances réglées).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { date, expectedRevisionOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { date, expectedRevisionOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { occurrenceDates, parseOccurrenceKey } from './recurrence.mjs';
 import { arreterSerie, fermer, mettreDeCote, mouvementAttendu } from './gestes.mjs';
 import { operationAccountingDateOf } from './lines.mjs';
@@ -117,7 +117,7 @@ export function recurrenceCommands(socle, kit) {
   async function appliquer(commande, geste, ctx, recurrenceId, input, options) {
     let visee;
     let conclure;
-    const r = await om.M_EXT_L_muter(commande, ctx, input, {
+    const r = await om.M_EXT_L_mutate(commande, ctx, input, {
       kind: 'operation',
       mode: 'upsert',
       options: { creation: true },
@@ -173,7 +173,7 @@ export function recurrenceCommands(socle, kit) {
      */
     async updateRecurrence(ctx, id, input = {}) {
       let fait;
-      await om.M_EXT_L_muter('updateRecurrence', ctx, input, {
+      await om.M_EXT_L_mutate('updateRecurrence', ctx, input, {
         kind: 'recurrence',
         id,
         expectedRevision: true,
@@ -192,7 +192,7 @@ export function recurrenceCommands(socle, kit) {
     /** Rétablit une échéance écartée : elle redevient attendue, à sa date et à son montant prévus (U4 : jeton explicite). */
     async restoreOccurrence(ctx, recurrenceId, input = {}) {
       let visee;
-      const r = await om.M_EXT_L_muter('restoreOccurrence', ctx, input, {
+      const r = await om.M_EXT_L_mutate('restoreOccurrence', ctx, input, {
         kind: 'operation',
         target: (tx) => {
           const { rec, jour } = occurrenceVisee(tx, recurrenceId, input, { supprimee: false });
@@ -219,7 +219,7 @@ export function recurrenceCommands(socle, kit) {
 
     /** Supprime une définition saisie par erreur, tant qu'aucune de ses échéances n'est réglée. */
     async cancelRecurrence(ctx, id, input = {}) {
-      await om.M_EXT_L_muter('cancelRecurrence', ctx, input, {
+      await om.M_EXT_L_mutate('cancelRecurrence', ctx, input, {
         kind: 'recurrence',
         id,
         expectedRevision: true,

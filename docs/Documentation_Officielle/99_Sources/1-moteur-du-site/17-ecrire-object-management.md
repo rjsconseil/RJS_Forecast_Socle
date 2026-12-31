@@ -2,7 +2,7 @@
 titre: Écrire : Object Management
 chapeau: Toutes les écritures du site passent par le même guichet. Il vérifie la demande, l'exécute, en garde la trace, et sait reconnaître une demande déjà traitée.
 image: la pédale et ses sécurités, qui transmettent une intention et la vérifient avant d'agir
-pieces: `m_om.mjs`, `M_EXT_L_muter`, `M_EXT_G_*`, `M_EXT_H_*`, `SY_creation_requests`, `M_journal`, `M_objet_meta`
+pieces: `m_om.mjs`, `M_EXT_L_mutate`, `M_EXT_G_*`, `M_EXT_H_*`, `SY_creation_requests`, `M_journal`, `M_object_meta`
 ---
 ## Un guichet unique
 
@@ -56,7 +56,7 @@ Le Moteur compare, voit l'écart et refuse avec le code `STALE_VERSION`. Sa rép
 
 Certaines règles appartiennent au métier, pas au Moteur. Une tâche qui porte de l'argent de son projet ne peut pas partir vers un autre. Le module qui connaît cette règle la branche sur un piston de **garde**, dont le nom commence par `M_EXT_G_`. D'autres modules ont quelque chose à faire après l'écriture : quand un projet change de nom, son budget le suit. Ils se branchent sur un piston de **suite**, `M_EXT_H_`.
 
-Le levier `M_EXT_L_muter` met tout cela dans l'ordre, toujours le même :
+Le levier `M_EXT_L_mutate` met tout cela dans l'ordre, toujours le même :
 
 1. retrouver l'objet visé et vérifier qu'il appartient au profil ;
 2. comparer la révision annoncée à la révision réelle ;
@@ -79,7 +79,7 @@ Aucune commande ne fait disparaître une dépense ou un projet. On les annule, o
 
 ## Le journal et l'inspecteur
 
-Chaque commande confirmée ajoute une ligne à `M_journal` : quand, quelle commande, pour quel profil, quels objets créés et modifiés. Le journal répond à la question « que s'est-il passé ? » sans qu'aucun module ait eu à y penser. Par défaut, toutes les lignes sont conservées ; une politique de rétention optionnelle (`moteur.journalRetentionJours`, `0` par défaut ou `≥ 7` jours) permet au travail de la nuit d'alléger les anciennes entrées via `M_PROC_archiver_journal` (avec mode simulation `dry_run`).
+Chaque commande confirmée ajoute une ligne à `M_journal` : quand, quelle commande, pour quel profil, quels objets créés et modifiés. Le journal répond à la question « que s'est-il passé ? » sans qu'aucun module ait eu à y penser. Par défaut, toutes les lignes sont conservées ; une politique de rétention optionnelle (`moteur.journalRetentionJours`, `0` par défaut ou `≥ 7` jours) permet au travail de la nuit d'alléger les anciennes entrées via `M_PROC_archive_journal` (avec mode simulation `dry_run`).
 
 L'inspecteur, lui, répond à « tout va-t-il bien ? ». Il parcourt les objets et vérifie que chaque identifiant est unique, que chaque lien mène quelque part et que chaque reçu retrouve les objets qu'il annonce. Il sait aussi exporter l'ensemble, avec une empreinte de contrôle pour chaque fichier.
 
@@ -88,9 +88,9 @@ Une seule porte pour écrire. Elle vérifie avant, note après, et répond la m�
 :::
 
 :::detail
-**Dans le code :** `api/src/moteur/m_objets/m_om.mjs` pour les commandes, `m_inspecteur.mjs` pour l'inspection. **Les états permis :** chapitre 9. **Les gardes et les suites branchées aujourd'hui :** RJSF-RP-01, sorte « piston ». **À lire aussi :** `docs/socle/integrite-des-commandes.md`.
+**Dans le code :** `m_moteur/api/m_objects/m_om.mjs` pour les commandes, `m_inspector.mjs` pour l'inspection. **Les états permis :** chapitre 9. **Les gardes et les suites branchées aujourd'hui :** RJSF-RP-01, sorte « piston ». **À lire aussi :** `docs/socle/integrite-des-commandes.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_journal` (`PF-J1M-0596` · `PF-J2M-0652`) ; `moteur.journalRetentionJours` (`PF-J1N-0046` · `PF-J2N-0708`) ; `api/src/moteur/m_objets/m_om.mjs` (`PF-J1M-0002` · `PF-J2M-0002`) ; `m_inspecteur.mjs` (`PF-J1M-0001` · `PF-J2M-0001`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03c_J1_Socle_N0_N2`.
+`M_journal` (`PF-J1M-0596` · `PF-J2M-0652`) ; `moteur.journalRetentionJours` (`PF-J1N-0046` · `PF-J2N-0708`) ; `m_moteur/api/m_objects/m_om.mjs` (`PF-J1M-0002` · `PF-J2M-0002`) ; `m_inspector.mjs` (`PF-J1M-0001` · `PF-J2M-0001`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03c_J1_Socle_N0_N2`.
 :::

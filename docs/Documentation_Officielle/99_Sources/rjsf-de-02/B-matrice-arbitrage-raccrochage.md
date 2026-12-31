@@ -27,11 +27,11 @@ chapeau: Synthèse comparative prête pour la prise de décision finale lorsque 
 | **1 · Identités (`SY_users` / `SY_credentials`)** | Élevé | Comptes locaux isolés dans `"Program"` | Transfert UUIDs vers `public` (Mode C), table de correspondance (A/B) ou OIDC (D). |
 | **2 · Moteur `F_` (`"Financement"`)** | **Nul (détaché)** | **Isolé** (Option 3A `:3440`, `jambe2Detachee: true`, zéro `j2::`) | Maintenir `npm run base:detacher-financement-jambe2` (`externalViewDeps = 0`). |
 | **3 · Routes `N0`–`N2`, `CHUB` & `M_interfaces`** | Modéré | Isolé derrière `SOCLE_MODE=jambe2-seule` | Rebasculer `SOCLE_MODE=complet` (A/B/C) ou conserver autonome (D). |
-| **4 · Versions `M_`/`F_` & `REG_parameters`** | Modéré | Contrôlé par `M_store` et `m_rechargerDepuis` | Aligner les 2 bases sur la même release avant bascule. |
+| **4 · Versions `M_`/`F_` & `REG_parameters`** | Modéré | Contrôlé par `M_store` et `m_reloadFrom` | Aligner les 2 bases sur la même release avant bascule. |
 | **5 · RBAC, `M_app_signatures` & `M_app_groups`** | Faible | Déjà isolés dans `"Program"` | Reconnaître les 4 rôles d’exploitation dans le SSO cible. |
 
 :::detail Clés Pivots `PF-*` (section)
-`SY_users` (`PF-J2M-0677`) ; `SY_credentials` (`PF-J2M-0676`) ; `M_interfaces` (`PF-J2M-0651`) ; `REG_parameters` (`PF-J2M-0670`) ; `M_store` (`PF-J2M-0665`) ; `m_rechargerDepuis` (`PF-J2M-0303`) ; `M_app_signatures` (`PF-J2M-0634`) ; `M_app_groups` (`PF-J2M-0632`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
+`SY_users` (`PF-J2M-0677`) ; `SY_credentials` (`PF-J2M-0676`) ; `M_interfaces` (`PF-J2M-0651`) ; `REG_parameters` (`PF-J2M-0670`) ; `M_store` (`PF-J2M-0665`) ; `m_reloadFrom` (`PF-J2M-0303`) ; `M_app_signatures` (`PF-J2M-0634`) ; `M_app_groups` (`PF-J2M-0632`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Table de correspondance des Clés Pivots (`PF-*`)
@@ -63,8 +63,8 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2M-0633` | `M_app_module_params` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0651` | `M_interfaces` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2S-0010` | `api/src/modules/index.mjs` | `04d_J2_m_shell` |
-| `PF-CHS-0001` | `api/src/moteur/m_services/m_chub_bu…` | `02b_CHUB_Serveur_Auth` |
-| `PF-CHS-0024` | `api/src/moteur/m_services/m_http.mjs` | `02b_CHUB_Serveur_Auth` |
+| `PF-CHS-0001` | `m_moteur/api/m_services/m_chub_bu…` | `02b_CHUB_Serveur_Auth` |
+| `PF-CHS-0024` | `m_moteur/api/m_services/m_http.mjs` | `02b_CHUB_Serveur_Auth` |
 | `PF-J2M-0565` | `base-de-donnees/scripts/base.mjs` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2N-0692` | `financement` | `04c_J2_MW_N2_Exp_Forge` |
 | `PF-J2N-0688` | `budget` | `04c_J2_MW_N2_Exp_Forge` |

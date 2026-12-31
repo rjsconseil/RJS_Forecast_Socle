@@ -2,7 +2,7 @@
 titre: Mission et ancrage Jambe 2 de l’outil EP-EXP
 chapeau: L’outil EP-EXP porte l’identité du parc d’instances RJS Forecast, la référence déclarative forecast-instance.yaml et la synthèse de santé consolidée sur la Jambe 2.
 image: De l’écran d’inventaire Cadre 1 MPV jusqu’aux deux tables mères EP_EXP_instances et EP_EXP_manifests dans le schéma Operations.
-pieces: M_transitions, M_EXT_C_schema, M_EXT_L_muter, M_PROC_declarer_procedure, REG_parameters
+pieces: M_transitions, M_EXT_C_schema, M_EXT_L_mutate, M_PROC_declare_procedure, REG_parameters
 ---
 ## Vocation opérationnelle dans la Suite Exploitation
 

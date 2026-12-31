@@ -64,6 +64,15 @@ LEFT JOIN "2M_seq_mapping" sm
         fr: 'Activé (true) : interdit en exécution Classe B tout contrôle non encore prouvé 100 % ISO.',
       },
     },
+    'protocole.cible_hote': {
+      type: 'text',
+      defaultValue: '',
+      label: { en: 'Default host target', fr: 'Cible hôte par défaut' },
+      purpose: {
+        en: 'Optional opaque host target identifier forwarded to the upstream translator for this project.',
+        fr: 'Identifiant opaque optionnel de cible hôte transmis au traducteur amont pour ce projet.',
+      },
+    },
   },
   pistons: [
     '2M_EXT_4_surface_execution',

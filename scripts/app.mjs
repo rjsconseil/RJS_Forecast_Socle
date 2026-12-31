@@ -1,5 +1,5 @@
 // Poste de travail d'une application autonome : le site complet, sur une base d'essai PostgreSQL jetable
-// (SOCLE_PG_URL_ESSAIS, voir base-de-donnees/moteur/m_base_essai.mjs) remplie des jeux d'essai
+// (SOCLE_PG_URL_ESSAIS, voir m_moteur/base-de-donnees/m_test_database.mjs) remplie des jeux d'essai
 // (le jeu commun, puis ceux que l'application déclare dans son inscription). Tes vraies données ne sont jamais lues
 // ni écrites ; la base temporaire disparaît à l'arrêt (Ctrl+C).
 //
@@ -18,7 +18,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inscriptionOf, root } from './inscriptions.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const app = await inscriptionOf(process.argv[2]);
 const ng = join(root, 'web/node_modules/@angular/cli/bin/ng.js');
@@ -90,7 +90,7 @@ try {
     for (const jeu of app.essais) await run(`Jeu d’essai ${jeu}`, [jeu, '--base', apiEnv.SOCLE_PG_URL]);
   }
   // 2. Le poste de travail : l'API qui redémarre quand api/src change, le site qui se recharge seul.
-  api = start('api', ['--watch-path=' + join(root, 'api/src'), '--watch-preserve-output', 'api/src/server.mjs']);
+  api = start('api', ['--watch-path=' + join(root, 'api/src'), '--watch-path=' + join(root, 'm_moteur'), '--watch-preserve-output', 'api/src/server.mjs']);
   api.keep = true;
   await waitFor(`http://localhost:${apiPort}/api/health`);
   // Le site de travail parle à l'API de travail : un relais propre à ce lancement (jamais celui du site réel).

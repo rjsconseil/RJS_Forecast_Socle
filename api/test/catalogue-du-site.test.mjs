@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CATALOGUE, catalogueDuSite, projectionsPerimees } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
+import { CATALOGUE, catalogueDuSite, projectionsPerimees } from '../../m_moteur/api/m_services/m_text/m_site_catalog.mjs';
 
 test('textes du site : les fichiers tirés du catalogue et du code sont à jour', () => {
   assert.deepEqual(projectionsPerimees().map(([fichier]) => path.basename(fichier)), [], 'textes ou écrans changés : lancer « npm run textes:site »');

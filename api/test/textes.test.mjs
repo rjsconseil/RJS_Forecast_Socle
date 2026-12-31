@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { camille, makeSocle, rejects } from './helpers.mjs';
-import { TEXTES_ORIGINE, texteDuSite, validateTextes } from '../src/moteur/m_services/m_texte/m_index.mjs';
+import { TEXTES_ORIGINE, texteDuSite, validateTextes } from '../../m_moteur/api/m_services/m_text/m_index.mjs';
 
 const origine = () => TEXTES_ORIGINE.map(({ cle, texte }) => ({ cle, texte }));
 const avec = (cle, texte) => origine().map((x) => (x.cle === cle ? { cle, texte } : x));
@@ -37,4 +37,17 @@ test('textes de l’interface : valeurs remplies, garde-fous, réglage lu par la
   await after.resetParameter('vocabulaire.textes', { expectedRevision: p.parameter.revision });
   after.vocabulaire({});
   assert.equal(texteDuSite('meteo.regle.soleil'), 'Tous les signaux sont en règle.');
+});
+
+test('textes de l’interface : l’historique et le journal ne gardent que les textes réécrits', async () => {
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  await admin.setParameter('vocabulaire.textes', { value: avec('meteo.regle.soleil', 'Rien à signaler.'), expectedRevision: 0 });
+  const [entree] = socle.parameters.effective(socle.stateOf({}), 'vocabulaire.textes').history;
+  assert.equal(entree.diff, true);
+  assert.deepEqual(entree.value.map(({ cle, texte }) => [cle, texte]), [['meteo.regle.soleil', 'Rien à signaler.']]);
+  assert.deepEqual(entree.previous.map(({ cle, texte }) => [cle, texte]), [['meteo.regle.soleil', 'Tous les signaux sont en règle.']]);
+  assert.equal(socle.stateOf({}).settingsJournal['vocabulaire.textes#1'].value.length, 1);
+  // La valeur en vigueur reste entière.
+  assert.equal(socle.parameters.value(socle.stateOf({}), 'vocabulaire.textes').length, TEXTES_ORIGINE.length);
 });

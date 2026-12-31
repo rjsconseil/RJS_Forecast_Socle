@@ -1,7 +1,7 @@
 -- Bilans des cycles (section Cycle, CL_).
--- Traitements pré-compilés via M_PROC_declarer_traitement (@formule) et procédures auto-générées.
+-- Traitements pré-compilés via M_PROC_declare_treatment (@formule) et procédures auto-générées.
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_bilans_projets',
   'profil text, jour date',
   $$TABLE (id text, "periodKey" text, rang integer, "fundingSource" text, "budgetId" text, "coreProjectId" text,
@@ -23,9 +23,9 @@ CALL "M_PROC_declarer_traitement"(
     ),
     c AS (
       SELECT p."periodKey", s.id, f.source, f.ordre, s.ord, s."coreProjectId", s.nom, s."allocationCents", s."allocationDate",
-             f.source = s.source_budget AND "M_FUNC_dans_periode"(s."allocationDate", p."periodStart", p."periodEnd") AS dote,
-             (@somme_filtre(financement.depenseNette ; "M_FUNC_dans_periode"(i.imputation, p."periodStart", p."periodEnd") | montantRegle => i.cents, estEntree => (i.direction = 'income')::integer))::bigint AS regle,
-             (count(i.cents) FILTER (WHERE "M_FUNC_dans_periode"(i.imputation, p."periodStart", p."periodEnd")))::integer AS reglements,
+             f.source = s.source_budget AND "M_FUNC_in_period"(s."allocationDate", p."periodStart", p."periodEnd") AS dote,
+             (@somme_filtre(financement.depenseNette ; "M_FUNC_in_period"(i.imputation, p."periodStart", p."periodEnd") | montantRegle => i.cents, estEntree => (i.direction = 'income')::integer))::bigint AS regle,
+             (count(i.cents) FILTER (WHERE "M_FUNC_in_period"(i.imputation, p."periodStart", p."periodEnd")))::integer AS reglements,
              (@somme_filtre(financement.depenseNette ; i.imputation <= p."periodEnd" | montantRegle => i.cents, estEntree => (i.direction = 'income')::integer))::bigint AS cumul
       FROM p
       CROSS JOIN s
@@ -70,7 +70,7 @@ CALL "M_PROC_declarer_traitement"(
   '12-bilans.sql'
 );
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_bilans_postes',
   'profil text, jour date',
   $$TABLE (id text, "periodKey" text, sorte text, rang integer, ref text, label text, "paidCents" bigint,
@@ -117,7 +117,7 @@ CALL "M_PROC_declarer_traitement"(
     per_pf AS MATERIALIZED (
       SELECT p."periodKey", pf.ref, pf."capCents"
       FROM p
-      CROSS JOIN LATERAL "M_EXT_2_plafonds"($1, p.vie, CASE WHEN p."capsFrozen" THEN p."closureId" END) pf
+      CROSS JOIN LATERAL "M_EXT_2_caps"($1, p.vie, CASE WHEN p."capsFrozen" THEN p."closureId" END) pf
     ),
     m AS (
       SELECT p."periodKey", k.ref, k.libelle, k.ordre,
@@ -148,7 +148,7 @@ CALL "M_PROC_declarer_traitement"(
   '12-bilans.sql'
 );
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_bilans',
   'profil text, jour date',
   $$TABLE (id text, "cycleLinkId" text, "periodKey" text, "closureId" text, "receivedCount" integer, "paidCount" integer,
@@ -207,7 +207,7 @@ CALL "M_PROC_declarer_traitement"(
       SELECT DISTINCT p."periodKey", s.id AS "budgetId", d."requesterId" AS "taskId", t."allocatedShareCents" AS part
       FROM p
       JOIN "M_envelope_requests" d ON d.user_id = $1 AND d.status = 'approved' AND d."requesterType" = 'task'
-       AND "M_FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
+       AND "M_FUNC_in_period"(d."decidedAt", p."periodStart", p."periodEnd")
       JOIN s ON s."envelopeId" = d."envelopeId"
       JOIN "MP_tasks" t ON (t.user_id, t.id) = ($1, d."requesterId")
       WHERE t."allocatedShareCents" IS NOT NULL
@@ -221,15 +221,15 @@ CALL "M_PROC_declarer_traitement"(
       SELECT p."periodKey", count(*)::integer AS refusees
       FROM p
       JOIN "M_envelope_requests" d ON d.user_id = $1 AND d.status = 'refused' AND d."requesterType" = 'task'
-       AND "M_FUNC_dans_periode"(d."decidedAt", p."periodStart", p."periodEnd")
+       AND "M_FUNC_in_period"(d."decidedAt", p."periodStart", p."periodEnd")
       JOIN s ON s."envelopeId" = d."envelopeId"
       GROUP BY p."periodKey"
     ),
     dep AS (
       SELECT p."periodKey",
-             count(*) FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND "M_FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd"))::integer AS accordes,
-             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND "M_FUNC_dans_periode"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
-             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(x.status) AND "M_FUNC_dans_periode"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
+             count(*) FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND "M_FUNC_in_period"(x."decidedAt", p."periodStart", p."periodEnd"))::integer AS accordes,
+             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_engage"(x.status) AND "M_FUNC_in_period"(x."decidedAt", p."periodStart", p."periodEnd")), 0)::bigint AS accordes_cents,
+             coalesce(sum(x."amountCents") FILTER (WHERE "FUNC_FN_depassement_facture"(x.status) AND "M_FUNC_in_period"(x."billedAt", p."periodStart", p."periodEnd")), 0)::bigint AS factures_cents
       FROM p
       JOIN "M_envelope_overruns" x ON x.user_id = $1
       JOIN s ON s."envelopeId" = x."envelopeId"
@@ -290,7 +290,7 @@ CALL "M_PROC_declarer_traitement"(
   '12-bilans.sql'
 );
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_bilans_totaux',
   'profil text, jour date',
   $$TABLE (id text, "closedCount" integer, "capitalizedCents" bigint, "projectsClosedCents" bigint,
@@ -328,8 +328,8 @@ CALL "M_PROC_declarer_traitement"(
                  row_number() OVER (PARTITION BY v."cycleLinkId" ORDER BY v."periodStart" DESC) AS n
           FROM v WHERE v.clos AND v.flux),
     m AS (
-      SELECT t."cycleLinkId", "M_FUNC_arrondi"(avg(t.resultat) FILTER (WHERE t.n <= 3), 0)::bigint AS recents,
-             "M_FUNC_arrondi"(avg(t.resultat) FILTER (WHERE t.n BETWEEN 4 AND 6), 0)::bigint AS precedents
+      SELECT t."cycleLinkId", "M_FUNC_rounded"(avg(t.resultat) FILTER (WHERE t.n <= 3), 0)::bigint AS recents,
+             "M_FUNC_rounded"(avg(t.resultat) FILTER (WHERE t.n BETWEEN 4 AND 6), 0)::bigint AS precedents
       FROM t GROUP BY t."cycleLinkId"
     ),
     s AS (
@@ -342,14 +342,14 @@ CALL "M_PROC_declarer_traitement"(
     SELECT s."cycleLinkId", s.clos, s.verse, s.projets_clos, s.preleve,
            (@formule(patrimoine.retenuParLesProjets | projetsClos => s.projets_clos, preleve => s.preleve))::bigint,
            m.recents, m.precedents,
-           "M_FUNC_tendance_glissante"(m.recents, m.precedents)
+           "M_FUNC_rolling_trend"(m.recents, m.precedents)
     FROM s LEFT JOIN m ON m."cycleLinkId" = s."cycleLinkId"
     ORDER BY 1
   $q$,
   '12-bilans.sql'
 );
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_CL_bilans_registre',
   'profil text, jour date',
   $$TABLE (id text, rang integer, "budgetId" text, "coreProjectId" text, name text, "fundingSource" text,
@@ -379,8 +379,8 @@ CALL "M_PROC_declarer_traitement"(
   '12-bilans.sql'
 );
 
-CALL "M_PROC_declarer_procedure"('CL', 'bilans', 20, '12-bilans.sql', p_lecture => 'bilans');
-CALL "M_PROC_declarer_procedure"('CL', 'bilans_projets', 21, '12-bilans.sql', p_lecture => 'bilansProjets');
-CALL "M_PROC_declarer_procedure"('CL', 'bilans_postes', 22, '12-bilans.sql', p_lecture => 'bilansPostes');
-CALL "M_PROC_declarer_procedure"('CL', 'bilans_totaux', 23, '12-bilans.sql', p_lecture => 'bilansTotaux');
-CALL "M_PROC_declarer_procedure"('CL', 'bilans_registre', 24, '12-bilans.sql', p_lecture => 'bilansRegistre');
+CALL "M_PROC_declare_procedure"('CL', 'bilans', 20, '12-bilans.sql', p_lecture => 'bilans');
+CALL "M_PROC_declare_procedure"('CL', 'bilans_projets', 21, '12-bilans.sql', p_lecture => 'bilansProjets');
+CALL "M_PROC_declare_procedure"('CL', 'bilans_postes', 22, '12-bilans.sql', p_lecture => 'bilansPostes');
+CALL "M_PROC_declare_procedure"('CL', 'bilans_totaux', 23, '12-bilans.sql', p_lecture => 'bilansTotaux');
+CALL "M_PROC_declare_procedure"('CL', 'bilans_registre', 24, '12-bilans.sql', p_lecture => 'bilansRegistre');

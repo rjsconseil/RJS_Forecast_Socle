@@ -4,8 +4,8 @@
  "reference": "RJSF-MR-01",
  "titre": "Moteur du site",
  "genre": "Manuel de référence",
- "version": "1.1",
- "date": "26 décembre 2026",
+ "version": "1.2",
+ "date": "31 décembre 2026",
  "fichier": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-01_Moteur-du-site_Manuel-de-reference.pdf",
  "pages": 128,
  "chapitres": [
@@ -914,7 +914,7 @@
   {
    "n": "B",
    "partie": null,
-   "titre": "Les passages à reprendre le jour de la bascule",
+   "titre": "Les passages liés au branchement du Moteur de Financement",
    "page": 123,
    "sections": []
   },
@@ -1170,7 +1170,7 @@
   },
   {
    "n": 40,
-   "titre": "L'épargne de Léa sur dix ans, calculée par `m_simulerTrajectoire`.",
+   "titre": "L'épargne de Léa sur dix ans, calculée par `m_simulateTrajectory`.",
    "chapitre": 20,
    "page": 90
   },
@@ -1249,13 +1249,13 @@
     "page": 117
    }
   ],
-  "m_agregerSignaux": [
+  "m_aggregateSignals": [
    {
     "num": "26.4",
     "page": 116
    }
   ],
-  "m_agregerUnites": [
+  "m_aggregateUnits": [
    {
     "num": "26.4",
     "page": 116
@@ -1311,14 +1311,24 @@
     "page": 60
    }
   ],
-  "M_CATALOGUE_SECTIONS_AUTONOME": [
+  "m_capLevel": [
    {
-    "num": "26.2",
+    "num": "2.4",
+    "page": 16
+   },
+   {
+    "num": "13.2",
+    "page": 61
+   }
+  ],
+  "m_caps": [
+   {
+    "num": "26.3",
     "page": 113
    },
    {
-    "num": "26.5",
-    "page": 117
+    "num": "26.4",
+    "page": 115
    }
   ],
   "m_chub_bus": [
@@ -1341,13 +1351,19 @@
     "page": 54
    }
   ],
+  "m_closureChecksSummary": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
   "M_closures": [
    {
     "num": "11",
     "page": 53
    }
   ],
-  "M_colonnes": [
+  "M_columns": [
    {
     "num": "5",
     "page": 28
@@ -1361,7 +1377,7 @@
     "page": 29
    }
   ],
-  "m_compilerExtensionsSql": [
+  "m_compileExtensionsSql": [
    {
     "num": "26.4",
     "page": 115
@@ -1373,7 +1389,7 @@
     "page": 113
    }
   ],
-  "m_creerMoteur": [
+  "m_createEngine": [
    {
     "num": "15",
     "page": 68
@@ -1381,6 +1397,16 @@
    {
     "num": "26",
     "page": 112
+   }
+  ],
+  "m_cycle_closures": [
+   {
+    "num": "26.3",
+    "page": 113
+   },
+   {
+    "num": "26.4",
+    "page": 115
    }
   ],
   "M_cycle_links": [
@@ -1413,38 +1439,10 @@
     "page": 115
    }
   ],
-  "m_cycles_clotures": [
-   {
-    "num": "26.3",
-    "page": 113
-   },
-   {
-    "num": "26.4",
-    "page": 115
-   }
-  ],
-  "m_deriverEtatParent": [
+  "m_deriveParentState": [
    {
     "num": "26.4",
     "page": 116
-   }
-  ],
-  "m_desinstallerAutonome": [
-   {
-    "num": "25.3",
-    "page": 110
-   },
-   {
-    "num": "26",
-    "page": 112
-   },
-   {
-    "num": "26.5",
-    "page": 117
-   },
-   {
-    "num": "26.6",
-    "page": 118
    }
   ],
   "M_details": [
@@ -1475,24 +1473,6 @@
     "page": 30
    }
   ],
-  "M_empreintes": [
-   {
-    "num": "8",
-    "page": 41
-   },
-   {
-    "num": "8.2",
-    "page": 42
-   },
-   {
-    "num": "8.4",
-    "page": 43
-   },
-   {
-    "num": "24",
-    "page": 106
-   }
-  ],
   "M_ENGINE_VERSION": [
    {
     "num": "23",
@@ -1503,7 +1483,7 @@
     "page": 105
    }
   ],
-  "M_entites": [
+  "M_entities": [
    {
     "num": "5.1",
     "page": 28
@@ -1571,7 +1551,7 @@
     "page": 59
    }
   ],
-  "m_enveloppes": [
+  "m_envelopes": [
    {
     "num": "26.3",
     "page": 113
@@ -1581,41 +1561,13 @@
     "page": 115
    }
   ],
-  "m_estFige": [
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "M_etats": [
-   {
-    "num": "5.1",
-    "page": 28
-   },
-   {
-    "num": "5.4",
-    "page": 30
-   },
-   {
-    "num": "9",
-    "page": 46
-   },
-   {
-    "num": "9.3",
-    "page": 48
-   },
-   {
-    "num": "26.4",
-    "page": 114
-   }
-  ],
-  "M_EXT_0_elements": [
+  "M_EXT_0_envelope_links": [
    {
     "num": "14.2",
     "page": 64
    }
   ],
-  "M_EXT_0_evenements": [
+  "M_EXT_0_events": [
    {
     "num": "10.4",
     "page": 52
@@ -1625,13 +1577,13 @@
     "page": 64
    }
   ],
-  "M_EXT_0_liens_enveloppes": [
+  "M_EXT_0_items": [
    {
     "num": "14.2",
     "page": 64
    }
   ],
-  "M_EXT_0_mouvements": [
+  "M_EXT_0_movements": [
    {
     "num": "4.2",
     "page": 24
@@ -1673,13 +1625,13 @@
     "page": 64
    }
   ],
-  "M_EXT_0_taxonomie": [
+  "M_EXT_0_taxonomy": [
    {
     "num": "14.2",
     "page": 64
    }
   ],
-  "M_EXT_1_flux": [
+  "M_EXT_1_flows": [
    {
     "num": "10",
     "page": 50
@@ -1705,7 +1657,7 @@
     "page": 115
    }
   ],
-  "M_EXT_1_taxonomie": [
+  "M_EXT_1_taxonomy": [
    {
     "num": "13",
     "page": 60
@@ -1723,7 +1675,25 @@
     "page": 116
    }
   ],
-  "M_EXT_2_enveloppes": [
+  "M_EXT_2_caps": [
+   {
+    "num": "13",
+    "page": 60
+   },
+   {
+    "num": "13.1",
+    "page": 60
+   },
+   {
+    "num": "14.2",
+    "page": 63
+   },
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "M_EXT_2_envelopes": [
    {
     "num": "12",
     "page": 57
@@ -1735,24 +1705,6 @@
    {
     "num": "14",
     "page": 63
-   },
-   {
-    "num": "14.2",
-    "page": 63
-   },
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "M_EXT_2_plafonds": [
-   {
-    "num": "13",
-    "page": 60
-   },
-   {
-    "num": "13.1",
-    "page": 60
    },
    {
     "num": "14.2",
@@ -1795,7 +1747,7 @@
     "page": 113
    }
   ],
-  "M_EXT_G_PointDepartFige": [
+  "M_EXT_G_FrozenStartPoint": [
    {
     "num": "14",
     "page": 63
@@ -1805,13 +1757,23 @@
     "page": 65
    }
   ],
-  "M_EXT_H_SyncNomBudgetSurProjet": [
+  "M_EXT_H_SyncBudgetNameToProject": [
    {
     "num": "14.4",
     "page": 65
    }
   ],
-  "M_EXT_L_cloturer": [
+  "M_EXT_L_carryOver": [
+   {
+    "num": "11.3",
+    "page": 54
+   },
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "M_EXT_L_close": [
    {
     "num": "4.2",
     "page": 24
@@ -1829,13 +1791,13 @@
     "page": 116
    }
   ],
-  "M_EXT_L_figer": [
+  "M_EXT_L_freeze": [
    {
     "num": "26.4",
     "page": 116
    }
   ],
-  "M_EXT_L_muter": [
+  "M_EXT_L_mutate": [
    {
     "num": "14",
     "page": 63
@@ -1849,16 +1811,6 @@
     "page": 80
    }
   ],
-  "M_EXT_L_reporter": [
-   {
-    "num": "11.3",
-    "page": 54
-   },
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
   "M_EXT_sql": [
    {
     "num": "14.5",
@@ -1869,7 +1821,7 @@
     "page": 103
    }
   ],
-  "M_EXT_T_enveloppe": [
+  "M_EXT_T_envelope": [
    {
     "num": "12.5",
     "page": 59
@@ -1883,7 +1835,25 @@
     "page": 116
    }
   ],
-  "M_formules": [
+  "M_fingerprints": [
+   {
+    "num": "8",
+    "page": 41
+   },
+   {
+    "num": "8.2",
+    "page": 42
+   },
+   {
+    "num": "8.4",
+    "page": 43
+   },
+   {
+    "num": "24",
+    "page": 106
+   }
+  ],
+  "M_formulas": [
    {
     "num": "2.2",
     "page": 14
@@ -1929,13 +1899,25 @@
     "page": 115
    }
   ],
-  "M_FUNC_champ_efface": [
+  "M_FUNC_asset_value": [
+   {
+    "num": "13",
+    "page": 60
+   },
+   {
+    "num": "13.4",
+    "page": 61
+   },
+   {
+    "num": "20.2",
+    "page": 91
+   },
    {
     "num": "26.4",
-    "page": 114
+    "page": 116
    }
   ],
-  "M_FUNC_cycle_cadre": [
+  "M_FUNC_cycle_frame": [
    {
     "num": "11",
     "page": 53
@@ -1949,7 +1931,7 @@
     "page": 116
    }
   ],
-  "M_FUNC_cycle_periodes": [
+  "M_FUNC_cycle_periods": [
    {
     "num": "11.1",
     "page": 53
@@ -1959,51 +1941,19 @@
     "page": 116
    }
   ],
-  "M_FUNC_ecart_prevu_realise": [
-   {
-    "num": "13",
-    "page": 60
-   },
-   {
-    "num": "13.4",
-    "page": 61
-   }
-  ],
-  "M_FUNC_est_fige": [
-   {
-    "num": "11.4",
-    "page": 55
-   },
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "M_FUNC_etat_dans_groupe": [
+  "M_FUNC_field_cleared": [
    {
     "num": "26.4",
     "page": 114
    }
   ],
-  "M_FUNC_flux_signe": [
-   {
-    "num": "13.4",
-    "page": 61
-   }
-  ],
-  "M_FUNC_formule_sql": [
+  "M_FUNC_formula_sql": [
    {
     "num": "7",
     "page": 37
    }
   ],
-  "M_FUNC_instantane_lignes": [
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "M_FUNC_jauge_niveau": [
+  "M_FUNC_gauge_level": [
    {
     "num": "13",
     "page": 60
@@ -2015,6 +1965,16 @@
    {
     "num": "13.4",
     "page": 61
+   }
+  ],
+  "M_FUNC_is_frozen": [
+   {
+    "num": "11.4",
+    "page": 55
+   },
+   {
+    "num": "26.4",
+    "page": 116
    }
   ],
   "M_FUNC_occurrences": [
@@ -2035,19 +1995,35 @@
     "page": 115
    }
   ],
-  "M_FUNC_periode_cle": [
+  "M_FUNC_period_key": [
    {
     "num": "10",
     "page": 50
    }
   ],
-  "M_FUNC_periode_rang": [
+  "M_FUNC_period_rank": [
    {
     "num": "10",
     "page": 50
    }
   ],
-  "M_FUNC_reglage": [
+  "M_FUNC_planned_actual_gap": [
+   {
+    "num": "13",
+    "page": 60
+   },
+   {
+    "num": "13.4",
+    "page": 61
+   }
+  ],
+  "M_FUNC_rolling_trend": [
+   {
+    "num": "13.4",
+    "page": 61
+   }
+  ],
+  "M_FUNC_setting": [
    {
     "num": "6.2",
     "page": 34
@@ -2065,19 +2041,31 @@
     "page": 109
    }
   ],
-  "M_FUNC_reglage_entier": [
+  "M_FUNC_setting_integer": [
    {
     "num": "26.4",
     "page": 115
    }
   ],
-  "M_FUNC_tendance_glissante": [
+  "M_FUNC_signed_flow": [
    {
     "num": "13.4",
     "page": 61
    }
   ],
-  "M_FUNC_transition_permise": [
+  "M_FUNC_snapshot_rows": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "M_FUNC_state_in_group": [
+   {
+    "num": "26.4",
+    "page": 114
+   }
+  ],
+  "M_FUNC_transition_allowed": [
    {
     "num": "9.3",
     "page": 48
@@ -2105,24 +2093,6 @@
     "page": 41
    }
   ],
-  "M_FUNC_valeur_actif": [
-   {
-    "num": "13",
-    "page": 60
-   },
-   {
-    "num": "13.4",
-    "page": 61
-   },
-   {
-    "num": "20.2",
-    "page": 91
-   },
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
   "m_general": [
    {
     "num": "26.3",
@@ -2135,7 +2105,7 @@
     "page": 115
    }
   ],
-  "m_installerAutonome": [
+  "m_installStandalone": [
    {
     "num": "25.3",
     "page": 110
@@ -2167,10 +2137,16 @@
     "page": 115
    }
   ],
-  "M_interfaces_un_seul_actif_uniq": [
+  "M_interfaces_single_active_uniq": [
    {
     "num": "26.4",
     "page": 115
+   }
+  ],
+  "m_isFrozen": [
+   {
+    "num": "26.4",
+    "page": 116
    }
   ],
   "M_journal": [
@@ -2203,47 +2179,7 @@
     "page": 118
    }
   ],
-  "M_lancements": [
-   {
-    "num": "8",
-    "page": 41
-   },
-   {
-    "num": "8.5",
-    "page": 44
-   }
-  ],
-  "M_lectures": [
-   {
-    "num": "5.1",
-    "page": 28
-   },
-   {
-    "num": "5.5",
-    "page": 31
-   },
-   {
-    "num": "18",
-    "page": 82
-   },
-   {
-    "num": "21.4",
-    "page": 97
-   }
-  ],
-  "m_lignesInstantane": [
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "m_lireInstantane": [
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
-  "M_listes": [
+  "M_lists": [
    {
     "num": "2.2",
     "page": 14
@@ -2265,7 +2201,7 @@
     "page": 33
    }
   ],
-  "M_materialisation_exclusions": [
+  "M_materialization_exclusions": [
    {
     "num": "8.4",
     "page": 43
@@ -2275,17 +2211,7 @@
     "page": 45
    }
   ],
-  "m_niveauPlafond": [
-   {
-    "num": "2.4",
-    "page": 16
-   },
-   {
-    "num": "13.2",
-    "page": 61
-   }
-  ],
-  "M_objet_meta": [
+  "M_object_meta": [
    {
     "num": "5.3",
     "page": 30
@@ -2307,26 +2233,6 @@
     "page": 78
    }
   ],
-  "M_objets_sql": [
-   {
-    "num": "5",
-    "page": 28
-   },
-   {
-    "num": "5.1",
-    "page": 28
-   },
-   {
-    "num": "5.5",
-    "page": 31
-   }
-  ],
-  "m_parcoursPriorise": [
-   {
-    "num": "26.4",
-    "page": 116
-   }
-  ],
   "M_partitions": [
    {
     "num": "16",
@@ -2337,20 +2243,10 @@
     "page": 77
    }
   ],
-  "m_periodeContenant": [
+  "m_periodContaining": [
    {
     "num": "4.2",
     "page": 24
-   }
-  ],
-  "m_plafonds": [
-   {
-    "num": "26.3",
-    "page": 113
-   },
-   {
-    "num": "26.4",
-    "page": 115
    }
   ],
   "m_primitives": [
@@ -2363,13 +2259,19 @@
     "page": 115
    }
   ],
-  "M_PROC_activer_interface": [
+  "m_prioritizedPath": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "M_PROC_activate_interface": [
    {
     "num": "26.4",
     "page": 115
    }
   ],
-  "M_PROC_archiver_journal": [
+  "M_PROC_archive_journal": [
    {
     "num": "17.7",
     "page": 80
@@ -2391,7 +2293,7 @@
     "page": 118
    }
   ],
-  "M_PROC_attacher_triggers_transitions": [
+  "M_PROC_attach_transition_triggers": [
    {
     "num": "9.1",
     "page": 46
@@ -2409,7 +2311,13 @@
     "page": 117
    }
   ],
-  "M_PROC_compiler_calculs": [
+  "M_PROC_clean_cache": [
+   {
+    "num": "8.7",
+    "page": 45
+   }
+  ],
+  "M_PROC_compile_treatments": [
    {
     "num": "7",
     "page": 37
@@ -2427,7 +2335,7 @@
     "page": 96
    }
   ],
-  "M_PROC_declarer_procedure": [
+  "M_PROC_declare_procedure": [
    {
     "num": "8",
     "page": 41
@@ -2441,31 +2349,19 @@
     "page": 103
    }
   ],
-  "M_PROC_declarer_traitement": [
+  "M_PROC_declare_treatment": [
    {
     "num": "7",
     "page": 37
    }
   ],
-  "M_PROC_executer_lot": [
-   {
-    "num": "8.4",
-    "page": 43
-   }
-  ],
-  "M_PROC_figer_instantane": [
+  "M_PROC_freeze_snapshot": [
    {
     "num": "11.4",
     "page": 55
    }
   ],
-  "M_PROC_nettoyer_cache": [
-   {
-    "num": "8.7",
-    "page": 45
-   }
-  ],
-  "M_PROC_ouvrir_lots": [
+  "M_PROC_open_batches": [
    {
     "num": "4.2",
     "page": 23
@@ -2491,19 +2387,25 @@
     "page": 115
    }
   ],
-  "M_PROC_regler_materialisation": [
+  "M_PROC_run_batch": [
    {
-    "num": "8.7",
-    "page": 45
+    "num": "8.4",
+    "page": 43
    }
   ],
-  "M_PROC_regler_profil_application": [
+  "M_PROC_set_app_profile": [
    {
     "num": "26.4",
     "page": 115
    }
   ],
-  "M_PROC_synchroniser_filtre_etat": [
+  "M_PROC_set_materialization": [
+   {
+    "num": "8.7",
+    "page": 45
+   }
+  ],
+  "M_PROC_sync_state_filter": [
    {
     "num": "26.4",
     "page": 114
@@ -2535,7 +2437,55 @@
     "page": 101
    }
   ],
-  "m_rechargerDepuis": [
+  "M_readings": [
+   {
+    "num": "5.1",
+    "page": 28
+   },
+   {
+    "num": "5.5",
+    "page": 31
+   },
+   {
+    "num": "18",
+    "page": 82
+   },
+   {
+    "num": "21.4",
+    "page": 97
+   }
+  ],
+  "m_readSnapshot": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "m_rebuildActions": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
+  "M_relations": [
+   {
+    "num": "5",
+    "page": 28
+   },
+   {
+    "num": "5.1",
+    "page": 28
+   },
+   {
+    "num": "5.2",
+    "page": 29
+   },
+   {
+    "num": "9",
+    "page": 46
+   }
+  ],
+  "m_reloadFrom": [
    {
     "num": "25.3",
     "page": 110
@@ -2553,13 +2503,17 @@
     "page": 118
    }
   ],
-  "m_reconstituerActions": [
+  "M_runs": [
    {
-    "num": "26.4",
-    "page": 116
+    "num": "8",
+    "page": 41
+   },
+   {
+    "num": "8.5",
+    "page": 44
    }
   ],
-  "M_reglages": [
+  "M_settings": [
    {
     "num": "2.2",
     "page": 14
@@ -2581,24 +2535,6 @@
     "page": 34
    }
   ],
-  "M_relations": [
-   {
-    "num": "5",
-    "page": 28
-   },
-   {
-    "num": "5.1",
-    "page": 28
-   },
-   {
-    "num": "5.2",
-    "page": 29
-   },
-   {
-    "num": "9",
-    "page": 46
-   }
-  ],
   "m_shell": [
    {
     "num": "26.1",
@@ -2617,7 +2553,7 @@
     "page": 118
    }
   ],
-  "m_simulerTrajectoire": [
+  "m_simulateTrajectory": [
    {
     "num": "20.2",
     "page": 90
@@ -2637,6 +2573,12 @@
     "page": 116
    }
   ],
+  "m_snapshotRows": [
+   {
+    "num": "26.4",
+    "page": 116
+   }
+  ],
   "M_snapshots": [
    {
     "num": "11",
@@ -2651,6 +2593,52 @@
     "page": 116
    }
   ],
+  "M_sql_objects": [
+   {
+    "num": "5",
+    "page": 28
+   },
+   {
+    "num": "5.1",
+    "page": 28
+   },
+   {
+    "num": "5.5",
+    "page": 31
+   }
+  ],
+  "M_STANDALONE_SECTIONS_CATALOG": [
+   {
+    "num": "26.2",
+    "page": 113
+   },
+   {
+    "num": "26.5",
+    "page": 117
+   }
+  ],
+  "M_states": [
+   {
+    "num": "5.1",
+    "page": 28
+   },
+   {
+    "num": "5.4",
+    "page": 30
+   },
+   {
+    "num": "9",
+    "page": 46
+   },
+   {
+    "num": "9.3",
+    "page": 48
+   },
+   {
+    "num": "26.4",
+    "page": 114
+   }
+  ],
   "M_store": [
    {
     "num": "5.1",
@@ -2663,12 +2651,6 @@
    {
     "num": "22",
     "page": 99
-   }
-  ],
-  "m_syntheseControlesCloture": [
-   {
-    "num": "26.4",
-    "page": 116
    }
   ],
   "M_tables": [
@@ -2689,7 +2671,7 @@
     "page": 101
    }
   ],
-  "m_temps": [
+  "m_time": [
    {
     "num": "26.3",
     "page": 113
@@ -2697,24 +2679,6 @@
    {
     "num": "26.4",
     "page": 115
-   }
-  ],
-  "M_traitements": [
-   {
-    "num": "5.1",
-    "page": 28
-   },
-   {
-    "num": "5.5",
-    "page": 31
-   },
-   {
-    "num": "7",
-    "page": 37
-   },
-   {
-    "num": "7.4",
-    "page": 39
    }
   ],
   "M_transitions": [
@@ -2755,7 +2719,25 @@
     "page": 118
    }
   ],
-  "M_TRIG_formules_recompile": [
+  "M_treatments": [
+   {
+    "num": "5.1",
+    "page": 28
+   },
+   {
+    "num": "5.5",
+    "page": 31
+   },
+   {
+    "num": "7",
+    "page": 37
+   },
+   {
+    "num": "7.4",
+    "page": 39
+   }
+  ],
+  "M_TRIG_formulas_recompile": [
    {
     "num": "26",
     "page": 112
@@ -2765,7 +2747,7 @@
     "page": 115
    }
   ],
-  "M_TRIG_reg_formules_recompile": [
+  "M_TRIG_reg_formulas_recompile": [
    {
     "num": "7.5",
     "page": 40
@@ -2781,6 +2763,24 @@
    {
     "num": "4.2",
     "page": 24
+   }
+  ],
+  "m_uninstallStandalone": [
+   {
+    "num": "25.3",
+    "page": 110
+   },
+   {
+    "num": "26",
+    "page": 112
+   },
+   {
+    "num": "26.5",
+    "page": 117
+   },
+   {
+    "num": "26.6",
+    "page": 118
    }
   ],
   "M_versions": [
@@ -2809,7 +2809,7 @@
     "page": 118
    }
   ],
-  "M_VIEW_calendrier": [
+  "M_VIEW_calendar": [
    {
     "num": "10",
     "page": 50
@@ -2823,7 +2823,7 @@
     "page": 115
    }
   ],
-  "M_VIEW_garanties": [
+  "M_VIEW_guarantees": [
    {
     "num": "4.2",
     "page": 24
@@ -2853,7 +2853,7 @@
     "page": 114
    }
   ],
-  "M_VIEW_orphelins": [
+  "M_VIEW_orphans": [
    {
     "num": "9",
     "page": 46

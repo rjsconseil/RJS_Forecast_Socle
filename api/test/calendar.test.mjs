@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, camille, makeUser, operation, key, rejects, throwsCode } from './helpers.mjs';
-import { alignToDay, nthDate, repeatDates } from '../src/moteur/m_services/m_calendrier/m_moteur.mjs';
+import { alignToDay, nthDate, repeatDates } from '../../m_moteur/api/m_services/m_calendar/m_engine.mjs';
 
 const WINDOW = { from: '2026-08-01', to: '2026-12-06' };
 const recurrence = (socle, ctx, input) => socle.modules.budget.createRecurrence(ctx, { requestKey: key('rec'), costCenterRef: input.direction === 'income' ? 'std:salaires' : 'std:logement', label: 'Récurrence', ...input });
@@ -105,6 +105,7 @@ test('calendrier : une configuration invalide est refusée avec son emplacement'
   const base = () => structuredClone(socle.parameters.value(socle.state, 'calendrier.noyau'));
   const cases = [
     [(c) => (c.elements[0].nature = 'inconnue'), /nature d'objet inconnue/],
+    [(c) => (c.elements[0].filtre = { relies: { nature: 'inconnue', champ: 'projectId', tous: { status: ['done'] } } }), /relies : nature d'objet inconnue/],
     [(c) => (c.elements[0].couleur = 'fuchsia'), /couleur inconnue/],
     [(c) => (c.elements[1].id = c.elements[0].id), /figure deux fois/],
     [(c) => (c.elements[0].survol = [{ champ: 'title' }]), /a un libellé/],

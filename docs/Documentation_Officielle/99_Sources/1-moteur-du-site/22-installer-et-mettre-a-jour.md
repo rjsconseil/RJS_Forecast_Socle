@@ -2,7 +2,7 @@
 titre: Installer et mettre à jour
 chapeau: La base s'installe d'un bloc et ne se retouche jamais. Quand elle doit changer, on en construit une neuve à côté, on y transporte les données, on compare, puis on échange.
 image: l'échange standard, où le moteur neuf est monté et essayé sur un banc avant de prendre la place de l'ancien
-pieces: `m_installer.mjs`, `m_recharger.mjs`, `m_version.mjs`, `m_base_essai.mjs`, `M_store`
+pieces: `m_installer.mjs`, `m_reload.mjs`, `m_version.mjs`, `m_test_database.mjs`, `M_store`
 ---
 ## Le site ne touche pas à la structure
 
@@ -54,14 +54,14 @@ Certaines tables ne sont pas recopiées, parce que leur contenu se refait tout s
 
 | Laissé de côté | Pourquoi |
 |---|---|
-| Les catalogues (`M_tables`, `M_formules`, `M_procedures`…) | Ils décrivent la structure : la nouvelle installation écrit les siens |
+| Les catalogues (`M_tables`, `M_formulas`, `M_procedures`…) | Ils décrivent la structure : la nouvelle installation écrit les siens |
 | Les empreintes et les résultats gardés | La base neuve les refait à la première demande |
 | Les compteurs et le registre des lancements | Ils racontent la vie de l'ancienne base |
 
 Tout le reste est transporté : les données, le journal, les instantanés et le programme du Moteur.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_tables` (`PF-J1M-0610` · `PF-J2M-0666`) ; `M_formules` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_procedures` (`PF-J1M-0604` · `PF-J2M-0660`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_tables` (`PF-J1M-0610` · `PF-J2M-0666`) ; `M_formulas` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_procedures` (`PF-J1M-0604` · `PF-J2M-0660`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Des bases d'essai qui ne laissent rien
@@ -77,7 +77,7 @@ Installer ou reconstruire, jamais retoucher. Une mise à jour réussit en entier
 :::
 
 :::detail
-**Les commandes**, avec leurs options et ce qu'il faut vérifier avant et après : RJSF-MX-01. **Dans le code :** `base-de-donnees/moteur/` et `base-de-donnees/scripts/base.mjs`. **À lire aussi :** `base-de-donnees/README.md` et `docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md`.
+**Les commandes**, avec leurs options et ce qu'il faut vérifier avant et après : RJSF-ME-01 pour installer, RJSF-ME-02 pour mettre à jour. **Dans le code :** `m_moteur/base-de-donnees/` et `base-de-donnees/scripts/base.mjs`. **À lire aussi :** `base-de-donnees/README.md` et `docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

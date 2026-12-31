@@ -66,7 +66,7 @@ test('une fiche qui annonce un champ que la demande ne rend pas est signalée', 
 });
 
 test('un nom de la base ou du code cité doit exister ; un modèle ou une phrase « supprimé » passe', () => {
-  const texte = '`PROC_MB_echeances` et `M_versions`.\n`liveValue`, `PROC_MB_*`, `<SEC>_res_*`.\n`M_resultats` a été supprimé.';
+  const texte = '`PROC_MB_echeances` et `M_versions`.\n`liveValue`, `PROC_MB_*`, `<SEC>_res_*`.\n`M_results` a été supprimé.';
   assert.deepEqual(verifierLesNomsCites(doc(texte), (mot) => mot === 'M_versions'), [
     'docs/socle/Tome0-ESSAI.md:1 cite PROC_MB_echeances, absent du code', 'docs/socle/Tome0-ESSAI.md:2 cite liveValue, absent du code']);
 });

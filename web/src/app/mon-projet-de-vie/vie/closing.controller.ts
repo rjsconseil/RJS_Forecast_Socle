@@ -4,9 +4,9 @@ import { toApiError } from '../../core/api.service';
 import { DataChanges } from '../../core/data-changes';
 import { cents, signedCents, percentText, dateEnClair, heure } from '../../core/format';
 import { localToday } from '../../calendar/calendar-dates';
-import { MpvAcces } from '../tampon';
+import { ChubContextService } from '../../chub/chub-context.service';
 import type { ClosingGroup, ClosingJourney, ClosingPoint, Bilan, EntryInput, RegisterLine } from '../tampon';
-import { etatRequeteUrl, TamponContextePage, TamponRafraichissement, newRequestKey } from '../tampon';
+import { etatRequeteUrl, MpvAcces, TamponContextePage, TamponRafraichissement, newRequestKey } from '../tampon';
 import { creerLectureTampon } from '../../platform/tampon';
 import type { BpmPageFocus, BpmPageResult } from '../ui/page-focus';
 import { type AlertTone } from './closing-kit';
@@ -25,9 +25,7 @@ const CLOS_D_ABORD = 5;
 const OUVERTS_D_ABORD = 5;
 const allSections = (value: boolean) => Object.fromEntries(SECTIONS.map((k) => [k, value])) as Record<SectionKey, boolean>;
 
-function dateText(ymd: string) {
-  return dateEnClair(ymd, 'dateLongue');
-}
+const dateText = (ymd: string) => dateEnClair(ymd, 'dateLongue');
 
 /**
  * Contrôleur headless de la clôture du cycle (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -36,6 +34,7 @@ function dateText(ymd: string) {
 @Injectable()
 export class BpmClosingController {
   private readonly bpm = inject(MpvAcces);
+  private readonly chub = inject(ChubContextService);
   readonly ctx = inject(TamponContextePage);
   private readonly refresh = inject(TamponRafraichissement);
   private readonly changes = inject(DataChanges);
@@ -134,10 +133,10 @@ export class BpmClosingController {
 
   // ---------- dernier passage ----------
   readonly baseline = signal<(ChecksBaseline & { open: string[] }) | null>(null);
-  private baselineRead = false;
+  private baselineKey: string | null = null;
   private readonly visitKey = computed(() => {
     const key = this.j()?.period?.key;
-    return key ? `bpm.closing.visit.${this.ctx.userId() ?? 'anonyme'}.${key}` : null;
+    return key ? this.chub.storageKey(`bpm.closing.visit.${this.ctx.userId() ?? 'anonyme'}.${key}`) : null;
   });
   readonly baselineTime = computed(() => {
     const at = this.baseline()?.at;
@@ -204,13 +203,12 @@ export class BpmClosingController {
     effect(() => {
       const j = this.j();
       if (!j?.period) return;
-      if (!this.baselineRead) {
-        this.baselineRead = true;
-        const key = untracked(this.visitKey);
-        try {
-          const raw = key ? sessionStorage.getItem(key) : null;
-          if (raw) untracked(() => this.baseline.set(JSON.parse(raw)));
-        } catch { /* rien à comparer */ }
+      const key = this.visitKey();
+      if (key !== this.baselineKey) {
+        this.baselineKey = key;
+        let parsed: (ChecksBaseline & { open: string[] }) | null = null;
+        try { const raw = key ? sessionStorage.getItem(key) : null; if (raw) parsed = JSON.parse(raw); } catch { /* rien à comparer */ }
+        untracked(() => this.baseline.set(parsed));
       }
       const seen = this.seen;
       const open = new Set(j.points.filter((p) => p.state !== 'closed').map((p) => p.id));

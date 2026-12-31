@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { APPLICATIONS } from './helpers/applications.mjs';
-import { FICHES } from '../../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../../m_moteur/shared/m_registrations.mjs';
 import { needsTypeScript, sourceDependencies } from './helpers/source-dependencies.mjs';
 import { makeSocle, camille, key, sqlEssai, vue } from './helpers.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { PRINCIPLES } from '../src/moteur/m_principes.mjs';
+import { PRINCIPLES } from '../../m_moteur/api/m_principles.mjs';
 
 const fails = (code) => (error) => error.code === code;
 const byId = Object.fromEntries(SOCLE_MODULES.map((m) => [m.id, m]));
@@ -56,8 +56,8 @@ test('P1 · Sens unique : aucune dépendance déclarée ne monte', async () => {
 });
 
 test('P1 · Sens unique sur les lectures : aucune route N3 dans N1/N2, consommations validées et lectureEnVigueur cloisonnée', async () => {
-  const { createLectures, lectureEnVigueur } = await import('../src/moteur/m_lectures/m_lectures.mjs');
-  const { runWithModuleScope } = await import('../src/moteur/m_contexte.mjs');
+  const { createLectures, lectureEnVigueur } = await import('../../m_moteur/api/m_readings/m_readings.mjs');
+  const { runWithModuleScope } = await import('../../m_moteur/api/m_context.mjs');
   // 1. Aucun module de niveau 1 ou 2 ne doit citer une route d'application (/api/bpm) dans ses lectures ou consommations.
   for (const mod of SOCLE_MODULES.filter((m) => m.level === 1 || m.level === 2)) {
     const pages = [
@@ -199,7 +199,7 @@ test('P4 · Lecture déclarée : un module ne lit que ses natures et celles qu�
 });
 
 test('P4 · Lecture déclarée : le registre refuse une lecture hors dépendances', async () => {
-  const { Registry } = await import('../src/moteur/m_registre.mjs');
+  const { Registry } = await import('../../m_moteur/api/m_registry.mjs');
   const registry = new Registry();
   registry.register({ id: 'a', level: 2, dependsOn: [], kinds: { chose: { collection: 'choses', prefix: 'cho', label: 'Chose' } } });
   assert.throws(() => registry.register({ id: 'b', level: 2, dependsOn: [], reads: ['chose'] }), /Lecture interdite/);
@@ -246,7 +246,7 @@ test('P5 · Données gérées : un schéma par module, une base PostgreSQL rang�
   await again.close();
 });
 test('P5 · Données gérées : PostgreSQL exige son adresse (SOCLE_PG_URL)', async () => {
-  const { createSocle } = await import('../src/moteur/m_index.mjs');
+  const { createSocle } = await import('../../m_moteur/api/m_index.mjs');
   const pgUrl = process.env.SOCLE_PG_URL;
   delete process.env.SOCLE_PG_URL;
   try {
@@ -273,7 +273,7 @@ test('P6 · Middlewares typés : métier, technique et transverse, chacun à sa 
 });
 
 test('P6 · Middlewares typés : le registre refuse les dépendances hors rôle', async () => {
-  const { Registry } = await import('../src/moteur/m_registre.mjs');
+  const { Registry } = await import('../../m_moteur/api/m_registry.mjs');
   const base = () => { const r = new Registry(); r.register({ id: 'm1', level: 2, role: 'metier', dependsOn: [] }); r.register({ id: 't1', level: 2, role: 'technique', dependsOn: [] }); r.register({ id: 'x1', level: 2, role: 'transverse', dependsOn: [] }); return r; };
   assert.throws(() => base().register({ id: 'm2', level: 2, dependsOn: ['m1'] }), /Middlewares indépendants/);
   assert.throws(() => base().register({ id: 'app', level: 3, dependsOn: ['t1'] }), /sert les middlewares métier/);
@@ -337,7 +337,7 @@ test('P4 · accès dynamiques dans Object Management réservés aux lectures dé
 });
 
 test('registre · admission atomique, identité et propriétaire uniques pour chaque collection', async () => {
-  const { Registry } = await import('../src/moteur/m_registre.mjs');
+  const { Registry } = await import('../../m_moteur/api/m_registry.mjs');
   const registry = new Registry();
   const sample = { collection: 'fiches', prefix: 'fic' };
   const module = { id: 'exemple', level: 2, kinds: { fiche: sample } };

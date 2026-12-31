@@ -1,6 +1,7 @@
 // Brouillons de présentation isolés par profil utilisateur — Zone Tampon neutre (`platform/tampon/`).
 // Aucune écriture métier, aucun mélange de profils.
 import { DestroyRef, inject, Injectable, isSignal, type WritableSignal } from '@angular/core';
+import { ChubContextService } from '../../chub/chub-context.service';
 import { RecetteContext } from '../../core/api.service';
 
 export interface DraftHandle {
@@ -14,6 +15,7 @@ export interface DraftHandle {
 @Injectable({ providedIn: 'root' })
 export class TamponBrouillons {
   private readonly user = inject(RecetteContext).userId;
+  private readonly chubContext = inject(ChubContextService);
   private readonly memory = new Map<string, unknown>();
 
   fields(
@@ -52,12 +54,14 @@ export class TamponBrouillons {
     if (destroy.destroyed) return { restored: false, save() {}, clear() {}, detach() {} };
     const owner = this.user();
     if (!owner) return { restored: false, save() {}, clear() {}, detach() {} };
-    const key = `rjsf-form:${owner ?? 'anonymous'}:${scope}`;
-    const legacyKey = `bpm-form:${owner ?? 'anonymous'}:${scope}`;
+    const chub = this.chubContext.chubId();
+    const key = this.chubContext.storageKey(`rjsf-form:${owner ?? 'anonymous'}:${scope}`);
+    const legacyKey = this.chubContext.isPrincipal() ? `bpm-form:${owner ?? 'anonymous'}:${scope}` : null;
     let active = true;
     let stored = this.memory.get(key) as T | undefined;
     try {
-      stored ??= JSON.parse(sessionStorage.getItem(key) ?? sessionStorage.getItem(legacyKey) ?? 'null') ?? undefined;
+      const raw = sessionStorage.getItem(key) ?? (legacyKey ? sessionStorage.getItem(legacyKey) : null);
+      stored ??= JSON.parse(raw ?? 'null') ?? undefined;
     } catch {
       /* mémoire seule */
     }
@@ -65,12 +69,12 @@ export class TamponBrouillons {
     const handle: DraftHandle = {
       restored: !!stored,
       save: () => {
-        if (!active || this.user() !== owner) return;
+        if (!active || this.user() !== owner || this.chubContext.chubId() !== chub) return;
         const value = read();
         this.memory.set(key, structuredClone(value));
         try {
           sessionStorage.setItem(key, JSON.stringify(value));
-          sessionStorage.removeItem(legacyKey);
+          if (legacyKey) sessionStorage.removeItem(legacyKey);
         } catch {
           /* mémoire seule */
         }
@@ -80,7 +84,7 @@ export class TamponBrouillons {
         this.memory.delete(key);
         try {
           sessionStorage.removeItem(key);
-          sessionStorage.removeItem(legacyKey);
+          if (legacyKey) sessionStorage.removeItem(legacyKey);
         } catch {
           /* mémoire seule */
         }

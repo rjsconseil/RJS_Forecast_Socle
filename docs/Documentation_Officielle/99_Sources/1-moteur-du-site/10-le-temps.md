@@ -2,7 +2,7 @@
 titre: Le temps
 chapeau: Prévoir, c'est d'abord savoir compter les jours. Le premier organe du Moteur Forecast transforme « tous les 31 du mois » en dates, range les jours en périodes et réunit le passé et l'avenir dans une même liste.
 image: la courroie de distribution, qui donne le rythme à tout le reste
-pieces: `M_FUNC_occurrences`, `M_EXT_1_flux`, `M_FUNC_periode_rang`, `M_FUNC_periode_cle`, `M_VIEW_calendrier`
+pieces: `M_FUNC_occurrences`, `M_EXT_1_flows`, `M_FUNC_period_rank`, `M_FUNC_period_key`, `M_VIEW_calendar`
 ---
 ## De « tous les mois » à des dates
 
@@ -40,21 +40,21 @@ Un écran de budget a besoin de deux choses très différentes. Ce qui s'est pas
 
 {{figure: flux | Le flux réunit ce qui est enregistré et ce qui est déduit. :: Une échéance déduite disparaît dès que le vrai mouvement existe.}}
 
-`M_EXT_1_flux` réunit les deux. Chaque ligne dit ce qu'elle est : un `mouvement`, qui existe dans la base, ou une `occurrence`, déduite d'une série. Quand Léa enregistre le loyer du 31 décembre, le mouvement prend la place de l'échéance. Le Moteur ne compte jamais les deux.
+`M_EXT_1_flows` réunit les deux. Chaque ligne dit ce qu'elle est : un `mouvement`, qui existe dans la base, ou une `occurrence`, déduite d'une série. Quand Léa enregistre le loyer du 31 décembre, le mouvement prend la place de l'échéance. Le Moteur ne compte jamais les deux.
 
 Cette liste unique est la matière première de presque toute la prévision. Le reste du cycle, les alertes sur les échéances à venir, la trajectoire de l'épargne partent d'elle.
 
 :::attention Le flux ne connaît pas les loyers
-Le Moteur reçoit les mouvements et les séries par deux emplacements, `M_EXT_0_mouvements` et `M_EXT_0_series`. C'est un module, ici celui du budget, qui y branche ses tables. Dans une autre application, ce seraient des livraisons ou des rendez-vous (chapitre 14).
+Le Moteur reçoit les mouvements et les séries par deux emplacements, `M_EXT_0_movements` et `M_EXT_0_series`. C'est un module, ici celui du budget, qui y branche ses tables. Dans une autre application, ce seraient des livraisons ou des rendez-vous (chapitre 14).
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_EXT_1_flux` (`PF-J1M-0370` · `PF-J2M-0381`) ; `M_EXT_0_mouvements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_0_series` (`PF-J1M-0707` · `PF-J2M-0804`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_EXT_1_flows` (`PF-J1M-0370` · `PF-J2M-0381`) ; `M_EXT_0_movements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_0_series` (`PF-J1M-0707` · `PF-J2M-0804`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Le calendrier
 
-Le calendrier suit la même idée, en plus simple. Tout module qui a des événements à montrer les branche sur `M_EXT_0_evenements`. La vue `M_VIEW_calendrier` les réunit : mouvements du budget, tâches, objectifs du patrimoine. Une seule lecture suffit alors à dater tous les événements d'un profil.
+Le calendrier suit la même idée, en plus simple. Tout module qui a des événements à montrer les branche sur `M_EXT_0_events`. La vue `M_VIEW_calendar` les réunit : mouvements du budget, tâches, objectifs du patrimoine. Une seule lecture suffit alors à dater tous les événements d'un profil.
 
 Deux bornes évitent de lire trop loin. Les échéances sont cherchées dans une fenêtre de trois ans avant et trois ans après le jour demandé. Un calendrier, lui, n'affiche jamais plus de 400 jours à la fois, une valeur qui se règle.
 
@@ -63,9 +63,9 @@ Une série n'est pas une liste de dates : c'est une règle, dont le Moteur dédu
 :::
 
 :::detail
-**Dans la base :** `m_temps.sql`. **Dans le code :** `shared/moteur/m_temps.mjs` pour les mêmes calculs côté serveur et écrans, `api/src/moteur/m_cycles/m_periodes.mjs` pour les périodes, `api/src/moteur/m_services/m_calendrier/` pour le calendrier. Les deux versions, SQL et JavaScript, sont comparées par des tests.
+**Dans la base :** `m_time.sql`. **Dans le code :** `m_moteur/shared/m_time.mjs` pour les mêmes calculs côté serveur et écrans, `m_moteur/api/m_cycles/m_periods.mjs` pour les périodes, `m_moteur/api/m_services/m_calendar/` pour le calendrier. Les deux versions, SQL et JavaScript, sont comparées par des tests.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_EXT_0_evenements` (`PF-J1M-0703` · `PF-J2M-0800`) ; `M_VIEW_calendrier` (`PF-J1M-0458` · `PF-J2M-0469`) ; `m_temps.sql` (`PF-J1M-0370` · `PF-J2M-0381`) ; `shared/moteur/m_temps.mjs` (`PF-J1S-0694` · `PF-J2S-0792`) ; `api/src/moteur/m_cycles/m_periodes.mjs` (`PF-J1M-0201` · `PF-J2M-0201`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
+`M_EXT_0_events` (`PF-J1M-0703` · `PF-J2M-0800`) ; `M_VIEW_calendar` (`PF-J1M-0458` · `PF-J2M-0469`) ; `m_time.sql` (`PF-J1M-0370` · `PF-J2M-0381`) ; `m_moteur/shared/m_time.mjs` (`PF-J1S-0694` · `PF-J2S-0792`) ; `m_moteur/api/m_cycles/m_periods.mjs` (`PF-J1M-0201` · `PF-J2M-0201`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
 :::

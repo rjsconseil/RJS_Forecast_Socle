@@ -23,10 +23,10 @@ Les **12 Fabriques N2 d’activité** détaillées ci-dessous constituent la **t
 | **F1** | **`dev-fab-schema-sql`** | `CHUB.DEV.SQL.*` | Crée/étend tables (`M_tables` sur `public`, `"Program"`, `"Operations"`), colonnes, FK, automates d’états + triggers `M_transitions` (`SQLSTATE 23514`), fonctions `FUNC_*` et procédures `PROC_*` (0 calcul métier JS). |
 | **F2** | **`dev-fab-module-n2`** | `CHUB.DEV.N2.*` | Crée un module Middleware N2 complet (cible `jambe1` ou `jambe2`, rôle `P6` `transverse | metier`), `kinds`, `parameters`, `metrics`, `lectures`, `extensions`, routes, tests PG 17 et inscription au registre. |
 | **F3** | **`dev-fab-app-n3`** | `CHUB.DEV.N3.*` | Industrialise et dépasse `app:creer` + `empaqueter-application` : fiche `shared/applications/<id>.json`, module back N3, profils `M_app_module_params`, groupe `M_app_groups`, paquet `.rjs-app.tgz` signé SHA-256. |
-| **F4** | **`dev-fab-textes-reglages`** | `CHUB.DEV.TEXTES.*` | Gère clés `RJSF TM` (`api/src/produit/textes/contenus/`), formules SQL éditables (`M_formules`), réglages `REG_parameters`, listes contrôlées et seuils (0 texte ou seuil en dur). |
+| **F4** | **`dev-fab-textes-reglages`** | `CHUB.DEV.TEXTES.*` | Gère clés `RJSF TM` (`api/src/produit/textes/contenus/`), formules SQL éditables (`M_formulas`), réglages `REG_parameters`, listes contrôlées et seuils (0 texte ou seuil en dur). |
 
 :::detail Clés Pivots `PF-*` (section)
-`M_tables` (`PF-J2M-0666`) ; `M_transitions` (`PF-J2M-0668`) ; `parameters` (`PF-J2N-0964`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_app_groups` (`PF-J2M-0632`) ; `M_formules` (`PF-J2M-0650`) ; `REG_parameters` (`PF-J2M-0670`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
+`M_tables` (`PF-J2M-0666`) ; `M_transitions` (`PF-J2M-0668`) ; `parameters` (`PF-J2N-0964`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_app_groups` (`PF-J2M-0632`) ; `M_formulas` (`PF-J2M-0650`) ; `REG_parameters` (`PF-J2M-0670`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
 :::
 
 ## Bloc 2 — Goulet CHUB, Contrats & Topologie Multi-Instances *(Priorité V1)*
@@ -44,12 +44,12 @@ Les **12 Fabriques N2 d’activité** détaillées ci-dessous constituent la **t
 
 | # | Module Fabrique N2 | Demandes `CHUB.DEV.*` | Paramètres clés & Artefacts générés |
 | --- | --- | --- | --- |
-| **F7** | **`dev-fab-moteur-site`** | `CHUB.DEV.MOTEUR_M.*` | Paramètre, instancie sur schéma/base PG 17 neuve, extrait en boîte noire (`m_installerAutonome`), met à jour ou reconstruit un moteur `M_` complet (`m_noyau`, `m_cycles`, `m_shell`, `ObjectManager`, `DataManager`). |
+| **F7** | **`dev-fab-moteur-site`** | `CHUB.DEV.MOTEUR_M.*` | Paramètre, instancie sur schéma/base PG 17 neuve, extrait en boîte noire (`m_installStandalone`), met à jour ou reconstruit un moteur `M_` complet (`m_core`, `m_cycles`, `m_shell`, `ObjectManager`, `DataManager`). |
 | **F8** | **`dev-fab-moteur-finance`** *(cible V2/V3)* | `CHUB.DEV.MOTEUR_F.*` | Extrait/installe l’unique **Pivot Autonome Financement (`:3440`, `f_moteur/`, Option 3A)** sur son schéma dédié `"Financement"` (`31` tables `F_*`, `8` vues `F_EXT_0_*`/`F_VIEW_integrity`), rattaché à la Jambe 1 et **détaché de la Jambe 2** (`jambe2Detachee: true`, `prefixeJambe2: null`, `MODULES_EXCLUS_JAMBE2_FINANCEMENT`). |
 | **F9** | **`dev-fab-socle-n0-n1`** | `CHUB.DEV.SOCLE.*` | Assemble et paramètre les briques fondatrices N0–N1 (`users`/auth/TOTP 2FA, `administration`, `object-management`, `core` projets/tâches) pour régénérer un socle nu DSI complet. |
 
 :::detail Clés Pivots `PF-*` (section)
-`m_installerAutonome` (`PF-J2M-0302`) ; `ObjectManager` (`PF-J2M-0002`) ; `DataManager` (`PF-J2M-0056`) ; `users` (`PF-J2N-0695`) ; `administration` (`PF-J2N-0687`) ; `core` (`PF-J2N-0690`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
+`m_installStandalone` (`PF-J2M-0302`) ; `ObjectManager` (`PF-J2M-0002`) ; `DataManager` (`PF-J2M-0056`) ; `users` (`PF-J2N-0695`) ; `administration` (`PF-J2N-0687`) ; `core` (`PF-J2N-0690`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
 :::
 
 ## Bloc 4 — Préparation UI, CI/Docs & Bootstrap Intégral *(Priorité V2–V3)*

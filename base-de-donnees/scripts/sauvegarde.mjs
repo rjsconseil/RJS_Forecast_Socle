@@ -13,8 +13,10 @@ import {
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { adresseDuSite, memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 export const SAUVEGARDES = fileURLToPath(new URL('../sauvegardes/', import.meta.url));
+const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
 const RESTAURER = fileURLToPath(new URL('../../deploy/restore-pg.sh', import.meta.url));
 
 export const nomDeBase = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
@@ -38,8 +40,18 @@ const empreinteNotee = (fichier) => (existsSync(`${fichier}.sha256`)
 const noterEmpreinte = (fichier, sha, nom = basename(fichier)) =>
   writeFileSync(`${fichier}.sha256`, `${sha}  ${nom}\n`, { mode: 0o600 });
 
+/** Un réglage des sauvegardes : l'environnement, sinon api/data/site.env, celui-ci pour la seule base du site. */
+export function reglageDeSauvegarde(nom, url) {
+  if (process.env[nom]) return process.env[nom];
+  if (!existsSync(SITE_ENV) || !memeBase(url, adresseDuSite())) return null;
+  return new RegExp(`^\\s*${nom}\\s*=\\s*(.*?)\\s*$`, 'm').exec(readFileSync(SITE_ENV, 'utf8'))?.[1] || null;
+}
+
+/** `SOCLE_SAUVEGARDES=non` : rien ne sauvegarde plus cette base sans une demande explicite (`-- --forcer`). */
+export const sauvegardesCoupees = (url) => /^(?:non|0|off|false)$/i.test(reglageDeSauvegarde('SOCLE_SAUVEGARDES', url) ?? '');
+
 /** Sauvegarde la base : fichier .dump compressé et empreinte, lisibles du seul propriétaire, posés une fois complets. */
-export async function sauvegarder(url, etiquette = 'sauvegarde', { dossier = SAUVEGARDES, instantane = null } = {}) {
+export async function sauvegarder(url, etiquette = 'sauvegarde', { dossier = SAUVEGARDES, instantane = null, structureSeule = false } = {}) {
   mkdirSync(dossier, { recursive: true });
   const nom = `${nomDeBase(url)}-${etiquette}-${horodatage()}.dump`;
   const fichier = join(dossier, nom);
@@ -48,7 +60,7 @@ export async function sauvegarder(url, etiquette = 'sauvegarde', { dossier = SAU
   try {
     const brut = join(temporaire, nom);
     execFileSync(process.env.PG_DUMP || 'pg_dump', ['--format=custom', '--no-owner', '--no-privileges', '--file', brut,
-      ...(instantane ? [`--snapshot=${instantane}`] : []), '--dbname', url], { stdio: 'inherit' });
+      ...(structureSeule ? ['--schema-only'] : []), ...(instantane ? [`--snapshot=${instantane}`] : []), '--dbname', url], { stdio: 'inherit' });
     chmodSync(brut, 0o600);
     const sha256 = await empreinte(brut);
     noterEmpreinte(brut, sha256);

@@ -4,7 +4,7 @@
 //      `PT_capitalizations` (sourceKind = 'closure', sourceId = closure.id) et historisé dans `M_snapshots.payload`.
 import { COMPORTEMENTS_PAR_DEFAUT } from '../../schema/details.mjs';
 import { colonnes, existe } from './introspection.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 
 const COLONNES_V3_PURETE = new Map([
   ['M_closures', new Set(['patrimoineId', 'capitalizationId'])],

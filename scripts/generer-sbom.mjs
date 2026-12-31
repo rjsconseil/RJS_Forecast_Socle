@@ -11,7 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { VERSIONS_MOTEURS } from './empaqueter-moteurs.mjs';
-import { CHUB_PROTOCOL_VERSION } from '../api/src/moteur/m_services/m_chub_bus.mjs';
+import { CHUB_PROTOCOL_VERSION } from '../m_moteur/api/m_services/m_chub_bus.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_OUT = join(ROOT, '.livraison/sbom-cyclonedx-1.5.json');

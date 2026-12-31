@@ -12,7 +12,7 @@ import {
 import { CADENCES } from '../src/modules/cycle/cadences.mjs';
 import { GOAL_TYPES } from '../src/modules/patrimoine/api.mjs';
 import { TASK_STATUSES } from '../src/modules/core/rules.mjs';
-import { LISTES_SYSTEME } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
+import { LISTES_SYSTEME } from '../../m_moteur/api/m_settings/m_system_lists.mjs';
 
 const trie = (l) => [...l].sort();
 

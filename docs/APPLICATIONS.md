@@ -16,8 +16,8 @@ dépôt ; « `fichier#nom` » désigne ce que le fichier exporte sous ce nom.
 | `interfaces` | oui | Une ou plusieurs interfaces : numéro qui ne change plus, code, nom, rôle, adresse, description, et `site`, la déclaration Angular. | La table `M_interfaces`, le choix de l'interface, le registre du site. |
 | `section` | si elle a des tables | Le préfixe de ses tables et procédures (`FB`), son rang, sa promesse, ce qu'elle décide, ses collections. | Le nom des tables, le catalogue des sections, le contrôle des procédures. |
 | `demandes` | non | La liste `[code, méthode, route, options]`. | Une demande `CHUB.<APP>.<code>` sur `/api/<app><route>`. |
-| `etats` | non | Ses listes d'états (`etats`) et leurs passages (`transitions`). | `M_etats`, `M_transitions`. |
-| `calculs` | non | Le nom de sa famille de calculs et le fichier qui les déclare. | Réglages › Calculs de base, `M_formules`. |
+| `etats` | non | Ses listes d'états (`etats`) et leurs passages (`transitions`). | `M_states`, `M_transitions`. |
+| `calculs` | non | Le nom de sa famille de calculs et le fichier qui les déclare. | Réglages › Calculs de base, `M_formulas`. |
 | `champs` | non | Le nom des chiffres affichés (`champs`) et des saisies (`saisies`). | Le dictionnaire des champs. |
 | `sql` | non | Ses scripts, dans `base-de-donnees/objets/`. | L'installation, après les scripts du socle. |
 | `installation` | non | Les autres fichiers dont la base dépend, comme le schéma de ses tables. | La version de l'installation : les changer demande une mise à jour de la base. |

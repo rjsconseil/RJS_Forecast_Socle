@@ -7,8 +7,8 @@ import { makeSocle } from './helpers.mjs';
 import {
   DICTIONNAIRE_ORIGINE, FORKS, INTERFACES_SPECIFIQUES, TEXTES_ORIGINE, dansLInterface, interfaceCourante,
   parametreDesMots, parametreDesTextes, texteDuSite, terme,
-} from '../src/moteur/m_services/m_texte/m_index.mjs';
-import { catalogueDuSite } from '../src/moteur/m_services/m_texte/m_catalogue_du_site.mjs';
+} from '../../m_moteur/api/m_services/m_text/m_index.mjs';
+import { catalogueDuSite } from '../../m_moteur/api/m_services/m_text/m_site_catalog.mjs';
 
 const dossier = (id) => new URL(`../src/produit/textes/contenus/${id}/`, import.meta.url);
 
@@ -104,8 +104,8 @@ test('Mon projet de vie (vues et composants métier) : aucun message écrit en d
 });
 
 test('les libellés renommés conservent les personnalisations du site et de chaque interface sans réécrire les archives', async () => {
-  const { Parameters } = await import('../src/moteur/m_reglages/m_parametres.mjs');
-  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../src/moteur/m_services/m_texte/m_catalogue.mjs');
+  const { Parameters } = await import('../../m_moteur/api/m_settings/m_parameters.mjs');
+  const { registerTextes, textesEnVigueur, forksEnVigueur, TEXTES_PARAMETER } = await import('../../m_moteur/api/m_services/m_text/m_catalog.mjs');
   const params = new Parameters({});
   registerTextes(params);
   const id = 'mon-projet-de-vie';

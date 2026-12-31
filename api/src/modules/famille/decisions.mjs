@@ -1,8 +1,8 @@
 // Décisions d'un projet : sujets, options en concurrence, avis et votes. La base compte les voix ; ce module ouvre, reçoit
 // et ferme. Fermer un sujet retient des options, met leur coût dans un lot et leurs dates dans le programme, en une fois.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { booleen, date, expectedRevisionOf, integer, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { estParent } from './droits.mjs';
 import { heure, pourLeSujet } from './projets.mjs';

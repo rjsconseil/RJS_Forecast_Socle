@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, rejects } from './helpers.mjs';
-import { MOTS_ORIGINE } from '../src/moteur/m_reglages/m_vocabulaire.mjs';
+import { MOTS_ORIGINE } from '../../m_moteur/api/m_settings/m_vocabulary.mjs';
 import { releveVocabulaire } from '../../scripts/vocabulaire.mjs';
 
 test('vocabulaire : valeurs d’origine, réglage global, garde-fous et retour à l’origine', async () => {

@@ -12,7 +12,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { ecrireSdk } from '../../scripts/generer-sdk-chub.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 import { makeSocle } from './helpers.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');

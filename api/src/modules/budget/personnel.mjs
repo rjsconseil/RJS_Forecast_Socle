@@ -1,7 +1,7 @@
 // Budget Management — portée des gestes communs (gestes.mjs) pour le budget d'une personne : ce que ses saisies apportent, ses
 // refus, les périodes qu'il garde et ce qu'un règlement entraîne dans le financement d'un projet de la vie.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { CADENCES } from './recurrence.mjs';
 import { abandonedRefusal, isAbandoned } from './funding.mjs';
 import { costCenterRefOf, operationAccountingDateOf, operationRealizedDateOf } from './lines.mjs';

@@ -1,4 +1,4 @@
-// Catalogue produit RJS Forecast des diagnostics (enregistré dans le moteur pur `shared/moteur/m_diagnostics.mjs`).
+// Catalogue produit RJS Forecast des diagnostics (enregistré dans le moteur pur `m_moteur/shared/m_diagnostics.mjs`).
 import {
   CATALOGUE_DIAGNOSTICS,
   NIVEAUX_CONTROLE,
@@ -8,11 +8,11 @@ import {
   enregistrerSourceDiagnostics,
   evaluerDiagnostic,
   lignesParamDiagnostics,
-  m_enregistrerCatalogueDiagnostics,
+  m_registerDiagnosticCatalog,
   regleDeDiagnostic,
   reglesDuDomaine,
   situationsDuCatalogue,
-} from '../moteur/m_diagnostics.mjs';
+} from '../../m_moteur/shared/m_diagnostics.mjs';
 
 export {
   CATALOGUE_DIAGNOSTICS,
@@ -341,4 +341,4 @@ const CATALOGUE_DIAGNOSTICS_PRODUIT = Object.freeze([
 
 // Index en mémoire dérivés une fois pour toutes (coût O(1) à l'évaluation).
 
-m_enregistrerCatalogueDiagnostics(CATALOGUE_DIAGNOSTICS_PRODUIT);
+m_registerDiagnosticCatalog(CATALOGUE_DIAGNOSTICS_PRODUIT);

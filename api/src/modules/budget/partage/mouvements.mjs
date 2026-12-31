@@ -1,11 +1,11 @@
 // Mouvements d'un budget partagé : ses commandes et l'aperçu de leurs effets avant de valider. Les gestes sont ceux de tous les
 // budgets (../gestes.mjs), avec les règles du partage (portee.mjs). Un paiement est écrit une seule fois ; une occurrence attendue
 // (`<série>@<date>`) devient un mouvement au premier geste.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { booleen, masquer, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { booleen, masquer, oneOf, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { verifierVersion } from '../../../produit/traduction.mjs';
 import { ETATS, LISTES_ETATS } from '../../../../../shared/produit/etats.mjs';
-import { m_parserCleOccurrence } from '../../../../../shared/moteur/m_temps.mjs';
+import { m_parseOccurrenceKey } from '../../../../../m_moteur/shared/m_time.mjs';
 import { etatDe, fermer, mettreDeCote } from '../gestes.mjs';
 import { MOUVEMENT, PIECE, sensDe } from './vocabulaire.mjs';
 
@@ -20,7 +20,7 @@ export function createMouvements(socle, acces, { nom, droits, projets, gestes, p
   });
   /** Le mouvement désigné par son identifiant (`existant`), ou celui qu'une échéance régulière attend à cette date. */
   function designer(etat, ctx, id) {
-    const cle = m_parserCleOccurrence(id);
+    const cle = m_parseOccurrenceKey(id);
     if (!cle) { const existant = acces.exiger(etat, ctx, 'operation', id); return { existant, courant: existant }; }
     const serie = acces.exiger(etat, ctx, 'recurrence', cle.serieId);
     const { existant, courant } = gestes.occurrence(etat, serie, cle.date);
@@ -78,7 +78,7 @@ export function createMouvements(socle, acces, { nom, droits, projets, gestes, p
     const avant = socle.stateOf(ctx);
     const membre = droits.acteur(avant, ctx);
     // Un aperçu porte toujours sur la version présente : il n'en demande pas à la personne.
-    const present = input.mouvementId && !m_parserCleOccurrence(input.mouvementId) ? { expectedRevision: acces.exiger(avant, ctx, 'operation', input.mouvementId).revision } : {};
+    const present = input.mouvementId && !m_parseOccurrenceKey(input.mouvementId) ? { expectedRevision: acces.exiger(avant, ctx, 'operation', input.mouvementId).revision } : {};
     let ecrit = null;
     const { base: avantSim, draft } = await om.simulate(`${nom}ApercevoirMouvement`, ctx, input, (tx) => {
       ecrit = input.mouvementId ? appliquer(tx, ctx, 'regler', input.mouvementId, { ...input, ...present }) : saisir(tx, ctx, input);

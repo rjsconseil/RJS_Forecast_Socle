@@ -177,25 +177,25 @@
  ],
  "branchements": [],
  "pieces": {
+  "m_core": [
+   {
+    "num": "1.2",
+    "page": null
+   }
+  ],
   "M_EXT_C_schema": [
    {
     "num": "2.2",
     "page": null
    }
   ],
-  "M_lectures": [
+  "M_readings": [
    {
     "num": "2.1",
     "page": null
    },
    {
     "num": "2.3",
-    "page": null
-   }
-  ],
-  "m_noyau": [
-   {
-    "num": "1.2",
     "page": null
    }
   ],

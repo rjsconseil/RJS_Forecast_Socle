@@ -2,8 +2,8 @@
 // ce que chacune attend de lui. Le module se demande par son identifiant, son nom ou l'un de ses alias. Les libellés, formules
 // et listes, qui ont leur propre page dans Réglages, sont seulement comptés ici.
 // Supporte nativement les modules hébergés sur un moteur secondaire (ex. Moteur 2 "Program" pour Pilotage Programme).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { FAMILLES_REGLAGES, familleDuParametre } from '../../moteur/m_reglages/m_droits.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { FAMILLES_REGLAGES, familleDuParametre } from '../../../../m_moteur/api/m_settings/m_rights.mjs';
 
 const estUneListe = (key) => key.startsWith('liste.');
 /** La page de Réglages qui édite déjà ce paramètre avec son propre écran, ou `null` : il se règle sur la page du module. */

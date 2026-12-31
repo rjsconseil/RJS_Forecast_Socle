@@ -38,7 +38,7 @@ Basculer l'interface du site ou ouvrir une coopération entre deux applications 
 :::
 
 :::detail
-Implémentation : `web/src/app/admin/admin-interfaces.page.ts`, `web/src/app/chub/chub-route.guard.ts`, `api/src/produit/chub-interfaces.mjs`, `api/src/moteur/m_services/m_signatures.mjs`.
+Implémentation : `web/src/app/admin/admin-interfaces.page.ts`, `web/src/app/chub/chub-route.guard.ts`, `api/src/produit/chub-interfaces.mjs`, `m_moteur/api/m_services/m_signatures.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

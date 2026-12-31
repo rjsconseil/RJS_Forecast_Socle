@@ -1,9 +1,9 @@
 // Catalogue produit RJS Forecast des 169 champs affichés (Réglages › Calculs de base › Dictionnaire des champs).
-// S'enregistre dans le moteur pur `api/src/moteur/m_reglages/m_champs.mjs` + charge le catalogue des calculs serveur.
+// S'enregistre dans le moteur pur `m_moteur/api/m_settings/m_fields.mjs` + charge le catalogue des calculs serveur.
 import './calculs/index.mjs';
 import './saisies.mjs';
 import './carte.mjs';
-import { CHAMPS, m_enregistrerChamps, m_enregistrerConstantesRegistre, m_enregistrerFormulesDeleguees } from '../moteur/m_reglages/m_champs.mjs';
+import { CHAMPS, m_registerFields, m_registerRegistryConstants, m_registerDelegatedFormulas } from '../../../m_moteur/api/m_settings/m_fields.mjs';
 import { FORMULES_DELEGUEES_FINANCEMENT } from './calculs/financement.mjs';
 import { avecLesApplications } from './applications.mjs';
 
@@ -203,8 +203,8 @@ export const CHAMPS_PRODUIT = avecLesApplications('champs', {
   resultWithoutProjects: n('Résultat hors projets', 'ecran'),
 });
 
-m_enregistrerChamps(CHAMPS_PRODUIT);
-m_enregistrerConstantesRegistre({ RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' });
-m_enregistrerFormulesDeleguees(FORMULES_DELEGUEES_FINANCEMENT.map(([cle]) => cle));
+m_registerFields(CHAMPS_PRODUIT);
+m_registerRegistryConstants({ RESULT: 'bpm.resultatPeriode', RESULT_METRIC: 'bpm.resultatPeriode' });
+m_registerDelegatedFormulas(FORMULES_DELEGUEES_FINANCEMENT.map(([cle]) => cle));
 
 export { CHAMPS };

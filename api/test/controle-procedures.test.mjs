@@ -17,7 +17,7 @@ test('controle:procedures : le dépôt suit le mécanisme commun M_', () => {
 
 test('controle:procedures : une procédure hors mécanisme est refusée', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'procs-'));
-  fs.writeFileSync(path.join(dir, '03-lectures.sql'), `INSERT INTO "M_lectures" (nom, parametres, texte, version, "installeLe") VALUES ('a', '', 'SELECT 1', '1', now());\n`);
+  fs.writeFileSync(path.join(dir, '03-lectures.sql'), `INSERT INTO "M_readings" (nom, parametres, texte, version, "installeLe") VALUES ('a', '', 'SELECT 1', '1', now());\n`);
   fs.writeFileSync(path.join(dir, '08-test.sql'), `
 CREATE OR REPLACE PROCEDURE "PROC_MB_plafonds"(profil text, jour date, mode text, seuil bigint,
   INOUT resultat refcursor DEFAULT NULL, INOUT issue text DEFAULT NULL, INOUT empreinte text DEFAULT NULL)
@@ -27,7 +27,7 @@ LANGUAGE plpgsql AS $$ BEGIN NULL; END $$;
 CREATE OR REPLACE VIEW forecast_vieille AS SELECT 1;
 CREATE OR REPLACE FUNCTION "FUNC_XX_inconnue"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE OR REPLACE FUNCTION "FUNC_FN_valide"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE OR REPLACE FUNCTION "M_FUNC_commune"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE OR REPLACE FUNCTION "M_FUNC_common"() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE TRIGGER "TRIG_AFT_MB_recalcul" AFTER INSERT ON "MB_budgets" FOR EACH ROW EXECUTE FUNCTION f();
 `);
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
@@ -37,9 +37,9 @@ CREATE TRIGGER "TRIG_AFT_MB_recalcul" AFTER INSERT ON "MB_budgets" FOR EACH ROW 
   assert.match(texte, /calcul_libre : une procedure se nomme PROC_<SECTION>_…/);
   assert.match(texte, /forecast_vieille : une view se nomme VIEW_<SECTION>_…/);
   assert.match(texte, /FUNC_XX_inconnue : section « XX » inconnue/);
-  assert.doesNotMatch(texte, /FUNC_FN_valide|M_FUNC_commune|TRIG_AFT_MB_recalcul/);
+  assert.doesNotMatch(texte, /FUNC_FN_valide|M_FUNC_common|TRIG_AFT_MB_recalcul/);
   assert.match(texte, /PROC_MB_plafonds : paramètre « seuil bigint »/);
-  assert.match(texte, /PROC_MB_plafonds : doit passer par "M_FUNC_empreinte"/);
+  assert.match(texte, /PROC_MB_plafonds : doit passer par "M_FUNC_fingerprint"/);
   assert.match(texte, /table "MB_res_plafonds" manquante/);
   assert.match(texte, /Section MB : lot complet « PROC_MB_lot » manquant/);
   assert.match(texte, /moteur\.mjs:2 : instruction DDL dans le code du site/);

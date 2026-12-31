@@ -1,8 +1,8 @@
 // Sous-module EP_PRF_ : Performances, Baselines officielles (`RJSF-ME-03`), Import de bancs avec verdict SQL
 // (`PROC_EP_PRF_comparer_baselines`), Santé SQL PostgreSQL 17, Recherche `x-request-id` et Simulateur capacitaire T1–T4
 // exécuté directement en PostgreSQL via `"FUNC_EP_PRF_dimensionner"($1, $2, $3)` (zéro calcul JS).
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { integer, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { integer, oneOf, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { extraireValeurBanc, nombreOuNullSaisi } from '../utilitaires-p2.mjs';
 
@@ -33,7 +33,7 @@ export function ep_prf_creerServicePerf({ om, stateOf, lecture, observabilite, e
       const regressionPctLimit = input.regressionPctLimit !== undefined
         ? integer('regressionPctLimit', input.regressionPctLimit, { min: 0, max: 500 }) // limite de structure
         : undefined;
-      return om.M_EXT_L_muter('exp.perf.baseline.modifier', ctx, input, {
+      return om.M_EXT_L_mutate('exp.perf.baseline.modifier', ctx, input, {
         kind: 'ep_prf_baseline',
         mode: 'update',
         id,

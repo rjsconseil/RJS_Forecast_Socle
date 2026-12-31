@@ -1,5 +1,5 @@
 // Catalogue produit RJS Forecast des formulaires et de leurs champs (Réglages › Champs obligatoires).
-// Le mécanisme est dans api/src/moteur/m_reglages/m_champs_obligatoires.mjs ; ici, seulement ce que le site demande.
+// Le mécanisme est dans m_moteur/api/m_settings/m_required_fields.mjs ; ici, seulement ce que le site demande.
 // Le statut `systeme` ou non de chaque champ est vérifié contre les services eux-mêmes, demande par demande
 // (api/test/champs-obligatoires.test.mjs) : le changer ici sans changer le service fait échouer le test.
 const systeme = (champ, nom, plus = {}) => ({ champ, nom, statut: 'systeme', ...plus });

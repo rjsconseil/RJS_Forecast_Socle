@@ -2,21 +2,21 @@
 -- Le cycle, les postes, les comptes entre membres et l'épargne sont calculés par les middlewares (19-budget-partage.sql).
 -- Toutes les fonctions lisent la partition du compte qui héberge le foyer (`profil`), à la date `jour`.
 
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_role_parent', 'role', 'FB_membres', 'role', 'parent');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_role_contribue', 'role', 'FB_membres', 'role', 'participant');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_projet_libere', 'statut', 'FB_projets', 'statut', 'libere');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_lot_clos', 'statut', 'FB_lots', 'statut', 'clos');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_sujet_ouvert', 'statut', 'FB_sujets', 'statut', 'ouvert');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_option_en_lice', 'statut', 'FB_options', 'statut', 'en_lice');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_option_retenue', 'statut', 'FB_options', 'statut', 'retenue');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_fait', 'statut', 'FB_jalons', 'statut', 'fait');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_jalon_tache', 'type', 'FB_jalons', 'type', 'tache');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_role_parent', 'role', 'FB_membres', 'role', 'parent');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_role_contribue', 'role', 'FB_membres', 'role', 'participant');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_projet_libere', 'statut', 'FB_projets', 'statut', 'libere');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_lot_clos', 'statut', 'FB_lots', 'statut', 'clos');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_sujet_ouvert', 'statut', 'FB_sujets', 'statut', 'ouvert');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_option_en_lice', 'statut', 'FB_options', 'statut', 'en_lice');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_option_retenue', 'statut', 'FB_options', 'statut', 'retenue');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_jalon_fait', 'statut', 'FB_jalons', 'statut', 'fait');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_jalon_tache', 'type', 'FB_jalons', 'type', 'tache');
 
 -- Lots d'un projet : le montant prévu, le réglé, l'engagé et ce qu'il reste. Ce qu'un lot réserve, ce qui y est payé et ce qui y
 -- est engagé viennent du middleware Financement, qui voit chaque lot comme un sous-élément de l'enveloppe du projet : il réserve
 -- son montant, ou ce qui y est déjà réglé et engagé quand cela le dépasse. Un lot terminé, ou celui d'un projet terminé ou
 -- abandonné, ne réserve plus que ce qui a été réglé : le reste retourne au montant à répartir.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_lots', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_lots', 'profil text, jour date',
   $r$TABLE (id text, "projetId" text, nom text, categorie text, ordre integer, clos boolean, "montantCents" bigint,
                "reserveCents" bigint, "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "libreCents" bigint, "depassementCents" bigint)$r$,
   $q$
@@ -31,7 +31,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_lots', 'profil text, jour date',
   WHERE l.user_id = profil
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture => 'familleLots', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture => 'familleLots', p_enregistrer => false);
 
 -- Projets du foyer et leurs trois soldes : l'enveloppe non réglée, le disponible à répartir et, par lot, ce qui reste.
 -- Les chiffres d'argent viennent du middleware Financement (`FUNC_FN_enveloppes`, `FUNC_FN_sources`) : l'enveloppe réunit le
@@ -40,7 +40,7 @@ CALL "M_PROC_declarer_procedure"('FB', 'lots', 10, '20-famille.sql', p_lecture =
 -- réglées et rend le reste. La part consommée rapporte le réglé et l'engagé à l'enveloppe. `resteReserveCents` : ce que les lots
 -- réservent encore, sans dépense en face. `…SiAccordCents` : l'enveloppe et le disponible si toutes les demandes de dépassement
 -- en attente étaient accordées. Les jours passés se comptent du début à la fin du projet.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_projets', 'profil text, jour date',
   $r$TABLE (id text, "enveloppeCents" bigint, "accordeCents" bigint, "demandeCents" bigint, "repartiCents" bigint, "horsLotCents" bigint,
                "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint, "disponibleCents" bigint, "depassementCents" bigint,
                "regleCycleCents" bigint, "reglePatrimoineCents" bigint, "regleCagnotteCents" bigint, "resteCycleCents" bigint,
@@ -94,7 +94,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          (SELECT count(t.id)::integer FROM "FB_participants" t WHERE (t.user_id, t."projetId") = (profil, c.id) AND t.actif IS TRUE),
          c.du, c.montant, c.debut - jour,
          (@formule(budget.consommationPlafond | engage => c.total, plafond => c.enveloppe))::double precision,
-         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_jauge_niveau"(c.enveloppe, c.total,
+         CASE WHEN d.montant > 0 THEN 'over' ELSE "M_FUNC_gauge_level"(c.enveloppe, c.total,
            coalesce((jg.j ->> 'mid')::integer, 50),
            coalesce((jg.j ->> 'high')::integer, 75),
            coalesce((jg.j ->> 'near')::integer, 90)) END,
@@ -104,7 +104,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
          c.fin - c.debut + 1, CASE WHEN c.fin >= c.debut THEN greatest(0, least(c.fin, jour) - c.debut + 1) END, c.reste_cagnotte,
          c."provisionPeriods", c."provisionPerPeriodCents", c."provisionStartKey", c."provisionedCents", c."earmarkedCents", c."periodProvisionCents"
   FROM chiffres c
-  CROSS JOIN LATERAL (SELECT "M_FUNC_reglage"('seuil.jauges', profil) AS j) jg
+  CROSS JOIN LATERAL (SELECT "M_FUNC_setting"('seuil.jauges', profil) AS j) jg
   CROSS JOIN LATERAL (SELECT CASE WHEN c.libere THEN 0 ELSE c.demande END AS demande) a
   CROSS JOIN LATERAL (
     SELECT CASE WHEN c.libere THEN 0 ELSE (@formule(budget.depassementPaye | plafond => c.enveloppe, paye => greatest(c.reserve + c.hors_lot, c.total)))::bigint END AS montant
@@ -112,7 +112,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_projets', 'profil text, jour date',
   ORDER BY c.ord
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'projets', 20, '20-famille.sql', p_lecture => 'familleProjets', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'projets', 20, '20-famille.sql', p_lecture => 'familleProjets', p_enregistrer => false);
 
 -- Les votants d'un sujet : les participants actifs de son projet, avec leur poids. Dans un vote consultatif, seuls les
 -- parents pèsent dans le résultat ; l'avis des autres est compté à part.
@@ -131,7 +131,7 @@ LANGUAGE sql STABLE AS $$
 -- Options proposées : leur coût par personne, leurs avis, leurs voix et leur rang. Le score est en centièmes : poids des
 -- voix (choix unique ou multiple), note moyenne sur 5, ou points de classement (le premier de n options en vaut n).
 -- `resteApresCents` : ce qui resterait à répartir dans le projet si l'option remplaçait le budget du lot du sujet.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_options', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_options', 'profil text, jour date',
   $r$TABLE (id text, "sujetId" text, "parPersonneCents" bigint, voix integer, "scoreCentiemes" bigint, "scoreConsulteCentiemes" bigint,
                rang integer, "coupsDeCoeur" integer, pour integer, neutres integer, reserves integer, vetos integer, "sansAvis" text[],
                "depassementLotCents" bigint, "resteApresCents" bigint)$r$,
@@ -178,7 +178,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_options', 'profil text, jour date',
   JOIN "FUNC_FB_projets"(profil, jour) p ON p.id = o.projet
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'options', 30, '20-famille.sql', p_lecture => 'familleOptions', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'options', 30, '20-famille.sql', p_lecture => 'familleOptions', p_enregistrer => false);
 
 -- Sujets de décision : la participation, le quorum et l'option en tête. À égalité de score passent d'abord l'option la mieux
 -- accueillie dans les avis, puis la moins chère ; l'égalité reste signalée et la personne qui clôt peut choisir l'autre.
@@ -211,7 +211,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN tete t ON t.sujet = s.id
   WHERE s.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'sujets', 40, '20-famille.sql', p_lecture => 'familleSujets', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'sujets', 40, '20-famille.sql', p_lecture => 'familleSujets', p_enregistrer => false);
 
 -- Ce que chaque membre a encore à faire dans les votes ouverts : voter, ou donner son avis sur une option.
 CREATE OR REPLACE FUNCTION "FUNC_FB_attentes"(profil text, jour date)
@@ -233,7 +233,7 @@ LANGUAGE sql STABLE AS $$
   FROM attendus a
   JOIN "FB_sujets" s ON (s.user_id, s.id) = (profil, a.sujet) AND "FUNC_FB_sujet_ouvert"(s.statut) $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'attentes', 50, '20-famille.sql', p_lecture => 'familleAttentes', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'attentes', 50, '20-famille.sql', p_lecture => 'familleAttentes', p_enregistrer => false);
 
 -- Ce que chacun porte en ce moment, dans les projets ouverts : ses tâches encore à faire, celles en retard, la première à faire
 -- (les retards d'abord, puis la plus proche, puis celles sans date), les questions où sa voix est attendue et ses projets. Une
@@ -283,11 +283,11 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN questions a ON a.foyer = q.foyer AND (q.foyer OR a.membre = q.id)
   LEFT JOIN inscrits i ON i.membre = q.id $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'charge', 51, '20-famille.sql', p_lecture => 'familleCharge', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'charge', 51, '20-famille.sql', p_lecture => 'familleCharge', p_enregistrer => false);
 
 -- Épargne du foyer à la fin de chaque cycle, du premier au cycle lu : celle du middleware Patrimoine, moins ce que les
 -- projets en cours peuvent encore y prendre. Cette réserve ne vaut que pour le cycle lu.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_patrimoine', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_patrimoine', 'profil text, jour date',
   $r$TABLE (id text, courant boolean, "stockCents" bigint, "variationCents" bigint, "epargneCents" bigint, "projetsCents" bigint,
                "reserveCents" bigint, "affecteCents" bigint, "libreCents" bigint)$r$,
   $q$
@@ -304,25 +304,25 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_patrimoine', 'profil text, jour date'
   CROSS JOIN LATERAL (SELECT CASE WHEN e.courant THEN r.montant ELSE 0 END AS reserve) x
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'patrimoine', 60, '20-famille.sql', p_lecture => 'famillePatrimoine', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'patrimoine', 60, '20-famille.sql', p_lecture => 'famillePatrimoine', p_enregistrer => false);
 
 -- ---------- Objectifs, clôture et bilans (61 à 67) ----------
 
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_objectif_atteint', 'statut', 'PT_life_goals', 'status', 'atteint');
-CALL "M_PROC_synchroniser_filtre_etat"('FUNC_FB_objectif_abandonne', 'statut', 'PT_life_goals', 'status', 'abandonne');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_objectif_atteint', 'statut', 'PT_life_goals', 'status', 'atteint');
+CALL "M_PROC_sync_state_filter"('FUNC_FB_objectif_abandonne', 'statut', 'PT_life_goals', 'status', 'abandonne');
 
 -- Où en est chaque objectif d'épargne : son état et sa raison, le rythme tenu à côté de celui qu'il faut (calculé par le
 -- middleware Patrimoine), ce qu'il manque par cycle et la date où il serait atteint. Le rythme est la moyenne mise de côté sur les
 -- trois derniers cycles terminés ; le cycle en cours s'y ajoute dès qu'il a reçu un versement. Le cycle du premier versement ne compte
 -- jamais : une mise de départ ne dit rien du rythme. En retard : la date est passée, ou le rythme tient moins de la moitié du voulu.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_objectifs', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_objectifs', 'profil text, jour date',
   $r$TABLE (id text, etat text, raison text, "rythmeCents" bigint, tenue integer, "manqueCents" bigint, cycles integer, "atteintLe" date,
                "moisDeRetard" integer, "joursRestants" integer, "dernierLe" date)$r$,
   $q$
   WITH c AS (SELECT k.ancrage, k.frequence, k.courant FROM "FUNC_MB_partage_cadre"(profil, jour) k),
   versements AS (
     SELECT v.objectif, v.rang, sum(v.montant) AS montant, max(v.date) AS dernier, min(v.rang) OVER (PARTITION BY v.objectif) AS premier
-    FROM (SELECT e."goalId" AS objectif, "M_FUNC_periode_rang"(e.date, c.ancrage, c.frequence) AS rang, e."amountCents" AS montant, e.date
+    FROM (SELECT e."goalId" AS objectif, "M_FUNC_period_rank"(e.date, c.ancrage, c.frequence) AS rang, e."amountCents" AS montant, e.date
           FROM "PT_capitalizations" e
           CROSS JOIN c
           WHERE e.user_id = profil AND e.shared AND e."goalId" IS NOT NULL AND e.date <= $2) v
@@ -379,12 +379,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_objectifs', 'profil text, jour date',
                      WHERE m.reste > 0 AND m.cycles <= 600 AND "FUNC_PT_objectif_partage_actif"(m.statut)) x ON true
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'objectifs', 61, '20-famille.sql', p_lecture => 'familleObjectifs', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'objectifs', 61, '20-famille.sql', p_lecture => 'familleObjectifs', p_enregistrer => false);
 
 -- « Et si on mettait 50 € de plus par cycle ? » Pour chaque objectif à atteindre, quelques versements de plus : la date où il serait
 -- atteint, les mois gagnés, et si la date voulue est tenue. Un essai porte aussi le montant exact qui manque pour la tenir. Le point
 -- de départ est le rythme tenu, ou celui qu'il faut quand l'objectif démarre.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_essais', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_essais', 'profil text, jour date',
   $r$TABLE (id text, "objectifId" text, "plusCents" bigint, juste boolean, "parCycleCents" bigint, cycles integer, "atteintLe" date, "moisGagnes" integer, tenu boolean)$r$,
   $q$
   SELECT o.id || '|' || p.plus, o.id, p.plus, coalesce(p.plus = o."manqueCents", false), x.par_cycle, x.cycles, (jour + make_interval(months => x.cycles))::date,
@@ -401,25 +401,25 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_essais', 'profil text, jour date',
   WHERE x.cycles <= 600
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'essais', 62, '20-famille.sql', p_lecture => 'familleEssais', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'essais', 62, '20-famille.sql', p_lecture => 'familleEssais', p_enregistrer => false);
 
 -- Épargne visée dans chaque cycle encore ouvert : une ligne par objectif daté (`cycle|objectif`) et une ligne d'ensemble (`cycle`). Le
 -- visé est ce qu'il fallait mettre de côté pendant ce cycle pour tenir la date, d'après ce qui était placé à son ouverture ; un
 -- objectif sans date ne vise rien. Ce qui manque est ce qu'il reste à placer avant la fin du cycle. La clôture fige ces lignes dans
 -- sa photo : un cycle clos se juge sur elles, jamais sur un recalcul.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_efforts', 'profil text, jour date',
   $r$TABLE (id text, cycle text, "objectifId" text, "viseeCents" bigint, "placeCents" bigint, "manqueCents" bigint, tenu boolean)$r$,
   $q$
   WITH cycles AS (
-    SELECT r.rang, "M_FUNC_periode_cle"(r.rang, k.ancrage, k.frequence) AS cle,
-           "M_FUNC_periode_debut"(r.rang, k.ancrage, k.frequence) AS debut, "M_FUNC_periode_fin"(r.rang, k.ancrage, k.frequence) AS fin
+    SELECT r.rang, "M_FUNC_period_key"(r.rang, k.ancrage, k.frequence) AS cle,
+           "M_FUNC_period_start"(r.rang, k.ancrage, k.frequence) AS debut, "M_FUNC_period_end"(r.rang, k.ancrage, k.frequence) AS fin
     FROM "FUNC_MB_partage_cadre"(profil, jour) k
     CROSS JOIN LATERAL generate_series(k.ouvert, k.courant) AS r(rang)
   ),
   lignes AS (
     SELECT y.rang, y.cle, o.id AS objectif, v.place,
            CASE WHEN o.date IS NULL THEN 0
-                ELSE (@formule(famille.effortDuCycle | reste => o."targetTodayCents" - v.avant, cycles => "M_FUNC_mois_ecoules"(y.debut, o.date)))::bigint END AS visee
+                ELSE (@formule(famille.effortDuCycle | reste => o."targetTodayCents" - v.avant, cycles => "M_FUNC_months_between"(y.debut, o.date)))::bigint END AS visee
     FROM cycles y
     JOIN "PT_life_goals" o ON o.user_id = profil AND o.shared AND "FUNC_PT_objectif_partage_actif"(o.status)
     CROSS JOIN LATERAL (SELECT (@somme_filtre(partage.place ; e.date < y.debut | montant => e."amountCents"))::bigint AS avant,
@@ -433,11 +433,11 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_efforts', 'profil text, jour date',
   GROUP BY GROUPING SETS ((m.cle, m.objectif), (m.cle))
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'efforts', 63, '20-famille.sql', p_lecture => 'familleEfforts', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'efforts', 63, '20-famille.sql', p_lecture => 'familleEfforts', p_enregistrer => false);
 
 -- Synthèse des objectifs du foyer, en une ligne : combien sont en bonne voie, à surveiller, en retard ou atteints ; ce qui est visé, déjà
 -- mis de côté et ce qui reste pour ceux qui sont en cours ; le rythme voulu et le rythme tenu ; le prochain qui sera atteint.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_visees', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_visees', 'profil text, jour date',
   $r$TABLE (id text, "enCours" integer, "enBonneVoie" integer, "aSurveiller" integer, "enRetard" integer, atteints integer, abandonnes integer,
                "viseCents" bigint, "placeCents" bigint, "resteCents" bigint, avancement integer, "effortMensuelCents" bigint, "rythmeCents" bigint,
                "prochainId" text, "prochainLe" date)$r$,
@@ -464,12 +464,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_visees', 'profil text, jour date',
   LEFT JOIN LATERAL (SELECT s.id, s.arrivee FROM suivis s WHERE s.actif ORDER BY s.arrivee NULLS LAST, s.echeance NULLS LAST, s.id LIMIT 1) p ON true
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'visees', 64, '20-famille.sql', p_lecture => 'familleVisees', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'visees', 64, '20-famille.sql', p_lecture => 'familleVisees', p_enregistrer => false);
 
 -- Le suivi de chaque cycle, du premier au cycle lu : ses points (tout ce qui devait être reçu, payé, versé ou remboursé, sauf les
 -- dépenses privées), ceux qui sont réglés et l'avancement de sa clôture ; la part gardée et l'écart avec le cycle d'avant ; ce
 -- qu'il met de côté, résultat compris ; les mois de dépenses que l'épargne couvre, d'après les six cycles d'avant ; la hauteur de sa barre.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_cycles', 'profil text, jour date',
   $r$TABLE (id text, points integer, traites integer, restants integer, retards integer, "avancementCloture" integer, recettes integer, "recettesFaites" integer,
                depenses integer, "depensesFaites" integer, internes integer, "internesFaits" integer, "sansPoste" integer, "partConservee" integer,
                "ecartRevenusCents" bigint, "ecartDepensesCents" bigint, "ecartSoldeCents" bigint, "miseDeCoteCents" bigint, "apresClotureCents" bigint,
@@ -485,8 +485,8 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
     WHERE NOT f.prive AND f.rang <= c.courant
   ),
   sommes AS (
-    SELECT r.rang, "M_FUNC_periode_cle"(r.rang, c.ancrage, c.frequence) AS cle,
-           "M_FUNC_periode_debut"(r.rang, c.ancrage, c.frequence) AS debut, "M_FUNC_periode_fin"(r.rang, c.ancrage, c.frequence) AS fin, r.rang < c.ouvert AS clos, r.rang = c.courant AS courant,
+    SELECT r.rang, "M_FUNC_period_key"(r.rang, c.ancrage, c.frequence) AS cle,
+           "M_FUNC_period_start"(r.rang, c.ancrage, c.frequence) AS debut, "M_FUNC_period_end"(r.rang, c.ancrage, c.frequence) AS fin, r.rang < c.ouvert AS clos, r.rang = c.courant AS courant,
            count(f.rang)::integer AS points, (count(f.rang) FILTER (WHERE f.fait))::integer AS traites, (count(f.rang) FILTER (WHERE f.retard))::integer AS retards,
            (count(f.rang) FILTER (WHERE f.revenu))::integer AS recettes, (count(f.rang) FILTER (WHERE f.revenu AND f.fait))::integer AS recettes_faites,
            (count(f.rang) FILTER (WHERE f.depense))::integer AS depenses, (count(f.rang) FILTER (WHERE f.depense AND f.fait))::integer AS depenses_faites,
@@ -520,18 +520,18 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_cycles', 'profil text, jour date',
          CASE WHEN NOT s.clos THEN (@formule(famille.epargneApresCloture | stock => s.stock_du_jour, resultat => s.solde))::bigint END, s.paye_moyen, s.mise_moyenne, m.mois::double precision,
          CASE WHEN m.mois < 1 THEN 'fragile' WHEN m.mois < 3 THEN 'a_renforcer' WHEN m.mois >= 3 THEN 'solide' END, (@formule(famille.hauteurDeBarre | montant => s.stock, plusHaut => s.plus_haut))::integer,
          NOT s.courant AND s.cycles > 2 AND s.mise > 0 AND s.mise = s.meilleure,
-         (SELECT count(j.id)::integer FROM "FB_jalons" j WHERE j.user_id = profil AND "FUNC_FB_jalon_fait"(j.statut) AND "M_FUNC_dans_periode"(j.jour, s.debut, s.fin)),
-         (SELECT count(v.id)::integer FROM "FB_sujets" v WHERE v.user_id = profil AND "M_FUNC_dans_periode"(v."closLe", s.debut, s.fin))
+         (SELECT count(j.id)::integer FROM "FB_jalons" j WHERE j.user_id = profil AND "FUNC_FB_jalon_fait"(j.statut) AND "M_FUNC_in_period"(j.jour, s.debut, s.fin)),
+         (SELECT count(v.id)::integer FROM "FB_sujets" v WHERE v.user_id = profil AND "M_FUNC_in_period"(v."closLe", s.debut, s.fin))
   FROM compares s
   CROSS JOIN LATERAL (SELECT @formule(famille.moisCouverts | epargne => s.stock, depenses => s.paye_moyen) AS mois) m
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'cycles', 65, '20-famille.sql', p_lecture => 'familleCycles', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'cycles', 65, '20-famille.sql', p_lecture => 'familleCycles', p_enregistrer => false);
 
 -- De quoi sont faites les dépenses réglées de chaque cycle : une ligne par nature de poste (`cycle|nature|code`), avec sa part et le
 -- montant du cycle d'avant, et une ligne par projet (`cycle|projet|id`), avec ce que chaque source a payé. Une nature ne compte que ce
 -- que le cycle finance ; une dépense de projet sans poste est réunie sous « projets ». Rien de privé n'y entre.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_repartition', 'profil text, jour date',
   $r$TABLE (id text, cycle text, sorte text, cle text, "montantCents" bigint, "partDesDepenses" integer, "precedentCents" bigint, "ecartCents" bigint, "regleCycleCents" bigint,
                "reglePatrimoineCents" bigint, "regleCagnotteCents" bigint)$r$,
   $q$
@@ -557,7 +557,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date
     WHERE f.projet IS NOT NULL
     GROUP BY f.rang, f.projet
   )
-  SELECT "M_FUNC_periode_cle"(n.rang, k.ancrage, k.frequence) || '|nature|' || n.nature, "M_FUNC_periode_cle"(n.rang, k.ancrage, k.frequence), 'nature', n.nature, n.montant,
+  SELECT "M_FUNC_period_key"(n.rang, k.ancrage, k.frequence) || '|nature|' || n.nature, "M_FUNC_period_key"(n.rang, k.ancrage, k.frequence), 'nature', n.nature, n.montant,
          (@formule(famille.partDesDepenses | montant => n.montant, total => n.total))::integer, coalesce(a.montant, 0),
          (@formule(famille.ecart | avant => coalesce(a.montant, 0), apres => n.montant))::bigint,
          NULL::bigint, NULL::bigint, NULL::bigint
@@ -565,12 +565,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_repartition', 'profil text, jour date
   CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) k
   LEFT JOIN natures a ON (a.rang, a.nature) = (n.rang - 1, n.nature)
   UNION ALL
-  SELECT "M_FUNC_periode_cle"(p.rang, k.ancrage, k.frequence) || '|projet|' || p.projet, "M_FUNC_periode_cle"(p.rang, k.ancrage, k.frequence), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
+  SELECT "M_FUNC_period_key"(p.rang, k.ancrage, k.frequence) || '|projet|' || p.projet, "M_FUNC_period_key"(p.rang, k.ancrage, k.frequence), 'projet', p.projet, p.montant, NULL::integer, NULL::bigint, NULL::bigint, p.du_cycle, p.du_patrimoine, p.de_la_cagnotte
   FROM projets p
   CROSS JOIN "FUNC_MB_partage_cadre"(profil, jour) k
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'repartition', 66, '20-famille.sql', p_lecture => 'familleRepartition', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'repartition', 66, '20-famille.sql', p_lecture => 'familleRepartition', p_enregistrer => false);
 
 -- L'épargne de chaque année civile, d'après le début des cycles : ce qui a été mis de côté, ce que les projets y ont pris, et l'épargne à
 -- la fin du dernier cycle lu. Le reste du bilan d'une année (reçu, dépensé, résultat) vient du middleware Budget.
@@ -581,7 +581,7 @@ LANGUAGE sql STABLE AS $$
   FROM "FUNC_PT_partage_epargne"(profil, jour) e
   GROUP BY left(e.id, 4) $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'annees', 67, '20-famille.sql', p_lecture => 'familleAnnees', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'annees', 67, '20-famille.sql', p_lecture => 'familleAnnees', p_enregistrer => false);
 
 -- Points d'attention, du plus pressant au moins pressant : retards, échéances des 7 et 30 prochains jours, votes qui
 -- finissent, plafonds approchés ou dépassés, enveloppes dépassées, dépassements à arbitrer, cycles à clôturer.
@@ -594,7 +594,7 @@ LANGUAGE sql STABLE AS $$
   SELECT 'echeance:' || f.id, CASE WHEN f."datePrevue" <= jour + 7 THEN 'echeance7' ELSE 'echeance30' END, 'info', CASE WHEN f."datePrevue" <= jour + 7 THEN 5 ELSE 7 END,
          f."datePrevue", f."montantCents", f.libelle, 'mouvement', f.id, f."projetId"
   FROM "FUNC_MB_partage_flux"(profil, jour) f
-  WHERE f.etat <> 'regle' AND NOT f.prive AND "FUNC_MQ_nature_depense"(f.nature) AND "M_FUNC_dans_periode"(f."datePrevue", jour, jour + 30)
+  WHERE f.etat <> 'regle' AND NOT f.prive AND "FUNC_MQ_nature_depense"(f.nature) AND "M_FUNC_in_period"(f."datePrevue", jour, jour + 30)
   UNION ALL
   SELECT 'vote:' || s.id, 'vote', CASE WHEN s."dateLimite" <= jour + 2 THEN 'orange' ELSE 'jaune' END, 3, s."dateLimite", NULL, s.titre, 'sujet', s.id, s."projetId"
   FROM "FB_sujets" s WHERE s.user_id = profil AND "FUNC_FB_sujet_ouvert"(s.statut) AND s."dateLimite" <= jour + 7
@@ -602,7 +602,7 @@ LANGUAGE sql STABLE AS $$
   SELECT 'plafond:' || p.id, 'plafond', CASE WHEN p."depassementCents" > 0 THEN 'rouge' ELSE 'orange' END, CASE WHEN p."depassementCents" > 0 THEN 2 ELSE 4 END,
          NULL, CASE WHEN p."depassementCents" > 0 THEN p."depassementCents" ELSE p."margeCents" END, p.nom, 'poste', p."posteId", NULL
   FROM "FUNC_MB_partage_postes"(profil, jour) p
-  JOIN "FUNC_MB_partage_cadre"(profil, jour) c ON p.cycle = "M_FUNC_periode_cle"(c.courant, c.ancrage, c.frequence)
+  JOIN "FUNC_MB_partage_cadre"(profil, jour) c ON p.cycle = "M_FUNC_period_key"(c.courant, c.ancrage, c.frequence)
   WHERE p.sens = 'depense' AND p.niveau IN ('near', 'over')
   UNION ALL
   SELECT 'projet:' || p.id, 'projet', 'rouge', 2, NULL, p."depassementCents", b.titre, 'projet', p.id, p.id
@@ -614,7 +614,7 @@ LANGUAGE sql STABLE AS $$
   SELECT 'cloture:' || y.cle, 'cloture', 'jaune', 4, y.fin, y."soldeRealiseCents", y.cle, 'cycle', y.cle, NULL
   FROM "FUNC_MB_partage_cycles"(profil, jour) y WHERE y.perimetre = 'tout' AND y.phase = 'passe' AND NOT y.clos $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'alertes', 70, '20-famille.sql', p_lecture => 'familleAlertes', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'alertes', 70, '20-famille.sql', p_lecture => 'familleAlertes', p_enregistrer => false);
 
 -- Calendrier du foyer : échéances et règlements, fins de cycle, étapes et activités des projets, dates limites des votes,
 -- objectifs d'épargne. Une dépense privée garde son propriétaire, pour que lui seul la voie.
@@ -637,11 +637,11 @@ LANGUAGE sql STABLE AS $$
   SELECT o.id, 'objectif', o.date, NULL, o.label, o."targetTodayCents", o.status, o.id, o."projectRef", NULL, false
   FROM "PT_life_goals" o WHERE o.user_id = profil AND o.shared AND "FUNC_PT_objectif_partage_actif"(o.status) AND o.date IS NOT NULL $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'calendrier', 80, '20-famille.sql', p_lecture => 'familleCalendrier', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'calendrier', 80, '20-famille.sql', p_lecture => 'familleCalendrier', p_enregistrer => false);
 
 -- Ce qui entre et ce qui sort au calendrier, par jour, semaine, mois et année : la date du paiement, sinon la date prévue. Un
 -- versement au pot commun et un remboursement restent dans la famille : ils ne comptent pas. Une dépense privée n'y entre jamais.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_periodes', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_periodes', 'profil text, jour date',
   $r$TABLE (id text, periode text, debut date, fin date, "entreesCents" bigint, "sortiesCents" bigint, "soldeCents" bigint, nombre integer, "aRegler" integer)$r$,
   $q$
   WITH flux AS (
@@ -663,11 +663,11 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_periodes', 'profil text, jour date',
   FROM totaux t
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'periodes', 81, '20-famille.sql', p_lecture => 'famillePeriodes', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'periodes', 81, '20-famille.sql', p_lecture => 'famillePeriodes', p_enregistrer => false);
 
 -- Plafonds du foyer, cycle par cycle : une ligne par poste plafonné (`cycle|poste`), et une ligne d'ensemble (`cycle`) avec le
 -- nombre de postes plafonnés et dépassés, le total des plafonds, ce que ces postes consomment et la part consommée.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_plafonds', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_plafonds', 'profil text, jour date',
   $r$TABLE (id text, cycle text, "posteId" text, plafonnes integer, depasses integer, "plafondCents" bigint, "consommeCents" bigint,
                "resteCents" bigint, "depassementCents" bigint, "partConsommee" double precision, niveau text, "aSurveiller" integer,
                "regleCents" bigint, "aReglerCents" bigint, "precedentCents" bigint, "ecartCents" bigint)$r$,
@@ -685,16 +685,16 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_plafonds', 'profil text, jour date',
   )
   SELECT concat_ws('|', s.cycle, s.poste), s.cycle, s.poste, s.plafonnes, s.depasses, s.plafond, s.consomme, s.reste, s.depassement,
          (@formule(budget.consommationPlafond | engage => s.consomme, plafond => s.plafond))::double precision,
-         "M_FUNC_jauge_niveau"(s.plafond, s.consomme,
+         "M_FUNC_gauge_level"(s.plafond, s.consomme,
            coalesce((jg.j ->> 'mid')::integer, 50),
            coalesce((jg.j ->> 'high')::integer, 75),
            coalesce((jg.j ->> 'near')::integer, 90)),
          s.a_surveiller, s.regle, s.a_regler, s.precedent, (@formule(famille.ecartAvecAvant | depenses => s.consomme, precedent => s.precedent))::bigint
   FROM suivis s
-  CROSS JOIN LATERAL (SELECT "M_FUNC_reglage"('seuil.jauges', profil) AS j) jg
+  CROSS JOIN LATERAL (SELECT "M_FUNC_setting"('seuil.jauges', profil) AS j) jg
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lecture => 'famillePlafonds', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lecture => 'famillePlafonds', p_enregistrer => false);
 
 -- Regroupements d'un cycle : ses mouvements réunis par jour (`date`), poste, famille de postes (`groupe`), personne ou projet, et
 -- tous ensemble (`cycle`). La personne est celle qui paie, ou celle qui reçoit un revenu ; sans personne, c'est le pot commun.
@@ -703,14 +703,14 @@ CALL "M_PROC_declarer_procedure"('FB', 'plafonds', 90, '20-famille.sql', p_lectu
 -- lisent à part. Une dépense privée n'entre dans aucun de ces totaux : elle a sa ligne à elle (`prive`), au nom de son propriétaire.
 -- Une dépense compte aussi comme montant « d'avant » du cycle suivant, pour comparer. Le périmètre `hors_projets` reprend les
 -- dépenses sans celles des projets ; il n'est donné que pour un cycle où un projet a payé, sinon il serait le même.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_regroupements', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_regroupements', 'profil text, jour date',
   $r$TABLE (id text, cycle text, perimetre text, axe text, cle text, "personneId" text, nombre integer, "aReglerNombre" integer, retards integer,
                "revenusRecusCents" bigint, "aRecevoirCents" bigint, "depensesRegleesCents" bigint, "aReglerCents" bigint, "retardsCents" bigint,
                "horsCycleCents" bigint, "internesCents" bigint, "soldeProjeteCents" bigint, "depensesTotalCents" bigint, "precedentCents" bigint,
                "ecartCents" bigint, part double precision)$r$,
   $q$
   WITH cycles AS MATERIALIZED (
-    SELECT g.rang, "M_FUNC_periode_cle"(g.rang, k.ancrage, k.frequence) AS cle, g.rang > k.premier AS suit
+    SELECT g.rang, "M_FUNC_period_key"(g.rang, k.ancrage, k.frequence) AS cle, g.rang > k.premier AS suit
     FROM "FUNC_MB_partage_cadre"(profil, jour) k CROSS JOIN LATERAL generate_series(k.premier, k.courant + 1) AS g(rang)
   ),
   flux AS MATERIALIZED (
@@ -771,12 +771,12 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_regroupements', 'profil text, jour da
   FROM mesures m
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'regroupements', 91, '20-famille.sql', p_lecture => 'familleRegroupements', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'regroupements', 91, '20-famille.sql', p_lecture => 'familleRegroupements', p_enregistrer => false);
 
 -- Budget type du foyer : ce que chaque échéance régulière en cours pèse par mois, qu'elle revienne chaque semaine, chaque mois,
 -- chaque trimestre ou chaque année. La ligne `total` réunit les entrées, les charges et ce qu'il en reste ; elle existe même sans
 -- échéance. La part des charges dans les entrées dit d'un coup d'œil ce qui est déjà pris chaque mois.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_regulier', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_regulier', 'profil text, jour date',
   $r$TABLE (id text, sens text, nombre integer, "moyenneCents" bigint, "entreesCents" bigint, "chargesCents" bigint, "soldeCents" bigint, "partCharges" double precision)$r$,
   $q$
   WITH series AS (
@@ -798,11 +798,11 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_regulier', 'profil text, jour date',
   FROM total t
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'regulier', 92, '20-famille.sql', p_lecture => 'familleRegulier', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'regulier', 92, '20-famille.sql', p_lecture => 'familleRegulier', p_enregistrer => false);
 
 -- Synthèse des projets ouverts du foyer, en une ligne : leurs enveloppes, le réglé, le reste, ce qu'il reste à répartir, et
 -- l'avancement de toutes leurs tâches et étapes. Un projet terminé ou abandonné n'y compte plus.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_synthese', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_synthese', 'profil text, jour date',
   $r$TABLE (id text, projets integer, "enveloppeCents" bigint, "regleCents" bigint, "engageCents" bigint, "nonRegleCents" bigint,
                "disponibleCents" bigint, "etapesTotal" integer, "etapesFaites" integer, avancement integer, "partConsommee" double precision)$r$,
   $q$
@@ -819,7 +819,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_synthese', 'profil text, jour date',
   FROM ensemble x
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'synthese', 95, '20-famille.sql', p_lecture => 'familleSynthese', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'synthese', 95, '20-famille.sql', p_lecture => 'familleSynthese', p_enregistrer => false);
 
 -- Qui peut ouvrir quel projet : un parent les ouvre tous, un autre membre ceux auxquels il participe.
 CREATE OR REPLACE FUNCTION "FUNC_FB_acces"(profil text)
@@ -852,13 +852,13 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN lots l ON l.id = j."lotId"
   WHERE j.user_id = profil $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'taches', 96, '20-famille.sql', p_lecture => 'familleTaches', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'taches', 96, '20-famille.sql', p_lecture => 'familleTaches', p_enregistrer => false);
 
 -- Sous-totaux des tâches, sur deux périmètres : un projet, ou tous les projets ouverts qu'un membre peut ouvrir. Une ligne par
 -- groupe (`axe` et `cle`) : l'ensemble, le statut, l'échéance, la personne, le lot, le projet ou le jour. Le jour d'un projet
 -- réunit aussi ses dépenses, réglées ou engagées ce jour-là. Le lot et le jour ne valent que pour un projet, le projet que pour
 -- un membre. L'axe `projets` compte les projets d'un membre par statut.
-CALL "M_PROC_declarer_traitement"('FUNC_FB_groupes', 'profil text, jour date',
+CALL "M_PROC_declare_treatment"('FUNC_FB_groupes', 'profil text, jour date',
   $r$TABLE (id text, perimetre text, axe text, cle text, nombre integer, ouvertes integer, faites integer, "enRetard" integer, "aReserver" integer,
                avancement integer, "coutCents" bigint, "engageCents" bigint, "regleCents" bigint)$r$,
   $q$
@@ -899,7 +899,7 @@ CALL "M_PROC_declarer_traitement"('FUNC_FB_groupes', 'profil text, jour date',
   FROM ouvertures o GROUP BY o.membre, o.statut
   $q$, '20-famille.sql');
 
-CALL "M_PROC_declarer_procedure"('FB', 'groupes', 97, '20-famille.sql', p_lecture => 'familleGroupes', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'groupes', 97, '20-famille.sql', p_lecture => 'familleGroupes', p_enregistrer => false);
 
 -- La prochaine chose à faire dans chaque projet ouvert, pour chaque membre qui peut l'ouvrir, de la plus pressante à la moins
 -- pressante : voter, rattraper une tâche en retard, répondre à une demande de dépassement, décider d'un vote prêt, revoir un
@@ -967,4 +967,4 @@ LANGUAGE sql STABLE AS $$
   FROM candidates c
   ORDER BY c.projet, c.membre, c.rang, c.ordre, c.le NULLS LAST, c.cible $$;
 
-CALL "M_PROC_declarer_procedure"('FB', 'actions', 98, '20-famille.sql', p_lecture => 'familleActions', p_enregistrer => false);
+CALL "M_PROC_declare_procedure"('FB', 'actions', 98, '20-famille.sql', p_lecture => 'familleActions', p_enregistrer => false);

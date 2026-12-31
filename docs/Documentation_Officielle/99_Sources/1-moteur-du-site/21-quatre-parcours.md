@@ -58,9 +58,9 @@ Quatre gestes très différents, et le même chemin : on entre par CHUB, on pass
 :::
 
 :::detail
-**Pour suivre une demande dans le code :** le nom de la demande mène à la route, dans `api/src/produit/chub-catalogue.mjs` ; la route mène au module ; le module mène à la commande. Le classeur RJSF-RP-04 donne ces trois informations sur la même ligne. **Pour suivre un calcul :** le nom de la lecture mène à la procédure, dans `M_lectures`, et la procédure à ses tables et à ses formules, dans `M_procedures`.
+**Pour suivre une demande dans le code :** le nom de la demande mène à la route, dans `api/src/produit/chub-catalogue.mjs` ; la route mène au module ; le module mène à la commande. Le classeur RJSF-RP-04 donne ces trois informations sur la même ligne. **Pour suivre un calcul :** le nom de la lecture mène à la procédure, dans `M_readings`, et la procédure à ses tables et à ses formules, dans `M_procedures`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `M_lectures` (`PF-J1M-0598` · `PF-J2M-0654`) ; `M_procedures` (`PF-J1M-0604` · `PF-J2M-0660`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`api/src/produit/chub-catalogue.mjs` (`PF-CHC-0001`) ; `M_readings` (`PF-J1M-0598` · `PF-J2M-0654`) ; `M_procedures` (`PF-J1M-0604` · `PF-J2M-0660`) — Onglet(s) : `02c_CHUB_Catalogue_Client`, `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

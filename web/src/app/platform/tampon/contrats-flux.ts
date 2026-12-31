@@ -1,6 +1,6 @@
 // Contrats de flux côté Zone Tampon (`platform/tampon/`) : types TypeScript stricts des 4 classes de flux
 // (Classe 1 VueUtilisateur, Classe 2 CollecteUtilisateur, Classe 3 ContexteTechniqueEntrant, Classe 4
-// PilotageInterface en 6 sous-types 4a–4f) alignés sur `shared/contrats-flux/index.mjs`.
+// PilotageInterface en 6 sous-types 4a–4f) alignés sur `m_moteur/shared/m_flows.mjs`.
 import type { Params } from '@angular/router';
 import type { SemanticTarget } from '../target';
 import {
@@ -14,7 +14,7 @@ import {
   type ClasseChampReponse,
   type CodeClasseFlux,
   type CodeSousTypePilotage,
-} from '../../../../../shared/moteur/m_flux.mjs';
+} from '../../../../../m_moteur/shared/m_flows.mjs';
 
 export {
   CHAMPS_CLASSE_3,

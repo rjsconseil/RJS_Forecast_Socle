@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig, SITE_CONFIG } from '../api/src/config.mjs';
-import { memeBase } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { memeBase } from '../m_moteur/base-de-donnees/m_test_database.mjs';
+import { resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { createIdentityResponder, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
@@ -20,6 +21,9 @@ export async function demarrerServeurJambe1({
   modeLivraison = null,
   chub = null,
   modules: modulesDuChub = null,
+  sessionSecret = null,
+  previousSessionSecret = undefined,
+  env = process.env,
   silencieux = false,
 } = {}) {
   const topo = chargerTopologie();
@@ -31,10 +35,10 @@ export async function demarrerServeurJambe1({
   const hostEffectif = host || process.env.SOCLE_HOST || (authMode === 'required' ? '0.0.0.0' : topo.jambe1.host || '127.0.0.1');
 
   const [{ createSocle }, { SOCLE_MODULES, SOCLE_N0_N2 }, { createHttpHandler }, { logEvent }] = await Promise.all([
-    import('../api/src/moteur/m_index.mjs'),
+    import('../m_moteur/api/m_index.mjs'),
     import('../api/src/modules/index.mjs'),
-    import('../api/src/moteur/m_services/m_http.mjs'),
-    import('../api/src/moteur/m_services/m_journal_log.mjs'),
+    import('../m_moteur/api/m_services/m_http.mjs'),
+    import('../m_moteur/api/m_services/m_journal_log.mjs'),
   ]);
 
   const modules = modulesDuChub ?? (livraison === 'nue' ? SOCLE_N0_N2 : SOCLE_MODULES);
@@ -55,12 +59,24 @@ export async function demarrerServeurJambe1({
     versionPlateforme: topo.versionPlateforme,
   };
 
+  const resolvedSecrets = sessionSecret !== null
+    ? { sessionSecret, previousSessionSecret: previousSessionSecret ?? null }
+    : resolveChubSessionSecrets(chubServi, { env, shared: authMode === 'required' });
+  const effectiveSecret = resolvedSecrets.sessionSecret;
+  const effectivePrevSecret = previousSessionSecret !== undefined ? previousSessionSecret : resolvedSecrets.previousSessionSecret;
+
   // Aucun moteur secondaire monté ici : le Moteur #2 tourne dans son propre processus CHUB #2.
-  const handler = createHttpHandler(socle, { authMode, moteurs: {} });
+  const handler = createHttpHandler(socle, {
+    authMode,
+    moteurs: {},
+    sessionSecret: effectiveSecret,
+    previousSessionSecret: effectivePrevSecret,
+  });
   // Ce CHUB répond de ses comptes à la Jambe 2 (annuaire signé) sur la voie rapide `#fastPool` (anti Head-of-Line Blocking).
   const respondIdentity = createIdentityResponder({
     chub: chubServi,
-    secret: process.env.SOCLE_AUTH_SECRET || null,
+    secret: effectiveSecret,
+    previousSecret: effectivePrevSecret,
     source: sqlIdentitySource({ chub: chubServi, pool: socle.store.engine.fastPool, schema: schemaEffectif }),
   });
   const server = createServer(async (req, res) => {
@@ -108,6 +124,7 @@ export async function demarrerServeurJambe1({
 const estMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (estMain) {
   const siteConfig = loadSiteConfig();
+  if (process.env.SOCLE_M_RUNS_MODE === undefined) process.env.SOCLE_M_RUNS_MODE = 'writes';
   if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL || memeBase(process.env.SOCLE_PG_URL, siteConfig.SOCLE_PG_URL))) {
     console.error(`\n✖ Réinitialisation de recette refusée sur la base du site (${SITE_CONFIG}).\n`);
     process.exit(1);

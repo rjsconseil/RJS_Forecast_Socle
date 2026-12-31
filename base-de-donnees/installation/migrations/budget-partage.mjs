@@ -3,7 +3,7 @@
 //   des middlewares Budget (MB_, MQ_) et Patrimoine (PT_), marqués `shared`. FB_membres ne garde que le rôle, la vue et la voix.
 //   Un identifiant porte le préfixe de sa nature : chaque ligne reprise garde son numéro et change de préfixe, partout où on la cite.
 import { existe } from './introspection.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 
 /** L'identifiant repris d'une ligne : même numéro, préfixe de sa nouvelle nature. */
 const PREFIXES = { bud: 'fof', bpa: 'fme', cc: 'fpo', bps: 'fpa', rec: 'fse', op: 'fmo', opa: 'fpi', cap: 'fep', obj: 'fob', clo: 'fph', bcd: 'fpl' };
@@ -92,18 +92,20 @@ const NATURES = [
 /** Reprend une table : lit les lignes traduites dans l'ancienne base, les écrit dans la neuve avec leur provenance. */
 export async function reprendre(ancienne, neuve, { vers, de, id, filtre = 'true', valeurs }) {
   const champs = { id, user_id: 'a.user_id', revision: 'a.revision', createdAt: 'a."createdAt"', updatedAt: 'a."updatedAt"', ...valeurs };
+  // Les métadonnées d'une ancienne base portent encore leur nom français.
+  const meta = (await existe(ancienne, 'M_object_meta')) ? 'M_object_meta' : 'M_objet_meta';
   const { rows: [{ lignes, lot }] } = await ancienne.query(`
     SELECT count(*)::integer AS lignes, jsonb_agg(to_jsonb(x) ORDER BY x."@ord")::text AS lot
     FROM (SELECT ${Object.entries(champs).map(([colonne, valeur]) => `${valeur} AS ${q(colonne)}`).join(', ')},
                  a.ord AS "@ord", m.provenance AS "@provenance", m."lastChange" AS "@lastChange"
           FROM ${q(de)} a
-          LEFT JOIN "M_objet_meta" m ON (m.table_name, m.object_id) = ('${de}', a.id)
+          LEFT JOIN ${q(meta)} m ON (m.table_name, m.object_id) = ('${de}', a.id)
           WHERE ${filtre}) x`);
   if (!lignes) return 0;
   const colonnes = Object.keys(champs).map(q).join(', ');
   await neuve.query(`INSERT INTO ${q(vers)} (${colonnes}) SELECT ${colonnes} FROM jsonb_populate_recordset(NULL::${q(vers)}, $1::jsonb)`, [lot]);
   await neuve.query(`
-    INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance, "lastChange")
+    INSERT INTO "M_object_meta" (table_name, object_id, user_id, provenance, "lastChange")
     SELECT $2, x.id, x.user_id, x."@provenance", x."@lastChange"
     FROM jsonb_to_recordset($1::jsonb) AS x(id text, user_id text, "@provenance" jsonb, "@lastChange" jsonb)
     ON CONFLICT (table_name, object_id) DO UPDATE SET provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = '{}'`, [lot, vers]);

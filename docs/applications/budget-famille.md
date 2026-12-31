@@ -18,7 +18,7 @@ sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 | Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
 | Projets et tâches | N1 (`MP_core_projects`, `MP_tasks`) | Votes, lots, plusieurs financements | **N3** : tables propres. Écrire dans N1 ferait apparaître les projets de la famille dans le BPM du compte fondateur |
 | Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared` (Jambe 1 ; le service Financement est en revanche détaché de la Jambe 2 Exploitation en Option 3A, moteur autonome `:3440`). `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
-| Cycle ancré, échéances | M6 : `M_FUNC_periode_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
+| Cycle ancré, échéances | M6 : `M_FUNC_period_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
 | Clôture figée, photo à date | M7 : instantané d'une entité | Comparer deux photos ligne à ligne | **N3** : `FB_photos` et `FB_photo_lignes`, copies exactes des lignes calculées en base |
 | Aperçu avant validation | `om.simulate` (écriture annulée) | Rien | Réutilisé pour les mouvements, l'arbitrage et la simulation d'un effort |
 | Téléchargements | Transport CHUB n° 3 | Rien | HTML imprimable, Markdown, CSV |

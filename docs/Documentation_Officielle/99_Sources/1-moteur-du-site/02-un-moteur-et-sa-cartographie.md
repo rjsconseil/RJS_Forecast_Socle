@@ -25,13 +25,13 @@ Cinq pièces composent la mécanique. Leur nom commence par `M_` dans la base et
 | **Moteur Général** | Le bloc, qui se monterait dans n'importe quel véhicule | Il prépare, exécute et garde les calculs ; il tient aussi les réglages, les états permis et les compteurs de version. |
 | **Moteur Forecast** | L'équipement ajouté pour la prévision | Il sait compter le temps, les cycles, les clôtures, les enveloppes et les plafonds. |
 | **Pistons `M_EXT_`** | Les emplacements prévus pour brancher les modules | Un module y branche ses données ou ses règles ; le Moteur s'en sert sans connaître le module. |
-| **`M_reglages`, `M_formules`, `M_listes`** | Les réglages d'usine, livrés avec le bloc | La valeur d'origine de chaque réglage, de chaque formule et de chaque liste. |
+| **`M_settings`, `M_formulas`, `M_lists`** | Les réglages d'usine, livrés avec le bloc | La valeur d'origine de chaque réglage, de chaque formule et de chaque liste. |
 | **m_shell** | L'enveloppe et les câbles qui actionnent le tout | La couche JavaScript : elle démarre le Moteur, lui transmet les demandes et rapporte les résultats. |
 
 Le Moteur Général est le vrai bloc : il pourrait servir à une application qui n'a rien à voir avec un budget. Le Moteur Forecast est l'équipement qu'on y a ajouté parce que ce véhicule-ci sert à prévoir.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_reglages` (`PF-J1M-0605` · `PF-J2M-0661`) ; `M_formules` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_listes` (`PF-J1M-0600` · `PF-J2M-0656`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_settings` (`PF-J1M-0605` · `PF-J2M-0661`) ; `M_formulas` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_lists` (`PF-J1M-0600` · `PF-J2M-0656`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Le programme
@@ -59,10 +59,10 @@ Voici ce que change une reprogrammation. Léa a dépensé 250 € de courses sur
 
 {{figure: deux-cartographies | Une même pièce, deux programmes. :: Seuls les seuils changent. La fonction, elle, est la même au caractère près.}}
 
-Avec les seuils d'usine, la jauge change de couleur à 50, 75 puis 90 %. À 62,5 %, Léa est au niveau moyen. Si le site abaisse les deux premiers seuils à 40 et 60 %, le même calcul répond niveau haut. Personne n'a modifié `m_niveauPlafond`, la pièce du m_shell qui donne le niveau d'une jauge. On a changé ce que le calculateur lui donne à lire.
+Avec les seuils d'usine, la jauge change de couleur à 50, 75 puis 90 %. À 62,5 %, Léa est au niveau moyen. Si le site abaisse les deux premiers seuils à 40 et 60 %, le même calcul répond niveau haut. Personne n'a modifié `m_capLevel`, la pièce du m_shell qui donne le niveau d'une jauge. On a changé ce que le calculateur lui donne à lire.
 
 :::detail Clés Pivots `PF-*` (section)
-`m_niveauPlafond` (`PF-J1S-0495` · `PF-J2S-0593`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
+`m_capLevel` (`PF-J1S-0495` · `PF-J2S-0593`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
 :::
 
 ## Jusqu'où va l'image
@@ -71,7 +71,7 @@ Une image aide tant qu'on sait où elle s'arrête. Quatre précisions évitent d
 
 1. **Un programme vide n'arrête pas le Moteur.** Quand aucun réglage n'a été changé, les six tables n'ont rien à dire et le Moteur roule avec ses réglages d'usine. Les tables elles-mêmes doivent pourtant exister : sans elles, l'organe des enveloppes et les calculs qui en dépendent ne s'installent pas.
 2. **Le programme règle les pièces, il n'en fabrique pas.** Aucun réglage ne crée un calcul ou un organe.
-3. **Une formule changée passe par l'atelier.** Le choix du site est noté dans `REG_parameters`, mais la formule doit être traduite avant de tourner. Le m_shell range cette traduction dans `M_formules`, et la base recompile les calculs concernés (chapitre 7).
+3. **Une formule changée passe par l'atelier.** Le choix du site est noté dans `REG_parameters`, mais la formule doit être traduite avant de tourner. Le m_shell range cette traduction dans `M_formulas`, et la base recompile les calculs concernés (chapitre 7).
 4. **Une future table se range selon ce qu'elle contient.** Si elle porte un mécanisme, ou ce qu'un mécanisme produit, elle prend le préfixe `M_`. Si elle porte un choix du site, elle ne le prend pas.
 
 :::attention Une exception assumée
@@ -87,5 +87,5 @@ Les pièces font le travail, le programme dit comment. On peut changer le progra
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`REG_parameters` (`PF-J1M-0614` · `PF-J2M-0670`) ; `M_formules` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`REG_parameters` (`PF-J1M-0614` · `PF-J2M-0670`) ; `M_formulas` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

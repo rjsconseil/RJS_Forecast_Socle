@@ -5,9 +5,9 @@
 //   indispensable, `bpm.chargesIndispensables`, ou d'un projet de la vie marqué essentiel ; non essentielle sinon).
 // - Revenus : base récurrente (une échéance récurrente) ou ponctuels.
 // Les libellés sont réglés dans Réglages › Formats et listes (liste système `budget.famille`).
-import { objectById } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { objectById } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { essentialOf } from '../budget/api.mjs';
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
 import { natureOf } from './natures.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 

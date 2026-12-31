@@ -3,7 +3,7 @@ titre: Socle technique de la Jambe 2 — Moteur #2, CHUB #2 et Pivots Autonomes
 courant: Socle technique Moteur #2, CHUB #2 et Pivots
 chapeau: Anatomie des six strates techniques de la Jambe 2 : PostgreSQL 17 (2 schémas dédiés "Program" + "Operations" au sein des 5 schémas plateforme), Moteur #2 standard, 8 modules N0–N2 filtrés (Financement détaché vers :3440) et Pivot Autonome 2IAM (:3430).
 image: un châssis à six étages où tout ce qui se trouve sous le niveau N2 reste rigoureusement standard et identique à la Jambe 1
-pieces: `M_tables`, `M_procedures`, `M_lectures`, `M_transitions`, `M_app_signatures`, `M_app_groups`, `M_app_module_params`, `F_EXT_4_envelopes`, `F_VIEW_integrity`
+pieces: `M_tables`, `M_procedures`, `M_readings`, `M_transitions`, `M_app_signatures`, `M_app_groups`, `M_app_module_params`, `F_EXT_4_envelopes`, `F_VIEW_integrity`
 ---
 ## Les six strates hermétiques de la Jambe 2 (`S1` à `S6`)
 

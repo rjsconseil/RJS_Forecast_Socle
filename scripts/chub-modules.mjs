@@ -1,6 +1,6 @@
 // The modules a CHUB runs: the shared levels 0 to 2, and the applications of its lot. The database always holds every
 // application's tables, so an application joins or leaves a CHUB by editing the topology and restarting that CHUB.
-import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../m_moteur/shared/m_registrations.mjs';
 import { SOCLE_MODULES, SOCLE_N0_N2 } from '../api/src/modules/index.mjs';
 
 /** Applications (level 3) that may join a CHUB. */

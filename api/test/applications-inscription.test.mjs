@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { TOUS_LES_MODULES } from '../src/modules/index.mjs';
-import { FICHES, chargerPiece, fichiersDInstallation, lirePiece, normaliserFiche, verifierEnsemble } from '../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, chargerPiece, fichiersDInstallation, lirePiece, normaliserFiche, verifierEnsemble } from '../../m_moteur/shared/m_registrations.mjs';
 
 const RACINE = new URL('../../', import.meta.url);
 const ESSAI = 'api/test/applications-essai';
@@ -72,7 +72,7 @@ test('fiches · changer une fiche ou ce qu’elle installe change la version de 
 test('fiches · les listes communes ne nomment plus aucune application', () => {
   const communs = [
     'api/src/modules/index.mjs', 'api/src/produit/calculs/index.mjs', 'api/src/produit/chub-catalogue.mjs', 'api/src/produit/champs.mjs', 'api/src/produit/saisies.mjs',
-    'api/src/produit/chub-interfaces.mjs', 'shared/produit/etats.mjs', 'shared/sections.json', 'base-de-donnees/moteur/m_installer.mjs', 'base-de-donnees/moteur/m_version.mjs',
+    'api/src/produit/chub-interfaces.mjs', 'shared/produit/etats.mjs', 'shared/sections.json', 'm_moteur/base-de-donnees/m_installer.mjs', 'm_moteur/base-de-donnees/m_version.mjs',
     'scripts/controle-procedures.mjs', 'scripts/controle-calculs-js.mjs', 'scripts/chiffres-bible.mjs', 'scripts/e2e-ci.mjs', 'api/scripts/champs-chub.mjs', 'web/src/app/platform/applications.ts',
   ];
   for (const chemin of communs) {

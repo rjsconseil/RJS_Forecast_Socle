@@ -38,11 +38,11 @@ Ce qui les sépare est donc la portée, pas le fait de calculer. Dans la base, l
 
 | Partie | Ses fichiers | Ses tables |
 |---|---|---|
-| **Moteur Général** | `m_noyau.sql` | 28 tables techniques : catalogues, réglages d'usine, compteurs, journal, applications |
-| **Moteur Forecast** | `m_temps.sql`, `m_cycles.sql`, `m_cycles_clotures.sql`, `m_enveloppes.sql`, `m_plafonds.sql`, `m_primitives.sql` | 14 tables : cycles, clôtures, enveloppes, plafonds, calendrier et instantanés |
+| **Moteur Général** | `m_core.sql` | 28 tables techniques : catalogues, réglages d'usine, compteurs, journal, applications |
+| **Moteur Forecast** | `m_time.sql`, `m_cycles.sql`, `m_cycle_closures.sql`, `m_envelopes.sql`, `m_caps.sql`, `m_primitives.sql` | 14 tables : cycles, clôtures, enveloppes, plafonds, calendrier et instantanés |
 
 :::detail Clés Pivots `PF-*` (section)
-`m_noyau.sql` (`PF-J1M-0375` · `PF-J2M-0386`) ; `m_temps.sql` (`PF-J1M-0370` · `PF-J2M-0381`) ; `m_cycles.sql` (`PF-J1M-0381` · `PF-J2M-0392`) ; `m_cycles_clotures.sql` (`PF-J1M-0374` · `PF-J2M-0385`) ; `m_enveloppes.sql` (`PF-J1M-0372` · `PF-J2M-0383`) ; `m_plafonds.sql` (`PF-J1M-0371` · `PF-J2M-0382`) ; `m_primitives.sql` (`PF-J1M-0384` · `PF-J2M-0395`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`m_core.sql` (`PF-J1M-0375` · `PF-J2M-0386`) ; `m_time.sql` (`PF-J1M-0370` · `PF-J2M-0381`) ; `m_cycles.sql` (`PF-J1M-0381` · `PF-J2M-0392`) ; `m_cycle_closures.sql` (`PF-J1M-0374` · `PF-J2M-0385`) ; `m_envelopes.sql` (`PF-J1M-0372` · `PF-J2M-0383`) ; `m_caps.sql` (`PF-J1M-0371` · `PF-J2M-0382`) ; `m_primitives.sql` (`PF-J1M-0384` · `PF-J2M-0395`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Dix organes

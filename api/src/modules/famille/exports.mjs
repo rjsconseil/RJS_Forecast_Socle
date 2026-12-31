@@ -1,7 +1,7 @@
 // Exports du récapitulatif à date : une page HTML à imprimer (ou à enregistrer en PDF), un texte Markdown et un tableau
 // CSV de tous les mouvements. Mêmes chiffres et mêmes droits que l'écran.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { centsTexte, date as jourTexte } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 import { listePartage } from '../../../../shared/produit/etats-partage.mjs';
 
 const euro = (cents) => (cents === null || cents === undefined ? '' : centsTexte(cents, 'tableau'));
@@ -48,7 +48,7 @@ const periode = (r) => `Au ${jour(r.jour)}, cycle du ${jour(r.synthese.debut)} a
 /** Une cellule CSV : jamais lue comme une formule par un tableur, guillemets doublés. */
 const cellule = (valeur) => {
   const texte = String(valeur ?? '');
-  return `"${(/^[=+\-@\t]/.test(texte) && !/^-?\d+(,\d+)?$/.test(texte) ? `'${texte}` : texte).replace(/"/g, '""')}"`;
+  return `"${(/^[=+\-@\t\r]/.test(texte) && !/^-?\d+(,\d+)?$/.test(texte) ? `'${texte}` : texte).replace(/"/g, '""')}"`;
 };
 const nombreCsv = (cents) => (cents === null || cents === undefined ? '' : `${cents < 0 ? '-' : ''}${String(Math.abs(cents)).padStart(3, '0').replace(/(\d{2})$/, ',$1')}`);
 

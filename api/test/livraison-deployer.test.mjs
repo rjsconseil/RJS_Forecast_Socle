@@ -18,11 +18,11 @@ import {
   sonderBasePostDemarrage,
 } from '../../scripts/livraison/deployer.mjs';
 import { ETAPES_REQUISES, scellerAttestation, sha256Fichier } from '../../scripts/livraison/attestation.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { adresseDesEssais, ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { createServer } from 'node:http';
 import { releverCible, revenirAvantOuverture, verifierEtat } from '../../base-de-donnees/scripts/retour-livraison.mjs';
 
@@ -330,8 +330,8 @@ test('livraison · sonde SQL post-démarrage (Mac et script Linux) vérifie rée
     analyserArgumentsDeploiement(['--source', 'github', '--cible', 'serveur', '--a-blanc']),
     { mode: 'github', repoUrl: 'https://github.com/rjsconseil/RJS_Forecast_Socle.git', commit: 'abcdef1234567890' },
   );
-  const ligneSonde = scriptLinux.split('\n').find((l) => l.includes('M_FUNC_graphe_sql'));
-  assert.ok(ligneSonde, 'le script Linux doit contenir la sonde SQL M_FUNC_graphe_sql');
+  const ligneSonde = scriptLinux.split('\n').find((l) => l.includes('M_FUNC_sql_graph'));
+  assert.ok(ligneSonde, 'le script Linux doit contenir la sonde SQL M_FUNC_sql_graph');
   const resBash = spawnSync('bash', ['-ec', ligneSonde], {
     env: { ...process.env, SOCLE_PG_URL: pgUrl },
     encoding: 'utf8',

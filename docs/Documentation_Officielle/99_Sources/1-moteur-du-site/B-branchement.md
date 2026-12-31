@@ -1,12 +1,12 @@
 ---
-titre: Les passages à reprendre le jour de la bascule
+titre: Les passages liés au branchement du Moteur de Financement
 chapeau: Les seuls passages de ce manuel qui dépendent de la façon dont le Moteur de Financement est branché aujourd'hui.
 ---
-Ce manuel décrit l'état du 25 décembre 2026. À cette date, les enveloppes du site sont rangées dans les tables du Moteur du site, et le Moteur de Financement s'en sert à travers une prise. Le jour où la base du site passera sur le schéma `Financement`, les passages suivants seront à relire. Aucun autre n'en dépend.
+Ce manuel décrit l'état du 31 décembre 2026. Les enveloppes du site sont écrites dans les tables du Moteur du site, puis recopiées dans le schéma `Financement`, où le Moteur de Financement les calcule. Si ce montage change, par exemple le jour où le Moteur de Financement aura sa propre base, les passages suivants seront à relire. Aucun autre n'en dépend.
 
 {{liste: branchements}}
 
-La façon dont la bascule se fera, et ce qu'elle changera, est expliquée dans RJSF-MR-02.
+L'histoire de ce montage et ce qu'il garantit sont expliqués dans {{MR-02 § 23}}.
 
 ## Table de correspondance des Clés Pivots (`PF-*`)
 
@@ -27,12 +27,12 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2A-0001..PF-J2A-0907` | **Jambe 2 · Applications N3 (forge, programme,…** | `04b_J2_Apps_N3_Exp_Forge` |
 | `PF-J1M-0619` | `SY_creation_requests` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0675` | `SY_creation_requests` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0605` | `M_reglages` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0661` | `M_reglages` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0594` | `M_formules` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0650` | `M_formules` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0600` | `M_listes` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0656` | `M_listes` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0605` | `M_settings` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0661` | `M_settings` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0594` | `M_formulas` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0650` | `M_formulas` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0600` | `M_lists` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0656` | `M_lists` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0614` | `REG_parameters` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0670` | `REG_parameters` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0615` | `REG_profile_parameters` | `03e_J1_Moteur1_public` |
@@ -43,11 +43,11 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2M-0674` | `REG_settings_snapshots` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0617` | `REG_settings_rights` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0673` | `REG_settings_rights` | `03e_J1_Moteur1_public` |
-| `PF-J1S-0495` | `m_niveauPlafond` | `03d_J1_m_shell` |
-| `PF-J2S-0593` | `m_niveauPlafond` | `03d_J1_m_shell` |
+| `PF-J1S-0495` | `m_capLevel` | `03d_J1_m_shell` |
+| `PF-J2S-0593` | `m_capLevel` | `03d_J1_m_shell` |
 | `PF-J1M-0576` | `M_app_module_params` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0633` | `M_app_module_params` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0375` | `m_noyau.sql` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0386` | `m_noyau.sql` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0370` | `m_temps.sql` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0375` | `m_core.sql` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0386` | `m_core.sql` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0370` | `m_time.sql` | `03e_J1_Moteur1_public` |
 | *+331 autres* | Voir onglets complets du classeur XLSX | `00_INDEX` |

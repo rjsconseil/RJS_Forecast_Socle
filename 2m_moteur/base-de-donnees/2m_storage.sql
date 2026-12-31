@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS "2M_journal" (
 );
 CREATE INDEX IF NOT EXISTS "2M_IDX_journal_perimetre" ON "2M_journal" (scope_id, id DESC);
 CREATE INDEX IF NOT EXISTS "2M_IDX_journal_action" ON "2M_journal" (scope_id, action, at);
+CREATE INDEX IF NOT EXISTS "2M_IDX_journal_at" ON "2M_journal" (at);
 
 -- Compteurs statistiques sharded O(1) du journal ACID `2M_journal` (16 shards par backend PG : zéro contention, zéro seq_scan).
 CREATE TABLE IF NOT EXISTS "2M_journal_stats" (
@@ -73,15 +74,37 @@ CREATE TRIGGER "2M_TRIG_journal_stats_ins"
   REFERENCING NEW TABLE AS lignes_nouvelles
   FOR EACH STATEMENT EXECUTE FUNCTION "2M_FUNC_journal_stats_ins"();
 
--- Purge contrôlée du journal ACID (garde-fou >= 1 jour) et resynchronisation atomique de `2M_journal_stats`.
-CREATE PROCEDURE "2M_PROC_purger_journal"(p_retention_days integer DEFAULT 30, INOUT p_deleted bigint DEFAULT 0)
+-- Purge contrôlée du journal ACID (garde-fou >= 1 jour, par lots bornés) et resynchronisation atomique de `2M_journal_stats`.
+CREATE PROCEDURE "2M_PROC_purger_journal"(
+  p_retention_days integer DEFAULT 30,
+  INOUT p_deleted bigint DEFAULT 0,
+  p_lot integer DEFAULT 50000
+)
 LANGUAGE plpgsql AS $$
+DECLARE
+  v_seuil timestamptz;
+  v_lot integer := GREATEST(1, coalesce(p_lot, 50000));
+  v_n bigint;
 BEGIN
   IF p_retention_days IS NULL OR p_retention_days < 1 THEN
     RAISE EXCEPTION '2M_PROC_purge_journal : p_retention_days doit être >= 1 (reçu : %).', p_retention_days;
   END IF;
-  DELETE FROM "2M_journal" WHERE at < now() - make_interval(days => p_retention_days);
-  GET DIAGNOSTICS p_deleted = ROW_COUNT;
+  p_deleted := 0;
+  v_seuil := now() - make_interval(days => p_retention_days);
+  -- Les écritures du journal attendent la fin de la purge : une ligne n'est ainsi jamais comptée deux fois, et la
+  -- resynchronisation ne heurte pas un compteur posé entre-temps.
+  LOCK TABLE "2M_journal_stats" IN SHARE ROW EXCLUSIVE MODE;
+  LOOP
+    DELETE FROM "2M_journal"
+    WHERE id IN (
+      SELECT id FROM "2M_journal"
+      WHERE at < v_seuil
+      LIMIT v_lot
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    p_deleted := p_deleted + v_n;
+    EXIT WHEN v_n < v_lot;
+  END LOOP;
   IF p_deleted > 0 THEN
     DELETE FROM "2M_journal_stats";
     INSERT INTO "2M_journal_stats" (scope_id, action, bucket, total, first_at, last_at)

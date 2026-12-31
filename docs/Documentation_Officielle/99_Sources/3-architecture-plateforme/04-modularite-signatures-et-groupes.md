@@ -38,7 +38,7 @@ Les modules N2 sont modulables par profil en base (`M_app_module_params`), les m
 :::
 
 :::detail
-Implémentation et preuves : `api/src/moteur/m_services/m_signatures.mjs`, `api/src/modules/administration/index.mjs`, `api/test/admin-modules.test.mjs`, `docs/socle/APPLICATIONS-ET-SERVICES.md`.
+Implémentation et preuves : `m_moteur/api/m_services/m_signatures.mjs`, `api/src/modules/administration/index.mjs`, `api/test/admin-modules.test.mjs`, `docs/socle/APPLICATIONS-ET-SERVICES.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

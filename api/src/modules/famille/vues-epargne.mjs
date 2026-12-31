@@ -1,9 +1,9 @@
 // L'épargne du foyer et ses objectifs, pour les pages Patrimoine et Objectifs ; et ce qu'un geste changerait, montré avant de
 // l'écrire. Les chiffres viennent de la base : ici, on les réunit et on les nomme.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { anneeDe, moisDe, today } from '../../moteur/m_horloge.mjs';
-import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
-import { booleen, date, money, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { anneeDe, moisDe, today } from '../../../../m_moteur/api/m_clock.mjs';
+import { calcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
+import { booleen, date, money, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { exigerDetail } from './vues-suivi.mjs';
 

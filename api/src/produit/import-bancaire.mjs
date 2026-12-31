@@ -1,7 +1,7 @@
 // Analyseur technique de relevés bancaires (CSV français/international et OFX 1.x / 2.x) + détection de doublons.
 // Module purement technique de décodage de format (aucune dépendance externe, aucune mutation de base).
-import { fail } from '../moteur/m_erreurs.mjs';
-import { isCalendarDate } from '../moteur/m_validation.mjs';
+import { fail } from '../../../m_moteur/api/m_errors.mjs';
+import { isCalendarDate } from '../../../m_moteur/api/m_validation.mjs';
 
 export const IMPORT_MAX_LIGNES = 500;
 const DEFAUT_POSTE_CHARGE = 'std:divers';
@@ -442,6 +442,10 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
   reglesCategorisation = [],
   fenetreJoursFlou = 2,
 } = {}) {
+  if (!Array.isArray(brutes)) fail('VALIDATION', 'Une liste de lignes est attendue.', { field: 'lignes' });
+  if (brutes.length > IMPORT_MAX_LIGNES) {
+    fail('VALIDATION', `L’import est limité à ${IMPORT_MAX_LIGNES} lignes par lot.`, { field: 'lignes', max: IMPORT_MAX_LIGNES, count: brutes.length });
+  }
   const existantes = indexerExistantes(operationsExistantes);
   const vuesDansLot = new Set();
   const lignes = [];
@@ -453,7 +457,10 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
   let totalRevenusCents = 0;
 
   for (const l of brutes) {
-    const amountCents = l.amountCents ?? Math.abs(parserMontantSigneCents(l.amount) ?? 0);
+    if (!l || typeof l !== 'object') continue;
+    const amountCents = Number.isSafeInteger(l.amountCents)
+      ? l.amountCents
+      : Math.abs(parserMontantSigneCents(l.amount) ?? 0);
     const amount = Number((amountCents / 100).toFixed(2));
     const direction = l.direction === 'income' ? 'income' : 'charge';
     const label = String(l.label ?? '').trim().slice(0, 140) || 'Opération importée';

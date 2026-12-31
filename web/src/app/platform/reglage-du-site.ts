@@ -2,7 +2,7 @@
 export const REGLAGE_DU_SITE_URL = '/bpm-astra/reglage-du-site';
 // ---------- Section technique « Réglages » (3/12/2026) ----------
 // Le Réglage du site devient une section à part entière, bâtie comme les autres (pages, bandeau, colonne d'outils),
-// isolée sous « Tous les modules » dans le menu. Ses tables portent le préfixe REG_ (catalogue `api/src/socle/sections.json`).
+// isolée sous « Tous les modules » dans le menu. Ses tables portent le préfixe REG_ (catalogue `shared/sections.json`).
 
 export const REGLAGES_URL = '/reglages';
 const ANCIENNE_ZONE_REGLAGES = '/bpm-astra/reglages';

@@ -2,7 +2,7 @@
 titre: Se projeter, signaler, guider
 chapeau: Les derniers services du Moteur Forecast vivent entièrement dans le m_shell. Ils regardent loin devant, résument une situation en un signe et disent par où continuer.
 image: le navigateur de bord, qui estime l'arrivée, signale les embouteillages et propose la suite
-pieces: `m_simulateur.mjs`, `m_signaux.mjs`, `m_hierarchie.mjs`, `m_calendrier/`
+pieces: `m_simulator.mjs`, `m_signals.mjs`, `m_hierarchy.mjs`, `m_calendar/`
 ---
 ## Pourquoi pas dans la base
 
@@ -14,7 +14,7 @@ C'est l'organe M10, le seul à n'avoir aucune pièce dans PostgreSQL.
 
 Le simulateur prend un point de départ, un rendement, une inflation, un apport régulier et des objectifs. Il avance année après année et dit ce que l'on aura, et ce que cela vaudra vraiment.
 
-{{figure: simulateur | L'épargne de Léa sur dix ans, calculée par `m_simulerTrajectoire`. :: Départ 3 000 €, apport de 100 € par mois, rendement de 3 %, inflation de 2 %. En 2030, elle paie un voyage de 4 000 € d'aujourd'hui, qui lui en coûtera alors 4 330.}}
+{{figure: simulateur | L'épargne de Léa sur dix ans, calculée par `m_simulateTrajectory`. :: Départ 3 000 €, apport de 100 € par mois, rendement de 3 %, inflation de 2 %. En 2030, elle paie un voyage de 4 000 € d'aujourd'hui, qui lui en coûtera alors 4 330.}}
 
 Deux courbes, parce que la même somme ne vaut pas la même chose. En 2036, Léa aura 12 618 € sur son compte. Avec la hausse des prix, ils achèteront ce que 10 352 € achètent aujourd'hui. Le Moteur montre toujours les deux.
 
@@ -30,10 +30,10 @@ Les objectifs sont de deux sortes. Certains **consomment** : le voyage est payé
 
 La dernière ligne suit la règle du chapitre 7. Sans montant de départ, le simulateur ne suppose pas zéro. Il répond qu'il ne sait pas.
 
-Il compte aussi les actifs. La voiture de Léa perd de la valeur pendant que son épargne en gagne, et la valeur de la voiture à chaque date vient du même calcul que `M_FUNC_valeur_actif` dans la base (chapitre 13).
+Il compte aussi les actifs. La voiture de Léa perd de la valeur pendant que son épargne en gagne, et la valeur de la voiture à chaque date vient du même calcul que `M_FUNC_asset_value` dans la base (chapitre 13).
 
 :::detail Clés Pivots `PF-*` (section)
-`m_simulerTrajectoire` (`PF-J1S-0498` · `PF-J2S-0596`) ; `M_FUNC_valeur_actif` (`PF-J1M-0429` · `PF-J2M-0440`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`, `03e_J1_Moteur1_public`.
+`m_simulateTrajectory` (`PF-J1S-0498` · `PF-J2S-0596`) ; `M_FUNC_asset_value` (`PF-J1M-0429` · `PF-J2M-0440`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`, `03e_J1_Moteur1_public`.
 :::
 
 ## La météo : résumer en un signe
@@ -70,9 +70,9 @@ Ces services ne gardent rien et n'écrivent rien. Ils prennent des chiffres sûr
 :::
 
 :::detail
-**Dans le code :** `api/src/moteur/m_services/`, fichiers `m_simulateur.mjs`, `m_signaux.mjs`, `m_hierarchie.mjs` et dossier `m_calendrier/`. **Qui s'en sert :** le module Patrimoine pour les projections, BPM pour la météo et le parcours, Core pour la hiérarchie. **À lire aussi :** `docs/calendar/INSTANCES.md`.
+**Dans le code :** `m_moteur/api/m_services/`, fichiers `m_simulator.mjs`, `m_signals.mjs`, `m_hierarchy.mjs` et dossier `m_calendar/`. **Qui s'en sert :** le module Patrimoine pour les projections, BPM pour la météo et le parcours, Core pour la hiérarchie. **À lire aussi :** `docs/calendar/INSTANCES.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`m_simulateur.mjs` (`PF-J1S-0498` · `PF-J2S-0596`) ; `m_signaux.mjs` (`PF-J1S-0467` · `PF-J2S-0565`) ; `m_hierarchie.mjs` (`PF-J1S-0490` · `PF-J2S-0588`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
+`m_simulator.mjs` (`PF-J1S-0498` · `PF-J2S-0596`) ; `m_signals.mjs` (`PF-J1S-0467` · `PF-J2S-0565`) ; `m_hierarchy.mjs` (`PF-J1S-0490` · `PF-J2S-0588`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
 :::

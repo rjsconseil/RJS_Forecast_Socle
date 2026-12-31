@@ -1,13 +1,15 @@
-import { EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
+import { DestroyRef, EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { ChubContextService } from '../../chub/chub-context.service';
 import { ApiError, RecetteContext } from '../../core/api.service';
 import { TamponRafraichissement } from './tampon-contexte';
 import { TargetNavigation } from '../target';
 import {
   CLASSES_DE_FLUX,
   SOUS_TYPES_PILOTAGE,
+  TamponBrouillons,
   champsVisibles,
   classerChampReponse,
   creerCollecte,
@@ -341,5 +343,51 @@ describe('Zone Tampon · platform/tampon/ (contrats 4 flux et cadre relais uniqu
     TestBed.tick();
     expect(lecture.error()).toBeNull();
     expect(lecture.data()).toEqual({ periode: '2026-12', montant: 4200 });
+  });
+
+  it('TamponBrouillons cloisonne mémoire + sessionStorage par CHUB et protège les écritures différées après bascule', () => {
+    sessionStorage.clear();
+    setupEnv();
+    const brouillons = TestBed.inject(TamponBrouillons);
+    const chub = TestBed.inject(ChubContextService);
+    const destroyA = { destroyed: false, onDestroy: vi.fn() } as unknown as DestroyRef;
+    const destroyB = { destroyed: false, onDestroy: vi.fn() } as unknown as DestroyRef;
+
+    // Clé legacy posée avant connexion : uniquement visible sur principal.
+    sessionStorage.setItem('bpm-form:usr_1:scope-test', JSON.stringify({ titre: 'Legacy' }));
+
+    chub.setChubId('sandbox');
+    let restoredSandbox: { titre: string } | null = null;
+    const handleSandbox = brouillons.connect<{ titre: string }>(
+      'scope-test',
+      () => ({ titre: 'Valeur Sandbox' }),
+      (v) => { restoredSandbox = v; },
+      destroyA,
+    );
+    expect(handleSandbox.restored).toBe(false);
+    expect(restoredSandbox).toBeNull();
+    handleSandbox.save();
+    expect(sessionStorage.getItem('chub:sandbox:rjsf-form:usr_1:scope-test')).toBe(JSON.stringify({ titre: 'Valeur Sandbox' }));
+    expect(sessionStorage.getItem('bpm-form:usr_1:scope-test')).toBe(JSON.stringify({ titre: 'Legacy' }));
+
+    // Bascule vers principal : l'ancien handle sandbox ne peut plus sauvegarder.
+    chub.setChubId('principal');
+    handleSandbox.save();
+    expect(sessionStorage.getItem('rjsf-form:usr_1:scope-test')).toBeNull();
+
+    // Principal restaure la clé legacy sans voir celle de sandbox.
+    let restoredPrincipal: { titre: string } | null = null;
+    const handlePrincipal = brouillons.connect<{ titre: string }>(
+      'scope-test',
+      () => ({ titre: 'Migré Principal' }),
+      (v) => { restoredPrincipal = v; },
+      destroyB,
+    );
+    expect(handlePrincipal.restored).toBe(true);
+    expect(restoredPrincipal).toEqual({ titre: 'Legacy' });
+    handlePrincipal.save();
+    expect(sessionStorage.getItem('rjsf-form:usr_1:scope-test')).toBe(JSON.stringify({ titre: 'Migré Principal' }));
+    expect(sessionStorage.getItem('bpm-form:usr_1:scope-test')).toBeNull();
+    sessionStorage.clear();
   });
 });

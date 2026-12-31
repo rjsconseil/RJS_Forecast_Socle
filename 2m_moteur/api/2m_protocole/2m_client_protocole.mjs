@@ -63,14 +63,19 @@ async function _2m_loadProjectSurface(storage, idProjet) {
   const load = storage.database.transaction(async (client) => {
     const { rows } = await storage.query(
       client,
-      storage.names.sql(`SELECT id_projet, seq_code, id_2iam, couple_lisible, est_sentinelle, est_actif_seq, statut_seq,
-  code_ecran, route_ecran, est_point_entree, est_accessible_direct, prerequis_ecran,
-  type_controle, libelle_controle, zone, est_visible, est_actif_controle, incidence_back,
-  prerequis_controle, etat_initial, ecran_arrivee, id_statut_retour,
-  id_capture, methode, cible_amont, entetes_json, requete_json, reponse_json,
-  statut_sortie, classe_interaction, iso_verifie, a_contrat_amont, politique_iso_strict
-FROM "2M_EXT_4_surface_execution"
-WHERE id_projet = $1::text`),
+      storage.names.sql(`WITH cfg AS (
+  SELECT coalesce("2M_FUNC_reglage"('protocole.cible_hote', $1::text) #>> '{}', '') AS cible_hote
+)
+SELECT s.id_projet, s.seq_code, s.id_2iam, s.couple_lisible, s.est_sentinelle, s.est_actif_seq, s.statut_seq,
+  s.code_ecran, s.route_ecran, s.est_point_entree, s.est_accessible_direct, s.prerequis_ecran,
+  s.type_controle, s.libelle_controle, s.zone, s.est_visible, s.est_actif_controle, s.incidence_back,
+  s.prerequis_controle, s.etat_initial, s.ecran_arrivee, s.id_statut_retour,
+  s.id_capture, s.methode, s.cible_amont, s.entetes_json, s.requete_json, s.reponse_json,
+  s.statut_sortie, s.classe_interaction, s.iso_verifie, s.a_contrat_amont, s.politique_iso_strict,
+  cfg.cible_hote
+FROM "2M_EXT_4_surface_execution" s
+CROSS JOIN cfg
+WHERE s.id_projet = $1::text`),
       [idProjet],
     );
     const bySeq = new Map();
@@ -86,7 +91,8 @@ WHERE id_projet = $1::text`),
         listI.push(r);
       }
     }
-    const entry = { at: Date.now(), bySeq, byId };
+    const cibleHote = String(rows[0]?.cible_hote ?? '').trim() || null;
+    const entry = { at: Date.now(), bySeq, byId, cibleHote };
     if ((storage.surfaceGeneration?.() ?? 0) === generation) storage.cache?.set(cacheKey, entry);
     return entry;
   });
@@ -275,6 +281,7 @@ export async function _2m_executeProtocolInteraction({
 
     const entetes = { ...(surface.entetes_json ?? {}), ...(spec.entetes ?? {}) };
     const requete = { ...(surface.requete_json ?? {}), ...(spec.payload ?? spec.requete ?? {}) };
+    const cibleHote = String(spec.cibleHote ?? idxSurface.cibleHote ?? '').trim() || null;
 
     const demande = {
       idProjet,
@@ -284,6 +291,7 @@ export async function _2m_executeProtocolInteraction({
       codeEcran: hasControl ? surface.code_ecran : null,
       methode,
       cibleAmont,
+      cibleHote,
       entetes,
       requete,
     };
@@ -386,6 +394,7 @@ export async function _2m_executeGuidedFlow({
       codeEcran: stepDef.codeEcran,
       methode: stepDef.methode,
       cibleAmont: stepDef.cibleAmont,
+      cibleHote: stepDef.cibleHote ?? spec.cibleHote,
       entetes: stepDef.entetes,
       payload,
       ecranActuel,
@@ -449,7 +458,7 @@ export async function _2m_executeGuidedFlow({
  * Fabrique un client protocole léger pour toute IA ou adaptateur externe s'appuyant sur `2m_shell`.
  * Conserve uniquement l'état de navigation courant (`ecranActuel`, `ecransVisites`) et appelle `2M9` / `2M8` / `2M6`.
  */
-export function _2m_createProtocolClient(engine, { idProjet, transportAmont = null, ctx = null, depart = null } = {}) {
+export function _2m_createProtocolClient(engine, { idProjet, transportAmont = null, ctx = null, depart = null, cibleHote = null } = {}) {
   const effectiveCtx = ctx ?? { scopeId: idProjet, actorId: 'client-protocole' };
   let ecranActuel = depart;
   const ecransVisites = new Set(depart ? [depart] : []);
@@ -476,6 +485,7 @@ export function _2m_createProtocolClient(engine, { idProjet, transportAmont = nu
         ecranActuel,
         ecransVisites: [...ecransVisites],
         transportAmont: options.transportAmont ?? transportAmont,
+        ...(options.cibleHote !== undefined || cibleHote ? { cibleHote: options.cibleHote ?? cibleHote } : {}),
         ...options,
       });
       for (const ec of res.ecransVisites) ecransVisites.add(ec);
@@ -488,6 +498,7 @@ export function _2m_createProtocolClient(engine, { idProjet, transportAmont = nu
         depart: options.depart ?? ecranActuel,
         ecransVisites: [...ecransVisites],
         transportAmont: options.transportAmont ?? transportAmont,
+        ...(options.cibleHote !== undefined || cibleHote ? { cibleHote: options.cibleHote ?? cibleHote } : {}),
         ...options,
       });
       for (const ec of res.ecransVisites) ecransVisites.add(ec);

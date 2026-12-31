@@ -58,4 +58,9 @@ describe('formes des dates du site', () => {
     expect(dateEnClair('2026-11-03', 'jourMoisAnnee')).toBe('03/11/2026');
     expect(dateEnClair('2026-11-03', 'jourMois')).toBe('3 nov.');
   });
+  it('un montant arrondi à zéro s’écrit sans signe', () => {
+    applyFormats({});
+    expect(cents(-40, 'carte')).toBe('0\u00a0€');
+    expect(cents(-40)).toBe('−0,40\u00a0€');
+  });
 });

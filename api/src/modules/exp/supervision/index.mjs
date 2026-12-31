@@ -1,9 +1,9 @@
 // Sous-module EP_SUP_ : Supervision 23+ métriques Prometheus & MCO, Évaluation SQL des 12 alertes,
 // Export config OBS-01 (Prometheus/Alertmanager/Grafana), 5 Sondes synthétiques & SLO/Error Budget SQL.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { booleen, integer, oneOf, text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { booleen, integer, oneOf, text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { collecterMetriquesMco } from '../../../../../scripts/exploitation/mco-metrics.mjs';
-import { executerSondesSynthetiques } from '../../../../../scripts/exploitation/rjs-probe-uptime.mjs';
+import { executerSondesSynthetiques, validerUrlSonde } from '../../../../../scripts/exploitation/rjs-probe-uptime.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { EP_SUP_INITIAL } from '../seed-exp-p2.mjs';
 import {
@@ -78,7 +78,7 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
 
     modifierSeuilsMetrique(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.supervision.seuils.modifier', ctx, input, {
+      return om.M_EXT_L_mutate('exp.supervision.seuils.modifier', ctx, input, {
         kind: 'ep_sup_metric_def',
         mode: 'update',
         id,
@@ -224,7 +224,7 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
 
     acquitterAlerte(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.supervision.alerte.acquitter', ctx, input, {
+      return om.M_EXT_L_mutate('exp.supervision.alerte.acquitter', ctx, input, {
         kind: 'ep_sup_alert',
         mode: 'update',
         id,
@@ -268,7 +268,26 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
       exige(ctx);
       const state = stateOf(ctx);
       const instance = resoudreInstance(om, state, input.instanceId, ctx.userId);
-      const baseUrl = String(input.baseUrl || instance.baseUrl || 'http://127.0.0.1:4300').trim();
+      const baseUrlBrute = String(input.baseUrl || instance.baseUrl || 'http://127.0.0.1:4300').trim();
+      const checkUrl = validerUrlSonde(baseUrlBrute);
+      if (!checkUrl.ok) {
+        fail('VALIDATION_ERROR', checkUrl.message, { baseUrl: baseUrlBrute });
+      }
+      const originesAutorisees = new Set();
+      for (const inst of om.list(state, 'ep_exp_instance')) {
+        if (!inst.baseUrl) continue;
+        const v = validerUrlSonde(inst.baseUrl);
+        if (v.ok) originesAutorisees.add(v.origin);
+      }
+      const autorisee = originesAutorisees.has(checkUrl.origin)
+        || (Boolean(instance.isLocal) && checkUrl.loopback);
+      if (!autorisee) {
+        fail('FORBIDDEN_BY_RULE', `URL de sonde refusée : origine « ${checkUrl.origin} » non enregistrée parmi les instances autorisées.`, {
+          instanceId: instance.id,
+          origin: checkUrl.origin,
+        });
+      }
+      const baseUrl = checkUrl.base;
       const modeControle = input.mode === 'simule' || Array.isArray(input.resultats);
       const probedAt = input.probedAt || new Date().toISOString();
 
@@ -276,7 +295,10 @@ export function ep_sup_creerServiceSupervision({ om, stateOf, lecture, observabi
       if (modeControle) {
         sondesPayload = construireSondesControlees(baseUrl, input.resultats);
       } else {
-        const rapport = await executerSondesSynthetiques(baseUrl, { timeoutMs: 4000 });
+        const rapport = await executerSondesSynthetiques(baseUrl, {
+          timeoutMs: 4000,
+          fetchImpl: (url, init = {}) => fetch(url, { ...init, redirect: 'error' }),
+        });
         sondesPayload = normaliserSondesReelles(rapport);
       }
 

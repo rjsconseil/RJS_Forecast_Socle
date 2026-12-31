@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Cycle : résultats des cycles clos, objectif d'excédent, écarts du cycle et perspectives
 // des prochains cycles.
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { montantSeul } from './formes.mjs';
 
 const F = 'Cycle';

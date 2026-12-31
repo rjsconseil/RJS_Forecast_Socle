@@ -1,10 +1,10 @@
 // Gestion des utilisateurs (transverse). Un user porte un type (individuel, famille…) qui
 // conditionne notamment les centres de coût standards du Budget. Sa création déclenche la
 // composition initiale enregistrée par le niveau applicatif (BPM) : tout ou rien.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
-import { text } from '../../moteur/m_validation.mjs';
-import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../moteur/m_services/m_auth.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { tous } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
+import { text } from '../../../../m_moteur/api/m_validation.mjs';
+import { hashPassword, normalizeLogin, verifyDecoy, verifyPassword } from '../../../../m_moteur/api/m_services/m_auth.mjs';
 import {
   consumeBackupCode,
   generateBackupCodes,
@@ -12,7 +12,7 @@ import {
   hashBackupCode,
   otpauthUri,
   verifyTotpCode,
-} from '../../moteur/m_services/m_totp.mjs';
+} from '../../../../m_moteur/api/m_services/m_totp.mjs';
 
 const userTypesOf = (socle, state) => socle.parameters.value(state, 'users.types');
 
@@ -169,7 +169,7 @@ export default {
       },
 
       updateUser(ctx, id, input) {
-        return om.M_EXT_L_muter('updateUser', ctx, input, {
+        return om.M_EXT_L_mutate('updateUser', ctx, input, {
           kind: 'user',
           mode: 'update',
           id,
@@ -245,7 +245,7 @@ export default {
         // identifiants ont changé entre-temps, pour ne jamais valider un changement sur une empreinte périmée.
         const [before] = ctx?.userId ? await socle.store.findBy('credentials', 'userId', ctx.userId) : [];
         if (before && !(await verifyPassword(input.currentPassword, before.auth))) fail('AUTH_INVALID', 'Mot de passe actuel incorrect.', { field: 'currentPassword' });
-        return om.M_EXT_L_muter('setCredentials', ctx, { email: login }, {
+        return om.M_EXT_L_mutate('setCredentials', ctx, { email: login }, {
           kind: 'credential',
           mode: 'upsert',
           target: (tx) => om.list(tx.draft, 'credential', (c) => c.userId === tx.userId)[0] ?? null,
@@ -277,17 +277,17 @@ export default {
             if (!secours.ok) {
               fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'totpCode', totpRequired: true });
             }
-            await socle.store.within(c.userId, () => om.M_EXT_L_muter('consumeTotpBackupCode', { userId: c.userId }, {}, {
+            await socle.store.within(c.userId, () => om.M_EXT_L_mutate('consumeTotpBackupCode', { userId: c.userId }, {}, {
               kind: 'credential',
               target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0],
-              fields: (_tx, current) => ({
-                auth: {
-                  ...current.auth,
-                  totp: { ...current.auth.totp, backupHashes: secours.remainingHashes },
-                },
-              }),
+              fields: (_tx, current) => {
+                // Le code est consommé sur l'état du moment : deux connexions simultanées ne s'en servent pas deux fois.
+                const reste = consumeBackupCode(code, current.auth?.totp?.backupHashes);
+                if (!reste.ok) fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'totpCode', totpRequired: true });
+                return { auth: { ...current.auth, totp: { ...current.auth.totp, backupHashes: reste.remainingHashes } } };
+              },
               apres: (tx) => ({ userId: tx.userId }),
-            }));
+            }), { lotsApres: [] });
           }
         }
         return { userId: c.userId, role: c.role ?? 'member' };
@@ -298,7 +298,7 @@ export default {
         const secret = generateTotpSecret();
         let email = '';
         let alreadyEnabled = false;
-        return om.M_EXT_L_muter('prepareTotp', ctx, {}, {
+        return om.M_EXT_L_mutate('prepareTotp', ctx, {}, {
           kind: 'credential',
           target: (tx) => {
             const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
@@ -334,7 +334,7 @@ export default {
         if (!code) fail('VALIDATION', 'Code de vérification à 6 chiffres requis.', { field: 'code' });
         const backupCodes = generateBackupCodes();
         const backupHashes = backupCodes.map(hashBackupCode);
-        return om.M_EXT_L_muter('enableTotp', ctx, {}, {
+        return om.M_EXT_L_mutate('enableTotp', ctx, {}, {
           kind: 'credential',
           target: (tx) => {
             const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
@@ -376,7 +376,7 @@ export default {
             fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'code' });
           }
         }
-        return om.M_EXT_L_muter('disableTotp', ctx, {}, {
+        return om.M_EXT_L_mutate('disableTotp', ctx, {}, {
           kind: 'credential',
           target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0],
           fields: (_tx, current) => {
@@ -397,7 +397,7 @@ export default {
        * refusé de toute façon ; les révocations échues sont retirées à chaque nouvelle révocation).
        */
       revokeSession(ctx, sessionId, expiresAt) {
-        return om.M_EXT_L_muter('revokeSession', ctx, {}, {
+        return om.M_EXT_L_mutate('revokeSession', ctx, {}, {
           kind: 'credential',
           mode: 'upsert',
           target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0] ?? null,
@@ -413,7 +413,7 @@ export default {
 
       /** Se déconnecter partout : tout jeton émis avant maintenant est refusé. */
       revokeSessions(ctx) {
-        return om.M_EXT_L_muter('revokeSessions', ctx, {}, {
+        return om.M_EXT_L_mutate('revokeSessions', ctx, {}, {
           kind: 'credential',
           target: (tx) => {
             const c = om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0];
@@ -441,7 +441,7 @@ export default {
         const users = [...all].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(offset, offset + limit);
         const out = [];
         // Chaque user dans sa propre partition, chargée et revalidée (moteurs asynchrones compris).
-        for (const u of users) out.push(await socle.store.within(u.id, () => summary(socle.store.viewOf(u.id), u)));
+        for (const u of users) out.push(await socle.store.within(u.id, () => summary(socle.store.viewOf(u.id), u), { lotsApres: [] }));
         return out;
       },
 

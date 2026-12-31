@@ -13,15 +13,21 @@ import {
   creerClientChubAmontHttp,
   creerTransportAmontChub,
   executerDansContexteHttp2iam,
+  filtreJournalPourChub2iam,
   monterMoteur2iamForecast,
+  resoudreCibleChub2iam,
+  scopeJournalPourChub2iam,
 } from '../../api/src/modules/exploitation/ops-2iam/pont-moteur-2iam.mjs';
 import {
   lireManuel2iamFichier,
   lirePoolIdsJson,
   listerManuels2iamFichiers,
 } from '../../api/src/modules/exploitation/ops-2iam/registre-json.mjs';
+import { chubsOf, publicChubs } from '../exploitation/chubs.mjs';
+import { chargerTopologie } from '../exploitation/topologie-plateforme.mjs';
 import { construireResultat2iam, validerManuel2iam } from '../produit/forge-contrats.mjs';
 import { MoteurAutonomeError } from './contrat-pivot.mjs';
+import { lireContextePivotHttp } from './pivot-serveur-http.mjs';
 
 export const DEMANDES_AUTONOMES_2IAM = Object.freeze({
   'CHUB.2IAM.PROJECTION.LIRE': Object.freeze({ effet: 'lecture' }),
@@ -32,6 +38,7 @@ export const DEMANDES_AUTONOMES_2IAM = Object.freeze({
   'CHUB.2IAM.PROTOCOLE.EXECUTER': Object.freeze({ effet: 'mutation', maxHops: 1 }),
   'CHUB.2IAM.MANUEL.LIRE': Object.freeze({ effet: 'lecture' }),
   'CHUB.2IAM.MANUELS.LISTER': Object.freeze({ effet: 'lecture' }),
+  'CHUB.2IAM.CHUBS.LISTER': Object.freeze({ effet: 'lecture' }),
   'CHUB.2IAM.IDS.POOL.LIRE': Object.freeze({ effet: 'lecture' }),
   'CHUB.2IAM.REGISTRE.VALIDER': Object.freeze({ effet: 'lecture' }),
   'CHUB.2IAM.LOGS.LIRE': Object.freeze({ effet: 'lecture' }),
@@ -39,8 +46,66 @@ export const DEMANDES_AUTONOMES_2IAM = Object.freeze({
   'CHUB.2IAM.LOGS.STATS': Object.freeze({ effet: 'lecture' }),
 });
 
+const DEMANDES_AVEC_PROJET_2IAM = new Set([
+  'CHUB.2IAM.PROJECTION.LIRE',
+  'CHUB.2IAM.SITEMAP.LIRE',
+  'CHUB.2IAM.ECRANS.LIRE',
+  'CHUB.2IAM.COUVERTURE_ISO.LIRE',
+  'CHUB.2IAM.COHERENCE.AUDITER',
+  'CHUB.2IAM.PROTOCOLE.EXECUTER',
+]);
+
 function resoudreIdProjet(entree, defaut) {
   return String(entree?.idProjet ?? defaut ?? FORECAST_PROJET_FORGE).trim();
+}
+
+function chargerTopologieSafe() {
+  try {
+    return chargerTopologie();
+  } catch {
+    return null;
+  }
+}
+
+function listerChubsPublics(topo) {
+  if (!topo) return [];
+  return publicChubs(chubsOf(topo)).map(({
+    id,
+    name,
+    principal,
+    active,
+    chubId,
+    delivery,
+    replicas,
+    applications,
+    financingSchema,
+  }) => ({
+    id,
+    name,
+    principal: Boolean(principal),
+    active: Boolean(active),
+    chubId,
+    delivery,
+    replicas,
+    applications: Array.isArray(applications) ? [...applications] : null,
+    financingSchema: financingSchema ?? null,
+  }));
+}
+
+async function resoudreDepartProjet(engine, ctx2m, idProjet, departExplicite) {
+  if (departExplicite !== undefined && departExplicite !== null && String(departExplicite).trim()) {
+    return String(departExplicite).trim();
+  }
+  if (idProjet === FORECAST_PROJET_BPM) return 'mpv-quotidien';
+  if (idProjet === FORECAST_PROJET_FORGE) return 'forge-catalogue';
+  try {
+    const plan = await engine.cartographie.listerPlanDuSite(ctx2m, idProjet);
+    const pointEntree = plan?.find((e) => e.est_point_entree) ?? plan?.[0] ?? null;
+    if (pointEntree?.code_ecran) return pointEntree.code_ecran;
+  } catch {
+    // Projet sans sitemap : aucun point d'entrée imposé.
+  }
+  return null;
 }
 
 function construireContratAmontControle(det, cap) {
@@ -73,7 +138,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
   domaine: 'moteur-2iam',
   demandes: DEMANDES_AUTONOMES_2IAM,
 
-  async monter({ pool = null, pgUrl = null, schema = '2IAM', getGatewayUrl, config = {} }) {
+  async monter({ pool = null, pgUrl = null, schema = '2IAM', getGatewayUrl, topologie = null, getTopologie = null, config = {} }) {
     let poolProprietaire = false;
     let poolEffectif = pool;
     if (!poolEffectif) {
@@ -86,9 +151,32 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
         );
       }
       const maxPool = Math.max(4, Number(process.env.SOCLE_PG_POOL_2IAM) || 16);
-      poolEffectif = new pg.Pool({ connectionString: urlSql, max: maxPool, options: '-c search_path=' });
+      poolEffectif = new pg.Pool({
+        connectionString: urlSql,
+        max: maxPool,
+        options: '-c search_path=',
+        connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+        idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
+        statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+        idle_in_transaction_session_timeout: Number(process.env.SOCLE_PG_IDLE_IN_TX_TIMEOUT_MS) || 30000,
+        lock_timeout: Number(process.env.SOCLE_PG_LOCK_TIMEOUT_MS) || 15000,
+      });
       poolProprietaire = true;
     }
+
+    const obtenirTopologie = () => {
+      if (typeof getTopologie === 'function') {
+        const t = getTopologie();
+        if (t) return t;
+      }
+      if (topologie) return topologie;
+      if (typeof config?.getTopologie === 'function') {
+        const t = config.getTopologie();
+        if (t) return t;
+      }
+      if (config?.topologie) return config.topologie;
+      return chargerTopologieSafe();
+    };
 
     const resoudreUrlPasserelle = () => {
       const u = typeof getGatewayUrl === 'function' ? getGatewayUrl() : null;
@@ -97,12 +185,15 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
 
     // Transport amont dynamique mis en cache par URL de passerelle (réutilise l'Agent keepAlive TCP entre requêtes).
     let transportCacheUrl = null;
+    let transportCacheClient = null;
     let transportCacheFn = null;
     const transportAmont = (demande, ctx) => {
       const urlCourante = resoudreUrlPasserelle();
       if (urlCourante !== transportCacheUrl || !transportCacheFn) {
+        transportCacheClient?.close?.();
         const chubClient = creerClientChubAmontHttp({ gatewayUrl: urlCourante });
-        transportCacheFn = creerTransportAmontChub({ chubClient });
+        transportCacheClient = chubClient;
+        transportCacheFn = creerTransportAmontChub({ chubClient, getTopologie: obtenirTopologie });
         transportCacheUrl = urlCourante;
       }
       return transportCacheFn(demande, ctx);
@@ -114,6 +205,37 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
       transportAmont,
     });
     const idProjetDefaut = config?.idProjetDefaut || FORECAST_PROJET_FORGE;
+
+    async function lireCibleHoteProjet(idProjet) {
+      if (!idProjet) return null;
+      try {
+        const val = await pont.engine.storage.database.transaction((client) =>
+          pont.engine.calculations.getSetting(client, 'protocole.cible_hote', idProjet),
+        );
+        const s = typeof val === 'string' ? val.trim() : '';
+        return s || null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function resoudreChubPourDemande(demande, entree, ctx, idProjet) {
+      const pivotCtx = lireContextePivotHttp();
+      const entreeChubId = entree?.chubId ?? null;
+      const headerChubId = ctx?.http?.chubId ?? pivotCtx?.chubId ?? null;
+      let projectDefaultChubId = null;
+      const aProjetPourCible = DEMANDES_AVEC_PROJET_2IAM.has(demande) || Boolean(entree?.idProjet);
+      const headerNonPrincipal = Boolean(headerChubId && String(headerChubId).trim() !== 'principal');
+      if (aProjetPourCible && !entreeChubId && !headerNonPrincipal) {
+        projectDefaultChubId = await lireCibleHoteProjet(idProjet);
+      }
+      return resoudreCibleChub2iam({
+        entreeChubId,
+        headerChubId,
+        projectDefaultChubId,
+        topologie: obtenirTopologie(),
+      });
+    }
 
     return {
       version: pont.version,
@@ -127,17 +249,32 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
         return {
           ok: Boolean(integrite.ok && anomalies === 0),
           anomalies,
-          gatewayUrl: resoudreUrlPasserelle(),
           agnostiqueJambe: true,
         };
       },
 
       async executerDemande(demande, entree = {}, ctx = {}) {
+        const topo = obtenirTopologie();
+        if (demande === 'CHUB.2IAM.CHUBS.LISTER') {
+          const chubs = listerChubsPublics(topo);
+          return {
+            donnees: {
+              source: 'moteur-2iam-autonome',
+              total: chubs.length,
+              chubs,
+              items: chubs,
+            },
+          };
+        }
+
         const idProjet = resoudreIdProjet(entree, idProjetDefaut);
+        const cibleChub = await resoudreChubPourDemande(demande, entree, ctx, idProjet);
+        const scopeIdJournal = scopeJournalPourChub2iam(cibleChub.chubId, idProjet);
         const ctx2m = {
           actorId: ctx.userId || 'moteur-2iam',
           userId: ctx.userId || null,
-          scopeId: idProjet,
+          scopeId: scopeIdJournal,
+          chubId: cibleChub.chubId,
           ...(ctx.http?.cookie ? { cookie: ctx.http.cookie } : {}),
           ...(ctx.http?.authorization ? { authorization: ctx.http.authorization } : {}),
           hop: ctx.http?.hop ?? 0,
@@ -151,6 +288,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
                 versionMoteur: pont.version,
+                chubId: cibleChub.chubId,
                 idProjet,
                 ...projection,
               },
@@ -170,6 +308,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 idProjet,
                 sitemap,
                 ...(plusCourtChemin ? { plusCourtChemin } : {}),
@@ -196,6 +335,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
                 donnees: {
                   source: 'moteur-2iam-autonome',
                   schema: pont.schema,
+                  chubId: cibleChub.chubId,
                   idProjet,
                   codeEcran,
                   descriptor: { ...rendu.descriptor, controles: controlesEnrichis },
@@ -208,6 +348,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 idProjet,
                 totalEcrans: ecrans.length,
                 ecrans,
@@ -221,6 +362,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 idProjet,
                 ...couverture,
               },
@@ -236,6 +378,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 idProjet,
                 ok: Boolean(audit.ok && integrite.ok),
                 parfait: Boolean(audit.parfait && integrite.ok),
@@ -258,35 +401,43 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
                 { status: 400 },
               );
             }
-            const departDefaut = idProjet === FORECAST_PROJET_BPM ? 'mpv-quotidien' : 'forge-catalogue';
-            const depart = entree.depart ? String(entree.depart).trim() : departDefaut;
+            const depart = await resoudreDepartProjet(pont.engine, ctx2m, idProjet, entree.depart);
             const autoNaviguer = entree.autoNaviguer !== false;
             const payload = (entree.payload && typeof entree.payload === 'object') ? entree.payload : {};
+            const ecransVisites = Array.isArray(entree.ecransVisites)
+              ? entree.ecransVisites
+              : (Array.isArray(entree.ecransDejaVisites) ? entree.ecransDejaVisites : []);
+            const requestKey = entree.requestKey ? String(entree.requestKey).trim() : null;
 
             const startedAt = new Date().toISOString();
             const t0 = performance.now();
             const runId = `2iam_${randomUUID().slice(0, 12)}`;
 
-            // Propager le contexte HTTP entrant dans `pont-moteur-2iam.mjs` (AsyncLocalStorage) pour le transport amont.
+            // Propager le contexte HTTP entrant + CHUB cible dans `pont-moteur-2iam.mjs` (AsyncLocalStorage) pour le transport amont.
             const resultat = await executerDansContexteHttp2iam(
               {
                 cookie: ctx.http?.cookie ?? null,
                 authorization: ctx.http?.authorization ?? null,
                 userId: ctx.userId ?? null,
                 hop: ctx.http?.hop ?? 0,
+                chubId: cibleChub.chubId,
               },
               () => (estParcours
                 ? pont.engine.protocole.executerParcours(ctx2m, idProjet, {
                   depart,
                   etapes: entree.etapes,
-                  ecransDejaVisites: Array.isArray(entree.ecransDejaVisites) ? entree.ecransDejaVisites : [],
+                  ecransVisites,
+                  autoNaviguer,
+                  cibleHote: cibleChub.chubId,
                 })
                 : pont.engine.protocole.executerInteraction(ctx2m, idProjet, {
                   cible: entree.cible,
-                  depart,
+                  ...(depart ? { ecranActuel: depart } : {}),
                   autoNaviguer,
                   payload,
-                  ecransDejaVisites: Array.isArray(entree.ecransDejaVisites) ? entree.ecransDejaVisites : [],
+                  ecransVisites,
+                  cibleHote: cibleChub.chubId,
+                  ...(requestKey ? { requestKey } : {}),
                 })),
             );
 
@@ -317,8 +468,8 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 idProjet,
-                gatewayUrl: resoudreUrlPasserelle(),
                 modeExecution: estParcours ? 'parcours' : 'unitaire',
                 resultat,
                 resultCode: _2iamResult.resultCode,
@@ -330,7 +481,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
 
           case 'CHUB.2IAM.MANUEL.LIRE': {
             const appCode = String(entree.appCode ?? 'forge').trim() || 'forge';
-            const manuel = lireManuel2iamFichier(appCode);
+            const manuel = lireManuel2iamFichier(appCode, { chubId: cibleChub.chubId });
             if (!manuel) {
               throw new MoteurAutonomeError('NOT_FOUND', `Manuel 2IAM introuvable pour l’application « ${appCode} ».`, { status: 404 });
             }
@@ -338,10 +489,11 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
             return {
               donnees: {
                 source: 'moteur-2iam-autonome-ram',
+                chubId: cibleChub.chubId,
                 appCode,
                 manuel,
                 validation,
-                applicationsDisponibles: listerManuels2iamFichiers(),
+                applicationsDisponibles: listerManuels2iamFichiers({ chubId: cibleChub.chubId, topologie: topo }),
               },
             };
           }
@@ -350,7 +502,8 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
             return {
               donnees: {
                 source: 'moteur-2iam-autonome-ram',
-                items: listerManuels2iamFichiers(),
+                chubId: cibleChub.chubId,
+                items: listerManuels2iamFichiers({ chubId: cibleChub.chubId, topologie: topo }),
               },
             };
           }
@@ -360,18 +513,20 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               return {
                 donnees: {
                   source: 'moteur-2iam-autonome-payload',
+                  chubId: cibleChub.chubId,
                   ...validerManuel2iam(entree.manuel),
                 },
               };
             }
             const appCode = String(entree.appCode ?? 'forge').trim().toLowerCase() || 'forge';
-            const manuel = lireManuel2iamFichier(appCode);
+            const manuel = lireManuel2iamFichier(appCode, { chubId: cibleChub.chubId });
             if (!manuel) {
               throw new MoteurAutonomeError('NOT_FOUND', `Manuel 2IAM introuvable pour l’application « ${appCode} ».`, { status: 404 });
             }
             return {
               donnees: {
                 source: 'moteur-2iam-autonome-ram',
+                chubId: cibleChub.chubId,
                 appCode,
                 ...validerManuel2iam(manuel),
               },
@@ -380,8 +535,9 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
 
           case 'CHUB.2IAM.LOGS.LIRE': {
             const limite = Math.min(Math.max(Number.parseInt(String(entree.limite ?? entree.limit ?? '50'), 10) || 50, 1), 200);
+            const filtreScope = filtreJournalPourChub2iam(cibleChub.chubId, entree.idProjet ? String(entree.idProjet).trim() : null);
             const items = await pont.engine.storage.readJournal(ctx2m, {
-              scopeId: entree.idProjet ? String(entree.idProjet).trim() : null,
+              ...filtreScope,
               action: entree.action ? String(entree.action).trim() : null,
               requestKey: entree.requestKey ? String(entree.requestKey).trim() : (entree.runId ? String(entree.runId).trim() : null),
               limit: limite,
@@ -390,6 +546,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome-sql',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 total: items.length,
                 items,
               },
@@ -401,7 +558,8 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
             if (!cle) {
               throw new MoteurAutonomeError('VALIDATION_ERROR', 'runId, requestKey ou id est obligatoire pour CHUB.2IAM.LOGS.DETAIL.', { status: 400 });
             }
-            const filtre = /^\d+$/.test(cle) ? { id: cle, limit: 1 } : { requestKey: cle, limit: 1 };
+            const filtreScope = filtreJournalPourChub2iam(cibleChub.chubId, entree.idProjet ? String(entree.idProjet).trim() : null);
+            const filtre = /^\d+$/.test(cle) ? { ...filtreScope, id: cle, limit: 1 } : { ...filtreScope, requestKey: cle, limit: 1 };
             const rows = await pont.engine.storage.readJournal(ctx2m, filtre);
             const item = rows[0] ?? null;
             if (!item) {
@@ -411,19 +569,21 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
               donnees: {
                 source: 'moteur-2iam-autonome-sql',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 item,
               },
             };
           }
 
           case 'CHUB.2IAM.LOGS.STATS': {
-            const scopeId = entree.idProjet ? String(entree.idProjet).trim() : null;
-            const parAction = await pont.engine.storage.statsJournal(ctx2m, { scopeId });
+            const filtreScope = filtreJournalPourChub2iam(cibleChub.chubId, entree.idProjet ? String(entree.idProjet).trim() : null);
+            const parAction = await pont.engine.storage.statsJournal(ctx2m, filtreScope);
             const total = parAction.reduce((acc, r) => acc + r.total, 0);
             return {
               donnees: {
                 source: 'moteur-2iam-autonome-sql',
                 schema: pont.schema,
+                chubId: cibleChub.chubId,
                 total,
                 parAction,
               },
@@ -432,13 +592,14 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
 
           case 'CHUB.2IAM.IDS.POOL.LIRE': {
             const cle = String(entree.cle ?? 'registre-global').trim() || 'registre-global';
-            const poolJson = lirePoolIdsJson(cle);
+            const poolJson = lirePoolIdsJson(cle, { chubId: cibleChub.chubId });
             if (!poolJson) {
               throw new MoteurAutonomeError('NOT_FOUND', `Pool JSON d’IDs 2IAM introuvable pour « ${cle} ».`, { status: 404 });
             }
             return {
               donnees: {
                 source: 'moteur-2iam-autonome-ram',
+                chubId: cibleChub.chubId,
                 cle,
                 ...poolJson,
               },
@@ -451,6 +612,10 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
       },
 
       async fermer() {
+        transportCacheClient?.close?.();
+        transportCacheClient = null;
+        transportCacheFn = null;
+        transportCacheUrl = null;
         if (poolProprietaire && poolEffectif) {
           await poolEffectif.end().catch(() => {});
         }

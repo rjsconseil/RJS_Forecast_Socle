@@ -16,12 +16,12 @@
 //   node scripts/controle-chub.mjs --verifier  échoue (code 1) au moindre écart
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
-import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
+import { CHUB_ROUTES_HTTP } from '../m_moteur/api/m_services/m_http.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../api/src/produit/chub-interfaces.mjs';
-import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
+import { FICHES } from '../m_moteur/shared/m_registrations.mjs';
 import { construireContratsTs, construireInterfacesTs, construireNaturesTs } from './generer-contrats-chub.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');

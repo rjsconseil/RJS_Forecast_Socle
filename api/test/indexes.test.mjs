@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tous, objectsWith } from '../src/moteur/m_stockage/m_index_memoire.mjs';
+import { tous, objectsWith } from '../../m_moteur/api/m_storage/m_memory_index.mjs';
 
 test('tous : objets dans l’ordre, liste figée et mémorisée sur une collection gelée', () => {
   const c = Object.freeze({ a: { id: 'a', k: 1 }, b: { id: 'b', k: 2 }, c: { id: 'c', k: 1 } });

@@ -1,7 +1,7 @@
 // Noyau transverse : règles pures des tâches et des projets (états, complétude, temps).
 // Aucune donnée financière ici : ni montant, ni type de Budget.
-import { listeSysteme } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { m_agregerUnites, m_deriverEtatParent, m_pourcentageCompletude } from '../../moteur/m_services/m_hierarchie.mjs';
+import { listeSysteme } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { m_aggregateUnits, m_deriveParentState, m_completenessPercent } from '../../../../m_moteur/api/m_services/m_hierarchy.mjs';
 import { agregat, calcul } from '../../produit/calculs/index.mjs';
 import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import '../../../../shared/produit/listes.mjs';
@@ -36,7 +36,7 @@ export const PRIORITIES = ['low', 'medium', 'high'];
  * @param {string[]} statuses états de toutes les tâches rattachées, sans filtre de lecture
  */
 export function deriveProjectStatus(statuses) {
-  return m_deriverEtatParent(statuses, {
+  return m_deriveParentState(statuses, {
     enCours: ST.doing,
     bloque: ST.blocked,
     aFaire: ST.todo,
@@ -46,7 +46,7 @@ export function deriveProjectStatus(statuses) {
 }
 
 export function completionPercent(statuses) {
-  return m_pourcentageCompletude(
+  return m_completenessPercent(
     statuses,
     (s) => PREDICATS_ETATS.estTacheTerminee(s),
     (terminees, taches) => calcul('projets.avancement', { terminees, taches }),
@@ -54,7 +54,7 @@ export function completionPercent(statuses) {
 }
 
 export function timeAggregates(tasks, totals) {
-  const a = m_agregerUnites(tasks, {
+  const a = m_aggregateUnits(tasks, {
     totauxPrecalculs: totals,
     sommerPasses: (items) => agregat('projets.heuresPassees', items),
     calculerRapport: (args) => calcul('projets.tempsSurPrevu', args),

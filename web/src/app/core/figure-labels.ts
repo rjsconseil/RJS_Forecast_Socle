@@ -5,7 +5,7 @@ import { appliquerNoms } from './rjsf-texte/textes';
 
 /**
  * Nom affiché de chaque chiffre du moteur (registre des chiffres clés). Valeurs d'origine, identiques à celles du
- * grand noyau (api/src/modules/bpm/metrics.mjs, vérifié par api/test/figure-labels.test.mjs) : la page s'affiche
+ * grand noyau (api/src/modules/mon-projet-de-vie/metrics.mjs, vérifié par api/test/figure-labels.test.mjs) : la page s'affiche
  * tout de suite avec elles, puis prend les noms réglés dans Réglage du site › Calculs de base.
  */
 export const LIBELLES_CHIFFRES: Record<string, string> = {

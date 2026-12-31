@@ -2,7 +2,7 @@
 titre: Assembler les modules
 chapeau: Au démarrage, le m_shell lit la déclaration de chaque module, vérifie qu'elle tient debout et les relie entre eux. Ensuite, un module ne reçoit que ce qu'il a demandé.
 image: le faisceau de câbles, où chaque fiche n'entre que dans sa prise
-pieces: `m_creerMoteur`, `m_registre.mjs`, `m_portee.mjs`, `m_contexte.mjs`, `m_principes.mjs`
+pieces: `m_createEngine`, `m_registry.mjs`, `m_scope.mjs`, `m_context.mjs`, `m_principles.mjs`
 ---
 ## De l'autre côté de la base
 
@@ -112,9 +112,9 @@ Un module déclare, le Moteur vérifie, puis lui donne sa portée. Ce qui n'est 
 :::
 
 :::detail
-**Dans le code :** `m_index.mjs` pour l'ordre du démarrage, `m_registre.mjs` pour le contrat d'un module et ses contrôles, `m_portee.mjs` et `m_contexte.mjs` pour les portées, `m_principes.mjs` pour le texte des six principes. **Pour écrire un module :** le Guide du développeur, RJSF-GD-01.
+**Dans le code :** `m_index.mjs` pour l'ordre du démarrage, `m_registry.mjs` pour le contrat d'un module et ses contrôles, `m_scope.mjs` et `m_context.mjs` pour les portées, `m_principles.mjs` pour le texte des six principes. **Pour écrire un module :** le guide pratique RJSF-MD-01.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`api.mjs` (`PF-J1N-0145` · `PF-J2N-0436`) ; `m_index.mjs` (`PF-J1S-0003` · `PF-J2S-0006`) ; `m_registre.mjs` (`PF-J1S-0001` · `PF-J2S-0001`) ; `m_portee.mjs` (`PF-J1S-0050` · `PF-J2S-0148`) ; `m_contexte.mjs` (`PF-J1S-0041` · `PF-J2S-0139`) ; `m_principes.mjs` (`PF-J1S-0038` · `PF-J2S-0136`) — Onglet(s) : `03c_J1_Socle_N0_N2`, `04c_J2_MW_N2_Exp_Forge`, `03d_J1_m_shell`.
+`api.mjs` (`PF-J1N-0145` · `PF-J2N-0436`) ; `m_index.mjs` (`PF-J1S-0003` · `PF-J2S-0006`) ; `m_registry.mjs` (`PF-J1S-0001` · `PF-J2S-0001`) ; `m_scope.mjs` (`PF-J1S-0050` · `PF-J2S-0148`) ; `m_context.mjs` (`PF-J1S-0041` · `PF-J2S-0139`) ; `m_principles.mjs` (`PF-J1S-0038` · `PF-J2S-0136`) — Onglet(s) : `03c_J1_Socle_N0_N2`, `04c_J2_MW_N2_Exp_Forge`, `03d_J1_m_shell`.
 :::

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { creerApplication, parserArgsApplication } from '../../scripts/creer-application.mjs';
 import { scannerCodeFrontChub } from '../../scripts/controle-chub.mjs';
-import { FICHES, normaliserFiche, verifierEnsemble } from '../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, normaliserFiche, verifierEnsemble } from '../../m_moteur/shared/m_registrations.mjs';
 
 test('app:creer · génère une application N3 souveraine complète et conforme dans un dossier temporaire', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'rjs-app-creer-'));

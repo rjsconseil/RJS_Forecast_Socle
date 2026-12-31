@@ -6,11 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -24,7 +24,7 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
 
   await avecClient(essai.url, async (c) => {
     // 1. Toutes les garanties validées et 4 nouvelles FK présentes.
-    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_garanties"');
+    const { rows: garanties } = await c.query('SELECT "table", garantie, validee FROM "M_VIEW_guarantees"');
     assert.deepEqual(garanties.filter((g) => !g.validee), [], '0 garantie non validée');
     const fks = new Set(garanties.map((g) => g.garantie));
     for (const fk of [
@@ -77,7 +77,7 @@ test('normalisation JSONB · contraintes natives (uniques, CHECK, FK composites,
       VALUES ('cyc_1', 'usr_a', 1, 'active');
       INSERT INTO "M_closures" (id, user_id, revision, "cycleLinkId", "periodKey", "capsFrozen", "bilanRecorded", "sourceOperationIds")
       VALUES ('clo_1', 'usr_a', 1, 'cyc_1', '2026-11', true, true, ARRAY['op_1', 'op_2']);
-      CALL "M_PROC_figer_instantane"('clo_1', 'usr_a', 'closure', 'clo_1', '{"periodKey":"2026-11"}'::jsonb,
+      CALL "M_PROC_freeze_snapshot"('clo_1', 'usr_a', 'closure', 'clo_1', '{"periodKey":"2026-11"}'::jsonb,
         '[{"kind":"cap","item_key":"std:logement","rang":1,"payload":{"capCents":85000}},{"kind":"project","item_key":"1:bud_p1","rang":1,"payload":{"fundingSource":"cycle","budgetId":"bud_p1","name":"Travaux","paidCents":12000,"paymentCount":2,"allocatedInPeriod":false,"paidToDateCents":12000}}]'::jsonb);
       INSERT INTO "M_closing_decisions" (id, user_id, revision, "cycleLinkId", "periodKey", "pointId", "targetPeriodKey", state)
       VALUES ('cldc_1', 'usr_a', 1, 'cyc_1', '2026-11', 'op_9', '2026-12', 'active');
@@ -283,7 +283,7 @@ test('normalisation JSONB · rechargerDepuis migre sans perte une base F5 pré-n
     const { rows: [tsk] } = await c.query(`SELECT tags FROM "MP_tasks" WHERE id = 'tsk_1'`);
     assert.deepEqual(tsk.tags, ['urgent']);
 
-    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphelins"')).rows, []);
+    assert.deepEqual((await c.query('SELECT * FROM "M_VIEW_orphans"')).rows, []);
   });
 
   // 2. Le socle s'ouvre sur la base migrée et les façades reconstruisent les vues additives.

@@ -3,7 +3,7 @@
 // calculée, et la première qui s'applique parle. Une personne qui ne voit pas le budget complet ne reçoit que les étapes où
 // elle a quelque chose à faire.
 
-import { anneeDe, moisDe } from '../../moteur/m_horloge.mjs';
+import { anneeDe, moisDe } from '../../../../m_moteur/api/m_clock.mjs';
 
 const A_JOUR = 'a_jour';
 const A_SURVEILLER = 'a_surveiller';

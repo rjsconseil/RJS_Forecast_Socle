@@ -1,7 +1,7 @@
 ---
 titre: Modèle de données EP-EXP et objets JS Core
 chapeau: Les deux tables `EP_EXP_instances` et `EP_EXP_manifests` dans `"Operations"`, leur automate `M_transitions` verrouillé en SQL et le service JavaScript `ep_exp_creerServiceCore`.
-pieces: EP_EXP_instances, EP_EXP_manifests, M_etats, M_transitions, M_EXT_L_muter
+pieces: EP_EXP_instances, EP_EXP_manifests, M_states, M_transitions, M_EXT_L_mutate
 ---
 ## Les deux tables `"Operations"."EP_EXP_*"`
 
@@ -36,9 +36,9 @@ Déclarées dans `api/src/modules/exp/schemas.mjs` (`EP_EXP_COLLECTIONS_OPERATIO
 
 ## Verrouillage du cycle de vie par `M_transitions` (`SQLSTATE 23514`)
 
-Dans `api/src/modules/exp/etats.mjs`, les tableaux `EP_EXP_ETATS` et `EP_EXP_TRANSITIONS` enregistrent l’automate d’état de `EP_EXP_instances.status` dans `M_etats` et `M_transitions`. Le trigger PostgreSQL `Operations.M_TRIG_transition_status` (`PF-J2M-1135`) rejette toute mutation illégale directement au niveau moteur (`SQLSTATE 23514`) :
+Dans `api/src/modules/exp/etats.mjs`, les tableaux `EP_EXP_ETATS` et `EP_EXP_TRANSITIONS` enregistrent l’automate d’état de `EP_EXP_instances.status` dans `M_states` et `M_transitions`. Le trigger PostgreSQL `Operations.M_TRIG_transition_status` (`PF-J2M-1135`) rejette toute mutation illégale directement au niveau moteur (`SQLSTATE 23514`) :
 
-| État de départ | Groupe `M_etats` | Transitions autorisées | Règle métier appliquée |
+| État de départ | Groupe `M_states` | Transitions autorisées | Règle métier appliquée |
 | :--- | :--- | :--- | :--- |
 | `actif` (initial) | `operationnelles` | `maintenance`, `hors_ligne`, `archive` | Exploitation normale du parc |
 | `maintenance` | `operationnelles` | `actif`, `hors_ligne`, `archive` | Fenêtre d’intervention planifiée |
@@ -47,7 +47,7 @@ Dans `api/src/modules/exp/etats.mjs`, les tableaux `EP_EXP_ETATS` et `EP_EXP_TRA
 
 ## Validation YAML pure et objets JavaScript `ep_exp_*`
 
-Le service **`ep_exp_creerServiceCore`** (`api/src/modules/exp/core/index.mjs`, `PF-J2A-0629`) expose exactement sept méthodes : `listerInstances`, `creerInstance`, `modifierInstance`, `lireSynthese`, `listerManifestes`, `enregistrerManifeste` et `validerManifeste`. Les mutations simples passent par `om.M_EXT_L_muter` avec contrôle de révision optimiste (`expectedRevision: true`) sur les mises à jour ; l’enregistrement de manifeste passe par `om.command` afin de vérifier l’appartenance `om.owned(..., 'ep_exp_instance', ...)`.
+Le service **`ep_exp_creerServiceCore`** (`api/src/modules/exp/core/index.mjs`, `PF-J2A-0629`) expose exactement sept méthodes : `listerInstances`, `creerInstance`, `modifierInstance`, `lireSynthese`, `listerManifestes`, `enregistrerManifeste` et `validerManifeste`. Les mutations simples passent par `om.M_EXT_L_mutate` avec contrôle de révision optimiste (`expectedRevision: true`) sur les mises à jour ; l’enregistrement de manifeste passe par `om.command` afin de vérifier l’appartenance `om.owned(..., 'ep_exp_instance', ...)`.
 
 La validation structurelle **`validerManifesteYaml(yamlContent)`** (`api/src/modules/exp/utilitaires.mjs`) est une fonction pure sans dépendance tierce qui contrôle sept exigences impératives :
 

@@ -1071,14 +1071,16 @@ describe('2m_lockfile.mjs, 2m_shadow_workspace.mjs et pivot-serveur-http.mjs : b
       assert.equal(csrfOk.status, 200);
       assert.equal((await csrfOk.json()).donnees.userId, 'usr_local_1');
 
-      // JSON invalide, tableau JSON, demande manquante, demande inconnue, anti-boucle 422
-      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', body: '{bad' })).status, 400);
-      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', body: '[]' })).status, 400);
-      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', body: '' })).status, 400);
-      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', body: JSON.stringify({ demande: 'CHUB.INCONNUE' }) })).status, 404);
+      // JSON invalide, tableau JSON, demande manquante, demande inconnue, anti-boucle 422, et corps qui n’est pas annoncé en JSON
+      const json = { 'content-type': 'application/json' };
+      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', body: JSON.stringify({ demande: 'CHUB.COV.PUB' }) })).status, 415);
+      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', headers: json, body: '{bad' })).status, 400);
+      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', headers: json, body: '[]' })).status, 400);
+      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', headers: json, body: '' })).status, 400);
+      assert.equal((await fetch(`${srv.url}/api/chub/demande`, { method: 'POST', headers: json, body: JSON.stringify({ demande: 'CHUB.INCONNUE' }) })).status, 404);
       assert.equal((await fetch(`${srv.url}/api/chub/demande`, {
         method: 'POST',
-        headers: { 'x-rjs-moteur-hop': '1' },
+        headers: { ...json, 'x-rjs-moteur-hop': '1' },
         body: JSON.stringify({ demande: 'CHUB.COV.ACT' }),
       })).status, 422);
 

@@ -3,7 +3,7 @@ titre: Les valeurs d'usine et les règles
 chapeau: Sept réglages et vingt-deux formules suffisent à conduire le moteur. Mais une enveloppe ouverte garde les règles qu'elle a reçues ce jour-là, même si les réglages changent ensuite.
 image: la cartographie, et la consigne donnée à chaque réservoir le jour où on le pose
 origine: le chapitre 6 de RJSF-MR-01 pour les trois étages d'un réglage
-pieces: `F_settings`, `F_setting_values`, `F_formula_values`, `F_envelope_rules`, `F_FUNC_setting`
+pieces: `F_settings`, `F_setting_values`, `F_setting_history`, `F_formula_values`, `F_envelope_rules`, `F_FUNC_setting`
 ---
 ## Sept réglages
 
@@ -52,7 +52,7 @@ Changer un réglage passe par `F_EXT_L_changeSetting`, changer une formule par `
 Revenir à l'origine est encore plus simple : on demande le changement **sans donner de valeur**. La ligne est effacée, et l'étage du dessous reprend la parole.
 
 :::attention Ce que le moteur laisse à son hôte
-Le Moteur du site entoure chaque changement d'un droit, d'une révision, d'un journal et de points de restauration. Le Moteur de Financement, seul, ne fait rien de tout cela. Celui qui l'appelle peut changer une formule pour tous. C'est à l'hôte de décider qui a accès à ces deux leviers, et d'en garder la trace s'il le souhaite.
+Le Moteur du site entoure chaque changement d'un droit, d'une révision, d'un journal et de points de restauration. Le Moteur de Financement n'en reprend qu'une partie. Chaque changement de réglage est noté dans `F_setting_history`, avec l'ancienne valeur, la nouvelle, l'auteur et l'heure. Un changement de formule, lui, n'est pas noté. Et rien ne vérifie qui a le droit de changer : c'est à l'hôte de décider qui accède à ces deux leviers.
 :::
 
 ## Quand l'hôte tient les réglages
@@ -60,7 +60,9 @@ Le Moteur du site entoure chaque changement d'un droit, d'une révision, d'un jo
 Un hôte qui a déjà ses propres réglages les branche sur la prise `F_EXT_C_settings`. Le moteur lui demande alors chaque valeur, et refuse qu'on la change chez lui : « l'hôte tient ce réglage, c'est là qu'il se change ». Il n'y a donc jamais deux endroits pour une même décision.
 
 :::branchement D'où viennent les réglages aujourd'hui
-Dans Forecast, au 25 décembre 2026, la prise `F_EXT_C_settings` est branchée. Les règles viennent des réglages `financement.…` du site, avec une valeur par application : un dépassement est facturé au cycle pour BPM, acquis tout de suite pour Budget Famille. Les règles reçues à la naissance sont gardées dans `FN_envelope_rules`. Les formules sont celles du site, rangées dans `M_formules` ; les vingt-deux formules `F_` ne servent pas encore.
+Dans Forecast, au 30 décembre 2026, les réglages et les formules se changent dans la page Réglages du site. La prise `F_EXT_C_settings` donne au code les réglages `financement.…`, avec une valeur par application : un dépassement est facturé à la fin du cycle pour Mon projet de vie, acquis tout de suite pour Budget Famille.
+
+Du côté de la base, le site recopie l'horizon des échéances dans `F_setting_values` et les vingt-deux formules dans `F_formula_values`. Changer une formule dans cette page recompile donc aussitôt les pistons du moteur. Les règles reçues à la naissance sont gardées dans `FN_envelope_rules`, et recopiées dans `F_envelope_rules`.
 :::
 
 :::retenir

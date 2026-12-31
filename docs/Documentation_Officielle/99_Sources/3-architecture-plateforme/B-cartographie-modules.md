@@ -6,8 +6,8 @@ chapeau: Inventaire complet des modules assemblés dans api/src/modules/index.mj
 |---|---|---|---|
 | **N0** | `users` | `api/src/modules/users/` | Profils, inscription, authentification, sessions et mots de passe. |
 | **N0** | `administration` | `api/src/modules/administration/` | Paramètres `REG_*`, pages `/admin/<Module>`, interfaces CHUB, signatures, groupes, carte des réglages et état de la nuit. |
-| **N0** | `object-management` | `api/src/moteur/m_objets/m_inspecteur.mjs` | Inventaire, graphe des relations, reçus, journal, diagnostics et exports CSV/ZIP. |
-| **N1** | `core` | `api/src/modules/core/` | Noyau neutre de projets (`MP_projects`) et de tâches (`MP_tasks`). |
+| **N0** | `object-management` | `m_moteur/api/m_objects/m_inspector.mjs` | Inventaire, graphe des relations, reçus, journal, diagnostics et exports CSV/ZIP. |
+| **N1** | `core` | `api/src/modules/core/` | Noyau neutre de projets (`MP_core_projects`) et de tâches (`MP_tasks`). |
 | **N2** | `cycle` | `api/src/modules/cycle/` | Cadence, ouverture, clôture et instantanés de cycles (`CL_*`). |
 | **N2** | `calendar` | `api/src/modules/calendar/` | Projection calendaire transverse configurable par page (`calendrier.<id>`). |
 | **N2** | `navigation` | `api/src/modules/navigation/` | Atelier de configuration dynamique du système de navigation. |
@@ -20,7 +20,7 @@ chapeau: Inventaire complet des modules assemblés dans api/src/modules/index.mj
 | **N3** | `financer` | `api/src/modules/financer/` | Application N3 cockpit du Moteur de Financement `F_` (5 routes). |
 
 :::detail Clés Pivots `PF-*` (section)
-`users` (`PF-J1N-0001`) ; `administration` (`PF-J1N-0045`) ; `api/src/moteur/m_objets/m_inspecteur.mjs` (`PF-J1M-0001`) ; `core` (`PF-J1N-0167`) ; `MP_tasks` (`PF-J1M-0661`) ; `cycle` (`PF-J1N-0227`) ; `calendar` (`PF-J1N-0276`) ; `navigation` (`PF-J1N-0292`) ; *+6 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03c_J1_Socle_N0_N2`, `03e_J1_Moteur1_public`.
+`users` (`PF-J1N-0001`) ; `administration` (`PF-J1N-0045`) ; `m_moteur/api/m_objects/m_inspector.mjs` (`PF-J1M-0001`) ; `core` (`PF-J1N-0167`) ; `MP_tasks` (`PF-J1M-0661`) ; `cycle` (`PF-J1N-0227`) ; `calendar` (`PF-J1N-0276`) ; `navigation` (`PF-J1N-0292`) ; *+6 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03c_J1_Socle_N0_N2`, `03e_J1_Moteur1_public`.
 :::
 
 ## Table de correspondance des Clés Pivots (`PF-*`)
@@ -40,7 +40,7 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J1M-0001..PF-J1M-1625` | **Jambe 1 · Moteur 1 (M_ #1 · Schéma PostgreSQL…** | `03e_J1_Moteur1_public` |
 | `PF-GOU-0001..PF-GOU-0343` | **Transverse · Gouvernance, Garde-fous CI, Benc…** | `05_Gouvernance_CI_Liv` |
 | `PF-J1M-0604` | `M_procedures` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0605` | `M_reglages` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0605` | `M_settings` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0614` | `REG_parameters` | `03e_J1_Moteur1_public` |
 | `PF-J1N-0337` | `financement` | `03c_J1_Socle_N0_N2` |
 | `PF-J1N-0331` | `10-financement-fn.sql` | `03c_J1_Socle_N0_N2` |
@@ -59,7 +59,7 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J1A-1462` | `famille` | `03b_J1_Apps_N3_Demo` |
 | `PF-J1A-2240` | `financer` | `03b_J1_Apps_N3_Demo` |
 | `PF-J1S-0803` | `shared/sections.json` | `03d_J1_m_shell` |
-| `PF-J1M-0598` | `M_lectures` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0598` | `M_readings` | `03e_J1_Moteur1_public` |
 | `PF-GOU-0001` | `scripts/controle-acces.mjs` | `05_Gouvernance_CI_Liv` |
 | `PF-GOU-0004` | `scripts/controle-etats.mjs` | `05_Gouvernance_CI_Liv` |
 | `PF-J1M-0576` | `M_app_module_params` | `03e_J1_Moteur1_public` |

@@ -13,7 +13,7 @@ Le middleware métier **`ops-gouvernance`** (`16` demandes `CHUB.OPS.GOUVERNANCE
 - **Planification Gantt & Chemin critique (`FUNC_PRG_projets_gantt`, `FUNC_PRG_chemin_critique`)** : chaque projet (`PRG_projects`) déclare ses dépendances inter-projets (`dependsOn[]`), ses dates et son budget ; chaque tâche (`PRG_project_tasks`) porte un poids (`weight >= 1`), un statut de jalon (`isMilestone`), une dépendance amont (`dependsOnTaskId`), des heures prévues et consommées. Le chemin critique SQL calcule l’avancement pondéré, compte les jalons en retard et attribue automatiquement la santé projet (`sain`, `vigilance`, `critique`).
 - **Suivi de charge & surconsommation (`FUNC_PRG_projets_charge`)** : consolide les heures planifiées et consommées des tâches (avec repli sur le niveau projet), calcule le taux de consommation (`burnRatioPct`), la variance horaire et le drapeau `overloaded`.
 - **Enveloppes financières `j2::`** : via `CHUB.PRG.PROJETS.ENVELOPPE.CREER` et `CHUB.PRG.PROJETS.BUDGET.LIRE`, un projet programme peut ouvrir une enveloppe budgétaire dans l’**unique Moteur de Financement `F_`** sous l’espace de noms isolé `j2::`, exactement comme une application métier de la Jambe 1.
-- **Synthèse Comité & Audit projet (`FUNC_PRG_comite_synthese`, `FUNC_PRG_projet_audit`)** : exporte instantanément la météo comité (`vert`, `ambre`, `rouge`) et retrace l’historique chronologique de toutes les créations/modifications depuis `M_objet_meta`.
+- **Synthèse Comité & Audit projet (`FUNC_PRG_comite_synthese`, `FUNC_PRG_projet_audit`)** : exporte instantanément la météo comité (`vert`, `ambre`, `rouge`) et retrace l’historique chronologique de toutes les créations/modifications depuis `M_object_meta`.
 
 ## Risques 5×5 brut vs résiduel et Arbitrages ADR
 
@@ -71,6 +71,8 @@ Définie dans `shared/produit/rbac-ops.mjs` (`24` permissions nommées), la matr
 | **`exploitant_mco`** | Preuves | Non | Oui | Oui / Oui | Oui | Oui / Non |
 | **`observateur`** | Lecture | Non | Lecture | Lecture | Non | Lecture |
 | **`agent_ia`** | Preuves | **Interdit** | **Émettre OPS** | **Brouillon seul** | **Interdit** | **Comm. seule** |
+
+Chaque compte travaille dans ses propres données : sans attribution restrictive, il y a le rôle `admin_programme`. L'exécution réelle d'une commande MCO demande en plus d'être administrateur du site, quel que soit le rôle RBAC. Une attribution vaut dans les données du compte où elle est enregistrée.
 
 :::attention Souveraineté humaine garantie
 Un acteur portant le rôle **`agent_ia`** peut observer, déposer une preuve terrain, rédiger un brouillon KB, publier la santé d’un outil ou ouvrir un ticket/évolution via `CHUB.OPS.EMETTRE`. Il lui est **strictement interdit côté serveur** d’arbitrer un ADR, de valider la porte `C8`, de clôturer un programme, d’exécuter une commande MCO réelle ou de modifier la matrice RBAC.

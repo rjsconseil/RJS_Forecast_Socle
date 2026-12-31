@@ -2,7 +2,7 @@
 titre: Critères de maturité et protocole de raccrochage
 chapeau: À quel moment précis décider que la Jambe 2 est assez mature pour raccrocher la Jambe 1, comment choisir objectivement entre les modes A, B, C et D, et la séquence non destructive en sept étapes pour revenir à l’architecture complète RJSF-DE-01.
 image: le feu vert de fin d’essais en mer et la check-list de sept manœuvres qui réunissent les deux moitiés du navire sans perdre une seule pièce
-pieces: `M_VIEW_garanties`, `M_VIEW_orphelins`, `F_VIEW_integrity`, `M_store`, `m_rechargerDepuis`, `SY_users`, `M_interfaces`, `PRG_promotion_checks`
+pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_reloadFrom`, `SY_users`, `M_interfaces`, `PRG_promotion_checks`
 ---
 ## Porte de maturité : quand raccrocher la Jambe 1 ?
 
@@ -47,8 +47,8 @@ Quel que soit le mode retenu parmi A, B ou C (le Mode D ne fusionnant pas les sc
 {{figure: sequence-raccrochage-7-etapes | Séquence de raccrochage non destructive en sept étapes vers la plateforme complète RJSF-DE-01. :: Chaque étape est vérifiable indépendamment avant de passer à la suivante ; la sauvegarde 3-2-1 initiale garantit un retour arrière immédiat.}}
 
 1. **Étape 1 · Gel des écritures et double sauvegarde 3-2-1.** Arrêter les serveurs actifs, réaliser un dump binaire horodaté (`.dump` + empreinte SHA-256) de la base Jambe 2 (`"Program"` + `"Operations"` + `"Financement"`) et, si elle existe déjà, de la base Jambe 1 (`public`), et tester la lisibilité des dumps avant toute manipulation.
-2. **Étape 2 · Alignement exact des versions `M_`, `F_` et des catalogues.** Vérifier que la Jambe 1 et la Jambe 2 pointent sur le même commit `main`, la même version de `@rjs/moteur-site` (`M_`), de `f_moteur/` (`F_`), des formules `M_formules` et des textes `RJSF TM`. Si la Jambe 1 est plus ancienne, exécuter `npm run base:mettre-a-jour` sur un clone de test d’abord.
-3. **Étape 3 · Installation ou vérification du socle Jambe 1 (`public`).** En **Mode C**, installer un schéma `public` nu (`11` modules `N0`–`N2`, `0` app N3 métier) ; en **Mode A/B**, vérifier l’intégrité du `public` existant (`M_VIEW_garanties = 0`, `M_VIEW_orphelins = 0`).
+2. **Étape 2 · Alignement exact des versions `M_`, `F_` et des catalogues.** Vérifier que la Jambe 1 et la Jambe 2 pointent sur le même commit `main`, la même version de `@rjs/moteur-site` (`M_`), de `f_moteur/` (`F_`), des formules `M_formulas` et des textes `RJSF TM`. Si la Jambe 1 est plus ancienne, exécuter `npm run base:mettre-a-jour` sur un clone de test d’abord.
+3. **Étape 3 · Installation ou vérification du socle Jambe 1 (`public`).** En **Mode C**, installer un schéma `public` nu (`11` modules `N0`–`N2`, `0` app N3 métier) ; en **Mode A/B**, vérifier l’intégrité du `public` existant (`M_VIEW_guarantees = 0`, `M_VIEW_orphans = 0`).
 4. **Étape 4 · Réconciliation des identités SSO (`SY_users` / `SY_credentials`).**
    - En **Mode C** : copier les comptes `SY_users` + `SY_credentials` de `"Program"` vers `public` en préservant **100 % des UUIDs `usr_*`**, puis vider `SY_credentials` dans `"Program"` (qui redevient une simple projection SSO sans secrets).
    - En **Mode A/B** : établir la table de correspondance des emails présents des deux côtés ; pour les comptes opérateurs uniquement présents dans `"Program"`, les insérer tels quels dans `public` ; pour les doublons d’email, migrer soit le `user_id` (et `j2::user_id` dans `"Financement"`), soit séparer le compte exploitant.
@@ -61,5 +61,5 @@ Raccrocher la Jambe 1 n’est pas une réécriture : c’est une **manœuvre d�
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_formules` (`PF-J2M-0650`) ; `SY_users` (`PF-J2M-0677`) ; `SY_credentials` (`PF-J2M-0676`) ; `api/src/server.mjs` (`PF-CHS-0028`) ; `M_interfaces` (`PF-J2M-0651`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `02b_CHUB_Serveur_Auth`.
+`M_formulas` (`PF-J2M-0650`) ; `SY_users` (`PF-J2M-0677`) ; `SY_credentials` (`PF-J2M-0676`) ; `api/src/server.mjs` (`PF-CHS-0028`) ; `M_interfaces` (`PF-J2M-0651`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `02b_CHUB_Serveur_Auth`.
 :::

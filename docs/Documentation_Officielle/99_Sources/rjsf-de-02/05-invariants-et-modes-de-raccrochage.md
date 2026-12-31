@@ -16,7 +16,7 @@ Avant de choisir *comment* raccrocher la Jambe 1 à la Jambe 2, une question pr�
 | **Session SSO & annuaire signé multi-CHUB** sans couplage SQL | **Oui via annuaire signé** (`identity-directory.mjs`, PR `#360`) | **Couplage minimal HTTP signé** — zéro lecture SQL sur les tables CHUB ; la Jambe 2 survit à l’arrêt de tout CHUB (`<chubId>:<email>`, `keepRoles`). |
 | **Piles CHUB parallèles (`chubs[]`) & Pivots Autonomes (`2IAM` `:3430` · `F_` `:3440` / par CHUB)** | **Oui** (autonomes par bus CHUB) | **Oui** — la façade Multi-CHUB route 0..N CHUB parallèles (chacun avec son `M_` et sa copie `F_`), **13/13** `CHUB.2IAM.*` vers `:3430` et `F_` détaché de la Jambe 2 (`jambe2Detachee: true`). |
 | **Goulet `CHUB` + flux SSE temps réel + corrélation `x-request-id` unifiés** et vérifications atomiques `4` schémas | **Non** (deux bus HTTP et deux flux SSE disjoints) | **Oui** — justifie un bus `m_http.mjs` partagé (Modes A, B ou C). |
-| **Livraison atomique « Plateforme nue DSI »** (`1` installation, `1` sauvegarde 3-2-1, `1` mise à jour `m_rechargerDepuis`) | **Non** (deux cycles de vie à synchroniser manuellement) | **Oui** — justifie la topologie unifiée pilotée par fichier JSON. |
+| **Livraison atomique « Plateforme nue DSI »** (`1` installation, `1` sauvegarde 3-2-1, `1` mise à jour `m_reloadFrom`) | **Non** (deux cycles de vie à synchroniser manuellement) | **Oui** — justifie la topologie unifiée pilotée par fichier JSON. |
 
 **Conclusion architecturale :** si un déploiement DSI n’a pas besoin de ces quatre apports unifiés — par exemple s’il préfère une tour de contrôle Jambe 2 physiquement isolée qui supervise plusieurs Jambes 1 distantes —, **le raccrochage fort n’est tout simplement pas activé**.
 

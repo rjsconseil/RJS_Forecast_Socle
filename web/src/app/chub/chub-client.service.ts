@@ -1,7 +1,8 @@
-import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, newRequestKey, toApiError } from '../core/api-error';
+import { CHUB_RESPONSE_HEADER, ChubContextService } from './chub-context.service';
 import { ChubFileHorsLigneService } from './chub-file-hors-ligne.service';
 
 /** Écriture qui ne change pas les données lues (lecture, aperçu, préférences déjà appliquées) : n'avance pas DataChanges. */
@@ -48,7 +49,7 @@ export interface ChubContexte {
   [cle: string]: unknown;
 }
 
-/** Enveloppe de pilotage CHUB (Classe 4 — sous-types normés `4a`..`4f` de `shared/moteur/m_flux.mjs`). */
+/** Enveloppe de pilotage CHUB (Classe 4 — sous-types normés `4a`..`4f` de `m_moteur/shared/m_flows.mjs`). */
 export interface ChubFluxPilotage {
   '4a'?: Record<string, unknown> | unknown[];
   '4b'?: Record<string, unknown> | unknown[];
@@ -160,8 +161,8 @@ function nettoyerEntree(entree?: Record<string, unknown> | null): Record<string,
   return Object.keys(out).length ? out : undefined;
 }
 
-function cleEnVol(demande: string, entree?: Record<string, unknown>, contexte?: ChubContexte): string {
-  return `${demande}|${JSON.stringify(entree ?? null)}|${JSON.stringify(contexte ?? null)}`;
+function cleEnVol(chubId: string, demande: string, entree?: Record<string, unknown>, contexte?: ChubContexte): string {
+  return `${chubId}|${demande}|${JSON.stringify(entree ?? null)}|${JSON.stringify(contexte ?? null)}`;
 }
 
 function nomFichierDisposition(disposition: string | null, secours: string): string {
@@ -182,6 +183,7 @@ function nomFichierDisposition(disposition: string | null, secours: string): str
 @Injectable({ providedIn: 'root' })
 export class ChubClient {
   private readonly http = inject(HttpClient);
+  private readonly chubContext = inject(ChubContextService);
   private readonly fileHorsLigne = inject(ChubFileHorsLigneService);
   private readonly effetsConnus = new Map<string, ChubEffet>();
   private readonly lecturesEnVol = new Map<string, Promise<unknown>>();
@@ -210,6 +212,11 @@ export class ChubClient {
     );
   }
 
+  private synchroniserChub(headers?: HttpHeaders | null): void {
+    const chub = headers?.get(CHUB_RESPONSE_HEADER)?.trim();
+    if (chub) this.chubContext.setChubId(chub);
+  }
+
   /** Envoie une demande normalisée au bus CHUB (`POST /api/chub/demande`) et renvoie l'enveloppe complète. */
   async demander<T = unknown>(
     demande: ChubDemande | string,
@@ -221,9 +228,13 @@ export class ChubClient {
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
     const effetConnu = this.effetsConnus.get(demande);
     const silent = options?.silent ?? (effetConnu === 'lecture' || effetConnu === 'apercu' || estDemandeSansEcriture(demande));
-    const httpOptions = { headers: CHUB_ENTETES, ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}) };
+    const httpOptions = {
+      observe: 'response' as const,
+      headers: CHUB_ENTETES,
+      ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}),
+    };
     try {
-      const res = await firstValueFrom(
+      const response = await firstValueFrom(
         this.http.post<ChubReponse<T>>(
           '/api/chub/demande',
           {
@@ -234,6 +245,8 @@ export class ChubClient {
           httpOptions,
         ),
       );
+      this.synchroniserChub(response?.headers);
+      const res = response.body as ChubReponse<T>;
       if (res?.effet) this.effetsConnus.set(demande, res.effet);
       if (this.indisponible()) {
         this.indisponible.set(false);
@@ -241,6 +254,7 @@ export class ChubClient {
       }
       return res;
     } catch (err) {
+      if (err instanceof HttpErrorResponse) this.synchroniserChub(err.headers);
       const apiErr = toApiError(err);
       if (apiErr.isNetwork) {
         this.indisponible.set(true);
@@ -258,7 +272,7 @@ export class ChubClient {
   ): Promise<T> {
     const cleanEntree = nettoyerEntree(entree);
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
-    const key = cleEnVol(demande, cleanEntree, cleanContexte);
+    const key = cleEnVol(this.chubContext.chubId(), demande, cleanEntree, cleanContexte);
     const active = this.lecturesEnVol.get(key) as Promise<T> | undefined;
     if (active) return active;
     const promise = this.demander<T>(demande, cleanEntree, cleanContexte, { silent: true })
@@ -402,12 +416,14 @@ export class ChubClient {
           },
         ),
       );
+      this.synchroniserChub(response?.headers);
       const blob = response.body ?? new Blob();
       const contentType = response.headers.get('content-type') || blob.type || 'application/octet-stream';
       const fallback = typeof cleanEntree?.['file'] === 'string' ? cleanEntree['file'] : 'export-chub.bin';
       const filename = nomFichierDisposition(response.headers.get('content-disposition'), fallback);
       return { blob, filename, contentType };
     } catch (err) {
+      if (err instanceof HttpErrorResponse) this.synchroniserChub(err.headers);
       throw toApiError(err);
     }
   }

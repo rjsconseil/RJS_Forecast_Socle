@@ -1,4 +1,4 @@
-// États et transitions verrouillées en PostgreSQL (M_etats + M_transitions, SQLSTATE 23514)
+// États et transitions verrouillées en PostgreSQL (M_states + M_transitions, SQLSTATE 23514)
 // pour l'application N3 « Suite Exploitation » (`exp`, Lot B / EXP-P1).
 
 export const EP_EXP_ETATS = Object.freeze([

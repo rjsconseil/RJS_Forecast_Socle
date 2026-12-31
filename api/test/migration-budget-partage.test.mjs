@@ -3,10 +3,10 @@
 // Puis celle de la 1.3, qui rangeait encore à part le cadre des cycles, les clôtures, les plafonds et la source d'un paiement.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, sqlEssai } from './helpers.mjs';
 

@@ -2,7 +2,7 @@
 titre: Les garde-fous
 chapeau: Une règle que personne ne vérifie finit par ne plus être vraie. Celles de ce manuel sont vérifiées par des programmes, à quatre moments, et un oubli s'arrête là où il naît.
 image: le contrôle technique, les voyants au tableau de bord et la révision de nuit
-pieces: `M_VIEW_garanties`, `M_VIEW_orphelins`, `m_nuit.mjs`, `M_empreintes`
+pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `m_night.mjs`, `M_fingerprints`
 ---
 ## Quatre moments
 
@@ -35,10 +35,10 @@ Tout cela est rejoué sur une machine neuve à chaque proposition de code. Rien 
 
 ## Quand on installe
 
-L'installation pose les garanties de la base, puis demande à PostgreSQL de les vérifier une par une sur les données présentes. La vue `M_VIEW_garanties` en donne la liste et l'état : 242 au 25 décembre 2026, toutes validées. La vue `M_VIEW_orphelins` cherche les lignes qui montreraient un objet disparu.
+L'installation pose les garanties de la base, puis demande à PostgreSQL de les vérifier une par une sur les données présentes. La vue `M_VIEW_guarantees` en donne la liste et l'état : 242 au 25 décembre 2026, toutes validées. La vue `M_VIEW_orphans` cherche les lignes qui montreraient un objet disparu.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_VIEW_garanties` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphelins` (`PF-J1M-0460` · `PF-J2M-0471`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphans` (`PF-J1M-0460` · `PF-J2M-0471`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Quand on démarre
@@ -66,7 +66,7 @@ Chaque règle a son contrôle, et chaque sauvegarde a été relue. Ce qui n'est 
 :::
 
 :::detail
-**La liste des contrôles et la façon de les lancer :** RJSF-GD-01. **Les travaux de la nuit, leur compte rendu et que faire en cas d'alerte :** RJSF-MX-01. **Dans le code :** `scripts/controle-*.mjs`, `scripts/exploitation/nuit.mjs`, `.github/workflows/ci.yml`.
+**La liste des contrôles et la façon de les lancer :** RJSF-MD-01, chapitre 9 et annexe B. **Les travaux de la nuit, leur compte rendu et que faire en cas d'alerte :** RJSF-ME-02. **Dans le code :** `scripts/controle-*.mjs`, `scripts/exploitation/nuit.mjs`, `.github/workflows/ci.yml`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

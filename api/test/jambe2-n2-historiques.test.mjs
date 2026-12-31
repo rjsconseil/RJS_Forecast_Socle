@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES, MOTEURS_SECONDAIRES_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import {
@@ -24,7 +24,7 @@ import {
   detacherHoteSecondaireFinancement,
   schemaFinancementDe,
 } from '../../base-de-donnees/installation/financement.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Financement F_ détaché et dédié à la Jambe 1', async () => {
   const base = await ouvrirBaseEssai();
@@ -67,7 +67,7 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
       assert.equal(verifM2.financementDetache, true);
       assert.equal(verifM2.anomalies, 0);
       assert.ok(verifM2.tables >= 75, `Attendu >= 75 tables dans M_tables du Moteur #2 (reçu ${verifM2.tables})`);
-      assert.ok(verifM2.lectures >= 20, `Attendu >= 20 lectures nommées dans M_lectures du Moteur #2 (reçu ${verifM2.lectures})`);
+      assert.ok(verifM2.lectures >= 20, `Attendu >= 20 lectures nommées dans M_readings du Moteur #2 (reçu ${verifM2.lectures})`);
 
       const { rows: [fInt] } = await c.query(`SELECT count(*)::int AS n FROM "${schemaFinancement}"."F_VIEW_integrity"`);
       assert.equal(fInt.n, 0, 'F_VIEW_integrity doit remonter 0 anomalie sur le schéma Financement dédié Jambe 1');
