@@ -6,7 +6,8 @@ des changements gardent les noms de leur date : s'y reporter avec cette table.
 
 - **Dossiers** : `api/src/moteur/` → `m_moteur/api/`, `shared/moteur/` → `m_moteur/shared/`,
   `base-de-donnees/moteur/` → `m_moteur/base-de-donnees/`.
-- **Base** : `npm run base:mettre-a-jour` reprend les données d'une base aux anciens noms (`M_TABLE_RENAMES` dans
+- **Base existante, sur place** : `npm run base:renommer-moteur`, site arrêté (voir [base-de-donnees/README.md](../../base-de-donnees/README.md)).
+- **Base rechargée** : `npm run base:mettre-a-jour` reprend les données d'une base aux anciens noms (`M_TABLE_RENAMES` dans
   [m_tables.mjs](../../m_moteur/base-de-donnees/m_tables.mjs)).
 - **Gardent leur nom** : les cinq tables `REG_*` et `SY_creation_requests` (le programme du moteur), les colonnes des tables
   `M_*` (`cle`, `libelle`, `lanceLe`…), les noms JavaScript sans préfixe `m_` et les commentaires.

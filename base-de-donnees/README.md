@@ -38,6 +38,7 @@ npm run base:sauvegarder      # .dump + empreinte dans base-de-donnees/sauvegard
 npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont pas encore
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
+npm run base:renommer-moteur  # une seule fois, le site arrêté : anciens noms français du moteur → anglais, sur place, sans recopier les données
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
 npm run base:nettoyer         # purge M_runs (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
@@ -56,6 +57,10 @@ disque non chiffré. `base:copier -- --dossier <chemin>` copie aussi les sauvega
 `base:eprouver` prouve que la copie est utilisable, sans toucher à la base du site : il la restaure avec
 `deploy/restore-pg.sh` dans une base jetable et compare toutes les tables. Les anciennes sauvegardes `.sql` se relisent
 avec `psql` sur une base vide.
+
+`base:renommer-moteur` (grosse base aux anciens noms français du moteur) : sauvegarde, base modèle vide `<base>_modele` installée à
+côté, renommage dans une seule transaction, comparaison de la structure avec le modèle, puis suppression du modèle. Au moindre écart,
+rien n'est changé. Les formules réglées et toutes les données restent en place.
 
 `base:mettre-a-jour` :
 

@@ -31,11 +31,11 @@ test('B.3 · installation modulaire fichier par fichier : un socle N1+N2 sans ap
     '06-echeances.sql',
     '10-financement-fn.sql',
     '19-budget-partage.sql',
+    'm_caps.sql',
+    'm_core.sql',
     'm_cycles.sql',
     'm_envelopes.sql',
     'm_extensions_sql.mjs',
-    'm_core.sql',
-    'm_caps.sql',
     'm_primitives.sql',
     'm_time.sql',
   ]);
