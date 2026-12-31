@@ -327,7 +327,7 @@ export interface BpmLifeManagement {
   budgetType: { empty: boolean; averageIncomeCents: number; averageChargeCents: number; averageNetCents: number; byNature: { indispensable: number; courante: number } };
   directives: { savingsCents: number | null; provisionsCents: number | null; availableCents: number | null; weeklyCents: number | null };
   dueSoon: { incomeCount: number; chargeCount: number; incomeCents: number; chargeCents: number; from: string; to: string; lines: LifeLine[]; lateCount: number; projectCount?: number };
-  /** Le parcours du cycle, lu tel quel : l'état de chaque étape et la prochaine à faire (api/src/modules/bpm/parcours.mjs). */
+  /** Le parcours du cycle, lu tel quel : l'état de chaque étape et la prochaine à faire (api/src/modules/mon-projet-de-vie/parcours.mjs). */
   parcours: LifeParcours;
   essentials: { parameter: string; refs: string[]; labels: string[] };
 }

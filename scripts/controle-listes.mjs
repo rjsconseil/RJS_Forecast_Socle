@@ -1,5 +1,5 @@
 // Contrôle des listes : une liste de valeurs dont le code dépend (statuts, natures, catégories…) se déclare une fois
-// dans les listes système (api/src/socle/listes-systeme.mjs et web/src/app/core/listes.ts) ; ses libellés et son
+// dans les listes système (m_moteur/api/m_settings/m_system_lists.mjs et web/src/app/core/listes.ts) ; ses libellés et son
 // ordre se règlent alors dans Réglages › Formats et listes. Un tableau de libellés écrit en dur dans un module ou un
 // écran échappe au réglage.
 //   npm run controle:listes                 liste les tables de libellés écrites en dur
@@ -53,7 +53,7 @@ export const plafond = () => !fs.existsSync(PLAFOND_PATH) ? Infinity : JSON.pars
 export function verifier(releve = releveListes()) {
   const max = plafond();
   return releve.length > max
-    ? [`${releve.length} tables de libellés écrites en dur, plus que le plafond (${max}). Déclare la liste dans les listes système (api/src/socle/listes-systeme.mjs et web/src/app/core/listes.ts) et lis-la avec listeSysteme(…) / listeDuSite(…).`]
+    ? [`${releve.length} tables de libellés écrites en dur, plus que le plafond (${max}). Déclare la liste dans les listes système (m_moteur/api/m_settings/m_system_lists.mjs et web/src/app/core/listes.ts) et lis-la avec listeSysteme(…) / listeDuSite(…).`]
     : [];
 }
 

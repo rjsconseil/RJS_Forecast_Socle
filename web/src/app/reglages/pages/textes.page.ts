@@ -59,7 +59,7 @@ export function chiffresDuTexte(d: RjsfTexte | null) {
  * Réglages › RJSF Texte Management (RJS Forecast Texte Management) : la page de la fonctionnalité transverse qui écrit
  * les phrases du site. À gauche, le moteur (les trous possibles, un essai en direct, ses réglages) et le dictionnaire du
  * socle qu'il emploie ; à droite, les situations où le site choisit une phrase selon le cas ; dessous, les textes de
- * l'interface, réglables un par un. Le moteur est le même que celui du serveur (api/src/socle/rjsf-texte/moteur.mjs).
+ * l'interface, réglables un par un. Le moteur est le même que celui du serveur (m_moteur/shared/m_text.mjs).
  */
 @Component({
   selector: 'astra-reglages-textes',

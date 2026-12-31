@@ -65,7 +65,13 @@ test('Renommage sur place : données et formules réglées gardées, structure d
     // Un reste connu d'une ancienne version est laissé en place et signalé, sans bloquer.
     await c.query(`CREATE FUNCTION public."FUNC_FN_trig_recompile_moteur"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$`);
 
+    // Un moteur de Financement installé dans une autre version est remis à niveau dans la même opération, données gardées.
+    await c.query(`INSERT INTO "Financement"."F_envelopes" (id, user_id, revision) VALUES ('env_essai', 'usr_essai', 1)`);
+    await c.query(`CREATE OR REPLACE FUNCTION "Financement"."F_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT '1.0.0+ancienne'::text $$`);
+
     const report = await renameEngine(c, reference);
+    assert.deepEqual(report.financing.map(({ schema, previous }) => [schema, previous]), [['Financement', '1.0.0+ancienne']]);
+    assert.equal(Object.values((await c.query(`SELECT count(*)::int FROM "Financement"."F_envelopes" WHERE id = 'env_essai'`)).rows[0])[0], 1);
     assert.deepEqual(report.leftovers, ['fonction public.FUNC_FN_trig_recompile_moteur()']);
     assert.equal(report.renamed, true);
     assert.ok(report.customFormulas.length > 0 && report.customFormulas.every((key) => key.startsWith('fonction public.FUNC_')), report.customFormulas.join());

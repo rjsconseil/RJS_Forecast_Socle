@@ -261,7 +261,7 @@ export const CHUB_CATALOGUE = Object.freeze([
   d('CHUB.AA.COLLECTION.DETAIL.LIRE', 'applications', 'applications', 'GET', '/api/aa/:app/:collection/:id', 'aa', { projection: PROJECTION_AA_DETAIL }),
   d('CHUB.AA.COLLECTION.MODIFIER', 'applications', 'applications', 'PUT', '/api/aa/:app/:collection/:id', 'aa', { revision: true, projection: PROJECTION_AA_ITEM }),
 
-  // Domaine 20 et suivants — Middlewares N2 d'exploitation (`exploitation/index.mjs`) et applications N3 inscrites.
+  // Domaine 20 et suivants — Middlewares N2 d'exploitation (`api/src/modules/exploitation/index.mjs`) et applications N3 inscrites.
   ...demandesMiddlewaresExploitation,
   ...demandesDesApplications,
 ]);

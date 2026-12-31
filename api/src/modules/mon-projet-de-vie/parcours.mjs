@@ -1,6 +1,6 @@
 // BPM — le parcours du cycle en cinq étapes : préparer, vivre, mener ses projets, clôturer, faire grandir le patrimoine.
 // Lecture seule, tirée des volets du projet de vie (life.mjs) via le cadre unique `evaluerDiagnostic`
-// (`shared/diagnostics.mjs` / table `PARAM_diagnostics`) : pour chaque étape, son état (à faire, à surveiller, à jour),
+// (`shared/produit/diagnostics.mjs` / table `PARAM_diagnostics`) : pour chaque étape, son état (à faire, à surveiller, à jour),
 // la phrase qui dit pourquoi (RJSF TM, famille « Messages : parcours du cycle ») et un nombre quand il y en a un ; puis
 // la prochaine étape à faire. Les écrans lisent ce bloc tel quel : aucun état ni aucune priorité ne se calcule à l'écran.
 // Générique : il sert toute interface bâtie sur BPM (BPM-Astra, Mon projet de vie…).

@@ -61,7 +61,8 @@ avec `psql` sur une base vide.
 
 `base:renommer-moteur` (grosse base aux anciens noms français du moteur) : sauvegarde, base modèle vide `<base>_modele` installée à
 côté, renommage dans une seule transaction, comparaison de la structure avec le modèle, puis suppression du modèle. Au moindre écart,
-rien n'est changé. Les formules réglées et toutes les données restent en place.
+rien n'est changé. Les formules réglées et toutes les données restent en place. Un moteur de Financement installé dans une autre version
+est remis à niveau dans la même transaction, données gardées.
 `-- --sans-sauvegarde` ne garde que l'ancienne structure (quelques Mo, aucune donnée), pour une base trop grosse pour le disque.
 
 `base:mettre-a-jour` :

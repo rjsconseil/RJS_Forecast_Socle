@@ -1,7 +1,7 @@
 // Règle « l'API ne fait qu'ajouter » (11/12/2026) : plusieurs interfaces (dont l'archive BPM-Astra) parlent au même
 // back office ; on ajoute des routes et des champs, on n'en retire ni n'en renomme jamais un. Ce module repère les
 // retraits entre deux photos : routes de l'API (api/test/contrat/routes-api.json) et champs des réponses de recette
-// (web/src/app/bpm/testing/api-fixtures.json).
+// (web/src/app/mon-projet-de-vie/testing/api-fixtures.json).
 
 /** Les routes présentes avant et absentes maintenant (« MÉTHODE /api/… »), tous modules confondus. */
 export function routesRetirees(avant, maintenant) {

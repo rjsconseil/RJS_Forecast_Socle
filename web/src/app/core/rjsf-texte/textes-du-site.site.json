@@ -1,5 +1,5 @@
 {
- "$commentaire": "Généré par « npm run textes:site » depuis api/src/socle/rjsf-texte/contenus/standard/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.",
+ "$commentaire": "Généré par « npm run textes:site » depuis api/src/produit/textes/contenus/standard/textes-du-site.json : ne pas modifier à la main. Clé → texte d’origine, tel que le site l’embarque.",
  "textes": {
   "meteo.regle.orageUn": "Un signal en alerte ou plus.",
   "meteo.regle.oragePlusieurs": "{seuil} signaux en alerte ou plus.",

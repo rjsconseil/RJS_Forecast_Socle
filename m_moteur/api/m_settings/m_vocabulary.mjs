@@ -1,7 +1,7 @@
 // Vocabulaire de RJS_Forecast (Réglages › Vocabulaire) : les mots qui ont, dans le site, le sens que RJS_Forecast
 // leur donne (un « poste », un « cycle », une « enveloppe »… ne veulent pas dire ici ce qu'ils disent ailleurs), et
 // les verbes des boutons (un verbe, un sens). Paramètres globaux du grand noyau, lus par le serveur et par le site.
-// Les valeurs d'origine reprennent le lore (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
+// Les valeurs d'origine reprennent le lore (docs/archives/historique-2026-11/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
 // Les mots refusés d'un mot (au singulier comme au pluriel) et les verbes écartés sont contrôlés dans les sources
 // par `npm run vocabulaire`.
 import { existsSync, readFileSync } from 'node:fs';
@@ -12,8 +12,8 @@ export const MOTS_PARAMETER = 'vocabulaire.mots';
 export const VERBES_PARAMETER = 'vocabulaire.verbes';
 
 // Le dictionnaire du socle d'origine (mots, clés stables, genres) est une donnée de RJSF Texte Management :
-// api/src/socle/rjsf-texte/contenus/standard/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
-// (docs/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
+// shared/rjsf-texte/dictionnaire-du-socle.json, lu aussi par le site. Les valeurs d'origine reprennent le lore
+// (docs/archives/historique-2026-11/LORE-BPM.md) et les règles validées par Roosevelt (1/12/2026).
 const DICTIONNAIRE_URL = new URL('../../../shared/rjsf-texte/dictionnaire-du-socle.json', import.meta.url);
 const DICTIONNAIRE = existsSync(DICTIONNAIRE_URL)
   ? JSON.parse(readFileSync(DICTIONNAIRE_URL, 'utf8'))

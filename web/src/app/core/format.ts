@@ -121,7 +121,8 @@ const NNBSP = '\u202f';
 
 /** Nombre selon les formats réglés (séparateurs), avec `min` à `max` décimales. */
 export function formatNumber(value: number, max: number, min = max): string {
-  const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value);
+  const raw = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true }).format(value)
+    .replace(/^-(?=[0.,]+$)/, ''); // un montant arrondi à zéro ne garde pas son moins (« -0 € »)
   const group = formats.separateurMilliers === 'espace' ? NNBSP : formats.separateurMilliers === 'point' ? '.' : '';
   return raw.replace(/,/g, '\u0000').replace('.', formats.separateurDecimal).replace(/\u0000/g, group).replace('-', '−');
 }

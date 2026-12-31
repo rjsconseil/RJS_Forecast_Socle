@@ -17,7 +17,10 @@ export const FORMAT_PARAMETERS = [
     label: 'Pourcentages : décimales au plus', description: 'Nombre maximal de décimales des pourcentages (20,5 % avec 1).' },
   { key: 'format.separateur.decimal', field: 'separateurDecimal', type: 'text', default: ',', choix: [{ value: ',', label: 'Virgule (20,5)' }, { value: '.', label: 'Point (20.5)' }],
     label: 'Séparateur décimal', description: 'Virgule (« 20,5 ») ou point (« 20.5 »).',
-    validate: (v) => { if (![',', '.'].includes(v)) fail('VALIDATION', 'Séparateur décimal : « , » ou « . ».', { field: 'value' }); } },
+    validate: (v, state, socle) => {
+      if (![',', '.'].includes(v)) fail('VALIDATION', 'Séparateur décimal : « , » ou « . ».', { field: 'value' });
+      if (v === '.' && socle.parameters.value(state, 'format.separateur.milliers') === 'point') fail('VALIDATION', 'Le point est déjà le séparateur des milliers.', { field: 'value' });
+    } },
   { key: 'format.separateur.milliers', field: 'separateurMilliers', type: 'text', default: 'espace', choix: [{ value: 'espace', label: 'Espace (10 266)' }, { value: 'aucun', label: 'Aucun (10266)' }, { value: 'point', label: 'Point (10.266)' }],
     label: 'Séparateur des milliers', description: 'Espace (« 10 266 »), aucun (« 10266 ») ou point (« 10.266 »).',
     validate: (v, state, socle) => {
