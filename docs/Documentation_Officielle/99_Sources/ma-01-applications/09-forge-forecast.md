@@ -11,6 +11,6 @@ chapeau: L'atelier qui prépare une application, ses services et leurs numéros 
 | `/forge/manuel` | Le mode d'emploi vivant |
 | `/forge/journal-2iam` | Les actions faites par numéro |
 
-Chaque fabrication passe par trois temps : une simulation, un contrôle, puis l'écriture. La Forge n'écrit que dans son dossier de travail ; rien n'arrive dans la plateforme sans une PR.
+Chaque fabrication passe par trois temps : une simulation, un contrôle, puis l'écriture. La Forge écrit directement dans le dossier où tourne le site, sans copie de travail. Elle refuse d'y toucher au moteur du site, à ses applications grand public et au catalogue des demandes. Ce qu'elle écrit reste local : pour le garder et le partager, il faut le relire, puis passer par une PR.
 
 Son usage pas à pas est dans {{MD-01 § 11}}. Les douze fabriques prévues n'existent pas encore : {{ST-01 § 3}}.

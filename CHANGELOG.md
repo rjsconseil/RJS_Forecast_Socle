@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Manuels corrigés sur 2IAM, la Forge et l'installation — 1er janvier 2027
+
+- **2IAM (`RJSF-MR-03`)** : l'exemple qui crée un objectif était refusé par le serveur ; il est remplacé par un exemple essayé. Le manuel dit où lire le résultat, à quoi sert chaque clé, et comment charger les numéros après une installation neuve.
+- **Forge (`RJSF-MA-01`, `RJSF-MD-01`)** : elle écrit dans le dossier du site, un fichier après l'autre, et prépare une application sans la terminer. Ces limites et la décision à prendre sont dans `RJSF-ST-01`.
+- **Installation (`RJSF-ME-01`, `RJSF-MD-01`, guide d'exploitation, déploiement)** : `npm run base:installer` installe déjà les cinq schémas ; lancer ensuite `base:installer:jambe2` échouait.
+- Aucun changement du site ni de la base.
+
 ## Socle — L'historique réuni dans `docs/archives` — 1er janvier 2027
 
 - `docs/` ne montre plus que la documentation officielle, les textes techniques liés au code et un seul dossier d'historique : les dossiers de départ, les relevés des livraisons et les notes des versions 1.0 à 1.3 rejoignent [`docs/archives/`](docs/archives/). Rien n'est supprimé, les liens suivent.

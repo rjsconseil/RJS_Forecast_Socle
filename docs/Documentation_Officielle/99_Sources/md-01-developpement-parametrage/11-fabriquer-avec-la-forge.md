@@ -17,10 +17,18 @@ Vingt-quatre demandes `CHUB.DEV.*` portent ces écrans. Cinq lignes de fabricati
 ## Trois temps obligatoires
 
 1. **Simuler.** La Forge liste les fichiers et les objets touchés et signale les collisions de nom, de table ou de port.
-2. **Écrire.** Tout est écrit d'un bloc, ou rien.
+2. **Écrire.** Les fichiers sont écrits un par un, dans le dossier où tourne le site. Seule la topologie est remplacée d'un coup.
 3. **Vérifier.** Les contrôles habituels passent sur le résultat, comme pour du code écrit à la main.
 
-Un fichier scellé du CHUB principal ne peut pas être modifié par la Forge.
+En fabriquant une application, la Forge refuse d'écrire dans le moteur du site, dans ses applications grand public et dans le catalogue des demandes.
+
+:::attention Une écriture interrompue laisse des fichiers
+Rien n'est annulé si l'écriture s'arrête au milieu. Partir d'un dossier sans modification en cours (`git status`), sur une branche à part ou dans un second dossier de travail. En cas d'échec, Git montre ce qui a été écrit et permet de revenir en arrière.
+:::
+
+## Ce qui reste à faire à la main
+
+La Forge prépare une application, elle ne la termine pas. Pour une application, elle écrit la liste de ses services, son manuel 2IAM et, si on le demande, un module par service et un pour l'application. Il reste à écrire les tables et leur SQL, les écrans, puis à inscrire l'application (chapitre 3).
 
 :::attention Réglages sans effet
 L'écran `/forge/chub` accepte un nombre d'instances pour la jambe 2 et des cellules. La plateforme ne les applique pas encore. La simulation le signale.

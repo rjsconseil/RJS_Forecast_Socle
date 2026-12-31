@@ -92,7 +92,7 @@ Le site (`scripts/site-server.mjs`) :
 
 ## 3. Étapes
 
-1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V3.0 : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, puis `npm run base:installer:chub` pour tout CHUB supplémentaire déclaré dans `chubs[]`, et `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
+1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (les cinq schémas), ajouter avec `npm run base:installer:chub` tout CHUB supplémentaire déclaré dans `chubs[]`, vérifier la topologie avec `npm run topologie:verifier`, et contrôler la base avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
 2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur une base vide, puis `npm run base:mettre-a-jour` si la version d'installation a évolué, et `npm run base:preparer` pour préchauffer les lots de calcul.
 3. Construire le site : `npm ci && npm ci --prefix web && npm run build` (produit `web/dist/` et `api/generated/socle-manifest.json`).
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
