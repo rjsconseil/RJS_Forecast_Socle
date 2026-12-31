@@ -54,6 +54,15 @@ Grâce à la relecture ciblée post-écriture (`planRelecture(..., cible)` + `lo
 `CHUB.ENTREE.CREER` (`PF-J1A-0101`) — Onglet(s) : `03b_J1_Apps_N3_Demo`.
 :::
 
+## Façade Multi-CHUB, piles parallèles et réplicas sticky
+
+Au-dessus du bus CHUB unitaire de chaque instance, la façade de la plateforme (`scripts/dispatcheur-bi-chub.mjs` en développement sur `:3400`, intégrée à `scripts/site-server.mjs` en production sur `:4300`) peut désormais piloter **autant de CHUB parallèles que déclarés** dans le bloc `chubs[]` de `api/data/plateforme-topologie.json` (PR `#360`, guide `docs/socle/MULTI-CHUB.md`) :
+
+- **Résolution du CHUB avant routage** : adresse `/api/c/<id>/…` (refus `404` si inconnu), sinon en-tête `x-rjs-chub`, sinon cookie porte `rjs_chub` (posé par `GET /api/c/<id>/enter?to=/…`), sinon CHUB principal (`jambe1`).
+- **Isolation totale des sessions** : chaque CHUB supplémentaire utilise son propre cookie `rjs_session_<id>` (le principal conserve `rjs_session`) ; un même navigateur peut rester connecté à plusieurs CHUB à la fois sans fuite de session.
+- **Montée en charge horizontale par réplicas sticky** : un même CHUB peut tourner sur plusieurs instances (`replicas`) partageant sa base, avec affinité de session calculée par hachage FNV-1a sur le cookie du CHUB.
+- **Indépendance de la Jambe 2** : la Jambe 2 d'exploitation (`:3420`) ne lit la table SQL d'aucun CHUB ; elle résout les comptes via l'annuaire signé HMAC-SHA256 `shared/exploitation/identity-directory.mjs` (`GET /internal/identity/v1/<userId>`) et continue de servir ses comptes déjà projetés même si un ou tous les CHUB sont arrêtés.
+
 ## Cycle de vie complet d'une écriture
 
 {{figure: cycle-vie-requete | Trajet bout-en-bout d'une mutation utilisateur de l'interface jusqu'à la mise à jour temps réel des autres onglets. :: Chaque étape reste traçable et atomique.}}

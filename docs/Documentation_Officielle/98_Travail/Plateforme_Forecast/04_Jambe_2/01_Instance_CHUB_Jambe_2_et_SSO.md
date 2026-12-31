@@ -1,9 +1,9 @@
-# Jambe 2 · Instance CHUB #2 & Projecteur SSO Zéro-Secret (`serveur-jambe2.mjs`)
+# Jambe 2 · Instance Autonome & Annuaire Signé d’Identités (`serveur-jambe2.mjs`)
 
 > **Clé Pivot de l’élément** : `PF-J2I-0001` .. `PF-J2I-0003` (onglet Excel : `04a_J2_CHUB_Instance_SSO` dans `00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx`)  
-> **Position dans l’architecture** : Jambe 2 · Porte d’entrée dédiée (port `:3420` · `"Program"` + `"Operations"` · **Financement détaché**, `jambe2Detachee: true`, `prefixeJambe2: null`)  
-> **Périmètre** : Lanceur autonome CHUB #2 (`filtrerModulesJambe2()` retirant `financement`/`budget`/`patrimoine`), projection SSO zéro-secret depuis la Jambe 1 et contexte HTTP 2IAM (`executerDansContexteHttp2iam`, relais vers Pivot Autonome 2IAM `:3430` pour 8/13 demandes `CHUB.2IAM.*`).  
-> **Inventaire** : **1 fichiers** (1 code/config · 0 SQL) · **3 objets & fonctions code**.
+> **Position dans l’architecture** : Jambe 2 · Plateforme d’Exploitation & Forge **indépendante de tout CHUB** (port `:3420` · `"Program"` + `"Operations"` · **0 lecture SQL sur les CHUB**, **Financement détaché**, `jambe2Detachee: true`, `prefixeJambe2: null`)  
+> **Périmètre** : Lanceur autonome Jambe 2 (`filtrerModulesJambe2()` retirant `financement`/`budget`/`patrimoine`), résolution des comptes via **l’annuaire signé HMAC-SHA256** (`shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`, tolérance totale à l’arrêt d’un ou de tous les CHUB, `<chubId>:<email>`, `keepRoles`, coalescing anti-concurrence sur premier accès) et contexte HTTP 2IAM (`executerDansContexteHttp2iam`, **13/13** demandes `CHUB.2IAM.*` servies directement par le Pivot Autonome 2IAM `:3430`, PR `#358` & `#360`).  
+> **Inventaire** : **2 fichiers** (`scripts/serveur-jambe2.mjs`, `shared/exploitation/identity-directory.mjs`) · **3 objets & fonctions historiques `PF-J2I-*`** + module annuaire signé.
 
 ---
 
@@ -11,7 +11,8 @@
 
 | Fichier (code ou SQL) | Type | Portée | Statut Gel J1 | Objets / Fonctions | Rôle résumé |
 | :--- | :--- | :--- | :--- | ---: | :--- |
-| `scripts/serveur-jambe2.mjs` | MJS | Spécifique Jambe 2 | Ouvert | 3 | Lanceur dédié à l'Instance CHUB #2 (Plateforme Forecast d'Exploitation — Jambe 2 : Moteur #2 `"Program"` + `"Operations"`, **sans Moteur de Financement** via `filtrerModulesJambe2()` — `financement.jambe2Detachee: true`, zéro préfixe `j2::`, contexte HTTP 2IAM `executerDansContexteHttp2iam` vers le Pivot Autonome `:3430`). |
+| `scripts/serveur-jambe2.mjs` | MJS | Spécifique Jambe 2 | Ouvert | 3 | Lanceur dédié à la Jambe 2 (`"Program"` + `"Operations"`, **indépendante de tout CHUB** via `createIdentityDirectory` / `httpIdentitySource`, **sans Moteur de Financement** via `filtrerModulesJambe2()`, coalescing sur premier accès SSO concurrent, contexte HTTP 2IAM `executerDansContexteHttp2iam` ; repli `sqlIdentitySource` uniquement si `schemaJambe1` est explicitement fourni en test ou sans `SOCLE_AUTH_SECRET`). |
+| `shared/exploitation/identity-directory.mjs` | MJS | Annuaire Signé (PR `#360`) | Ouvert | — | Seul lien entre la Jambe 2 et les CHUB : `createIdentityResponder` (côté CHUB, route `/internal/identity/v1/<userId>`), `createIdentityDirectory`, `httpIdentitySource`, `signIdentityQuery` / `verifyIdentityQuery` (HMAC-SHA256 `rjs-identity-directory-v1`, fenêtre 60 s, zéro secret transmis). |
 
 ---
 
@@ -31,15 +32,15 @@
 
 ## 3. Catalogue organisé de haut en bas (Colonne 1 = Clé Pivot identique au `.xlsx`)
 
-### 3.1 Cycle de Vie de l’Instance CHUB #2 Autonome (port 3420) (1)
+### 3.1 Cycle de Vie de l’Instance Jambe 2 Autonome (port 3420) (1)
 
 | Clé Pivot | Nom de l’objet / fonction | Nature | Portée & Réutilisation | Fichier code / SQL | Signature / Rôle |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PF-J2I-0001` | `demarrerServeurJambe2` | Fonction async exportée | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | `({…})` — Crée et démarre l'instance HTTP CHUB #2 (`:3420`, réutilisable en CLI comme en tests PG 17) : filtre les modules via `filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME)` (excluant `financement`, `budget`, `patrimoine` — zéro accès `j2::`), configure `socle.config.moteur2iam` vers la passerelle Bi-CHUB `:3400` / Pivot Autonome 2IAM `:3430` (8/13 demandes `CHUB.2IAM.*` routées en priorité vers `:3430`), enveloppe chaque requête dans `executerDansContexteHttp2iam()` (`x-rjs-2iam-hop`, `pool2iam`, `fermerPontsLive2iam`). |
+| `PF-J2I-0001` | `demarrerServeurJambe2` | Fonction async exportée | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | `({…})` — Crée et démarre l'instance HTTP Jambe 2 (`:3420`, réutilisable en CLI comme en tests PG 17) : filtre les modules via `filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME)` (excluant `financement`, `budget`, `patrimoine`), raccorde `createIdentityDirectory` sur les CHUB actifs (indépendance totale vis-à-vis de tout CHUB), configure `socle.config.moteur2iam` vers le Pivot Autonome 2IAM `:3430` (**13/13 demandes `CHUB.2IAM.*`**), et enveloppe chaque requête dans `executerDansContexteHttp2iam()` (`x-rjs-2iam-hop`, `pool2iam`, `fermerPontsLive2iam`). |
 
-### 3.2 Projection SSO Zéro-Secret (Jambe 1 `public` → Jambe 2 `Program`) (2)
+### 3.2 Projection SSO via Annuaire Signé (zéro lecture SQL CHUB · PR `#360`) (2)
 
 | Clé Pivot | Nom de l’objet / fonction | Nature | Portée & Réutilisation | Fichier code / SQL | Signature / Rôle |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PF-J2I-0002` | `cookieOf` | Fonction interne | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | (header, name) |
-| `PF-J2I-0003` | `creerProjecteurSso` | Fonction interne | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | ({ socle, schemaJambe1, ttlMs = 30000 }) — Crée un projecteur SSO paresseux zéro-secret vers le Moteur #2 ('"Program"'). Lit uniquement les… |
+| `PF-J2I-0002` | `cookieOf` | Fonction interne | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | `(header, name)` |
+| `PF-J2I-0003` | `creerProjecteurSso` | Fonction interne | Spécifique Jambe 2 | `scripts/serveur-jambe2.mjs` | `({ socle, directory, schemaJambe1, ttlMs = 30000 })` — Projette paresseusement (avec coalescing anti-concurrence sur premier accès) les comptes vers `"Program"` via l’annuaire signé `identity-directory.mjs` (zéro secret, `<chubId>:<email>`, `keepRoles`, poursuite du service si un ou tous les CHUB sont arrêtés). |

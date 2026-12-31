@@ -6,7 +6,7 @@
 | **Public cible** | Développeurs back-office, front Angular, SQL et agents IA |
 | **Strates couvertes** | `S1` (SQL `M_`/`F_`) · `S2` (`m_shell`/`f_shell`) · `S3` (`N0`–`N3`) · `S4` (`CHUB`) · `S5` (Zone Tampon) · `S6` (Interfaces) |
 | **Statut** | **Officiel V2.0** — Référence prescriptive alignée sur la Bible `0..11` et la topologie Bi-Jambe |
-| **Documents liés** | [Tome 10](../socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 5](../socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 11](../socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · [Tome 7](../socle/Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) |
+| **Documents liés** | [Plusieurs CHUB (`MULTI-CHUB.md`)](../socle/MULTI-CHUB.md) · [Tome 10](../socle/Tome10-DOCUMENTATION-CHUB-MOTEUR-ET-ARCHITECTURE-FORECAST-GPT.md) · [Tome 5](../socle/Tome5-DOCUMENTATION-CHUB-MOTEUR-ET-SECTIONS.md) · [Tome 11](../socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md) · [Tome 7](../socle/Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md) · [Tome 0](../socle/Tome0-DOCUMENTATION-CHUB.md) |
 
 ---
 
@@ -16,13 +16,14 @@
 - **Outils requis** : Node.js `>= 22.22`, PostgreSQL `17` (local `17.x`, ou `>= 16` minimum), Git, et Playwright Chromium (`npx playwright-core install chromium`) pour les scénarios E2E.
 - **Règle d'or absolue** : **ne jamais lancer tests, jeux d'essai ou certification sur la base réelle du site** (`rjs_forecast`, pointée par `api/data/site.env`). Travailler dans un worktree dédié (`RJS_Forecast_Travail/`) ou avec `SOCLE_PG_URL_ESSAIS` pointant vers une base jetable dédiée (`socle_test`) où chaque test crée puis détruit son propre schéma `essai_<uuid>`.
 
-> **Architecture V2.0 Bi-Jambe PG 17 (6 ports & 3 moteurs)** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) avec 6 ports locaux :
+> **Architecture V2.0 Multi-CHUB & Jambe 2 indépendante (PR `#358` & `#360`, voir [`MULTI-CHUB.md`](../socle/MULTI-CHUB.md))** : la plateforme complète tourne en mode `bi-jambe` (`api/data/plateforme-topologie.json`) derrière une façade unique, avec autant de CHUB parallèles que souhaité (`chubs[]`) :
 > - `:4300` : site Angular / `site-server.mjs` ;
-> - `:3400` : dispatcheur Bi-CHUB (`scripts/dispatcheur-bi-chub.mjs`) ;
-> - `:3410` : **Jambe 1** (`serveur-jambe1.mjs`, schéma `public`, **gelée** sous garde `npm run controle:gel-jambe1`) ;
-> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`) ;
-> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`) ;
-> - `:3440` : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
+> - `:3400` : dispatcheur Multi-CHUB (`scripts/dispatcheur-bi-chub.mjs` — portes `/api/c/<id>/enter`, cookies de session isolés `rjs_session_<id>`, réplicas sticky FNV-1a) ;
+> - `:3410` *(+ réplicas)* : **CHUB principal** (`serveur-jambe1.mjs`, schéma `public`, **gelé** sous garde `npm run controle:gel-jambe1`) ;
+> - `<port>` *(0 à N CHUB dans `chubs[]`)* : **CHUB supplémentaires** (`scripts/serveur-chub.mjs`, lot d'apps filtré par `scripts/chub-modules.mjs`, schéma `chub_<id>` + copie propre `Financement_chub_<id>` installés par `npm run base:installer:chub`) ;
+> - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`), **indépendante de tout CHUB** via l'annuaire signé `shared/exploitation/identity-directory.mjs` ;
+> - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`, 13/13 demandes `CHUB.2IAM.*`) ;
+> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
 
 ```bash
 # 1. Installer les dépendances (racine + site Angular)
@@ -56,10 +57,10 @@ npm run api:check && npm run lint && npm run contrat && npm run controle:gel-jam
 flowchart TB
   S6["S6 · Interfaces Angular (Présentation pure)\nJ1 : mon-projet-de-vie/ · famille/ · financement/\nJ2 : programme/ · exp/ · forge/ · suite-cadre/"]
   S5["S5 · Coquille neutre (/forecast) & Zone Tampon\nplatform/tampon/ (creerRelaisEcran, champsVisibles)"]
-  S4["S4 · Goulet Bi-CHUB V2.0 (protocole 1.0.0 · :3400 / :4300)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger"]
-  S3["S3 · Modules Métier N0 → N3 (31 modules Bi-Jambe)\nJ1 (:3410 · 14 modules) · J2 (:3420 · 14 middlewares N2 ops-*/dev-* + 3 apps N3)"]
-  S2["S2 · Enveloppes Moteur N-1\napi/src/moteur/ (m_*) · f_moteur/ (:3440 · f_*) · 2m_moteur/ (:3430 · 2m_*)"]
-  S1["S1 · Cœur SQL PostgreSQL 17 (5 schémas)\npublic (M_*) · Program & Operations (PRG_*/EP_*) · Financement (F_*) · 2IAM (2M_*)"]
+  S4["S4 · Goulet Multi-CHUB V2.0 (protocole 1.0.0 · :3400 / :4300)\nPOST /api/chub/demande · GET /api/chub/flux · POST /api/chub/telecharger · /api/c/<id>/enter"]
+  S3["S3 · Modules Métier N0 → N3 (piles CHUB parallèles + Jambe 2 indépendante)\nCHUB principal (:3410) · CHUBs <id> (serveur-chub.mjs) · Jambe 2 (:3420 via annuaire signé)"]
+  S2["S2 · Enveloppes Moteur N-1\napi/src/moteur/ (m_*) · f_moteur/ (:3440 / par CHUB · f_*) · 2m_moteur/ (:3430 · 2m_*)"]
+  S1["S1 · Cœur SQL PostgreSQL 17 (5 schémas socles + 2 par CHUB)\npublic / chub_<id> (M_*) · Program & Operations (PRG_*/EP_*) · Financement[_<schema>] (F_*) · 2IAM (2M_*)"]
 
   S6 -->|"Props & événements (Frontière #1)"| S5
   S5 -->|"ChubClient uniquement (Porte #2)"| S4

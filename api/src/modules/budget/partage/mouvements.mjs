@@ -80,15 +80,15 @@ export function createMouvements(socle, acces, { nom, droits, projets, gestes, p
     // Un aperçu porte toujours sur la version présente : il n'en demande pas à la personne.
     const present = input.mouvementId && !m_parserCleOccurrence(input.mouvementId) ? { expectedRevision: acces.exiger(avant, ctx, 'operation', input.mouvementId).revision } : {};
     let ecrit = null;
-    const { draft } = await om.simulate(`${nom}ApercevoirMouvement`, ctx, input, (tx) => {
+    const { base: avantSim, draft } = await om.simulate(`${nom}ApercevoirMouvement`, ctx, input, (tx) => {
       ecrit = input.mouvementId ? appliquer(tx, ctx, 'regler', input.mouvementId, { ...input, ...present }) : saisir(tx, ctx, input);
       return {};
     });
     const tout = droits.voitTout(membre);
-    const [a, b] = [axes(avant, ecrit, tout), axes(draft, ecrit, tout)];
+    const [a, b] = [axes(avantSim, ecrit, tout), axes(draft, ecrit, tout)];
     return {
       mouvement: { nature: ecrit.nature, libelle: ecrit.libelle, montantCents: ecrit.montantRegleCents ?? ecrit.montantCents, datePrevue: ecrit.datePrevue, datePaiement: ecrit.datePaiement, dateImputation: ecrit.dateImputation, payeurId: ecrit.payeurId, source: ecrit.source },
-      decale: Boolean(ecrit.datePaiement && acces.cycleDuJour(avant, ecrit.datePaiement)?.cle !== b.cycle?.cle),
+      decale: Boolean(ecrit.datePaiement && acces.cycleDuJour(avantSim, ecrit.datePaiement)?.cle !== b.cycle?.cle),
       avant: a, apres: b,
     };
   }

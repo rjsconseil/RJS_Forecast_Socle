@@ -7,7 +7,7 @@ pieces: `M_app_signatures`, `M_app_groups`, `M_app_module_params`, `EP_OUT_tool_
 ---
 ## La seule différence fondamentale entre Jambe 1 et Jambe 2
 
-D’un point de vue purement technique, **la Plateforme Forecast (Jambe 1) et la Plateforme Forecast d’Exploitation (Jambe 2) reposent exactement sur le même moteur du site `M_` `3.0.0`**, la même couche `m_shell`, le même goulet `CHUB`, les mêmes principes `P1`–`P6` tout en opérant dans une topologie **Bi-CHUB 4/4 upstreams** complétée par deux **Pivots Autonomes hors-jambe** : **`2IAM`** (`:3430`, schéma `"2IAM"`) et **`Financement` `F_`** (`:3440`, Option 3A, rattaché exclusivement à la Jambe 1 et **détaché de la Jambe 2**, zéro préfixe `j2::`).
+D’un point de vue purement technique, **les piles CHUB métier (CHUB principal Jambe 1 et CHUB parallèles `chubs[]`) et la Plateforme Forecast d’Exploitation (Jambe 2) reposent exactement sur le même moteur du site `M_` `3.0.0`**, la même couche `m_shell`, le même goulet `CHUB`, les mêmes principes `P1`–`P6`, au sein d’une topologie **Multi-CHUB** (PR `#360`, guide `docs/socle/MULTI-CHUB.md`) où **la Jambe 2 ne dépend d’aucun CHUB** (résolution des comptes exclusivement via l’annuaire signé HMAC `shared/exploitation/identity-directory.mjs`), complétée par deux **Pivots Autonomes hors-jambe** : **`2IAM`** (`:3430`, schéma `"2IAM"`, **13/13** demandes `CHUB.2IAM.*`) et **`Financement` `F_`** (`:3440` + copie dédiée par CHUB, Option 3A, **détaché de la Jambe 2**, zéro préfixe `j2::`).
 
 Leur **unique différence fondamentale est leur vocation produit et leur contenu livré d’usine** :
 
@@ -15,9 +15,9 @@ Leur **unique différence fondamentale est leur vocation produit et leur contenu
 |---|---|---|
 | **Vocation** | Châssis applicatif souverain destiné à héberger les applications métier propres aux DSI. | Plateforme dédiée à la gouvernance, la maintenance, le MCO, la supervision et l’outillage complet de la plateforme. |
 | **Contenu livré en production** | **Livrée nue** (`M_ #1` + `11` modules `N0`–`N2` standards, `0` application N3 imposée ; `3` apps démo en mode `demo`). | **Livrée complète d’usine** : `8` N0–N2 filtrés (`filtrerModulesJambe2`, sans `financement`/`budget`/`patrimoine`), `14` N2 (`6 ops-*` + `8 dev-*`) et `3` N3 livrées (`programme`, `exp`, `forge` ; trajectoire cible `5` familles). |
-| **Schémas PostgreSQL 17** | `public` (`128` t.) → Pivot Autonome `"Financement"` (`:3440`, `31` t.) + Pivot `"2IAM"` (`:3430`). | `"Program"` (`98` t.) + `"Operations"` (`37` t. `EP_*`) = `135` t. (**détaché de `F_`**, zéro `j2::`) + Pivot `"2IAM"` (`:3430`). |
-| **Moteur & CHUB** | Moteur `#1` + CHUB #1 (`:3410`) + Pivots `:3430`/`:3440`. | Moteur `#2` + CHUB #2 (`:3420`, mode nominal `bi-jambe` actif `4/4` ; mode `jambe2-seule` optionnel). |
-| **Mode nominal & Garde-fou** | **Active** (mode nominal `bi-jambe` · garde-fou SHA-256 optionnel/rescellable sur `1 381` fichiers). | **Active** (`4/4` upstreams Bi-CHUB sains sur `/healthz`). |
+| **Schémas PostgreSQL 17** | `public` (**`129`** t.) → Pivot Autonome `"Financement"` (`:3440`, `31` t.) ; + `chub_<id>` & `Financement_chub_<id>` par CHUB parallèle + Pivot `"2IAM"` (`:3430`). | `"Program"` (`98` t.) + `"Operations"` (`37` t. `EP_*`) = `135` t. (**détaché de `F_`**, zéro `j2::`, **0 lecture SQL vers les CHUB**) + Pivot `"2IAM"` (`:3430`). |
+| **Moteur & CHUB** | Moteur `#1` + CHUB principal (`:3410`) + 0..N CHUB parallèles (`serveur-chub.mjs`) + Pivots `:3430`/`:3440`. | Moteur `#2` + instance Jambe 2 (`:3420`, **indépendante de tout CHUB** via annuaire signé `identity-directory.mjs`). |
+| **Mode nominal & Garde-fou** | **Active** (Multi-CHUB `chubs[]` · garde-fou SHA-256 optionnel/rescellable sur `1 381` fichiers). | **Active & résiliente** (continue de servir ses comptes projetés même si un ou tous les CHUB sont arrêtés). |
 
 {{figure: difference-jambe1-vs-jambe2 | Différence souveraine entre la Jambe 1 (Forecast livrée nue + démonstrations) et la Jambe 2 (Forecast d’Exploitation livrée complète). :: Les deux jambes partagent la même ingénierie M_ ; le Moteur Financement F_ (:3440) est détaché de la Jambe 2 (rattaché à Jambe 1) et le Moteur 2IAM (:3430) dessert les deux jambes en Pivot Autonome.}}
 

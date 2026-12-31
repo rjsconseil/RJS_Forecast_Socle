@@ -1,7 +1,7 @@
 ---
 titre: Panorama bi-jambe et coupe verticale en six strates
 courant: Panorama bi-jambe et six strates
-chapeau: Deux jambes actives bâties sur la même ingénierie de moteur (Bi-CHUB 4/4 : Jambe 1 :3410, Jambe 2 :3420) complétées par deux Pivots Autonomes hors-jambe (2IAM :3430 et Financement F_ :3440), pour livrer simultanément un châssis métier nu et une plateforme d’exploitation complète.
+chapeau: Autant de CHUB parallèles qu’on veut à piles complètes (principal :3410 + chubs[] via serveur-chub.mjs), une Jambe 2 d’exploitation totalement indépendante de tout CHUB (:3420, via annuaire signé HMAC) et deux Pivots Autonomes hors-jambe (2IAM :3430 et Financement F_ :3440 / par CHUB), pour livrer simultanément des châssis métier isolés et une plateforme d’exploitation complète.
 image: la plateforme globale vue de face (les deux jambes + F_ unique) puis en coupe verticale sur ses six strates identiques
 detail: Jambe 1 dans {{DA-01 § 1}} et {{DA-01 § 2}} ; Jambe 2 dans {{DA-02 § 1}} et {{DA-02 § 2}}
 ---
@@ -9,8 +9,9 @@ detail: Jambe 1 dans {{DA-01 § 1}} et {{DA-01 § 2}} ; Jambe 2 dans {{DA-02 § 
 
 {{figure: panorama-bi-jambe-complet | Panorama global de la plateforme RJS Forecast V2.0 : Jambe 1 nue (:3410), Jambe 2 d’exploitation complète (:3420) et deux Pivots Autonomes hors-jambe (2IAM :3430 et Financement F_ :3440). :: L’unique différence entre les deux jambes est leur vocation livrée : la Jambe 1 arrive nue pour accueillir les métiers du client ; la Jambe 2 arrive équipée de son outil maître de Pilotage et de toute sa suite d’outils d’exploitation.}}
 
-- **Zéro mélange des charges** : la supervision, le MCO nocturne et le pilotage tournent sur le Moteur `#2` (`:3420`) sans jamais ralentir le Moteur `#1` métier (`:3410`).
-- **Deux Pivots Autonomes hors-jambe (Bi-CHUB 4/4)** : le Moteur `F_` (`"Financement"`, Option 3A `:3440`, rattaché exclusivement à la Jambe 1 — **détaché de la Jambe 2**, sans préfixe `j2::`) et le Moteur `2IAM` (`"2IAM"`, Option B `:3430`, desservant BPM sur Jambe 1 et Forge sur Jambe 2) s’exécutent en processus autonomes hermétiques (`0` dépendance SQL externe).
+- **Autant de CHUB parallèles qu’on veut (`chubs[]`, PR `#360`, guide `docs/socle/MULTI-CHUB.md`)** : derrière une façade unique (`:3400` / `:4300`), chaque CHUB embarque sa **pile complète isolée** — son lot d’applications `N3`, ses services `N0`–`N2`, son schéma `M_` (`public` ou `chub_<id>`, sur la même base ou sa propre base `pgUrlEnv`), ses réplicas horizontaux sticky, sa session isolée (`rjs_session_<id>`) et **sa propre copie du Moteur de Financement** (`"Financement"` ou `"Financement_<schema>"`, avec service autonome optionnel `financing.servicePort`).
+- **Zéro mélange des charges & Jambe 2 indépendante de tout CHUB** : la supervision, le MCO nocturne, le pilotage Programme et la Forge tournent sur la Jambe 2 (`:3420`, `"Program"` + `"Operations"`), qui **ne lit la table SQL d’aucun CHUB** et interroge uniquement l’annuaire signé HMAC-SHA256 (`shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`). Si un CHUB — ou tous les CHUB — s’arrête, la Jambe 2 continue de servir ses comptes déjà projetés.
+- **Deux Pivots Autonomes hors-jambe** : le Moteur `F_` (`"Financement"`, Option 3A `:3440`, dupliqué par CHUB et **détaché de la Jambe 2**, `0` préfixe `j2::`) et le Moteur `2IAM` (`"2IAM"`, Option B `:3430`, servant **13/13 demandes `CHUB.2IAM.*`** unifiées, BPM + Forge) s’exécutent en processus autonomes hermétiques (`0` dépendance SQL externe).
 
 ## Même anatomie verticale en six strates sur les deux jambes
 

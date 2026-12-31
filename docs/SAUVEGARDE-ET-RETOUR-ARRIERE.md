@@ -1,6 +1,6 @@
 # Sauvegarder, restaurer, revenir en arrière
 
-Ce guide sert le jour où quelque chose va mal : une donnée perdue, une mise à jour à annuler. Toutes les commandes se lancent dans le dossier du site. Le socle a été éprouvé le 23 décembre 2026 sur une base d'essai (y compris depuis une sauvegarde plus ancienne) et actualisé le 30 décembre 2026 pour la topologie V2.0 bi-jambe + moteurs autonomes (`6` ports `:4300`, `:3400`, `:3410`, `:3420`, `:3430`, `:3440` et `5` schémas PostgreSQL 17 : `public`, `Program`, `Operations`, `Financement`, `2IAM`).
+Ce guide sert le jour où quelque chose va mal : une donnée perdue, une mise à jour à annuler. Toutes les commandes se lancent dans le dossier du site. Le socle a été éprouvé le 23 décembre 2026 sur une base d'essai (y compris depuis une sauvegarde plus ancienne) et actualisé le 31 décembre 2026 pour la topologie V2.0 Multi-CHUB + Jambe 2 indépendante + moteurs autonomes (`6` ports socles `:4300`, `:3400`, `:3410`, `:3420`, `:3430`, `:3440` + les ports des CHUB supplémentaires `chubs[]`, et `5` schémas socles PostgreSQL 17 : `public`, `Program`, `Operations`, `Financement`, `2IAM`, plus `chub_<id>` et `Financement_chub_<id>` par CHUB sur la même base).
 
 **La règle : rien n'est effacé.** On restaure toujours à côté, on compare, puis on échange les noms des bases. La base écartée reste disponible.
 
@@ -22,7 +22,7 @@ Chaque nuit à 3 h 30, le Mac fait seul ce travail, sans arrêter le site :
 4. il garde les 30 dernières sauvegardes de la nuit et retire les plus anciennes ;
 5. il prépare les calculs du jour, nettoie le cache expiré (`nettoyerCache` / `M_PROC_nettoyer_cache`) et archive le journal (`archiverJournal` / `M_PROC_archiver_journal`, rétention `moteur.journalRetentionJours`).
 
-> **Périmètre V2.0 de `npm run nuit`** : `scripts/exploitation/nuit.mjs` contrôle et sauvegarde la base principale `SOCLE_PG_URL` (`rjs_forecast`, qui contient les `5` schémas `public`, `Program`, `Operations`, `Financement`, `2IAM` en montage unifié, avec contrôle applicatif `public` + `Financement` via `verifier(url)`). Les contrôles spécifiques Jambe 2 / `2IAM` s'exécutent via `npm run base:verifier:jambe2` (et l'ordonnanceur MCO Jambe 2) ; si `SOCLE_PG_URL_EXP` ou `SOCLE_PG_URL_FINANCEMENT` pointent vers des bases PostgreSQL distinctes, elles doivent être sauvegardées et vérifiées séparément.
+> **Périmètre V2.0 Multi-CHUB de `npm run nuit` et `base:mettre-a-jour`** : `scripts/exploitation/nuit.mjs` contrôle et sauvegarde la base principale `SOCLE_PG_URL` (`rjs_forecast`, qui contient les `5` schémas socles `public`, `Program`, `Operations`, `Financement`, `2IAM` ainsi que tous les schémas `chub_<id>` et `Financement_chub_<id>` hébergés dans cette base). De même, `npm run base:mettre-a-jour` réinstalle le site principal et tous les CHUB partageant la même base avec leurs données. Les contrôles spécifiques Jambe 2 / `2IAM` s'exécutent via `npm run base:verifier:jambe2` (et l'ordonnanceur MCO Jambe 2) ; si `SOCLE_PG_URL_EXP`, `SOCLE_PG_URL_FINANCEMENT` ou un `pgUrlEnv` de CHUB supplémentaire pointent vers des bases PostgreSQL distinctes, elles doivent être sauvegardées, vérifiées et mises à jour séparément (`npm run base:mettre-a-jour -- --url <adresse>`).
 
 En veille, le Mac fait ce travail au réveil. Éteint, il le fait à l'ouverture de session suivante. Le résultat se lit dans **Réglages › Contrôle › État du site**. Un problème s'affiche aussi en notification sur le Mac et en tête de Réglages.
 
@@ -78,9 +78,9 @@ BASE=$(node -p 'new URL(process.argv[1]).pathname.slice(1)' "$SITE")
 adresse() { node -p 'const u = new URL(process.argv[1]); u.pathname = "/" + process.argv[2]; u.href' "$SITE" "$1"; }
 ```
 
-> **Bases dédiées optionnelles (V2.0)** : si `api/data/site.env` définit `SOCLE_PG_URL_EXP` (base Jambe 2 dédiée : `Program` + `Operations`) ou `SOCLE_PG_URL_FINANCEMENT` (base dédiée au Moteur Autonome de Financement : `"Financement"`), répéter les étapes de sauvegarde, restauration et bascule sur chacune de ces URL.
+> **Bases dédiées optionnelles (V2.0 Multi-CHUB)** : si `api/data/site.env` définit `SOCLE_PG_URL_EXP` (base Jambe 2 dédiée : `Program` + `Operations`), `SOCLE_PG_URL_FINANCEMENT` (base dédiée au Moteur Autonome de Financement : `"Financement"`) ou une variable `pgUrlEnv` pour un CHUB supplémentaire déclaré dans `chubs[]`, répéter les étapes de sauvegarde, restauration et bascule sur chacune de ces URL.
 
-Pour arrêter l'ensemble de la plateforme V2.0 (façade `:4300`, dispatcheur Bi-CHUB `:3400`, Jambe 1 `:3410`, Jambe 2 `:3420`, Moteur Autonome 2IAM `:3430`, Moteur Autonome Financement `:3440`), puis la relancer :
+Pour arrêter l'ensemble de la plateforme V2.0 (façade `:4300`, dispatcheur `:3400`, CHUB principal `:3410`, Jambe 2 `:3420`, Moteur Autonome 2IAM `:3430`, Moteur Autonome Financement `:3440`, **plus les éventuels ports de réplicas et CHUB supplémentaires déclarés dans `chubs[]`**), puis la relancer :
 
 ```sh
 kill $(lsof -t -iTCP:3400 -iTCP:3410 -iTCP:3420 -iTCP:3430 -iTCP:3440 -iTCP:4300 -sTCP:LISTEN)

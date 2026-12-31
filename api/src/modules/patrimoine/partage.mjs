@@ -107,13 +107,13 @@ export const ouvrirEpargnePartagee = (socle, gestes, assets) => ({ nom, droits, 
     const auteur = droits.exiger(avant, ctx, 'gerer');
     const projetId = projets.designer(avant, ctx, 'projetId', input.projetId);
     if (!projetId && !input.objectifId) fail('VALIDATION', 'Choisis un projet ou un objectif.', { field: 'projetId' });
-    const { draft } = await om.simulate(`${nom}SimulerPatrimoine`, ctx, input, (tx) => {
+    const { base: avantSim, draft } = await om.simulate(`${nom}SimulerPatrimoine`, ctx, input, (tx) => {
       if (!projetId) return { id: ecrire(tx, ctx, input, auteur).id };
       projets.doter(tx, projetId, money('montant', input.montant, { positive: true }));
       return { id: projetId };
     });
     const vue = (etat) => ({ patrimoine: epargne(etat), projet: projetId ? projets.ligne(etat, projetId) : null, objectif: input.objectifId ? ligneObjectif(etat, input.objectifId) : null });
-    const [a, b] = [vue(avant), vue(draft)];
+    const [a, b] = [vue(avantSim), vue(draft)];
     return { possible: b.patrimoine.libreCents >= 0, avant: a, apres: b };
   }
 

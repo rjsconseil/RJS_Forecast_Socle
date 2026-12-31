@@ -376,19 +376,20 @@ export default {
 
   routes(socle) {
     const s = socle.modules.core;
+    const LOTS_NOYAU = { lotsApres: ['projects', 'tasks'] };
     return [
       ['GET', '/api/projects', ({ ctx }) => s.listProjects(ctx)],
-      ['POST', '/api/projects', ({ ctx, body }) => s.createCoreProject(ctx, body)],
+      ['POST', '/api/projects', ({ ctx, body }) => s.createCoreProject(ctx, body), LOTS_NOYAU],
       ['GET', '/api/projects/:id', ({ ctx, params }) => s.readProjectDetail(ctx, params.id)],
-      ['PUT', '/api/projects/:id', ({ ctx, params, body }) => s.updateCoreProject(ctx, params.id, body)],
+      ['PUT', '/api/projects/:id', ({ ctx, params, body }) => s.updateCoreProject(ctx, params.id, body), LOTS_NOYAU],
       ['GET', '/api/tasks', ({ ctx }) => s.listTasks(ctx)],
-      ['POST', '/api/tasks', ({ ctx, body }) => s.createTask(ctx, body)],
+      ['POST', '/api/tasks', ({ ctx, body }) => s.createTask(ctx, body), LOTS_NOYAU],
       ['GET', '/api/tasks/:id', ({ ctx, params }) => s.readTask(ctx, params.id)],
-      ['PUT', '/api/tasks/:id', ({ ctx, params, body }) => s.updateTask(ctx, params.id, body)],
-      ['POST', '/api/tasks/:id/status', ({ ctx, params, body }) => s.changeTaskStatus(ctx, params.id, body)],
-      ['POST', '/api/tasks/:id/attach', ({ ctx, params, body }) => s.attachTask(ctx, params.id, body)],
-      ['POST', '/api/tasks/:id/detach', ({ ctx, params, body }) => s.detachTask(ctx, params.id, body)],
-      ['POST', '/api/tasks/:id/time', ({ ctx, params, body }) => s.setTaskTime(ctx, params.id, body)],
+      ['PUT', '/api/tasks/:id', ({ ctx, params, body }) => s.updateTask(ctx, params.id, body), LOTS_NOYAU],
+      ['POST', '/api/tasks/:id/status', ({ ctx, params, body }) => s.changeTaskStatus(ctx, params.id, body), LOTS_NOYAU],
+      ['POST', '/api/tasks/:id/attach', ({ ctx, params, body }) => s.attachTask(ctx, params.id, body), LOTS_NOYAU],
+      ['POST', '/api/tasks/:id/detach', ({ ctx, params, body }) => s.detachTask(ctx, params.id, body), LOTS_NOYAU],
+      ['POST', '/api/tasks/:id/time', ({ ctx, params, body }) => s.setTaskTime(ctx, params.id, body), LOTS_NOYAU],
     ];
   },
 };

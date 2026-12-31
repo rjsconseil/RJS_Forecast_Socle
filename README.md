@@ -1,8 +1,8 @@
 # RJS Forecast — socle, cœur PostgreSQL et interfaces
 
-Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 16** (seul moteur en local comme en production multi-instances), une **API Node 22** en quatre niveaux (**N0 socle**, **N1 noyau**, **N2 middlewares**, **N3 applicatif**), des contrats neutres partagés (`shared/`), et un **site Angular 22** zoneless (interface active **Mon projet de vie**, archive **BPM-Astra**, **Réglages**, **Calendrier**).
+Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 17** (seul moteur en local comme en production multi-instances, 16 minimum), une **API Node 22** en quatre niveaux (**N0 socle**, **N1 noyau**, **N2 middlewares**, **N3 applicatif**), une topologie **Multi-CHUB** à piles parallèles et **Jambe 2 indépendante** par annuaire signé, des contrats neutres partagés (`shared/`), et un **site Angular 22** zoneless (interface active **Mon projet de vie**, **Budget Famille**, **Financement**, **Programme**, **Exploitation**, **Forge**, **Réglages**, **Calendrier**).
 
-- **Comprendre le système** : [la Bible du socle](docs/socle/README.md), dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR
+- **Comprendre le système** : [l'architecture de référence](docs/ARCHITECTURE.md), [la Bible du socle](docs/socle/README.md) (dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR) et le [guide Multi-CHUB](docs/socle/MULTI-CHUB.md)
 - **Guides opérationnels (Phase 2)** : [Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md) · [Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) · [Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md)
 - **Sauvegarder, restaurer, revenir en arrière** : [guide](docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md)
 - Mise en ligne et exploitation : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)
@@ -21,8 +21,10 @@ npm install && npm install --prefix web
 
 # Base de données (installation à part — le site ne fait aucune DDL)
 npm run base:installer              # installe une base vide (schéma, garanties, objets SQL)
+npm run base:installer:chub         # installe les schémas et moteurs Financement des CHUB supplémentaires
 npm run base:verifier               # vérifie version, tables, colonnes, garanties, liens, cache
-npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié, échange
+npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié (tous CHUB de la base), échange
+npm run topologie:verifier          # vérifie la topologie déclarative (CHUB parallèles, Jambe 2, moteurs autonomes)
 npm run base:preparer               # préchauffe à chaud les 4 lots (CL, FN, MB, MP)
 npm run base:nettoyer               # purge M_lancements (> 30 j) et caches orphelins
 npm run base:champs                 # régénère docs/FORECAST-CHAMPS.csv (-- --verifier en CI)
