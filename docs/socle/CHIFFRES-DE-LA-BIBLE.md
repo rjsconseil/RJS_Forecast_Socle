@@ -32,8 +32,8 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Champs de classe 3 | 9 | `m_moteur/shared/m_flows.mjs` |
 | Champs saisis | 229 | `api/src/produit/saisies.mjs` |
 | Champs affichés | 287 | `api/src/produit/champs.mjs` |
-| Identifiants M_EXT_ (bus M_EXT_sql compris) | 36 | `api/src`, `base-de-donnees`, `shared` |
-| Pistons SQL (familles 0, 1 et 2) | 21 | `api/src`, `base-de-donnees` |
+| Identifiants M_EXT_ (bus M_EXT_sql compris) | 27 | `api/src`, `base-de-donnees`, `shared` |
+| Pistons SQL (familles 0, 1 et 2) | 12 | `api/src`, `base-de-donnees` |
 | Extensions JavaScript (familles C, G, H, T et L) | 14 | `api/src` |
 | Tables | 129 | base neuve |
 | Tables AA_MP_* de Mes projets | 18 | base neuve |

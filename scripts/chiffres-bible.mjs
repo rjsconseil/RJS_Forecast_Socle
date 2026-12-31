@@ -59,7 +59,7 @@ function identifiantsMExt() {
   const lire = (dossier) => {
     for (const e of readdirSync(dossier, { withFileTypes: true })) {
       const chemin = join(dossier, e.name);
-      if (e.isDirectory()) { if (e.name !== 'node_modules') lire(chemin); continue; }
+      if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== 'sauvegardes') lire(chemin); continue; }
       if (!/\.(mjs|sql)$/.test(e.name)) continue;
       // La table des anciens noms français n'est pas un branchement de plus.
       if (chemin.endsWith('installation/engine-names.mjs')) continue;

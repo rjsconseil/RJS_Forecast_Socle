@@ -212,7 +212,7 @@ Un moteur ne doit jamais traîner des pièces débranchées qui alourdissent la 
 
 ## 2.4 Implémentation concrète de la Transmission Générale dans RJS Forecast
 
-Dans RJS Forecast aujourd'hui, ces quatre principes génériques prennent vie à travers exactement **36 identifiants `M_EXT_` actifs (`0` piston mort**, vérifiés en continu par `controle:moteur`) : **1 bus racine (`M_EXT_sql`, utilisé par 11 branches de 4 modules)**, **21 pistons SQL** répartis sur les étages 0, 1 et 2, et **14 extensions JS** réparties sur les cinq familles `C`, `G`, `H`, `T`, `L` (inventaire exhaustif en **Annexes B et C**).
+Dans RJS Forecast aujourd'hui, ces quatre principes génériques prennent vie à travers exactement **27 identifiants `M_EXT_` actifs (`0` piston mort**, vérifiés en continu par `controle:moteur`) : **1 bus racine (`M_EXT_sql`, utilisé par 11 branches de 4 modules)**, **12 pistons SQL** répartis sur les étages 0, 1 et 2, et **14 extensions JS** réparties sur les cinq familles `C`, `G`, `H`, `T`, `L` (inventaire exhaustif en **Annexes B et C**).
 
 ```mermaid
 flowchart LR
@@ -256,7 +256,7 @@ flowchart LR
 ```
 
 Concrètement, voici comment le mouvement s'opère dans RJS Forecast :
-- **Côté SQL (`1` racine `M_EXT_sql` + `21` pistons SQL)** : `budget` déverse ses faits dans 5 bus dédiés (`mouvements`, `series`, `elements`, `liens`, `taxonomie`) ainsi que ses opérations dans `evenements` ; `core` (échéances de tâches `MP_tasks`) et `patrimoine` (jalons `PT_life_goals`, unifiés en Lot 2) alimentent également `evenements` qui irrigue directement la vue calendrier `M_VIEW_calendar` (`M6`) ; enfin `bpm` réunit les 3 sources de points ouverts dans `points` (opérations non réglées/écartées, dépassements ouverts et demandes de tâches non déjà liées à un dépassement). À l'Étage 1, `M_EXT_1_flows` produit une chronologie unifiée sans double comptage et `M_EXT_1_taxonomy` normalise tous les postes. À l'Étage 2, `M_EXT_2_envelopes` calcule plafonds et consommés d'enveloppes, `M_EXT_2_points` croise les points de clôture avec les décisions de report, et `M_EXT_2_caps` bascule nativement entre plafonds vivants (`M_budget_caps`) et plafonds figés (`M_snapshot_items`) selon que le cycle est ouvert ou clos.
+- **Côté SQL (`1` racine `M_EXT_sql` + `12` pistons SQL)** : `budget` déverse ses faits dans 5 bus dédiés (`mouvements`, `series`, `elements`, `liens`, `taxonomie`) ainsi que ses opérations dans `evenements` ; `core` (échéances de tâches `MP_tasks`) et `patrimoine` (jalons `PT_life_goals`, unifiés en Lot 2) alimentent également `evenements` qui irrigue directement la vue calendrier `M_VIEW_calendar` (`M6`) ; enfin `bpm` réunit les 3 sources de points ouverts dans `points` (opérations non réglées/écartées, dépassements ouverts et demandes de tâches non déjà liées à un dépassement). À l'Étage 1, `M_EXT_1_flows` produit une chronologie unifiée sans double comptage et `M_EXT_1_taxonomy` normalise tous les postes. À l'Étage 2, `M_EXT_2_envelopes` calcule plafonds et consommés d'enveloppes, `M_EXT_2_points` croise les points de clôture avec les décisions de report, et `M_EXT_2_caps` bascule nativement entre plafonds vivants (`M_budget_caps`) et plafonds figés (`M_snapshot_items`) selon que le cycle est ouvert ou clos.
 - **Côté JS** : **2 contrats** (`schema`, `M_EXT_C_stage0Contracts`) cadrent l'installation, **3 gardes** protègent le déplacement des tâches financées, le point de départ patrimonial figé et les catégories de charge, **2 hooks** synchronisent le nom des budgets avec les projets et déclenchent le revenu promis quand une tâche passe à `done`, **2 traducteurs** habillent les enveloppes génériques en enveloppes projet enrichies, et **5 leviers** (`muter`, `figer`, `reporter`, `cloturer`, `plafond`) exécutent de façon atomique les écritures majeures du système.
 
 ---
@@ -1238,7 +1238,7 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 | **Moteur Forecast** | **M9** | Taxonomie hybride, plafonds Live-or-Frozen, grand livre & tendances | `M_budget_caps`, `M_EXT_1_taxonomy`, `M_EXT_2_caps`, `M_FUNC_rolling_trend` | `m_caps` | Postes standard (`userType`), `withCapAlerts` |
 | m_shell seul | **M10** | Hiérarchie parent ← enfants, simulateur `M10b`, signaux & parcours | — | `m_hierarchy`, `m_simulator`, `m_signals` | Types d'objectifs, 6 volets `sante`, 15 signaux météo |
 
-## Annexe B — Spécification des 21 pistons SQL (`M_EXT_0/1/2_*`)
+## Annexe B — Spécification des 12 pistons SQL (`M_EXT_0/1/2_*`)
 
 | Étage | Piston SQL exact | Producteur (`S3` / `S1`) | Contrat & rôle | Consommateurs (`S1` / `S3`) |
 | :-: | --- | --- | --- | --- |
