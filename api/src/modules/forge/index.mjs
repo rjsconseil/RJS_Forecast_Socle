@@ -34,7 +34,8 @@ function vraiChemin(chemin) {
  */
 export function sansEmplacementImpose(entree, { env = process.env } = {}) {
   for (const cle of EMPLACEMENTS_ESSAI) {
-    const valeur = entree?.[cle];
+    if (!entree || !Object.hasOwn(entree, cle)) continue;
+    const valeur = entree[cle];
     if (valeur === undefined || valeur === null || valeur === '') continue;
     let permis = false;
     if (env.SOCLE_FORGE_ESSAIS === '1' && typeof valeur === 'string' && isAbsolute(valeur)) {
