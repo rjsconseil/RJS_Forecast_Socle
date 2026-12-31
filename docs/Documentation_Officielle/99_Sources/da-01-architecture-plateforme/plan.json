@@ -1,0 +1,513 @@
+{
+ "cle": "da-01-architecture-plateforme",
+ "code": "DA-01",
+ "reference": "RJSF-DA-01",
+ "titre": "Architecture de la plateforme",
+ "genre": "Dossier d’architecture",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf",
+ "pages": 37,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 6,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Six règles qui tiennent la plateforme",
+   "page": 9,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Des couches qui ne connaissent que leur voisine",
+     "page": 9
+    },
+    {
+     "num": "1.2",
+     "titre": "Les six règles",
+     "page": 9
+    },
+    {
+     "num": "1.3",
+     "titre": "La preuve par le contrôle",
+     "page": 10
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "La plateforme en service",
+   "page": 11,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Qui fait quoi",
+     "page": 11
+    },
+    {
+     "num": "2.2",
+     "titre": "La topologie, seule déclaration",
+     "page": 12
+    },
+    {
+     "num": "2.3",
+     "titre": "La jambe 2 ne dépend d'aucun CHUB",
+     "page": 12
+    },
+    {
+     "num": "2.4",
+     "titre": "Une seule base, des schémas séparés",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "I",
+   "titre": "Trois moteurs séparés",
+   "page": 13,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Trois métiers",
+     "page": 13
+    },
+    {
+     "num": "3.2",
+     "titre": "Pourquoi ne rien mettre en commun",
+     "page": 14
+    },
+    {
+     "num": "3.3",
+     "titre": "Les prises",
+     "page": 14
+    },
+    {
+     "num": "3.4",
+     "titre": "Le chemin d'un calcul d'enveloppe",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Les niveaux N0 à N3",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Quatre niveaux, un seul sens",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Cinq sections, des zones techniques",
+     "page": 17
+    },
+    {
+     "num": "4.3",
+     "titre": "Personne n'écrit chez le voisin",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "Un service, plusieurs applications",
+   "page": 18,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Deux points de vue",
+     "page": 18
+    },
+    {
+     "num": "5.2",
+     "titre": "Appels signés et table `M_app_module_params`",
+     "page": 18
+    },
+    {
+     "num": "5.3",
+     "titre": "Faire coopérer deux applications : `M_app_groups`",
+     "page": 19
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "La façade et CHUB",
+   "page": 20,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Deux passages, deux rôles",
+     "page": 20
+    },
+    {
+     "num": "6.2",
+     "titre": "Trois adresses",
+     "page": 20
+    },
+    {
+     "num": "6.3",
+     "titre": "Ce que CHUB garantit",
+     "page": 21
+    },
+    {
+     "num": "6.4",
+     "titre": "La vie d'une écriture",
+     "page": 21
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "III",
+   "titre": "La coquille du site et ses écrans",
+   "page": 23,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "Une coquille neutre",
+     "page": 23
+    },
+    {
+     "num": "7.2",
+     "titre": "La Frontière n° 1",
+     "page": 24
+    },
+    {
+     "num": "7.3",
+     "titre": "Un cadre commun aux outils",
+     "page": 24
+    },
+    {
+     "num": "7.4",
+     "titre": "Un démarrage léger",
+     "page": 24
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "III",
+   "titre": "Textes, mobile et accessibilité",
+   "page": 25,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "Rien en dur",
+     "page": 25
+    },
+    {
+     "num": "8.2",
+     "titre": "Sur téléphone",
+     "page": 25
+    },
+    {
+     "num": "8.3",
+     "titre": "Pendant une coupure",
+     "page": 25
+    },
+    {
+     "num": "8.4",
+     "titre": "Vérifié dans un vrai navigateur",
+     "page": 25
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "partie": "IV",
+   "titre": "Sécurité et intégrité",
+   "page": 28,
+   "sections": [
+    {
+     "num": "9.1",
+     "titre": "Quatre barrières",
+     "page": 28
+    },
+    {
+     "num": "9.2",
+     "titre": "Entre les programmes",
+     "page": 28
+    },
+    {
+     "num": "9.3",
+     "titre": "Des données qui se tiennent",
+     "page": 29
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "partie": "IV",
+   "titre": "Exploitation et contrôles",
+   "page": 30,
+   "sections": [
+    {
+     "num": "10.1",
+     "titre": "Faire vivre la plateforme",
+     "page": 30
+    },
+    {
+     "num": "10.2",
+     "titre": "Protéger la branche principale",
+     "page": 30
+    },
+    {
+     "num": "10.3",
+     "titre": "Un contrat photographié",
+     "page": 31
+    },
+    {
+     "num": "10.4",
+     "titre": "Une documentation contrôlée comme le code",
+     "page": 31
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Lexique",
+   "page": 33,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Les modules du serveur",
+   "page": 34,
+   "sections": []
+  },
+  {
+   "n": "C",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 36,
+   "sections": []
+  },
+  {
+   "n": "D",
+   "partie": null,
+   "titre": "Index des pièces",
+   "page": 37,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Les six couches d'un CHUB.",
+   "chapitre": 1,
+   "page": 9
+  },
+  {
+   "n": 2,
+   "titre": "La plateforme en marche, telle que la lance `npm start`.",
+   "chapitre": 2,
+   "page": 11
+  },
+  {
+   "n": 3,
+   "titre": "Les trois moteurs et leur frontière.",
+   "chapitre": 3,
+   "page": 13
+  },
+  {
+   "n": 4,
+   "titre": "Les niveaux N0 à N3 d'un CHUB et ce qui les tient.",
+   "chapitre": 4,
+   "page": 16
+  },
+  {
+   "n": 5,
+   "titre": "Du navigateur au module.",
+   "chapitre": 6,
+   "page": 20
+  },
+  {
+   "n": 6,
+   "titre": "Du geste à l'écran à jour.",
+   "chapitre": 6,
+   "page": 21
+  },
+  {
+   "n": 7,
+   "titre": "La coquille, la Frontière n° 1 et les interfaces chargées à la demande.",
+   "chapitre": 7,
+   "page": 23
+  },
+  {
+   "n": 8,
+   "titre": "De la page à la base, quatre barrières qui ne se remplacent pas.",
+   "chapitre": 9,
+   "page": 28
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_app_groups": [
+   {
+    "num": "4.1",
+    "page": 16
+   },
+   {
+    "num": "5",
+    "page": 18
+   },
+   {
+    "num": "5.3",
+    "page": 18
+   }
+  ],
+  "M_app_module_params": [
+   {
+    "num": "5",
+    "page": 18
+   },
+   {
+    "num": "5.2",
+    "page": 18
+   },
+   {
+    "num": "5.3",
+    "page": 19
+   }
+  ],
+  "M_app_signatures": [
+   {
+    "num": "4.1",
+    "page": 16
+   },
+   {
+    "num": "5",
+    "page": 18
+   },
+   {
+    "num": "5.2",
+    "page": 18
+   }
+  ],
+  "m_chub_bus": [
+   {
+    "num": "6",
+    "page": 20
+   }
+  ],
+  "m_chub_client": [
+   {
+    "num": "6",
+    "page": 20
+   }
+  ],
+  "m_http": [
+   {
+    "num": "6",
+    "page": 20
+   }
+  ],
+  "M_interfaces": [
+   {
+    "num": "7",
+    "page": 23
+   },
+   {
+    "num": "7.1",
+    "page": 23
+   }
+  ],
+  "M_journal": [
+   {
+    "num": "9",
+    "page": 28
+   },
+   {
+    "num": "9.3",
+    "page": 29
+   }
+  ],
+  "M_procedures": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.3",
+    "page": 17
+   }
+  ],
+  "M_readings": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.3",
+    "page": 17
+   }
+  ],
+  "m_shell": [
+   {
+    "num": "3",
+    "page": 13
+   }
+  ],
+  "M_tables": [
+   {
+    "num": "4",
+    "page": 16
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "9",
+    "page": 28
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "5",
+    "page": 18
+   },
+   {
+    "num": "7",
+    "page": 23
+   },
+   {
+    "num": "8",
+    "page": 25
+   }
+  ],
+  "REG_settings_rights": [
+   {
+    "num": "9",
+    "page": 28
+   }
+  ],
+  "SY_creation_requests": [
+   {
+    "num": "9",
+    "page": 28
+   },
+   {
+    "num": "9.3",
+    "page": 29
+   }
+  ]
+ }
+}

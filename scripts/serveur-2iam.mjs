@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serveur Autonome du Moteur 2IAM (`:3430`, hors Jambe 1 et hors Jambe 2) — Plateforme RJS Forecast V2.0.
+// Serveur Autonome du Moteur 2IAM (`:3430`, hors Jambe 1 et hors Jambe 2) — Plateforme RJS Forecast V3.0.
 // Bâti sur le Pivot HTTP générique (`shared/moteurs-autonomes/pivot-serveur-http.mjs` · `rjs-moteur-autonome-v1`).
 // Fonctionne de manière 100 % agnostique des jambes :
 //   - Pilote BPM (Jambe 1) même si Jambe 2 est arrêtée ;

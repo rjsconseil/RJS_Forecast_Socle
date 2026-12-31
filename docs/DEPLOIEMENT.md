@@ -7,7 +7,7 @@ moteur, sur le poste comme en ligne.
 
 ## 1. Schéma
 
-### Topologie V2.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (mode `bi-jambe` par défaut)
+### Topologie V3.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (mode `bi-jambe` par défaut)
 
 Depuis la version `2.0.0` (et la PR `#360` Multi-CHUB, voir [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md)), `site-server.mjs` (`:4300`) embarque le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, également accessible en développement sur `:3400`) et route chaque demande vers **autant de CHUB parallèles que déclarés dans `chubs[]`**, les moteurs autonomes et une **Jambe 2 indépendante de tout CHUB** (via l'annuaire signé `shared/exploitation/identity-directory.mjs`) :
 
@@ -24,7 +24,7 @@ navigateur ──HTTPS──▶ proxy d'hébergement (TLS : Caddy, nginx, héber
                           │     └─ Moteur Financement « <id> »  (optionnel financing.servicePort, schéma "Financement_chub_<id>")
                           ├──▶ Jambe 2 · Exploitation(port 3420, serveur-jambe2.mjs, schémas Program + Operations)
                           │     └─ Annuaire signé HTTP (GET /internal/identity/v1/<userId>, 0 SQL vers les CHUB)
-                          └──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs, schéma "2IAM", 13/13 CHUB.2IAM.*)
+                          └──▶ Moteur Autonome 2IAM  (port 3430, serveur-2iam.mjs, schéma "2IAM", 14 CHUB.2IAM.*)
                                        │
                                        ▼
                                  PostgreSQL 17 (5 schémas socles + 2 par CHUB supplémentaire, ou bases dédiées)
@@ -75,7 +75,7 @@ contrôle d'origine de l'API fonctionnent sans réglage CORS.
 | `SOCLE_USE_MANIFEST` | `1` (automatique en `NODE_ENV=production` ou si `web/src/app` est absent) | Sert les applications autonomes et les routes d'introspection depuis `api/generated/socle-manifest.json` généré par `npm run build` / `npm run socle:manifest`. |
 | `SOCLE_MAX_SSE` / `SOCLE_MAX_SSE_PER_USER` | `1000` / `10` (par défaut) | Plafonds de flux temps réel SSE (`/api/chub/flux`) par serveur et par utilisateur. Sur PostgreSQL, les changements sont relayés entre serveurs via `LISTEN`/`NOTIFY`. |
 | `J1_ENABLE_RECETTE_RESET` | **absent** | La remise à zéro de recette n'existe pas en ligne. |
-| `SOCLE_TOPOLOGIE_MODE` | `bi-jambe` (ou `jambe2-seule`) | Active le démarrage orchestré V2.0 (Jambe 1 `:3410`, Jambe 2 `:3420`, Moteur 2IAM `:3430`, Moteur Financement `:3440`). |
+| `SOCLE_TOPOLOGIE_MODE` | `bi-jambe` (ou `jambe2-seule`) | Active le démarrage orchestré V3.0 (Jambe 1 `:3410`, Jambe 2 `:3420`, Moteur 2IAM `:3430`, Moteur Financement `:3440`). |
 | `SOCLE_PG_URL_EXP` | `postgres://…` | Adresse PostgreSQL 17 dédiée à la Jambe 2 (`"Program"` + `"Operations"` ; repli sur `SOCLE_PG_URL` si même instance). |
 | `SOCLE_MODE` | `jambe2-seule` (optionnel) | Démarre un processus `server.mjs` isolé sur le seul moteur d'exploitation Jambe 2. |
 | `SOCLE_JAMBE1_LIVRAISON` | `demo` (défaut) ou `nue` | Mode de livraison fonctionnelle de la Jambe 1 (apps métier incluses ou socle nu). |
@@ -92,7 +92,7 @@ Le site (`scripts/site-server.mjs`) :
 
 ## 3. Étapes
 
-1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V2.0 : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, puis `npm run base:installer:chub` pour tout CHUB supplémentaire déclaré dans `chubs[]`, et `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
+1. Créer la base PostgreSQL (17 recommandée, 16 minimum) et un rôle dédié, puis installer le schéma et tous les objets SQL avec `npm run base:installer` (et en topologie V3.0 : `npm run base:installer:jambe2`, `npm run base:installer:2iam`, `npm run base:installer:financement`, puis `npm run base:installer:chub` pour tout CHUB supplémentaire déclaré dans `chubs[]`, et `npm run topologie:verifier`) et contrôler avec `npm run base:verifier` (le site ne fait **aucune DDL** au démarrage et refuse une base non installée : erreur `BASE_NON_INSTALLEE`).
 2. Reprendre la base du poste, si besoin : `pg_dump` sur le poste, `psql` (ou `pg_restore`) sur une base vide, puis `npm run base:mettre-a-jour` si la version d'installation a évolué, et `npm run base:preparer` pour préchauffer les lots de calcul.
 3. Construire le site : `npm ci && npm ci --prefix web && npm run build` (produit `web/dist/` et `api/generated/socle-manifest.json`).
 4. Lancer l'API (un ou plusieurs processus) et `node scripts/site-server.mjs` avec les variables ci-dessus, sous un
@@ -105,7 +105,7 @@ Le site (`scripts/site-server.mjs`) :
 ## 4. Exploitation
 
 - **Santé & rolling restart** :
-  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V2.0 `bi-jambe` sans CHUB supplémentaire, détaillant `jambe1` avec ses `replicas[]`, `chubs.<id>` avec leurs `replicas[]` et leur `financement` optionnel, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt). Les CHUB supplémentaires tournent en processus indépendants (`scripts/start.mjs`) : l'arrêt d'un CHUB n'interrompt ni les autres CHUB ni la Jambe 2.
+  - `GET /healthz` sur `site-server.mjs` rend `200 {"status":"ok","upstreams":N,"healthy":M}` (`upstreams: 4, healthy: 4` en mode V3.0 `bi-jambe` sans CHUB supplémentaire, détaillant `jambe1` avec ses `replicas[]`, `chubs.<id>` avec leurs `replicas[]` et leur `financement` optionnel, `jambe2`, `moteursAutonomes.2iam` et `moteursAutonomes.financement` ; `503` en arrêt). Les CHUB supplémentaires tournent en processus indépendants (`scripts/start.mjs`) : l'arrêt d'un CHUB n'interrompt ni les autres CHUB ni la Jambe 2.
   - `GET /api/health` sur chaque API rend `200 {"status":"ok",…}` si la base répond, `503 {"status":"draining",…}` (avec `x-socle-draining: 1`) dès réception de `SIGTERM`, et `503 {"status":"unavailable",…}` si PostgreSQL est injoignable.
   - `CHUB.ADMIN.RUNTIME.LIRE` via `POST /api/chub/demande` (réservé administrateur ; la route directe `GET /api/admin/runtime` est fermée en `404 horsChub`) expose `instanceId`, `draining`, les compteurs HTTP, la taille du cache LRU, les flux SSE actifs et l'état du pool PostgreSQL (`poolStats`).
   - Redémarrage sans coupure d'une réplique : envoyer `SIGTERM` à l'instance #1 (elle passe immédiatement en `503 draining`, `site-server.mjs` bascule sur #2, les requêtes en vol se terminent), redémarrer #1, vérifier `/api/health` → `200`, puis répéter sur #2.

@@ -2,12 +2,13 @@
 
 Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 17** (seul moteur en local comme en production multi-instances, 16 minimum), une **API Node 22** en quatre niveaux (**N0 socle**, **N1 noyau**, **N2 middlewares**, **N3 applicatif**), une topologie **Multi-CHUB** à piles parallèles et **Jambe 2 indépendante** par annuaire signé, des contrats neutres partagés (`shared/`), et un **site Angular 22** zoneless (interface active **Mon projet de vie**, **Budget Famille**, **Financement**, **Programme**, **Exploitation**, **Forge**, **Réglages**, **Calendrier**).
 
-- **Comprendre le système** : [l'architecture de référence](docs/ARCHITECTURE.md), [la Bible du socle](docs/socle/README.md) (dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR) et le [guide Multi-CHUB](docs/socle/MULTI-CHUB.md)
-- **Guides opérationnels (Phase 2)** : [Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md) · [Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) · [Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md)
+- **Documentation officielle V3** : onze documents et deux classeurs, à commencer par [l'architecture de la plateforme](docs/Documentation_Officielle/1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf). S'y repérer : [`LISEZ-MOI.md`](docs/Documentation_Officielle/LISEZ-MOI.md) et le [fichier Excel de repérage](docs/Documentation_Officielle/00_REPERTOIRE-DOCUMENTATION-OFFICIELLE_V3.xlsx)
+- **Références techniques du dépôt** : [l'architecture de référence](docs/ARCHITECTURE.md), [la Bible du socle](docs/socle/README.md) (dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR) et le [guide Multi-CHUB](docs/socle/MULTI-CHUB.md)
+- **Guides du dépôt** : [Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md) · [Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) · [Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md)
 - **Sauvegarder, restaurer, revenir en arrière** : [guide](docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md)
 - Mise en ligne et exploitation : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)
 - Installation et cycle de vie de la base : [`base-de-donnees/README.md`](base-de-donnees/README.md) · [`docs/FORECAST-SQL.md`](docs/FORECAST-SQL.md) · [`docs/PROCEDURES.md`](docs/PROCEDURES.md)
-- Ce que contient la version 1.3, et ses limites : [`docs/VERSION-1.3.md`](docs/VERSION-1.3.md)
+- Ce que contient la version 3.0, et ses limites : [`docs/VERSION-3.0.md`](docs/VERSION-3.0.md)
 
 ---
 

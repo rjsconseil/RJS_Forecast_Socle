@@ -84,7 +84,7 @@
     "sbom:generer": "node scripts/generer-sbom.mjs",
     "docs:officielle:construire": "node scripts/verifier-docs-officielles.mjs --construire",
     "docs:officielle:verifier": "node scripts/verifier-docs-officielles.mjs --verifier",
-    "docs:officielle:cartographie": "node scripts/generer-cartographie-docs-officielles-xlsx.mjs",
+    "docs:officielle:repertoire": "node scripts/generer-repertoire-documentation.mjs",
     "app:creer": "node scripts/creer-application.mjs",
     "app:empaqueter": "node scripts/empaqueter-application.mjs",
     "app:installer": "node scripts/installer-application.mjs installer",

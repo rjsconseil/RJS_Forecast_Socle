@@ -6599,7 +6599,7 @@
     "libelle.programme.portail.chub": "Domaine CHUB",
     "libelle.programme.portail.spec-pdf": "Spécification PDF",
     "libelle.programme.portail.spec-source": "Source Markdown",
-    "libelle.programme.portail.spec-dossier": "Dossier Documentation_Outils",
+    "libelle.programme.portail.spec-dossier": "Dossier de la documentation officielle",
     "libelle.programme.portail.sha-sync": "PDF ↔ MD synchronisé",
     "libelle.programme.portail.sha-derive": "Dérive SHA-256",
     "libelle.programme.portail.pages-info": "v{ver} · {pages} p.",

@@ -9,7 +9,7 @@ existant. Le garde-fou `npm run controle:procedures -- --verifier` (CI et `npm r
    (`M_FUNC_<nom>`, `M_PROC_<nom>`, `M_VIEW_<nom>`, `M_TRIG_<nom>`, `M_EXT_<bus|etage>_<nom>` et tables `M_*`). Ce
    préfixe surpasse la sorte ; voir [MOTEUR-M-EXT.md](socle/MOTEUR-M-EXT.md).
 2. **Objets métier de section** (`MQ`, `MP`, `MB`, `PT`, `CL`, `FN`, `FB` Budget Famille, `AA` dossiers `AA_MP_*`, `REG`, `SY` dans `public` ; `PRG` et `EP` dans `Program` Jambe 2) : **sa sorte, puis sa section** :
-3. **Moteurs autonomes hors schéma `M_`** : le Moteur de Financement (`"Financement"`, préfixe `F_FUNC_*` / `F_PROC_*` — voir [Tome 11](socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) et le Moteur `2IAM` (`"2IAM"`, préfixe `2M_FUNC_*` / `2M_PROC_*` — voir `RJSF-ST-03`) suivent le même paradigme sur leurs schémas dédiés.
+3. **Moteurs autonomes hors schéma `M_`** : le Moteur de Financement (`"Financement"`, préfixe `F_FUNC_*` / `F_PROC_*` — voir [Tome 11](socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) et le Moteur `2IAM` (`"2IAM"`, préfixe `2M_FUNC_*` / `2M_PROC_*` — voir `RJSF-MR-03`) suivent le même paradigme sur leurs schémas dédiés.
 
 | Sorte | Nom | Exemple |
 |---|---|---|

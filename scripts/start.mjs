@@ -1,4 +1,4 @@
-// `npm start` : démarre la Plateforme RJS Forecast V2.0 selon `api/data/plateforme-topologie.json`
+// `npm start` : démarre la Plateforme RJS Forecast V3.0 selon `api/data/plateforme-topologie.json`
 // (configuration nominale `bi-jambe` par défaut : CHUB #1 Jambe 1 :3410 + CHUB #2 Jambe 2 :3420 + Façade Bi-CHUB + Site :4300).
 // Supporte également `--production`, `--mode=bi-jambe|jambe2-seule|jambe1-seule`, `--livraison=demo|nue`.
 import { randomBytes } from 'node:crypto';

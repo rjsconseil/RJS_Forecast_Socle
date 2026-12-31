@@ -1,0 +1,32 @@
+{
+  "objet": "Anciens documents → document V3 qui les remplace. Lu par docs-reader.mjs : un ancien chemin ouvert depuis un écran ou une fiche mène au bon document. La première règle dont `contient` se trouve dans l'ancien chemin l'emporte.",
+  "regles": [
+    { "contient": "RJSF-DA-02_Plateforme-Forecast-Exploitation", "document": "RJSF-DA-01" },
+    { "contient": "RJSF-DA-0", "document": "RJSF-DA-01" },
+    { "contient": "RJSF-DE-0", "document": "RJSF-DA-01" },
+    { "contient": "RJSF-MR-01", "document": "RJSF-MR-01" },
+    { "contient": "RJSF-MR-02", "document": "RJSF-MR-02" },
+    { "contient": "RJSF-MD-01", "document": "RJSF-MD-01" },
+    { "contient": "RJSF-DEV-0", "document": "RJSF-MD-01" },
+    { "contient": "RJSF-J2-EP-10", "document": "RJSF-MD-01" },
+    { "contient": "RJSF-J2-EP-02", "document": "RJSF-ME-01" },
+    { "contient": "RJSF-J2-EP-03", "document": "RJSF-ME-01" },
+    { "contient": "RJSF-J2-EP-04", "document": "RJSF-ME-01" },
+    { "contient": "RJSF-J2-EP-", "document": "RJSF-ME-02" },
+    { "contient": "RJSF-J2-2M-", "document": "RJSF-MR-03" },
+    { "contient": "2IAM", "document": "RJSF-MR-03" },
+    { "contient": "OUT-MNT-", "document": "RJSF-ME-01" },
+    { "contient": "RJSF-ME-01", "document": "RJSF-ME-01" },
+    { "contient": "RJSF-PE-01", "document": "RJSF-ME-01" },
+    { "contient": "METHODES-INSTALLATION", "document": "RJSF-ME-01" },
+    { "contient": "INSTALLATION-AUTOMATISEE", "document": "RJSF-ME-01" },
+    { "contient": "BPM_Mon_Projet_de_Vie", "document": "RJSF-MA-01" },
+    { "contient": "Forge_Forecast", "document": "RJSF-MD-01" },
+    { "contient": "GIAM", "document": "RJSF-ST-01" },
+    { "contient": "RJSF-ST-0", "document": "RJSF-ST-01" },
+    { "contient": "98_Travail/", "document": "RJSF-DA-01" },
+    { "contient": "docs/Documentation_Exploitation/", "document": "RJSF-ME-02" },
+    { "contient": "docs/Documentation_Outils/", "document": "RJSF-ME-02" },
+    { "contient": "03_Operationnel/", "document": "RJSF-ME-02" }
+  ]
+}

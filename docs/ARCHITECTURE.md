@@ -1,19 +1,17 @@
-# RJS Forecast — Architecture de référence V2.0 (Multi-CHUB & Jambe 2 indépendante)
+# RJS Forecast — Architecture de référence V3.0 (Multi-CHUB & Jambe 2 indépendante)
 
-> **État de référence vérifié au 31 décembre 2026 (`versionPlateforme: 2.0.0`, mode nominal `bi-jambe`, Multi-CHUB PR `#360` & performance 1,5 M profils PR `#358`).**
-> Pour le détail opérationnel du modèle Multi-CHUB, consulter [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md).
-> Pour la pyramide documentaire officielle complète (**53 PDF**), consulter le document chapeau
-> [`RJSF-DA-00`](Documentation_Officielle/02_Architecture/RJSF-DA-00_Plateforme-Forecast-Globale_Vision-et-Architecture-Ensemble.pdf),
-> la Bible Jambe 1 scellée v1.1 [`RJSF-DA-01`](Documentation_Officielle/02_Architecture/2_Plateforme_Forecast/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf),
-> la Bible Jambe 2 [`RJSF-DA-02`](Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/RJSF-DA-02_Plateforme-Forecast-Exploitation_Dossier-architecture.pdf)
-> et l'index technique [`00_INDEX_ARCHITECTURE_PLATEFORME_FORECAST.md`](Documentation_Officielle/98_Travail/Plateforme_Forecast/00_INDEX_ARCHITECTURE_PLATEFORME_FORECAST.md).
+> **État de référence vérifié au 31 décembre 2026** (`versionPlateforme: 3.0.0`, mode nominal `bi-jambe`).
+> Ce fichier est la vue technique du dépôt. La documentation officielle V3 tient en onze documents et deux classeurs ;
+> commencer par [`RJSF-DA-01`](Documentation_Officielle/1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf), puis
+> [`RJSF-DA-02`](Documentation_Officielle/1_Architecture/RJSF-DA-02_Architecture-multi-CHUB.pdf) pour plusieurs CHUB. La liste complète est au § 11.
+> Détail opérationnel du modèle Multi-CHUB : [`docs/socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md).
 > La [Bible socle](socle/README.md) et ses [chiffres](socle/CHIFFRES-DE-LA-BIBLE.md) sont vérifiés automatiquement en CI.
 
 ---
 
-## 0. Topologie V2.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (PostgreSQL 17)
+## 0. Topologie V3.0 Multi-CHUB, Moteurs Autonomes & Jambe 2 indépendante (PostgreSQL 17)
 
-La plateforme **RJS Forecast V2.0** repose sur une **architecture Multi-CHUB à piles complètes en parallèle** accompagnée d'une **Jambe 2 d'Exploitation totalement indépendante de tout CHUB**, gouvernées déclarativement par `api/data/plateforme-topologie.json` (`schema: rjs-plateforme-topologie-v2`, validée par `shared/exploitation/topologie-plateforme.mjs`, `shared/exploitation/chubs.mjs` et `npm run topologie:verifier`).
+La plateforme **RJS Forecast V3.0** repose sur une **architecture Multi-CHUB à piles complètes en parallèle** accompagnée d'une **Jambe 2 d'Exploitation totalement indépendante de tout CHUB**, gouvernées déclarativement par `api/data/plateforme-topologie.json` (`schema: rjs-plateforme-topologie-v2`, validée par `shared/exploitation/topologie-plateforme.mjs`, `shared/exploitation/chubs.mjs` et `npm run topologie:verifier`).
 
 Le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, port `:3400` en développement ; intégré à `scripts/site-server.mjs`, port `:4300` en production) constitue la **façade unique**. Il résout d'abord le CHUB ciblé (`/api/c/<id>/…`, sinon en-tête `x-rjs-chub`, sinon cookie porte `rjs_chub` posé par `GET /api/c/<id>/enter?to=/…`, sinon CHUB principal), puis aiguille 100 % des requêtes HTTP, CHUB (`POST /api/chub/demande`) et SSE vers les upstreams actifs (**4 upstreams socles par défaut + N CHUB supplémentaires, leurs réplicas sticky et leurs services Financement dédiés**) :
 
@@ -21,17 +19,17 @@ Le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, port `:3400` en développemen
 | :--- | :--- | :---: | :--- | :--- |
 | **Site Web & Proxy Prod** | `scripts/site-server.mjs` | `:4300` | SPA Angular 22 + CSP à nonce + proxy Multi-CHUB `/api/*` | — |
 | **Dispatcheur Multi-CHUB (dev)** | `scripts/dispatcheur-bi-chub.mjs` | `:3400` | Façade unique Multi-CHUB, réplicas sticky FNV-1a, `/api/c/<id>/enter`, `/api/topologie`, `/healthz` | — |
-| **CHUB principal** (`id: "principal"`, issu de `jambe1`) | `scripts/serveur-jambe1.mjs` (ou `serveur-chub.mjs`) | `:3410` *(+ réplicas)* | Pile complète principale (`N3 → N2 → M_ → Financement`), mode `demo` ou `nue`, répond à `GET /internal/identity/v1/<userId>` | `"public"` (**129** tables, 10 vues, **394** routines, 298 index) |
+| **CHUB principal** (`id: "principal"`, issu de `jambe1`) | `scripts/serveur-jambe1.mjs` (ou `serveur-chub.mjs`) | `:3410` *(+ réplicas)* | Pile complète principale (`N3 → N2 → M_ → Financement`), mode `demo` ou `nue`, répond à `GET /internal/identity/v1/<userId>` | `"public"` (**129** tables, 10 vues, **394** routines, 300 index) |
 | **CHUB supplémentaire `<id>`** *(0 à N en parallèle, bloc `chubs[]`)* | `scripts/serveur-chub.mjs --chub=<id>` | `<port>` *(+ réplicas)* | Pile complète isolée : lot d'apps `N3` (`applications[]` filtré par `scripts/chub-modules.mjs`), services `N2`, moteur `M_` propre, session `rjs_session_<id>`, copie propre `Financement_<schema>` (+ service autonome optionnel `financing.servicePort`) | `"chub_<id>"` + `"Financement_chub_<id>"` *(sur `SOCLE_PG_URL` ou base dédiée `pgUrlEnv`)* |
-| **Jambe 2 — Exploitation & Forge** (`chub-jambe2`) | `scripts/serveur-jambe2.mjs` | `:3420` | Plateforme Forecast d'Exploitation & Forge (Moteur `M_` #2, **indépendante de tout CHUB** via l'annuaire signé `identity-directory.mjs`, **Financement détaché**) | `"Program"` (98 t., 10 v., 102 f., 52 p., 209 tr.) + `"Operations"` (37 t., 147 tr.) |
-| **Pivot Autonome 2IAM** (`moteur-2iam`, Option B) | `scripts/serveur-2iam.mjs` | `:3430` | Moteur Autonome 2IAM v2.0.0 hors-jambe (**13/13 demandes `CHUB.2IAM.*`** unifiées, BPM 115 séq. + Forge 94 séq. = 209 séq.) | `"2IAM"` (32 tables `2M_*` (dont `2M_journal_stats`, compteurs du journal), 14 vues, 27 f., 12 p., 51 tr.) |
+| **Jambe 2 — Exploitation & Forge** (`chub-jambe2`) | `scripts/serveur-jambe2.mjs` | `:3420` | Plateforme Forecast d'Exploitation & Forge (Moteur `M_` #2, **indépendante de tout CHUB** via l'annuaire signé `identity-directory.mjs`, **Financement détaché**) | `"Program"` (99 t., 10 v., 102 f., 52 p., 209 tr.) + `"Operations"` (37 t., 147 tr.) |
+| **Pivot Autonome 2IAM** (`moteur-2iam`, Option B) | `scripts/serveur-2iam.mjs` | `:3430` | Moteur Autonome 2IAM v2.0.0 hors-jambe (**14 demandes `CHUB.2IAM.*`** réunies, BPM 115 séq. + Forge 94 séq. = 209 séq.) | `"2IAM"` (32 tables `2M_*` (dont `2M_journal_stats`, compteurs du journal), 14 vues, 27 f., 12 p., 51 tr.) |
 | **Pivot Autonome Financement** (`moteur-financement`, Option 3A) | `scripts/serveur-financement.mjs` | `:3440` *(ou `<servicePort>` par CHUB)* | Moteur Autonome Financement `F_` hors-jambe (6 demandes `CHUB.MOTEUR_FINANCEMENT.*`, 0 dépendance SQL externe ; 1 copie par CHUB) | `"Financement"` *(principal)* ou `"Financement_<schema>"` *(par CHUB)* — 31 tables `F_*`, 8 vues, 32 f., 13 p., 45 tr. |
 
 - **Un CHUB = une pile complète et indépendante (PR `#360`)** : chaque entrée de `chubs[]` dans `api/data/plateforme-topologie.json` possède son lot d'applications `N3` (`scripts/chub-modules.mjs`), son schéma `M_` (ou sa base `pgUrlEnv`), ses propres comptes et sessions (`rjs_session_<id>`), ses réplicas horizontaux sticky (`replicas`, routage FNV-1a sur le cookie de session), et sa **propre copie du Moteur de Financement** (`"Financement_<schema>"`, plus un service autonome `moteur-financement-<id>` si `financing.servicePort` est déclaré). Sans `chubs[]`, la topologie se comporte à l'identique du montage Bi-CHUB initial.
 - **Jambe 2 totalement indépendante de tout CHUB (PR `#360`)** : `scripts/serveur-jambe2.mjs` ne lit plus la table SQL `SY_users` d'aucun CHUB en exploitation. Elle résout les comptes via **l'annuaire signé des identités** (`shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`, signature HMAC-SHA256 dédiée `rjs-identity-directory-v1`, fenêtre 60 s, zéro secret transmis). Une même adresse e-mail sur deux CHUB produit deux profils distincts sur la Jambe 2 (`<email>` pour le principal, `<chubId>:<email>` pour les autres) ; les rôles administrateurs ne se propagent que si `keepRoles: true` (défaut `true` sur le principal, `false` sur les CHUB supplémentaires). **Si un CHUB — ou tous les CHUB — s'arrête, la Jambe 2 continue de servir normalement ses comptes déjà projetés.**
 - **Isolation de cycle de vie (`scripts/start.mjs`)** : les CHUB supplémentaires, leurs réplicas et leurs moteurs Financement tournent en processus indépendants (redémarrage auto 5 s sans couper la façade ni les autres piles).
 - **Détachement complet Financement sur Jambe 2 (Option 3A)** : `financement.partage = false`, `symetrique = false`, `jambe2Detachee = true`, `prefixeJambe2 = null`. `filtrerModulesJambe2()` exclut `financement`, `budget` et `patrimoine` de la Jambe 2.
-- **Gel Jambe 1 optionnel** : garde-fou SHA-256 rescellable (`scripts/controle-gel-jambe1.mjs`, manifeste `scripts/gel-jambe1.manifest.json` sur **1 381 fichiers**). La Jambe 1 reste pleinement active en exploitation.
+- **Gel Jambe 1 optionnel** : garde-fou SHA-256 rescellable (`scripts/controle-gel-jambe1.mjs`, manifeste `scripts/gel-jambe1.manifest.json`). La Jambe 1 reste pleinement active en exploitation.
 
 ---
 
@@ -81,7 +79,7 @@ Aucun import direct `web/ → api/` n'est autorisé ; toute grammaire partagée 
 - `m_moteur/shared/m_targets.mjs` (+ `m_targets.d.mts`) — vocabulaire neutre des cibles sémantiques (`SemanticTarget`) résolues par `web/src/app/platform/target.ts`.
 - `m_moteur/shared/m_formulas.mjs` (+ `m_formulas.d.mts`) et `m_moteur/shared/m_formulas_sql.mjs` — parseur/évaluateur pur et pré-compilateur `@formule`.
 - `m_moteur/shared/m_flows.mjs` (+ `m_flows.d.mts`), `m_states.mjs`, `m_diagnostics.mjs`, `m_time.mjs`, `m_lists.mjs`, `m_grammar.mjs` — primitives et enveloppes CHUB Classe 4.
-- `shared/exploitation/topologie-plateforme.mjs`, `shared/exploitation/chubs.mjs` et `shared/exploitation/identity-directory.mjs` — topologie déclarative V2.0 Multi-CHUB (normalisation `chubs[]`, réplicas, schéma `Financement_<schema>` par CHUB, résolution `resoudreJambeRequete` + `resolveChub`, et contrat signé HMAC-SHA256 de l'annuaire d'identités entre la Jambe 2 et chaque CHUB).
+- `shared/exploitation/topologie-plateforme.mjs`, `shared/exploitation/chubs.mjs` et `shared/exploitation/identity-directory.mjs` — topologie déclarative V3.0 Multi-CHUB (normalisation `chubs[]`, réplicas, schéma `Financement_<schema>` par CHUB, résolution `resoudreJambeRequete` + `resolveChub`, et contrat signé HMAC-SHA256 de l'annuaire d'identités entre la Jambe 2 et chaque CHUB).
 - `shared/moteurs-autonomes/{contrat-pivot,pivot-serveur-http,adaptateur-2iam,adaptateur-financement}.mjs` — contrat pivot HTTP/CHUB commun aux deux moteurs autonomes hors-jambe (`:3430` et `:3440`).
 - `shared/produit/*` — contrats métier/exploitation partagés (`2iam-codec.mjs`, `forge-contrats.mjs`, `contrat-echange-outils.mjs`, `pool-n2-exploitation.mjs`, `protocole-ops-event.mjs`, `protocole-outils.mjs`, `rbac-ops.mjs`).
 - `shared/applications/*.json` — 6 fiches d'applications (`mon-projet-de-vie`, `famille`, `financer`, `programme`, `exp`, `forge`) correspondant aux **6 interfaces** enregistrées dans `M_interfaces` (ids `2..7`).
@@ -94,7 +92,7 @@ Aucun import direct `web/ → api/` n'est autorisé ; toute grammaire partagée 
 - **Organes métier transverses (`m_cycles/`, `m_envelopes/`, `m_readings/`)** : clôtures, périodes ancrées, instantanés figés (`M_snapshots`), enveloppes génériques, lectures nommées SQL.
 - **Réglages (`m_moteur/api/m_settings/`)** : `m_parameters.mjs`, `m_rights.mjs`, `m_frozen_fields.mjs`, `m_chub.mjs` (registre `M_interfaces`), `m_metrics.mjs`, `m_calculations.mjs`, `m_vocabulary.mjs`, `m_formats.mjs`, `m_thresholds.mjs`, `m_system_lists.mjs`, `m_app_services.mjs`.
 - **Services transverses (`m_moteur/api/m_services/`)** : `m_http.mjs`, `m_chub_bus.mjs`, `m_chub_client.mjs`, `m_chub_schemas.mjs`, `m_auth.mjs`, `m_totp.mjs`, `m_manifest.mjs` (découplage build via `scripts/socle-manifest.mjs`), `m_sections.mjs`, `m_journal_log.mjs`, `m_prometheus.mjs`, `m_applications.mjs`, `m_text/`.
-- **Couche produit (`api/src/produit/`)** : `chub-catalogue.mjs` (563 demandes), `chub-champs.mjs`, `chub-interfaces.mjs`, `applications.mjs`, `carte.mjs`, `textes/`.
+- **Couche produit (`api/src/produit/`)** : `chub-catalogue.mjs` (564 demandes), `chub-champs.mjs`, `chub-interfaces.mjs`, `applications.mjs`, `carte.mjs`, `textes/`.
 
 ---
 
@@ -127,12 +125,12 @@ Toutes les extensions sont invoquées via `m_registry.mjs` dans la portée de le
 
 ---
 
-## 5. Services, routes et demandes CHUB (564 routes · 563 demandes `CHUB_CATALOGUE`)
+## 5. Services, routes et demandes CHUB (565 routes · 564 demandes `CHUB_CATALOGUE`)
 
 Les artefacts de contrat vérifiés en CI (`api/test/contrat/`) recensent :
-- **564 routes HTTP** sur **24 modules** (`api/test/contrat/routes-api.json`) : `users` (4), `administration` (49), `object-management` (11), `core` (12), `cycle` (1), `calendar` (6), `navigation` (3), `financement` (16), `budget` (17), `patrimoine` (2), `mon-projet-de-vie` (91), `famille` (72), `financer` (12), `applications` (8), `ops-savoir` (31), `ops-etats-outils` (16), `ops-2iam` (13), `ops-gouvernance` (16), `ops-tickets` (12), `ops-mco` (10), `programme` (63), `exp` (58), `forge` (24), couche HTTP (17).
-- **563 demandes CHUB** dans `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`, `api/test/contrat/champs-chub.json`, `web/src/app/chub/chub-contrats.gen.ts`), incluant :
-  - **13/13 demandes `CHUB.2IAM.*`** interceptées en priorité par le dispatcheur vers le **Pivot Autonome 2IAM `:3430`** (`PROJECTION.LIRE`, `SITEMAP.LIRE`, `ECRANS.LIRE`, `COUVERTURE_ISO.LIRE`, `COHERENCE.AUDITER`, `PROTOCOLE.EXECUTER`, `MANUEL.LIRE`, `MANUELS.LISTER`, `IDS.POOL.LIRE`, `REGISTRE.VALIDER`, `LOGS.LIRE`, `LOGS.DETAIL`, `LOGS.STATS` — aucune demande `CHUB.2IAM.*` ne transite plus par la Jambe 2 en nominal, PR `#358`).
+- **565 routes HTTP** sur **24 modules** (`api/test/contrat/routes-api.json`) : `users` (4), `administration` (49), `object-management` (11), `core` (12), `cycle` (1), `calendar` (6), `navigation` (3), `financement` (16), `budget` (17), `patrimoine` (2), `mon-projet-de-vie` (91), `famille` (72), `financer` (12), `applications` (8), `ops-savoir` (31), `ops-etats-outils` (16), `ops-2iam` (13), `ops-gouvernance` (16), `ops-tickets` (12), `ops-mco` (10), `programme` (63), `exp` (58), `forge` (24), couche HTTP (17).
+- **564 demandes CHUB** dans `CHUB_CATALOGUE` (`api/src/produit/chub-catalogue.mjs`, `api/test/contrat/champs-chub.json`, `web/src/app/chub/chub-contrats.gen.ts`), incluant :
+  - **14 demandes `CHUB.2IAM.*`** interceptées en priorité par le dispatcheur vers le **Pivot Autonome 2IAM `:3430`** (`PROJECTION.LIRE`, `SITEMAP.LIRE`, `ECRANS.LIRE`, `COUVERTURE_ISO.LIRE`, `COHERENCE.AUDITER`, `PROTOCOLE.EXECUTER`, `MANUEL.LIRE`, `MANUELS.LISTER`, `IDS.POOL.LIRE`, `REGISTRE.VALIDER`, `LOGS.LIRE`, `LOGS.DETAIL`, `LOGS.STATS` — aucune demande `CHUB.2IAM.*` ne transite plus par la Jambe 2 en nominal, PR `#358`).
   - **6 demandes `CHUB.MOTEUR_FINANCEMENT.*`** routées vers le **Pivot Autonome Financement** du CHUB ciblé (`:3440` pour le CHUB principal, ou `financing.servicePort` pour un CHUB supplémentaire : `CONTRAT.LIRE`, `SANTE.LIRE`, `ENTREES.ALIMENTER`, `CALCULER`, `RESULTATS.LIRE`, `LEVIER.EXECUTER`).
 - **52 contrats d'écriture critiques** figés dans `api/test/contrat/ecritures-api.json`.
 
@@ -201,7 +199,7 @@ Angular 22 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vitest
 
 | Dossier (`web/src/app/…`) | Portée | Rôle |
 | :--- | :--- | :--- |
-| `chub/` | Transverse | Porte `/forecast`, `ChubClient`, contrats générés `chub-contrats.gen.ts` (563 demandes), file hors-ligne, gardes |
+| `chub/` | Transverse | Porte `/forecast`, `ChubClient`, contrats générés `chub-contrats.gen.ts` (564 demandes), file hors-ligne, gardes |
 | `suite-cadre/` | Transverse (Cadre 1) | Habitacle réutilisable MPV & 2IAM (18 fichiers : `SuiteShellComponent`, `rjs-2iam.directive.ts`, `suite-gantt-view`, `suite-command-palette`, `suite-ops-report-button`, `suite-uptime-bar`, `suite-drawer`, etc.) |
 | `platform/` | Socle Front | `grand-noyau.ts` (172 exports), `cadre.ts` (12 exports), `applications.ts`, `sections.ts`, `target.ts` |
 | `core/`, `presentation/`, `reglages/`, `plan/`, `home/`, `sections/` | Socle Front | `SiteBootstrapService`, `AuthSession`, `DataChanges`, RJSF Texte Management, thèmes, 18 pages Réglages, 5 espaces autonomes |
@@ -215,24 +213,32 @@ Angular 22 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vitest
 ## 10. Gouvernance automatisée, tests et CI (`.github/workflows/ci.yml`)
 
 - **Contrôles topologie & moteurs autonomes** : `npm run topologie:verifier` (`scripts/verifier-topologie.mjs`), `npm run controle:moteur2iam` (`scripts/controle-moteur-2iam.mjs`), `npm run base:verifier:jambe2`.
-- **Garde-fou Gel Jambe 1 (optionnel / rescellable)** : `npm run controle:gel-jambe1` (`scripts/controle-gel-jambe1.mjs --verifier`) contrôle l'intégrité SHA-256 des **1 381 fichiers** scellés dans `scripts/gel-jambe1.manifest.json`.
-- **Chaîne `npm run check`** : `api:check`, `contrat` (184 exports, 564 routes, 52 écritures, 563 CHUB), `bible:chiffres`, `vocabulaire`, `controle:moteur`, `controle:chub`, `controle:acces`, `controle:etats`, `controle:procedures`, `controle:calculs`, `controle:calculs-js`, `controle:textes`, `controle:mpv`, `controle:gel-jambe1`, `styles:audit` et `npm test`.
-- **Documentation officielle & cartographie** : `npm run docs:officielle:verifier` (4 manuels fondateurs scellés SHA-256 v1.1), `npm run docs:officielle:cartographie` (`00_CARTOGRAPHIE-DOCUMENTATION-OFFICIELLE.xlsx`).
+- **Garde-fou Gel Jambe 1 (optionnel / rescellable)** : `npm run controle:gel-jambe1` (`scripts/controle-gel-jambe1.mjs --verifier`) contrôle l'intégrité SHA-256 des fichiers scellés dans `scripts/gel-jambe1.manifest.json`.
+- **Chaîne `npm run check`** : `api:check`, `contrat` (184 exports, 565 routes, 52 écritures, 564 CHUB), `bible:chiffres`, `vocabulaire`, `controle:moteur`, `controle:chub`, `controle:acces`, `controle:etats`, `controle:procedures`, `controle:calculs`, `controle:calculs-js`, `controle:textes`, `controle:mpv`, `controle:gel-jambe1`, `styles:audit` et `npm test`.
+- **Documentation officielle V3** : `npm run docs:officielle:verifier` (onze documents : sources, PDF, renvois entre documents, liens du dépôt), `npm run docs:officielle:construire` (reconstruit les PDF), `npm run docs:officielle:repertoire` (les deux classeurs Excel).
 - **Livraison & benchmarks DSI** : `npm run livrer:certifier`, `npm run chub:bench`, `npm run bench:volumetrie`, `npm run charge`, `npm run sbom:generer`.
 
 ---
 
-## 11. Pyramide documentaire & documents complémentaires
+## 11. Documentation officielle et documents techniques
 
-### Documentation Officielle (`docs/Documentation_Officielle/` — 53 PDF)
-- **Document Chapeau (Niveau 0)** : [`RJSF-DA-00`](Documentation_Officielle/02_Architecture/RJSF-DA-00_Plateforme-Forecast-Globale_Vision-et-Architecture-Ensemble.pdf) — Vision & Architecture d'Ensemble V2.0.
-- **4 Manuels Fondateurs scellés SHA-256 v1.1** :
-  - [`RJSF-MR-01`](Documentation_Officielle/02_Architecture/1_Socle_et_Moteurs/RJSF-MR-01_Moteur-du-site_Manuel-de-reference.pdf) — Moteur du site `M_`.
-  - [`RJSF-MR-02`](Documentation_Officielle/02_Architecture/1_Socle_et_Moteurs/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf) — Moteur de Financement `F_`.
-  - [`RJSF-MD-01`](Documentation_Officielle/02_Architecture/1_Socle_et_Moteurs/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf) — Guide Pratique Développement & Paramétrage.
-  - [`RJSF-DA-01`](Documentation_Officielle/02_Architecture/2_Plateforme_Forecast/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf) — Plateforme Forecast (Jambe 1).
-- **Architecture Exploitation & Bi-CHUB (Jambe 2)** : [`RJSF-DA-02`](Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/RJSF-DA-02_Plateforme-Forecast-Exploitation_Dossier-architecture.pdf), [`RJSF-DE-01`](Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/RJSF-DE-01_Plateforme-Forecast_Dossier-architecture.pdf), [`RJSF-DE-02`](Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/RJSF-DE-02_Jambe-2-Autonome_Architecture-et-Raccrochage.pdf), [`RJSF-DE-03`](Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/RJSF-DE-03_Echanges-Pilotage-et-Middlewares-N2-Familles_Specification.pdf).
-- **Cartographie technique exhaustive (`PF-*`)** : [`00_INDEX_ARCHITECTURE_PLATEFORME_FORECAST.md`](Documentation_Officielle/98_Travail/Plateforme_Forecast/00_INDEX_ARCHITECTURE_PLATEFORME_FORECAST.md).
+### Documentation officielle V3 (`docs/Documentation_Officielle/`)
+
+La liste, les regroupements et la correspondance avec les anciens documents sont dans
+[`00_REPERTOIRE-DOCUMENTATION-OFFICIELLE_V3.xlsx`](Documentation_Officielle/00_REPERTOIRE-DOCUMENTATION-OFFICIELLE_V3.xlsx).
+
+- [`RJSF-DA-01`](Documentation_Officielle/1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf) — Architecture de la plateforme, à lire en premier.
+- [`RJSF-DA-02`](Documentation_Officielle/1_Architecture/RJSF-DA-02_Architecture-multi-CHUB.pdf) — Architecture multi-CHUB.
+- [`RJSF-MR-01`](Documentation_Officielle/2_Moteurs/RJSF-MR-01_Moteur-du-site.pdf) — Moteur du site `M_`.
+- [`RJSF-MR-02`](Documentation_Officielle/2_Moteurs/RJSF-MR-02_Moteur-de-Financement.pdf) — Moteur de Financement `F_`.
+- [`RJSF-MR-03`](Documentation_Officielle/2_Moteurs/RJSF-MR-03_Moteur-2IAM.pdf) — Moteur 2IAM `2M_`.
+- [`RJSF-MR-04`](Documentation_Officielle/3_CHUB/RJSF-MR-04_CHUB.pdf) — CHUB.
+- [`RJSF-MD-01`](Documentation_Officielle/4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf) — Développement, paramétrage et Forge.
+- [`RJSF-ME-01`](Documentation_Officielle/5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf) — Installation et déploiement.
+- [`RJSF-ME-02`](Documentation_Officielle/5_Exploitation/RJSF-ME-02_Exploitation-et-supervision.pdf) — Exploitation et supervision.
+- [`RJSF-MA-01`](Documentation_Officielle/6_Applications/RJSF-MA-01_Les-applications.pdf) — Les applications.
+- [`RJSF-ST-01`](Documentation_Officielle/7_Trajectoire/RJSF-ST-01_Methode-limites-et-trajectoire.pdf) — Méthode, limites et trajectoire.
+- [`RJSF-RP-01`](Documentation_Officielle/8_Repertoires/RJSF-RP-01_Repertoire-des-objets.xlsx) — Répertoire des objets : tables, fonctions, réglages, formules, demandes, commandes, variables.
 
 ### Documents techniques du dépôt
 - [`socle/MULTI-CHUB.md`](socle/MULTI-CHUB.md) — piles CHUB parallèles, sessions isolées, copie Financement par CHUB et annuaire signé de la Jambe 2.

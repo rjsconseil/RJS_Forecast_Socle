@@ -592,10 +592,12 @@ test('corpus-sync · détecte syncStatus = promu sur structure { manuels: [{ ref
     const inspReel = inspecterCorpusDisque([
       { id: 'reel1', code: 'RJSF-MR-01', deliverableType: 'document_pdf', sourcePath: '', pdfPath: '' },
       { id: 'reel2', code: 'RJSF-DA-01', deliverableType: 'document_pdf', sourcePath: '', pdfPath: '' },
+      { id: 'repris', code: 'RJSF-PE-02', deliverableType: 'document_pdf', sourcePath: '', pdfPath: '' },
     ]);
     assert.equal(inspReel.manifesteOfficielPresent, true);
     assert.equal(inspReel.resultats[0].syncStatus, 'promu');
     assert.equal(inspReel.resultats[1].syncStatus, 'promu');
+    assert.equal(inspReel.resultats[2].syncStatus, 'promu', 'un ancien livrable repris par un document V3 est promu');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

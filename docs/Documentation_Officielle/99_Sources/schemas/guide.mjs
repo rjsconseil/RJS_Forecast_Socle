@@ -16,7 +16,7 @@ export function atelierEclate({ clair = false, avant = null } = {}) {
 
   // Socle CI & PostgreSQL 17.
   d.volume(-14, -14, -48, 348, 200, 18, ton('ci', ['#78350f', '#451a03', '#2e1102', '#f59e0b']), { epais: 1 });
-  d.texte('gauche', 160, 186, -38, 'CI PG 17 · 33 portes', { taille: 15 * f, graisse: 700, couleur: encre('ci', 0.94) });
+  d.texte('gauche', 160, 186, -38, 'Contrôler et livrer', { taille: 15 * f, graisse: 700, couleur: encre('ci', 0.94) });
 
   // Étage 1 : Paramétrage dynamique (RJSF TM + M_settings + M_interfaces).
   d.volume(0, 6, 10, 320, 160, 56, ton('param', ['#fcd34d', '#d97706', '#b45309', '#fef3c7']), { epais: 1 });
@@ -43,10 +43,10 @@ export function atelierEclate({ clair = false, avant = null } = {}) {
 
   if (!clair) {
     const legendes = [
-      { pt: [316, 86, 230], y: 112, titre: 'Développer', sous: 'SQL PROC_*, module N3 signé, Angular Frontière #1' },
-      { pt: [308, 86, 135], y: 222, titre: 'Générer & Contracter', sous: 'Usine app:creer, contrats TS, JSON Schema / OpenAPI' },
-      { pt: [320, 86, 38], y: 332, titre: 'Paramétrer sans coder', sous: 'RJSF TM, profils N2 par app, interfaces & groupes N3' },
-      { pt: [334, 86, -38], y: 442, titre: 'Certifier & Livrer', sous: '33 portes CI, SBOM, release.yml, déploiement Mac' },
+      { pt: [316, 86, 230], y: 112, titre: 'Développer', sous: 'base, serveur, écran' },
+      { pt: [308, 86, 135], y: 222, titre: 'Générer', sous: 'application, contrats, OpenAPI' },
+      { pt: [320, 86, 38], y: 332, titre: 'Paramétrer sans coder', sous: 'textes, profils, interfaces' },
+      { pt: [334, 86, -38], y: 442, titre: 'Contrôler et livrer', sous: 'contrôles, version, mise en service' },
     ];
     for (const lg of legendes) d.legende(lg.pt, 540, lg.y, lg.titre, lg.sous, { taille: 12.2 });
   }
@@ -138,7 +138,7 @@ export default () => ({
     const s = new Scene(627, 118);
     s.boite('l1', 0, 18, 110, 82, '1. Branche', 'Dédiée au lot (`socle/` ou `app/`)', { ton: 'n', taille: 'mini' });
     s.boite('l2', 129, 18, 110, 82, '2. Local 100 %', 'Portes + `lint` + `test:web` + `build` + `test`', { ton: 'p', taille: 'mini' });
-    s.boite('l3', 258, 18, 110, 82, '3. PR & CI', '12/12 checks verts sur PG 17', { ton: 'o', plein: true, taille: 'mini' });
+    s.boite('l3', 258, 18, 110, 82, '3. PR & CI', 'tous les contrôles verts', { ton: 'o', plein: true, taille: 'mini' });
     s.boite('l4', 387, 18, 110, 82, '4. Fusion', '`squash` sur `main` + `pull --ff-only`', { ton: 'm', taille: 'mini' });
     s.boite('l5', 516, 18, 111, 82, '5. Déploiement', '`livrer:deployer` + sonde santé & SQL', { ton: 'g', plein: true, taille: 'mini' });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vérificateur CLI de la topologie déclarative V2.0 (`api/data/plateforme-topologie.json`).
+// Vérificateur CLI de la topologie déclarative V3.0 (`api/data/plateforme-topologie.json`).
 // Usage : npm run topologie:verifier
 import { chargerTopologie, topologiePublique } from '../shared/exploitation/topologie-plateforme.mjs';
 

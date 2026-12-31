@@ -10,12 +10,9 @@
   "sommeSeq": 6670,
   "description": "Manuel Utilisateur & IA-First vivant de Mon projet de vie (BPM · Jambe 1), aligné 1:1 avec le SSOT \"2IAM\" (`forecast-bpm`, 115 séquences, 18 écrans), les Clés Pivots PF-J1A-* et les contrats CHUB complets.",
   "documentsLies": {
-    "pdfManuel": "docs/Documentation_Officielle/98_Travail/BPM_Mon_Projet_de_Vie/RJSF-BPM-01_Mon-Projet-de-Vie_Manuel-Complet-et-Protocole-2IAM_v1.0.pdf",
-    "markdown3d": "docs/Documentation_Officielle/98_Travail/BPM_Mon_Projet_de_Vie/MANUEL-BPM-IA-FIRST-3D.md",
-    "indexLiens": "docs/Documentation_Officielle/98_Travail/BPM_Mon_Projet_de_Vie/00_INDEX_BPM_ET_LIENS_3D.md",
-    "inventairePivotMd": "docs/Documentation_Officielle/98_Travail/Plateforme_Forecast/03_Jambe_1/02a_Application_N3_BPM_Mon_Projet_de_Vie.md",
-    "excelCarto2iam": "docs/Documentation_Officielle/98_Travail/2IAM/03_CARTOGRAPHIE-IDS-2IAM-BPM-MON-PROJET-DE-VIE.xlsx",
-    "excelPilotagePlateforme": "docs/Documentation_Officielle/98_Travail/Plateforme_Forecast/00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx",
+    "pdfManuel": "docs/Documentation_Officielle/6_Applications/RJSF-MA-01_Les-applications.pdf",
+    "sources": "docs/Documentation_Officielle/99_Sources/ma-01-applications",
+    "repertoireObjets": "docs/Documentation_Officielle/8_Repertoires/RJSF-RP-01_Repertoire-des-objets.xlsx",
     "lockfile2iam": "api/data/2iam/2iam-mapping-bpm.lock.json"
   },
   "parcours": [

@@ -21,9 +21,10 @@ strong { font-weight: 600; }
 .couverture .c-serie { position: absolute; left: 22mm; top: 21mm; font: 500 9pt/1.4 'Inter', sans-serif; opacity: .82; }
 .couverture .c-numero { position: absolute; right: 22mm; top: 21mm; font: 500 9pt/1.4 'Inter', sans-serif; opacity: .82; text-align: right; }
 .couverture .c-genre { position: absolute; left: 22mm; top: 45mm; font: 500 13pt/1.3 'Inter', sans-serif; opacity: .9; }
-.couverture h1 { position: absolute; left: 22mm; top: 53mm; width: 166mm; margin: 0; font: 500 47pt/1.03 'Newsreader', serif; letter-spacing: -.02em; text-wrap: balance; }
+.couverture .c-tete { position: absolute; left: 22mm; top: 53mm; width: 166mm; }
+.couverture h1 { margin: 0; font: 500 47pt/1.03 'Newsreader', serif; letter-spacing: -.02em; text-wrap: balance; }
 .couverture code, .couverture code[class] { background: rgb(255 255 255 / .16); color: #fff; font-weight: 500; }
-.couverture .c-sous { position: absolute; left: 22mm; top: 78mm; width: 128mm; font: 400 14.2pt/1.42 'Newsreader', serif; opacity: .9; }
+.couverture .c-sous { margin-top: 5mm; width: 128mm; font: 400 14.2pt/1.42 'Newsreader', serif; opacity: .9; }
 .couverture .c-dessin { position: absolute; left: 0; right: 0; top: 101mm; }
 .couverture .c-pied { position: absolute; left: 22mm; right: 22mm; bottom: 15mm; display: flex; justify-content: space-between; font: 400 8.6pt/1.5 'Inter', sans-serif; opacity: .86; border-top: .6pt solid rgb(255 255 255 / .35); padding-top: 4mm; }
 

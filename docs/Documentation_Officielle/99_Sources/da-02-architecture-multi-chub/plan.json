@@ -1,0 +1,245 @@
+{
+ "cle": "da-02-architecture-multi-chub",
+ "code": "DA-02",
+ "reference": "RJSF-DA-02",
+ "titre": "Architecture multi-CHUB",
+ "genre": "Dossier d’architecture",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "1_Architecture/RJSF-DA-02_Architecture-multi-CHUB.pdf",
+ "pages": 23,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "L'essentiel",
+   "page": 4,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Vue d'ensemble",
+   "page": 6,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Les programmes et leurs ports",
+     "page": 6
+    },
+    {
+     "num": "1.2",
+     "titre": "L'intérieur d'un CHUB",
+     "page": 7
+    },
+    {
+     "num": "1.3",
+     "titre": "Réplique ou CHUB ?",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "La façade",
+   "page": 8,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Choisir le CHUB",
+     "page": 8
+    },
+    {
+     "num": "2.2",
+     "titre": "Choisir le service",
+     "page": 8
+    },
+    {
+     "num": "2.3",
+     "titre": "Choisir la réplique",
+     "page": 8
+    },
+    {
+     "num": "2.4",
+     "titre": "Répondre quand il manque quelqu'un",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "I",
+   "titre": "Comptes, connexions et secrets",
+   "page": 10,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Chaque CHUB a ses comptes",
+     "page": 10
+    },
+    {
+     "num": "3.2",
+     "titre": "Aucun passage entre CHUB",
+     "page": 10
+    },
+    {
+     "num": "3.3",
+     "titre": "Comment la jambe 2 reconnaît quelqu'un",
+     "page": 10
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Les données",
+   "page": 13,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Trois rangements",
+     "page": 13
+    },
+    {
+     "num": "4.2",
+     "titre": "Compter les connexions",
+     "page": 13
+    },
+    {
+     "num": "4.3",
+     "titre": "Des répliques toujours d'accord",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "La vie d'un CHUB",
+   "page": 15,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Créer",
+     "page": 15
+    },
+    {
+     "num": "5.2",
+     "titre": "Faire évoluer",
+     "page": 15
+    },
+    {
+     "num": "5.3",
+     "titre": "Les champs de la fiche",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "Quand quelque chose tombe",
+   "page": 17,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Panne par panne",
+     "page": 17
+    },
+    {
+     "num": "6.2",
+     "titre": "Lire la santé",
+     "page": 17
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "III",
+   "titre": "Mesures et dimensionnement",
+   "page": 19,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "La campagne du 31 décembre 2026",
+     "page": 19
+    },
+    {
+     "num": "7.2",
+     "titre": "Les optimisations retenues",
+     "page": 19
+    },
+    {
+     "num": "7.3",
+     "titre": "Choisir une taille",
+     "page": 20
+    },
+    {
+     "num": "7.4",
+     "titre": "Les réglages utiles",
+     "page": 20
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "III",
+   "titre": "Décisions et suite",
+   "page": 21,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "À décider",
+     "page": 21
+    },
+    {
+     "num": "8.2",
+     "titre": "Les travaux, dans l'ordre",
+     "page": 21
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 23,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Plusieurs CHUB derrière une façade.",
+   "chapitre": 1,
+   "page": 6
+  },
+  {
+   "n": 2,
+   "titre": "La pile d'un CHUB.",
+   "chapitre": 1,
+   "page": 7
+  },
+  {
+   "n": 3,
+   "titre": "L'aiguillage d'une demande.",
+   "chapitre": 2,
+   "page": 8
+  },
+  {
+   "n": 4,
+   "titre": "L'annuaire signé.",
+   "chapitre": 3,
+   "page": 10
+  },
+  {
+   "n": 5,
+   "titre": "Où vivent les données d'un CHUB.",
+   "chapitre": 4,
+   "page": 13
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

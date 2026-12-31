@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Documentation officielle V3 et plateforme 3.0.0 — 31 décembre 2026
+
+- **Un seul corpus** : onze documents rangés en sept thèmes, plus deux classeurs (`00_REPERTOIRE-DOCUMENTATION-OFFICIELLE_V3.xlsx` pour s'y repérer, `RJSF-RP-01` pour la liste des objets). Ils remplacent 75 PDF et 11 classeurs répartis dans trois dossiers, dont beaucoup se répétaient ou décrivaient un état dépassé.
+- **Relu contre le code** : chaque document a été réécrit ou corrigé à partir du code et d'une base neuve. Nouveaux : architecture multi-CHUB (`RJSF-DA-02`), moteur 2IAM (`RJSF-MR-03`), CHUB (`RJSF-MR-04`), applications (`RJSF-MA-01`), installation (`RJSF-ME-01`), exploitation (`RJSF-ME-02`), méthode, limites et trajectoire (`RJSF-ST-01`).
+- **Les écrans suivent** : les neuf outils de la jambe 2 mènent à leur chapitre V3 ; un ancien chemin déjà enregistré en base ouvre le document qui le remplace (`99_Sources/correspondance-v3.json`).
+- **Réglages sans effet signalés** : le simulateur du CHUB prévient que `jambe2NbInstances` et `cellules` ne font rien pour l'instant.
+- **Contrôle élargi** : `npm run docs:officielle:verifier` suit les onze documents et refuse un renvoi vers un document inexistant, un lien mort du dépôt ou un fichier hors liste.
+- La plateforme annonce la version **3.0.0** ([ce qu'elle contient, et ses limites](docs/VERSION-3.0.md)). La version de la base ne change pas : rien à réinstaller.
+- Retirés : les anciens générateurs de documents et de classeurs, que plus rien n'utilise.
+
 ## Socle — Défauts relevés par la lecture complète, partie 3 — 31 décembre 2026
 
 - **Listes déroulantes** : 44 listes montraient parfois un choix et en enregistraient un autre ; chacune marque désormais le choix retenu (contrôle `api/test/ecrans-listes-deroulantes.test.mjs`).

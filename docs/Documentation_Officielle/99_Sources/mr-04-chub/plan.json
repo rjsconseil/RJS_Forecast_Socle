@@ -1,0 +1,186 @@
+{
+ "cle": "mr-04-chub",
+ "code": "MR-04",
+ "reference": "RJSF-MR-04",
+ "titre": "CHUB",
+ "genre": "Manuel de référence",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "3_CHUB/RJSF-MR-04_CHUB.pdf",
+ "pages": 19,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 4,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Le passage unique",
+   "page": 6,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Trois transports",
+     "page": 6
+    },
+    {
+     "num": "1.2",
+     "titre": "Du geste à la base",
+     "page": 6
+    },
+    {
+     "num": "1.3",
+     "titre": "Pourquoi c'est un point fort",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Le contrat d'une demande",
+   "page": 8,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "La fiche",
+     "page": 8
+    },
+    {
+     "num": "2.2",
+     "titre": "Ce qui en est tiré",
+     "page": 8
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "I",
+   "titre": "Écrire sans risque",
+   "page": 9,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Quatre protections",
+     "page": 9
+    },
+    {
+     "num": "3.2",
+     "titre": "L'aperçu",
+     "page": 9
+    },
+    {
+     "num": "3.3",
+     "titre": "Le direct",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Lire une réponse",
+   "page": 11,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Quatre classes de données",
+     "page": 11
+    },
+    {
+     "num": "4.2",
+     "titre": "Trois règles de sens",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "Les erreurs",
+   "page": 12,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Que faire selon le code",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "Trouver une cause",
+   "page": 14,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Six questions, dans l'ordre",
+     "page": 14
+    },
+    {
+     "num": "6.2",
+     "titre": "Trois pièges",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "II",
+   "titre": "Ajouter une demande",
+   "page": 15,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "Les étapes",
+     "page": 15
+    },
+    {
+     "num": "7.2",
+     "titre": "À vérifier avant de publier",
+     "page": 15
+    },
+    {
+     "num": "7.3",
+     "titre": "Performances de référence",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Les domaines du catalogue",
+   "page": 17,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 19,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Le trajet d'une demande.",
+   "chapitre": 1,
+   "page": 6
+  },
+  {
+   "n": 2,
+   "titre": "Ce qui entre et ce qui sort.",
+   "chapitre": 4,
+   "page": 11
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

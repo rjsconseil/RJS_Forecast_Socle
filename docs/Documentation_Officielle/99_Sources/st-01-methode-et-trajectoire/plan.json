@@ -1,0 +1,169 @@
+{
+ "cle": "st-01-methode-et-trajectoire",
+ "code": "ST-01",
+ "reference": "RJSF-ST-01",
+ "titre": "Méthode, limites et trajectoire",
+ "genre": "Méthode et trajectoire",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "7_Trajectoire/RJSF-ST-01_Methode-limites-et-trajectoire.pdf",
+ "pages": 17,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 4,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Les douze règles de la méthode",
+   "page": 6,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Garder le lien vivant",
+     "page": 6
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Les noms",
+   "page": 7,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Les mots de la plateforme",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Ce que la V3 ne contient pas",
+   "page": 9,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Les fabriques prévues",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Les limites connues",
+   "page": 10,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "La base",
+     "page": 10
+    },
+    {
+     "num": "4.2",
+     "titre": "Plusieurs CHUB",
+     "page": 10
+    },
+    {
+     "num": "4.3",
+     "titre": "Financement et 2IAM",
+     "page": 10
+    },
+    {
+     "num": "4.4",
+     "titre": "Exploitation et écrans",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "Les travaux",
+   "page": 12,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "La base",
+     "page": 12
+    },
+    {
+     "num": "5.2",
+     "titre": "Plusieurs CHUB",
+     "page": 12
+    },
+    {
+     "num": "5.3",
+     "titre": "L'exploitation",
+     "page": 12
+    },
+    {
+     "num": "5.4",
+     "titre": "La fabrique",
+     "page": 12
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "Les décisions à prendre",
+   "page": 14,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Celles qui sont prises",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "II",
+   "titre": "Ce que la V3 a aligné",
+   "page": 15,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "La documentation a suivi le code",
+     "page": 15
+    },
+    {
+     "num": "7.2",
+     "titre": "Le code a suivi la documentation",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 17,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "La méthode et le réel",
+   "chapitre": null,
+   "page": 4
+  },
+  {
+   "n": 2,
+   "titre": "L'ordre des quatre étapes",
+   "chapitre": 5,
+   "page": 12
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}
