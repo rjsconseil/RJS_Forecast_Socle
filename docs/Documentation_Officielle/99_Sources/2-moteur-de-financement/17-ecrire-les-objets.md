@@ -22,7 +22,7 @@ Si l'hôte oublie une fonction, le moteur ne démarre pas et donne le nom de cel
 
 ## Un seul geste pour modifier
 
-[[F_EXT_L_mutate <- M_EXT_L_muter]] est l'entrée unique d'une modification. Un organe ne dit jamais « écris cette ligne ». Il dit quel objet il vise, et comment décider de ses nouveaux champs. Le reste est toujours le même, et toujours dans le même ordre.
+[[F_EXT_L_mutate <- M_EXT_L_mutate]] est l'entrée unique d'une modification. Un organe ne dit jamais « écris cette ligne ». Il dit quel objet il vise, et comment décider de ses nouveaux champs. Le reste est toujours le même, et toujours dans le même ordre.
 
 {{figure: mutate | Le chemin d'une modification. :: À chaque étape, un refus arrête tout et rien n'est écrit.}}
 

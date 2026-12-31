@@ -26,7 +26,7 @@ Ces points ont été relevés le 25 décembre 2026 en comparant le code, la base
 
 **L'isolation est vérifiée par les imports.** Le contrôle automatique garantit qu'aucun fichier du Moteur n'importe un module du site. Il ne voit pas les mots. Quelques réglages livrés avec le Moteur portent encore un libellé du produit, et les outils d'introspection des écrans connaissent l'emplacement de l'interface.
 
-**L'installateur du site reste séparé de celui du Moteur seul.** `m_installer.mjs` assemble le Moteur et le site Forecast ensemble. Pour toute autre application, c'est `m_standalone.mjs` (`m_installerAutonome`, `m_rechargerDepuis`, `m_desinstallerAutonome`) qui sert de point d'entrée unique.
+**L'installateur du site reste séparé de celui du Moteur seul.** `m_installer.mjs` assemble le Moteur et le site Forecast ensemble. Pour toute autre application, c'est `m_standalone.mjs` (`m_installStandalone`, `m_reloadFrom`, `m_uninstallStandalone`) qui sert de point d'entrée unique.
 
 :::retenir
 Une limite connue n'est pas une panne : une fois nommée avec son adresse, elle se referme proprement, un lot après l'autre.
@@ -37,5 +37,5 @@ Une limite connue n'est pas une panne : une fois nommée avec son adresse, elle 
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_standalone.mjs` (`PF-J1M-0258` · `PF-J2M-0269`) ; `m_installerAutonome` (`PF-J1M-0291` · `PF-J2M-0302`) ; `m_rechargerDepuis` (`PF-J1M-0292` · `PF-J2M-0303`) ; `m_desinstallerAutonome` (`PF-J1M-0290` · `PF-J2M-0301`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_standalone.mjs` (`PF-J1M-0258` · `PF-J2M-0269`) ; `m_installStandalone` (`PF-J1M-0291` · `PF-J2M-0302`) ; `m_reloadFrom` (`PF-J1M-0292` · `PF-J2M-0303`) ; `m_uninstallStandalone` (`PF-J1M-0290` · `PF-J2M-0301`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

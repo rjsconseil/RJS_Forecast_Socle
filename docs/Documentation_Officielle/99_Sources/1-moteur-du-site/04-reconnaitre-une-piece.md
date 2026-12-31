@@ -18,13 +18,13 @@ Tout ce qui appartient au Moteur commence par `M_` dans la base et par `m_` dans
 | `M_PROC_` | Une procédure : elle fait un travail | `M_PROC_open_batches` |
 | `M_VIEW_` | Une vue : une question posée d'avance | `M_VIEW_guarantees` |
 | `M_TRIG_` | Un déclencheur : il réagit à une écriture | `M_TRIG_ver_upd` |
-| `M_EXT_` | Un piston : un emplacement pour brancher un module | `M_EXT_0_movements`, `M_EXT_L_cloturer` |
-| `m_` | Un fichier ou une fonction du m_shell | `m_manager.mjs`, `m_periodeContenant` |
+| `M_EXT_` | Un piston : un emplacement pour brancher un module | `M_EXT_0_movements`, `M_EXT_L_close` |
+| `m_` | Un fichier ou une fonction du m_shell | `m_manager.mjs`, `m_periodContaining` |
 
 Les pistons ont leur propre grammaire, parce qu'ils sont le seul endroit où le Moteur et les modules se touchent. Un chiffre après `M_EXT_` indique un étage de calcul dans la base ; une lettre indique une famille d'extension en JavaScript. Le chapitre 14 les présente en détail.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_envelopes` (`PF-J1M-0592` · `PF-J2M-0648`) ; `M_FUNC_occurrences` (`PF-J1M-0408` · `PF-J2M-0419`) ; `M_PROC_open_batches` (`PF-J1M-0446` · `PF-J2M-0457`) ; `M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_TRIG_ver_upd` (`PF-J1M-1308` · `PF-J2M-1230`) ; `M_EXT_0_movements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_L_cloturer` (`PF-J1M-0208` · `PF-J2M-0208`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_envelopes` (`PF-J1M-0592` · `PF-J2M-0648`) ; `M_FUNC_occurrences` (`PF-J1M-0408` · `PF-J2M-0419`) ; `M_PROC_open_batches` (`PF-J1M-0446` · `PF-J2M-0457`) ; `M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_TRIG_ver_upd` (`PF-J1M-1308` · `PF-J2M-1230`) ; `M_EXT_0_movements` (`PF-J1M-0705` · `PF-J2M-0802`) ; `M_EXT_L_close` (`PF-J1M-0208` · `PF-J2M-0208`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## La frontière
@@ -54,7 +54,7 @@ Le Moteur occupe trois dossiers, et trois seulement.
 | `m_moteur/api/` | Le m_shell : registre, stockage, objets, réglages, lectures, cycles, enveloppes, services |
 | `m_moteur/shared/` | Ce que le serveur et les écrans partagent : dates, formules, états, listes, diagnostics |
 
-Le dossier `m_moteur/api/` suit les organes : `m_stockage/` pour M2, `m_objets/` pour M3, `m_reglages/` et `m_lectures/` pour M4, `m_services/` pour M5 et M10, `m_cycles/` pour M7, `m_envelopes/` pour M8. Ces trois dossiers suffisent à faire fonctionner un moteur nu, sans aucun module du site. Un test le prouve en les copiant seuls dans un autre endroit et en y lançant une petite application (chapitre 23).
+Le dossier `m_moteur/api/` suit les organes : `m_storage/` pour M2, `m_objects/` pour M3, `m_settings/` et `m_readings/` pour M4, `m_services/` pour M5 et M10, `m_cycles/` pour M7, `m_envelopes/` pour M8. Ces trois dossiers suffisent à faire fonctionner un moteur nu, sans aucun module du site. Un test le prouve en les copiant seuls dans un autre endroit et en y lançant une petite application (chapitre 23).
 
 :::detail Clés Pivots `PF-*` (section)
 `PF-J1S-0001..PF-J1S-0803` (03d_J1_m_shell) ; `PF-J1M-0001..PF-J1M-1625` (03e_J1_Moteur1_public) — Onglet(s) : `03d_J1_m_shell`, `03e_J1_Moteur1_public`.

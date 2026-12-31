@@ -2,7 +2,7 @@
 titre: Écrire : Object Management
 chapeau: Toutes les écritures du site passent par le même guichet. Il vérifie la demande, l'exécute, en garde la trace, et sait reconnaître une demande déjà traitée.
 image: la pédale et ses sécurités, qui transmettent une intention et la vérifient avant d'agir
-pieces: `m_om.mjs`, `M_EXT_L_muter`, `M_EXT_G_*`, `M_EXT_H_*`, `SY_creation_requests`, `M_journal`, `M_object_meta`
+pieces: `m_om.mjs`, `M_EXT_L_mutate`, `M_EXT_G_*`, `M_EXT_H_*`, `SY_creation_requests`, `M_journal`, `M_object_meta`
 ---
 ## Un guichet unique
 
@@ -56,7 +56,7 @@ Le Moteur compare, voit l'écart et refuse avec le code `STALE_VERSION`. Sa rép
 
 Certaines règles appartiennent au métier, pas au Moteur. Une tâche qui porte de l'argent de son projet ne peut pas partir vers un autre. Le module qui connaît cette règle la branche sur un piston de **garde**, dont le nom commence par `M_EXT_G_`. D'autres modules ont quelque chose à faire après l'écriture : quand un projet change de nom, son budget le suit. Ils se branchent sur un piston de **suite**, `M_EXT_H_`.
 
-Le levier `M_EXT_L_muter` met tout cela dans l'ordre, toujours le même :
+Le levier `M_EXT_L_mutate` met tout cela dans l'ordre, toujours le même :
 
 1. retrouver l'objet visé et vérifier qu'il appartient au profil ;
 2. comparer la révision annoncée à la révision réelle ;

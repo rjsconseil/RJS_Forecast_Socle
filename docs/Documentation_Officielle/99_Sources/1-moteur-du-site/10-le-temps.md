@@ -63,7 +63,7 @@ Une série n'est pas une liste de dates : c'est une règle, dont le Moteur dédu
 :::
 
 :::detail
-**Dans la base :** `m_time.sql`. **Dans le code :** `m_moteur/shared/m_time.mjs` pour les mêmes calculs côté serveur et écrans, `m_moteur/api/m_cycles/m_periods.mjs` pour les périodes, `m_moteur/api/m_services/m_calendrier/` pour le calendrier. Les deux versions, SQL et JavaScript, sont comparées par des tests.
+**Dans la base :** `m_time.sql`. **Dans le code :** `m_moteur/shared/m_time.mjs` pour les mêmes calculs côté serveur et écrans, `m_moteur/api/m_cycles/m_periods.mjs` pour les périodes, `m_moteur/api/m_services/m_calendar/` pour le calendrier. Les deux versions, SQL et JavaScript, sont comparées par des tests.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

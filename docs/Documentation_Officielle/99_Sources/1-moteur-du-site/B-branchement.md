@@ -43,8 +43,8 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous correspond caractère pour carac
 | `PF-J2M-0674` | `REG_settings_snapshots` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0617` | `REG_settings_rights` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0673` | `REG_settings_rights` | `03e_J1_Moteur1_public` |
-| `PF-J1S-0495` | `m_niveauPlafond` | `03d_J1_m_shell` |
-| `PF-J2S-0593` | `m_niveauPlafond` | `03d_J1_m_shell` |
+| `PF-J1S-0495` | `m_capLevel` | `03d_J1_m_shell` |
+| `PF-J2S-0593` | `m_capLevel` | `03d_J1_m_shell` |
 | `PF-J1M-0576` | `M_app_module_params` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0633` | `M_app_module_params` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0375` | `m_core.sql` | `03e_J1_Moteur1_public` |

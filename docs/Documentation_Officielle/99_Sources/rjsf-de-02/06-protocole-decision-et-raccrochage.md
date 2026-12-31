@@ -2,7 +2,7 @@
 titre: Critères de maturité et protocole de raccrochage
 chapeau: À quel moment précis décider que la Jambe 2 est assez mature pour raccrocher la Jambe 1, comment choisir objectivement entre les modes A, B, C et D, et la séquence non destructive en sept étapes pour revenir à l’architecture complète RJSF-DE-01.
 image: le feu vert de fin d’essais en mer et la check-list de sept manœuvres qui réunissent les deux moitiés du navire sans perdre une seule pièce
-pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_rechargerDepuis`, `SY_users`, `M_interfaces`, `PRG_promotion_checks`
+pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_reloadFrom`, `SY_users`, `M_interfaces`, `PRG_promotion_checks`
 ---
 ## Porte de maturité : quand raccrocher la Jambe 1 ?
 

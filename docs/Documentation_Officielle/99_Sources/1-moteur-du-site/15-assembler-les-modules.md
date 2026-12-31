@@ -2,7 +2,7 @@
 titre: Assembler les modules
 chapeau: Au démarrage, le m_shell lit la déclaration de chaque module, vérifie qu'elle tient debout et les relie entre eux. Ensuite, un module ne reçoit que ce qu'il a demandé.
 image: le faisceau de câbles, où chaque fiche n'entre que dans sa prise
-pieces: `m_creerMoteur`, `m_registry.mjs`, `m_scope.mjs`, `m_context.mjs`, `m_principles.mjs`
+pieces: `m_createEngine`, `m_registry.mjs`, `m_scope.mjs`, `m_context.mjs`, `m_principles.mjs`
 ---
 ## De l'autre côté de la base
 
@@ -112,7 +112,7 @@ Un module déclare, le Moteur vérifie, puis lui donne sa portée. Ce qui n'est 
 :::
 
 :::detail
-**Dans le code :** `m_index.mjs` pour l'ordre du démarrage, `m_registry.mjs` pour le contrat d'un module et ses contrôles, `m_scope.mjs` et `m_context.mjs` pour les portées, `m_principles.mjs` pour le texte des six principes. **Pour écrire un module :** le Guide du développeur, RJSF-GD-01.
+**Dans le code :** `m_index.mjs` pour l'ordre du démarrage, `m_registry.mjs` pour le contrat d'un module et ses contrôles, `m_scope.mjs` et `m_context.mjs` pour les portées, `m_principles.mjs` pour le texte des six principes. **Pour écrire un module :** le guide pratique RJSF-MD-01.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

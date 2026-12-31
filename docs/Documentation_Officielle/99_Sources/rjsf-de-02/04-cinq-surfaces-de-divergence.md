@@ -32,7 +32,7 @@ L’audit complet du socle (PostgreSQL 17, `m_shell`, `CHUB` et Angular) montre 
 ### Surface 4 · Versions des moteurs (`M_` / `F_`) et paramètres globaux *(Risque MODÉRÉ)*
 
 - **Ce qui se passe pendant la coupure.** Si le code de `@rjs/moteur-site` (`M_`), de `f_moteur/` (`F_`), des formules `M_formulas` ou des textes `RJSF TM` évolue pendant les travaux de la Jambe 2, la base `"Program"` avancera en version alors que la base `public` restée en attente sera à une révision antérieure.
-- **Conséquence au raccrochage.** `m_http.mjs` et `M_store` vérifient la cohérence de version au démarrage. Il faudra impérativement passer un `npm run base:mettre-a-jour` (rechargement transactionnel `m_rechargerDepuis`) sur la Jambe 1 pour l’aligner sur la même version exacte de `M_` et `F_` avant toute réunification, et arbitrer les éventuels réglages globaux modifiés (`REG_parameters` de `"Program"` vs `public`).
+- **Conséquence au raccrochage.** `m_http.mjs` et `M_store` vérifient la cohérence de version au démarrage. Il faudra impérativement passer un `npm run base:mettre-a-jour` (rechargement transactionnel `m_reloadFrom`) sur la Jambe 1 pour l’aligner sur la même version exacte de `M_` et `F_` avant toute réunification, et arbitrer les éventuels réglages globaux modifiés (`REG_parameters` de `"Program"` vs `public`).
 
 ### Surface 5 · Rôles RBAC, signatures et groupes (`M_app_groups`) *(Risque FAIBLE)*
 
@@ -44,5 +44,5 @@ Sur les cinq surfaces de divergence possibles, une seule exige une vigilance par
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`SY_credentials` (`PF-J2M-0676`) ; `M_interfaces` (`PF-J2M-0651`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `programme` (`PF-J2A-0243`) ; `M_formulas` (`PF-J2M-0650`) ; `m_http.mjs` (`PF-CHS-0024`) ; `M_store` (`PF-J2M-0665`) ; `m_rechargerDepuis` (`PF-J2M-0303`) ; *+4 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`, `04b_J2_Apps_N3_Exp_Forge`.
+`SY_credentials` (`PF-J2M-0676`) ; `M_interfaces` (`PF-J2M-0651`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `programme` (`PF-J2A-0243`) ; `M_formulas` (`PF-J2M-0650`) ; `m_http.mjs` (`PF-CHS-0024`) ; `M_store` (`PF-J2M-0665`) ; `m_reloadFrom` (`PF-J2M-0303`) ; *+4 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`, `04b_J2_Apps_N3_Exp_Forge`.
 :::

@@ -6,7 +6,7 @@
  "genre": "Atlas d’architecture démonstratif — Plateforme Globale V2.0",
  "version": "1.2",
  "date": "30 décembre 2026",
- "fichier": "02_Architecture/RJSF-DA-00_Plateforme-Forecast-Globale_Vision-et-Architecture-Ensemble.pdf",
+ "fichier": "RJSF-DA-00_Plateforme-Forecast-Globale_Vision-et-Architecture-Ensemble.pdf",
  "pages": 26,
  "chapitres": [
   {
@@ -130,7 +130,7 @@
     {
      "num": "6.2",
      "titre": "Boussole immédiate : quel document ouvrir dans `docs/Documentation_Officielle/` ?",
-     "page": 22
+     "page": 23
     },
     {
      "num": "6.3",
@@ -214,42 +214,5 @@
    "chapitre": 6,
    "page": 22
   }
- ],
- "branchements": [],
- "pieces": {
-  "M_app_groups": [
-   {
-    "num": "1.2",
-    "page": null
-   },
-   {
-    "num": "2.1",
-    "page": null
-   },
-   {
-    "num": "3.1",
-    "page": null
-   },
-   {
-    "num": "5.1",
-    "page": null
-   },
-   {
-    "num": "5.3",
-    "page": null
-   }
-  ],
-  "M_materialization_exclusions": [
-   {
-    "num": "4.1",
-    "page": null
-   }
-  ],
-  "M_transitions": [
-   {
-    "num": "5.3",
-    "page": null
-   }
-  ]
- }
+ ]
 }

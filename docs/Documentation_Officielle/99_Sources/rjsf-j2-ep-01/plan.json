@@ -58,7 +58,7 @@
     {
      "num": "2.3",
      "titre": "Inventaire des 12 tables résultats `EP_res_<TRIG>_*` et des 12 lectures `ep<Trig>*`",
-     "page": 10
+     "page": 11
     }
    ]
   },
@@ -76,12 +76,12 @@
     {
      "num": "3.2",
      "titre": "Regroupement fonctionnel par famille sur la Jambe 2",
-     "page": 13
+     "page": 14
     },
     {
      "num": "3.3",
      "titre": "Cohabitation maîtrisée pendant la transition V2 → V3",
-     "page": 14
+     "page": 15
     }
    ]
   },

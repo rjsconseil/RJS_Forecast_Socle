@@ -10,7 +10,7 @@ L’audit automatisé des **12 659 Clés Pivots** dans `00_PILOTAGE-REVUE-PLATEF
 
 | # | Chantier repéré (colonnes vertes `.xlsx`) | Exemple constaté en V2.0 | Décision attendue au palier `2.1` |
 | :---: | :--- | :--- | :--- |
-| **1** | **Mixte EN/FR dans `m_*.mjs`** | `createSocle`, `checkFields` vs `m_rechargerDepuis` | Fixer la règle : français métier obligatoire sur tout code nouveau/généré ; statuer sur le ré-alignement progressif du socle `m_` |
+| **1** | **Mixte EN/FR dans `m_*.mjs`** | *Tranché & appliqué au Moteur* : `m_rechargerDepuis` est devenu `m_reloadFrom` | **Anglais dans tout le Moteur du site** (`M_*` et `m_*`), décision du 30 décembre 2026 ; correspondance : `docs/socle/MOTEUR-NOMS-ANGLAIS.md`. Hors du Moteur, la règle reste à fixer |
 | **2** | **Préfixes N2 Ligne vs Transverse** | `dev-fab-*` (lignes) vs `dev-introspection`, `ops-*` (les deux rôles mélangés) | Généraliser un marqueur explicite distinguant au premier coup d’œil **Ligne de Service N2** vs **Transverse N2** (`*-fab-*` vs `*-trv-*` ou équivalent) |
 | **3** | **Préfixes SQL dans `forge-moteur2.sql`** | *Tranché & appliqué* : `FUNC_DEV_logs_*` / `FUNC_EXP_*_2iam` unifiés | Unifiés sous **`FUNC_EP_FID_*`** / **`FUNC_EP_IAM_*`** (sur Moteur `M_` #2) et **`2M_FUNC_*`** (noyau Moteur `2IAM`) |
 | **4** | **Préfixe top-level `EP_<TRIG>_*` & `2M_*`** | *Tranché & appliqué* : `EXP_*` (3 lettres, trop proche de `M_EXT_*`) | **Préfixe 2 lettres `EP_` + trigramme N3** sur 100 % des outils d’exploitation (hors `PRG_*`) en SQL (`EP_EXP_*`, `EP_SUP_*`, `EP_MCO_*`…) et en JS minuscules (`ep_exp_*`, `ep_sup_*`…) ; **`2M_*`** / **`2M_<TRIG>_*`** pour le Moteur `2IAM` |

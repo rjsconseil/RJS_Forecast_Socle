@@ -66,7 +66,7 @@ Chaque règle a son contrôle, et chaque sauvegarde a été relue. Ce qui n'est 
 :::
 
 :::detail
-**La liste des contrôles et la façon de les lancer :** RJSF-GD-01. **Les travaux de la nuit, leur compte rendu et que faire en cas d'alerte :** RJSF-MX-01. **Dans le code :** `scripts/controle-*.mjs`, `scripts/exploitation/nuit.mjs`, `.github/workflows/ci.yml`.
+**La liste des contrôles et la façon de les lancer :** RJSF-MD-01, chapitre 9 et annexe B. **Les travaux de la nuit, leur compte rendu et que faire en cas d'alerte :** RJSF-ME-02. **Dans le code :** `scripts/controle-*.mjs`, `scripts/exploitation/nuit.mjs`, `.github/workflows/ci.yml`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

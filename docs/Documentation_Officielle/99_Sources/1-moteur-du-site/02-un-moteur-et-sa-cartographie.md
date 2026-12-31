@@ -59,10 +59,10 @@ Voici ce que change une reprogrammation. Léa a dépensé 250 € de courses sur
 
 {{figure: deux-cartographies | Une même pièce, deux programmes. :: Seuls les seuils changent. La fonction, elle, est la même au caractère près.}}
 
-Avec les seuils d'usine, la jauge change de couleur à 50, 75 puis 90 %. À 62,5 %, Léa est au niveau moyen. Si le site abaisse les deux premiers seuils à 40 et 60 %, le même calcul répond niveau haut. Personne n'a modifié `m_niveauPlafond`, la pièce du m_shell qui donne le niveau d'une jauge. On a changé ce que le calculateur lui donne à lire.
+Avec les seuils d'usine, la jauge change de couleur à 50, 75 puis 90 %. À 62,5 %, Léa est au niveau moyen. Si le site abaisse les deux premiers seuils à 40 et 60 %, le même calcul répond niveau haut. Personne n'a modifié `m_capLevel`, la pièce du m_shell qui donne le niveau d'une jauge. On a changé ce que le calculateur lui donne à lire.
 
 :::detail Clés Pivots `PF-*` (section)
-`m_niveauPlafond` (`PF-J1S-0495` · `PF-J2S-0593`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
+`m_capLevel` (`PF-J1S-0495` · `PF-J2S-0593`) — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`.
 :::
 
 ## Jusqu'où va l'image

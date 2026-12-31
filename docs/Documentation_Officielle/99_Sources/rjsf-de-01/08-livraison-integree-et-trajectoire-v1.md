@@ -2,7 +2,7 @@
 titre: Livraison nue DSI et trajectoire vers la V1 officielle
 chapeau: Ce qu’emporte une DSI lors de l’installation atomique de la « Plateforme nue » RJS Forecast, le bilan lucide du jalon v0.6 après la greffe N0–N2 et le branchement symétrique F_, et la feuille de route en huit lots jusqu’à la V1.0 officielle.
 image: la ligne d’assemblage d’une Plateforme nue prête pour une DSI : châssis Jambe 1 vierge, bloc F_ symétrique et atelier complet Jambe 2 certifiés ensemble
-pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_installerAutonome`, `m_rechargerDepuis`, `PRG_promotion_checks`
+pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_installStandalone`, `m_reloadFrom`, `PRG_promotion_checks`
 ---
 ## La « Livraison nue » pour une Direction des Systèmes d’Information (DSI)
 
@@ -13,7 +13,7 @@ L’aboutissement produit de cette architecture est la **« Plateforme nue »** 
 | **Jambe 1 · Châssis métier nu (`public`)** | Moteur `M_ #1` (`3.0.0`), SSO unique (`scrypt` + 2FA TOTP + HMAC), `11` modules `N0`–`N2` standards et usine `npm run app:creer` — **`0` application N3 métier embarquée**, emplacement prêt pour les apps de la DSI. | `M_VIEW_guarantees` = `0`, `M_VIEW_orphans` = `0`, empreinte `M_store` vérifiée au démarrage. |
 | **Pivot Autonome Financement (`"Financement"` `:3440`)** | Schéma autonome `F_` Option 3A (`31` tables, `8` vues, `45` routines = `32` f. + `13` p., `0` dép. SQL externe) rattaché à Jambe 1 et **détaché de Jambe 2** (`jambe2Detachee: true`, zéro `j2::`). | `F_VIEW_integrity = 0` · Bi-CHUB `4/4` sain (`/healthz`). |
 | **Jambe 2 · Suite de maintenance (`"Program"` + `"Operations"`)** | Moteur `M_ #2` (`3.0.0`), **copie greffée des `11` modules `N0`–`N2` historiques** (`42` lectures SQL nommées), futurs `6` middlewares `ops-*` N2 et **4 familles de maintenance N3** (`10` produits prêts dès J1). | `verifierMoteurExploitation` = `0` anomalie (`garantiesNonValidees: 0`, `liensCasses: 0`, `financementBranche: true`). |
-| **Installation & mise à jour atomiques** | `npm run base:installer` monte les `4` schémas PG 17 d’un seul tenant ; `npm run base:mettre-a-jour` reconstruit et recopie `100 %` des données et détails via `m_rechargerDepuis` avec empreinte table par table. | Arrêt immédiat sans perte si le moindre écart apparaît ({{MR-01 § 22.4}}). |
+| **Installation & mise à jour atomiques** | `npm run base:installer` monte les `4` schémas PG 17 d’un seul tenant ; `npm run base:mettre-a-jour` reconstruit et recopie `100 %` des données et détails via `m_reloadFrom` avec empreinte table par table. | Arrêt immédiat sans perte si le moindre écart apparaît ({{MR-01 § 22.4}}). |
 | **Démarrage serveur & Bootstrap J1** | `api/src/server.mjs` monte `M_ #1`, `F_` et `M_ #2` sur l’unique bus `CHUB` et l’unique flux SSE. Le bootstrap idempotent peuple programme, `12` runbooks `I-01..I-12`, `29` métriques, `5` baselines et l’instance locale. | Idempotence `SY_creation_requests`, `14` portes CI bloquantes (`npm run check` + PG 17 + E2E). |
 
 :::detail Clés Pivots `PF-*` (section)
@@ -33,7 +33,7 @@ Conformément à la discipline de la Documentation Officielle ({{MR-01 § 25}}),
 | **Épreuve terrain des 9 outils de maintenance** | **6,0 / 10** *(Pré-V1)* | 8 vues `/exploitation/*` fonctionnelles en local + CI, 11 spécifications PDF `v2.0` synchronisées. | Épreuve réelle hors Mac : parc distant Linux/VPS, sauvegarde 3-2-1 hors-site chiffrée, pile Prometheus/Grafana live et 12 exercices Game Day réels. |
 
 :::detail Clés Pivots `PF-*` (section)
-`M_tables` (`PF-J2M-0666`) ; `m_rechargerDepuis` (`PF-J2M-0303`) ; `budget` (`PF-J2N-0688`) ; `financement` (`PF-J2N-0692`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
+`M_tables` (`PF-J2M-0666`) ; `m_reloadFrom` (`PF-J2M-0303`) ; `budget` (`PF-J2N-0688`) ; `financement` (`PF-J2N-0692`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
 :::
 
 ## Feuille de route en huit lots vers `RJSF-DE-01` v1.0 officielle

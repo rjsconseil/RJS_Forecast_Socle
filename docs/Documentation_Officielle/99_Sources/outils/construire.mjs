@@ -18,7 +18,11 @@ const RACINE = path.join(SORTIE, '..', '..');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const POLICES = pathToFileURL(path.join(RACINE, 'web/node_modules')).href;
 
-const police = (famille, fichier, graisse, style = 'normal') => `@font-face{font-family:'${famille}';font-style:${style};font-weight:${graisse};src:url('${POLICES}/${fichier}') format('woff2');}`;
+const police = (famille, fichier, graisse, style = 'normal') => {
+  // Sans ses polices, Chrome en prend d'autres sans le dire : la fabrique s'arrête plutôt que de changer l'allure du document.
+  if (!existsSync(path.join(RACINE, 'web/node_modules', fichier))) throw new Error(`Police introuvable : web/node_modules/${fichier}. Lancer « npm ci » dans web/, puis reconstruire.`);
+  return `@font-face{font-family:'${famille}';font-style:${style};font-weight:${graisse};src:url('${POLICES}/${fichier}') format('woff2');}`;
+};
 const POLICES_CSS = [
   police('Newsreader', '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2', '200 800'),
   police('Newsreader', '@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2', '200 800', 'italic'),

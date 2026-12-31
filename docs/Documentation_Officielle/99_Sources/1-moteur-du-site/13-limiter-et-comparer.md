@@ -20,12 +20,12 @@ La lecture d'un plafond suit la règle du chapitre 11. Si le cycle est ouvert, `
 
 `M_FUNC_gauge_level` répond par un mot : `none` s'il n'y a pas de plafond, puis `low`, `mid`, `high`, `near` et `over`. Elle ne donne pas de couleur : ce sont les écrans qui choisissent le vert ou l'orange, et ces couleurs se règlent aussi. Les trois seuils sont de 50, 75 et 90 % d'usine.
 
-La fonction a une jumelle dans le m_shell, `m_niveauPlafond`. Les pages de Mon projet de vie comme les calculs SQL de Budget partagé et de Budget Famille lisent désormais le même réglage `seuil.jauges` (via `M_FUNC_setting` côté base, avec repli sur 50, 75 et 90 % d'usine). Un changement dans Réglages colore aussitôt toutes les applications à l'identique.
+La fonction a une jumelle dans le m_shell, `m_capLevel`. Les pages de Mon projet de vie comme les calculs SQL de Budget partagé et de Budget Famille lisent désormais le même réglage `seuil.jauges` (via `M_FUNC_setting` côté base, avec repli sur 50, 75 et 90 % d'usine). Un changement dans Réglages colore aussitôt toutes les applications à l'identique.
 
 Le passage au rouge est strict. À 400,00 € sur 400, Léa est au plafond, pas au-delà. À 400,01 €, elle l'a dépassé.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_FUNC_gauge_level` (`PF-J1M-0404` · `PF-J2M-0415`) ; `m_niveauPlafond` (`PF-J1S-0495` · `PF-J2S-0593`) ; `M_FUNC_setting` (`PF-J1M-0414` · `PF-J2M-0425`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
+`M_FUNC_gauge_level` (`PF-J1M-0404` · `PF-J2M-0415`) ; `m_capLevel` (`PF-J1S-0495` · `PF-J2S-0593`) ; `M_FUNC_setting` (`PF-J1M-0414` · `PF-J2M-0425`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
 :::
 
 ## Une liste commune, et les ajouts de chacun

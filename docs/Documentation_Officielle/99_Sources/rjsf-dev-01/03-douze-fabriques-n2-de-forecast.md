@@ -44,12 +44,12 @@ Les **12 Fabriques N2 d’activité** détaillées ci-dessous constituent la **t
 
 | # | Module Fabrique N2 | Demandes `CHUB.DEV.*` | Paramètres clés & Artefacts générés |
 | --- | --- | --- | --- |
-| **F7** | **`dev-fab-moteur-site`** | `CHUB.DEV.MOTEUR_M.*` | Paramètre, instancie sur schéma/base PG 17 neuve, extrait en boîte noire (`m_installerAutonome`), met à jour ou reconstruit un moteur `M_` complet (`m_core`, `m_cycles`, `m_shell`, `ObjectManager`, `DataManager`). |
+| **F7** | **`dev-fab-moteur-site`** | `CHUB.DEV.MOTEUR_M.*` | Paramètre, instancie sur schéma/base PG 17 neuve, extrait en boîte noire (`m_installStandalone`), met à jour ou reconstruit un moteur `M_` complet (`m_core`, `m_cycles`, `m_shell`, `ObjectManager`, `DataManager`). |
 | **F8** | **`dev-fab-moteur-finance`** *(cible V2/V3)* | `CHUB.DEV.MOTEUR_F.*` | Extrait/installe l’unique **Pivot Autonome Financement (`:3440`, `f_moteur/`, Option 3A)** sur son schéma dédié `"Financement"` (`31` tables `F_*`, `8` vues `F_EXT_0_*`/`F_VIEW_integrity`), rattaché à la Jambe 1 et **détaché de la Jambe 2** (`jambe2Detachee: true`, `prefixeJambe2: null`, `MODULES_EXCLUS_JAMBE2_FINANCEMENT`). |
 | **F9** | **`dev-fab-socle-n0-n1`** | `CHUB.DEV.SOCLE.*` | Assemble et paramètre les briques fondatrices N0–N1 (`users`/auth/TOTP 2FA, `administration`, `object-management`, `core` projets/tâches) pour régénérer un socle nu DSI complet. |
 
 :::detail Clés Pivots `PF-*` (section)
-`m_installerAutonome` (`PF-J2M-0302`) ; `ObjectManager` (`PF-J2M-0002`) ; `DataManager` (`PF-J2M-0056`) ; `users` (`PF-J2N-0695`) ; `administration` (`PF-J2N-0687`) ; `core` (`PF-J2N-0690`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
+`m_installStandalone` (`PF-J2M-0302`) ; `ObjectManager` (`PF-J2M-0002`) ; `DataManager` (`PF-J2M-0056`) ; `users` (`PF-J2N-0695`) ; `administration` (`PF-J2N-0687`) ; `core` (`PF-J2N-0690`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04c_J2_MW_N2_Exp_Forge`.
 :::
 
 ## Bloc 4 — Préparation UI, CI/Docs & Bootstrap Intégral *(Priorité V2–V3)*

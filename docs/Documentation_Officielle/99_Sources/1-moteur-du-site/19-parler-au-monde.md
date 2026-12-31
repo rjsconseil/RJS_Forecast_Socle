@@ -73,7 +73,7 @@ CHUB est coupé en deux, et la coupure suit exactement la frontière du Moteur.
 
 **Le site fournit le catalogue.** C'est la liste des 563 demandes que l'on a le droit de faire, avec pour chacune son nom, le module qui y répond, ce qu'elle exige (vérifié automatiquement contre JSON Schema 2020-12 sur 100 % des mutations) et ce qu'elle rend. Ce catalogue est dans `api/src/produit/`, hors du Moteur.
 
-CHUB a une importance qui dépasse le Moteur : c'est lui qui permet à plusieurs interfaces de coexister sur les mêmes données. Le dossier d'architecture explique pourquoi, et le manuel RJSF-MR-03 donne son interface complète.
+CHUB a une importance qui dépasse le Moteur : c'est lui qui permet à plusieurs interfaces de coexister sur les mêmes données. Le dossier d'architecture explique pourquoi, et le manuel RJSF-MR-03, à paraître, donnera son interface complète.
 
 :::image
 Toutes les voitures récentes ont la même prise de diagnostic, au même endroit. N'importe quel garage y branche son appareil et pose ses questions dans une langue commune. Personne n'a besoin de démonter le tableau de bord pour savoir ce que le moteur a à dire.

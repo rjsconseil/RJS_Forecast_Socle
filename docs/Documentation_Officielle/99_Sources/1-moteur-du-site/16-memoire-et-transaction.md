@@ -102,7 +102,7 @@ La mémoire sert à lire vite, la base fait foi. Une écriture passe entière ou
 :::
 
 :::detail
-**Dans le code :** `m_moteur/api/m_stockage/`, en particulier `m_manager.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_reread.mjs` (`planRelecture`), `m_changes.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
+**Dans le code :** `m_moteur/api/m_storage/`, en particulier `m_manager.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_changes.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site) ; `m_moteur/api/m_readings/m_reread.mjs` pour la relecture (`planRelecture`). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
 :::
 
 :::detail Clés Pivots `PF-*` (section)
