@@ -15,8 +15,8 @@ Ce document, **`RJSF-DE-01`** (*Document d’Exploitation* en miroir direct de `
 
 | Référence | Titre | Périmètre exact |
 |---|---|---|
-| `RJSF-MR-01` | Moteur du site, Manuel de référence | Cœur SQL `M_` (`M1`–`M9`), tables `REG_`/`SY_`, transmission `M_EXT_` et `m_shell` (v1.1 officielle). |
-| `RJSF-MR-02` | Moteur de Financement, Manuel de référence | Schéma unique `"Financement"`, organes `F1`–`F10`, code `f_` et relais N2 (v1.1 officielle). |
+| `RJSF-MR-01` | Moteur du site, Manuel de référence | Cœur SQL `M_` (`M1`–`M9`), tables `REG_`/`SY_`, transmission `M_EXT_` et `m_shell` (v1.2 officielle). |
+| `RJSF-MR-02` | Moteur de Financement, Manuel de référence | Schéma unique `"Financement"`, organes `F1`–`F10`, code `f_` et relais N2 (v1.2 officielle). |
 | `RJSF-DA-01` | Plateforme Forecast, Dossier d’architecture | Socle technique des six strates `S1`–`S6`, couches `N0`–`N3`, `CHUB` et habitacle (v1.1 officielle). |
 | `RJSF-MD-01` | Développement et paramétrage, Guide pratique | Usine N3 (`app:creer`), ajout CHUB/SQL, RJSF TM, portes CI et release (v1.1 officielle). |
 | **`RJSF-DE-01`** | **Plateforme Forecast — Plateforme nue & Suite d’Exploitation** | **Architecture de la livraison nue pour DSI** : deux jambes étanches, greffe des `N0`–`N2` historiques sur `M_ #2`, branchement symétrique sur l’unique `F_`, 4 familles de maintenance N3, double socle N2, protocole `RJSF-OPS-EVENT` et interfaces réutilisables (**v0.6**). |

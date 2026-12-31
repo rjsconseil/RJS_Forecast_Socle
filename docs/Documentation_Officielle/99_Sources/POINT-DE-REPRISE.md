@@ -6,8 +6,8 @@ Mis à jour le 31 décembre 2026, après la correction des derniers anciens noms
 
 | Référence | Manuel | Version | Pages | Figures | État |
 |---|---|---|--:|--:|---|
-| RJSF-MR-01 | Moteur du site, Manuel de référence | 1.2 | 128 | 50 | Mis à jour, proposé à la validation |
-| RJSF-MR-02 | Moteur de Financement, Manuel de référence | 1.2 | 119 | 47 | Relu, proposé à la validation |
+| RJSF-MR-01 | Moteur du site, Manuel de référence | 1.2 | 128 | 50 | Version officielle (validée le 31 décembre 2026) |
+| RJSF-MR-02 | Moteur de Financement, Manuel de référence | 1.2 | 119 | 47 | Version officielle (validée le 31 décembre 2026) |
 | RJSF-DA-01 | Plateforme Forecast, Dossier d'architecture | 1.1 | 47 | 7 | Version officielle |
 | RJSF-MD-01 | Développement et paramétrage, Guide pratique | 1.1 | 40 | 5 | Version officielle |
 
@@ -33,8 +33,8 @@ Les nombres viennent de `manifeste-corpus.json`, qui fait foi.
 
 ## Où le travail s'est arrêté
 
-1. **RJSF-MR-02 attend la validation de Roosevelt.** Après son accord : passer `etat` à « version officielle » et compléter la ligne « Validation » dans `2-moteur-de-financement/document.mjs`, reconstruire, puis remplacer « v1.1 » par « v1.2 » dans les documents qui citent ce manuel (`grep -rnE "MR-02.{0,60}1\.1" docs scripts`). Les deux manuels de moteur se citent déjà l'un l'autre en 1.2.
-2. **RJSF-MR-01 1.2 attend aussi la validation de Roosevelt.** Les noms du Moteur sont en anglais et ses dossiers sous `m_moteur/` ; l'encadré du chapitre 12, l'annexe B et le nombre de demandes CHUB du chapitre 19 sont à jour.
+1. **RJSF-MR-01 v1.2 et RJSF-MR-02 v1.2 sont validés en version officielle** le 31 décembre 2026 par Roosevelt JEAN-SIMON : PDF reconstruits dans `02_Architecture/1_Socle_et_Moteurs/`, références propagées en `v1.2` dans `DA-00`, `DA-01`, `DA-02`, `DE-01`, `DE-02`, `DE-03`, `MD-01` et la cartographie officielle.
+2. **Les 5 doublons obsolètes `docs/Documentation_Exploitation/{sources/rjsf-*,RJSF-*.pdf}` ont été supprimés** : `docs/Documentation_Officielle/99_Sources/` et `docs/Documentation_Officielle/02_Architecture/` constituent la source unique de vérité.
 3. **La suite du corpus n'est pas commencée ici.** Elle attend une nouvelle demande.
 
 Documents cités dans les deux manuels de moteur mais absents du dépôt au 31 décembre 2026 : RJSF-RP-01 à RP-04 (répertoires et classeurs), DD-01, MR-03, RE-01 et RA-01.

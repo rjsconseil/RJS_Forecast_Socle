@@ -1,10 +1,10 @@
 // Construit le document maître RJSF-DE-03 (Spécification des échanges Pilotage Programme ↔ Familles d'outils & Hiérarchie N2).
 // Réutilise en lecture seule les moteurs typographiques, CSS et géométriques de la Documentation Officielle
 // (zéro modification dans docs/Documentation_Officielle/), vérifie les renvois croisés contre les plan.json officiels,
-// DE-01 et DE-02, contrôle 0 défaut géométrique dans Chrome et produit le PDF à la racine de docs/Documentation_Exploitation/.
+// DE-01 et DE-02, contrôle 0 défaut géométrique dans Chrome et produit le PDF dans docs/Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/.
 //
 // Usage :
-//   node docs/Documentation_Exploitation/sources/rjsf-de-03/construire-de03.mjs [--sans-pdf] [--html dossier]
+//   node docs/Documentation_Officielle/99_Sources/rjsf-de-03/construire-de03.mjs [--sans-pdf] [--html dossier]
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

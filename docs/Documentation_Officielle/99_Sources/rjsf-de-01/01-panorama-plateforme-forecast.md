@@ -86,7 +86,7 @@ La Plateforme nue RJS Forecast associe un châssis Jambe 1 vierge pour les appli
 :::
 
 :::detail
-Socle officiel de référence : `RJSF-MR-01` (v1.1), `RJSF-MR-02` (v1.1) et `RJSF-DA-01` (v1.1). Preuve PG 17 bout-en-bout de la topologie 4 schémas : `api/test/jambe2-n2-historiques.test.mjs`.
+Socle officiel de référence : `RJSF-MR-01` (v1.2), `RJSF-MR-02` (v1.2) et `RJSF-DA-01` (v1.1). Preuve PG 17 bout-en-bout de la topologie 4 schémas : `api/test/jambe2-n2-historiques.test.mjs`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
