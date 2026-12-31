@@ -8,8 +8,8 @@ chapeau: Les mots du Moteur de Financement, dans le sens que leur donne ce manue
 | **Adresse neutre** | Une méthode et un chemin qui désignent un levier, sans qu'un serveur web soit nécessaire | 18 |
 | **Aperçu d'abandon** | Ce qu'un abandon ferait, en chiffres, montré avant d'agir | 20 |
 | **Assemblage** | La réunion contrôlée des dix fiches d'organe et de ce que l'hôte branche | 15 |
-| **Bascule** | Le passage prévu de Forecast sur le schéma `Financement` | 23 |
-| **Boîte d'entrée** | Les quatre tables où l'on dépose des mouvements quand aucune table de l'hôte n'est branchée | 14 |
+| **Bascule** | Le passage des calculs de Forecast sur le schéma `Financement`, commencé le 26 décembre 2026 et achevé le 30 | 23 |
+| **Boîte d'entrée** | Une des quatre tables où l'hôte verse ses lignes quand il ne branche pas les siennes | 14 |
 | **Branche** | Quelques lignes par lesquelles un hôte montre une de ses tables à une prise de l'étage 0 | 14 |
 | **Cible** | Ce que finance une enveloppe ; son type est un mot de l'hôte | 12 |
 | **Clé de demande** | Un texte choisi par l'écran, qui permet de reconnaître une création envoyée deux fois | 17 |
@@ -38,6 +38,7 @@ chapeau: Les mots du Moteur de Financement, dans le sens que leur donne ce manue
 | **Levier** | Une action que l'on peut demander au moteur | 18 |
 | **Libération** | L'arrêt d'une enveloppe dont l'objet est terminé ; elle ne reçoit plus rien | 20 |
 | **Manifeste** | La liste ordonnée des organes et de leurs dépendances | 3, 15 |
+| **Miroir** | Une copie, tenue à jour à chaque écriture, d'une table du site dans une table `F_envelope…` | 23 |
 | **Moteur Général, partie générale** | Les organes F1 à F5, qui ne savent rien des enveloppes | 3 |
 | **Mouvement** | Une dépense ou une rentrée de l'hôte, réglée ou prévue | 10 |
 | **Organe** | Un des dix ensembles du moteur, de F1 à F10 | 3 |
@@ -47,6 +48,7 @@ chapeau: Les mots du Moteur de Financement, dans le sens que leur donne ce manue
 | **Période** | Un intervalle prêté par l'hôte ; sa fin fixe la date de facturation | 11 |
 | **Piston** | Une fonction SQL rangée dans un étage | 14 |
 | **Plafond** | Le montant de l'enveloppe et les dépassements accordés | 12 |
+| **Pont** | Le script du site qui installe le moteur et recopie vers lui ce qu'il doit compter | 23 |
 | **Prise** | Un emplacement où l'hôte peut brancher quelque chose ; vide, il a une réponse par défaut | 14 |
 | **Profil** | La personne, ou le groupe, à qui appartiennent les données | 9 |
 | **Registre** | La table où le moteur inscrit chaque pièce qu'il crée dans la base | 22 |
@@ -54,6 +56,7 @@ chapeau: Les mots du Moteur de Financement, dans le sens que leur donne ce manue
 | **Retour** | De l'argent attendu, qui ne compte qu'une fois arrivé | 20 |
 | **Révision** | Le numéro de version d'un objet | 17 |
 | **Santé** | Le diagnostic d'une enveloppe, en quatre réponses | 12 |
+| **Service autonome** | Le moteur monté dans son propre programme, et joignable par six demandes | 23 |
 | **Source** | D'où vient l'argent d'une enveloppe | 13 |
 | **Sous-élément** | Une partie de ce que finance l'enveloppe : une tâche, un achat, une étape | 13 |
 | **Unité** | Ce que l'on compte quand on mesure autre chose que l'argent, souvent des heures | 13 |

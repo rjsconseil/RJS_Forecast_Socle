@@ -202,15 +202,15 @@
  ],
  "branchements": [],
  "pieces": {
-  "M_envelopes": [
+  "m_core": [
    {
-    "num": "6",
+    "num": "6.1",
     "page": null
    }
   ],
-  "M_etats": [
+  "M_envelopes": [
    {
-    "num": "2.5",
+    "num": "6",
     "page": null
    }
   ],
@@ -220,13 +220,7 @@
     "page": null
    }
   ],
-  "m_noyau": [
-   {
-    "num": "6.1",
-    "page": null
-   }
-  ],
-  "M_objet_meta": [
+  "M_object_meta": [
    {
     "num": "2.4",
     "page": null
@@ -239,6 +233,12 @@
   "m_shell": [
    {
     "num": "6.1",
+    "page": null
+   }
+  ],
+  "M_states": [
+   {
+    "num": "2.5",
     "page": null
    }
   ],
@@ -268,13 +268,13 @@
     "page": null
    }
   ],
-  "M_VIEW_garanties": [
+  "M_VIEW_guarantees": [
    {
     "num": "6.2",
     "page": null
    }
   ],
-  "M_VIEW_orphelins": [
+  "M_VIEW_orphans": [
    {
     "num": "6.2",
     "page": null

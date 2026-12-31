@@ -1,7 +1,7 @@
 ---
 titre: Cycle de vie verrouillé, Game Day et MTTR SQL
 chapeau: Comment EP_INC_tickets sécurise le déroulement des crises et exercices PRA en base PostgreSQL 17 et mesure automatiquement MTTR et couverture runbooks.
-pieces: EP_INC_tickets, M_etats, M_transitions, FUNC_EP_INC_statistiques
+pieces: EP_INC_tickets, M_states, M_transitions, FUNC_EP_INC_statistiques
 ---
 
 ## Structure de la table `EP_INC_tickets` (`eit`)
@@ -22,7 +22,7 @@ Chaque incident réel ou exercice PRA est persisté dans `"Operations"."EP_INC_t
 
 ## Machine à états verrouillée par `M_transitions` (`SQLSTATE 23514`)
 
-Les états de `EP_INC_tickets.status` sont enregistrés dans `M_etats` et leurs transitions licites dans `M_transitions` (`api/src/modules/exp/etats.mjs`). Le trigger PostgreSQL rejette physiquement toute transition illégale par une erreur `SQLSTATE 23514`, quelle que soit la couche appelante :
+Les états de `EP_INC_tickets.status` sont enregistrés dans `M_states` et leurs transitions licites dans `M_transitions` (`api/src/modules/exp/etats.mjs`). Le trigger PostgreSQL rejette physiquement toute transition illégale par une erreur `SQLSTATE 23514`, quelle que soit la couche appelante :
 
 - **Progression nominale** : `ouvert → diagnostic → remediation → resolu → clos`.
 - **Raccourcis maîtrisés** : `ouvert → remediation`, `ouvert → resolu` et `diagnostic → resolu` sont autorisés lorsqu’un incident mineur ou évident est résolu immédiatement.

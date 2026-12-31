@@ -16,7 +16,7 @@ origine: le chapitre 3 de RJSF-MR-01, même découpage
 {{figure: deux-couches | Les deux couches du moteur, et les deux étages de la seconde. :: Le module N2 ne calcule rien et ne décide rien : il connaît Forecast, et il sait à quelle prise brancher chaque chose.}}
 
 :::attention Un relais, mais pas un tuyau vide
-Dire que le module N2 « ne fait que relayer » est juste pour l'essentiel : c'est le moteur qui décide. Il lui reste quelques petites règles en double, relevées au chapitre 25. Mais entre lui et la base, il y a le code `f_`, qui n'est pas un simple passage. C'est lui qui sait, par exemple, qu'une demande de 130 € demandera un dépassement de 30 €.
+Dire que le module N2 « ne fait que relayer » est juste pour l'essentiel : c'est le moteur qui décide. Il ne garde que quelques tests simples sur l'état d'un objet (chapitre 19). Mais entre lui et la base, il y a le code `f_`, qui n'est pas un simple passage. C'est lui qui sait, par exemple, qu'une demande de 130 € demandera un dépassement de 30 €.
 :::
 
 ## Deux parties : générale et orientée Forecast
@@ -52,18 +52,18 @@ L'organe des enveloppes du Moteur du site, M8, tenait en une synthèse. Il est d
 
 | Dans la base, une fois installée | Nombre | Dans le dossier `f_moteur/` | Nombre |
 |---|--:|---|--:|
-| Tables | 29 | Fichiers JavaScript | 49 |
-| Vues | 8 | Lignes de JavaScript | 4 402 |
-| Fonctions, dont 11 pistons | 31 | Fichiers SQL | 16 |
-| Procédures | 11 | Lignes de SQL | 918 |
-| Modèles de déclencheurs | 5 | Leviers | 24 |
-| Réglages d'usine | 7 | Messages, en deux langues | 90 |
+| Tables | 31 | Fichiers JavaScript | 50 |
+| Vues | 8 | Lignes de JavaScript | 4 707 |
+| Fonctions, dont 12 pistons | 32 | Fichiers SQL | 17 |
+| Procédures | 13 | Lignes de SQL | 975 |
+| Modèles de déclencheurs | 5 | Leviers | 28 |
+| Réglages d'usine | 7 | Messages, en deux langues | 92 |
 | Formules d'usine | 22 | Codes d'erreur | 13 |
 
-Avec 65 fichiers et un peu plus de cinq mille lignes, il est plus de trois fois plus petit que le Moteur du site.
+Avec 67 fichiers et un peu moins de cinq mille sept cents lignes, il est plus de trois fois plus petit que le Moteur du site.
 
 :::branchement La part de chaque couche dans le site aujourd'hui
-Dans Forecast, au 25 décembre 2026, la couche JavaScript travaille en entier. La base du moteur, elle, n'est pas installée : les nombres de la colonne de gauche viennent de ses scripts d'installation, assemblés sans base.
+Dans Forecast, au 30 décembre 2026, les deux couches travaillent. Les nombres de la colonne de gauche ont été relevés dans la base installée, ceux de droite dans le code de la branche principale.
 :::
 
 :::retenir

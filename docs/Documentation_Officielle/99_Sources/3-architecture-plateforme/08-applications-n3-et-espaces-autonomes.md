@@ -54,9 +54,9 @@ Une nouvelle application N3 complète s'ajoute désormais par une seule commande
 :::
 
 :::detail
-Fiches et usine : `shared/applications/*.json`, `shared/moteur/m_inscriptions.mjs`, `scripts/creer-application.mjs`, `docs/socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md`.
+Fiches et usine : `shared/applications/*.json`, `m_moteur/shared/m_registrations.mjs`, `scripts/creer-application.mjs`, `docs/socle/Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`shared/moteur/m_inscriptions.mjs` (`PF-J1S-0687`) ; `scripts/creer-application.mjs` (`PF-GOU-0167`) — Onglet(s) : `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`.
+`m_moteur/shared/m_registrations.mjs` (`PF-J1S-0687`) ; `scripts/creer-application.mjs` (`PF-GOU-0167`) — Onglet(s) : `03d_J1_m_shell`, `05_Gouvernance_CI_Liv`.
 :::

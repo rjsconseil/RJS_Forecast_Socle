@@ -19,7 +19,7 @@ Immédiatement sous le niveau global `Forecast`, le **premier étage opérationn
 
 | Famille d’objets (boîte `.md`) | Convention canonique d’objet | Exemples vivants dans le code | Onglet `.xlsx` |
 | :--- | :--- | :--- | :--- |
-| **Moteur du site (SQL)** | `M_*`, `M_FUNC_*`, `M_PROC_*`, `M_TRIG_*`, `M_VIEW_*` | `M_tables`, `M_PROC_executer_lot` | `03e_J1_Moteur1_public` / `04e_J2_Moteur2_Prg_Ops` |
+| **Moteur du site (SQL)** | `M_*`, `M_FUNC_*`, `M_PROC_*`, `M_TRIG_*`, `M_VIEW_*` | `M_tables`, `M_PROC_run_batch` | `03e_J1_Moteur1_public` / `04e_J2_Moteur2_Prg_Ops` |
 | **Moteur du site (JS / `m_shell`)** | `m_*` (préfixe noyau JS) | `m_sgbd.mjs`, `m_rechargerDepuis` | `03d_J1_m_shell` / `04d_J2_m_shell` |
 | **Programme & Système socle** | `REG_*` (réglages), `SY_*` (système) | `REG_parameters`, `SY_creation_requests` | `03e_J1_Moteur1_public` / `04e_J2_Moteur2_Prg_Ops` |
 | **Moteur de Financement** | `F_*`, `F_FUNC_*`, `F_PROC_*` (autonome hors-jambe `:3440`, Option 3A, détaché J2) | Schéma `"Financement"` (`31` tables, `0` dép. externe, `f_shell`) | Moteur autonome `:3440` |

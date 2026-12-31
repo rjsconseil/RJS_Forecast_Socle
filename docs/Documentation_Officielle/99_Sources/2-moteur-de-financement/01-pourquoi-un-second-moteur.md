@@ -41,10 +41,10 @@ Une sixième s'y ajoute, propre à ce moteur : **il peut partir**. Copié ailleu
 
 {{figure: place-du-moteur | La place du Moteur de Financement dans RJS Forecast. :: Les deux moteurs sont côte à côte, au pied du site. Le cadre vert est le sujet de ce manuel.}}
 
-Les demandes arrivent par les écrans, puis par CHUB, puis par les modules. Quand il est question d'une enveloppe, le module concerné s'adresse au module Financement, qui transmet au moteur. Les deux moteurs ne se connaissent pas : aucun ne nomme l'autre dans son code. C'est le module N2 qui les fait travailler ensemble.
+Les demandes arrivent par les écrans, puis par CHUB, puis par les modules. Quand il est question d'une enveloppe, le module concerné s'adresse au module Financement, qui transmet au moteur. Les deux moteurs ne se connaissent pas : aucun n'emploie les pièces de l'autre. C'est le module N2 qui les fait travailler ensemble. Du côté de la base, un script d'installation du site, le **pont**, joue le même rôle (chapitre 23).
 
 :::branchement Ce qui tourne vraiment aujourd'hui
-Au 25 décembre 2026, le schéma `Financement` n'est pas installé dans la base de production. Dans le site, le code `f_` du moteur prend toutes les décisions, mais les enveloppes sont encore rangées dans les tables `M_envelopes…` du Moteur du site, et leurs chiffres viennent des procédures `PROC_FN_…`. La base du moteur, décrite dans la partie II, est complète et testée ; elle attend la bascule, dont parle le chapitre 23.
+Au 30 décembre 2026, les deux couches du moteur travaillent dans le site. Le code `f_` prend toutes les décisions, et le schéma `Financement` fait tous les calculs. Les enveloppes, elles, restent rangées dans les tables `M_envelopes…` du Moteur du site. Une copie en est tenue à jour dans les tables `F_envelopes…` à chaque écriture. Le chapitre 23 raconte ce branchement.
 :::
 
 ## Ce que le moteur ne fait pas

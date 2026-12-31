@@ -31,10 +31,10 @@ Ce premier volet expose et permet de configurer (toujours en **Dry-Run → Valid
 
 ## Volet 2 — Tous les paramètres transitant par CHUB vers les étages du dessous
 
-Ce second volet agrège en lecture live (via `dev-introspection`) **l’intégralité des paramètres qui traversent CHUB et sont routés vers les couches inférieures** (`N3`, `N2`, `M_`, `F_`, `PG 17`) : réglages système `REG_parameters`, profils applicatifs N3 `M_app_module_params`, formules SQL `M_formules`, paramètres de demandes CHUB (`champs-chub.json`), paramètres MCO (`opsMco.*`) et paramètres `2IAM` (`2iam.*`).
+Ce second volet agrège en lecture live (via `dev-introspection`) **l’intégralité des paramètres qui traversent CHUB et sont routés vers les couches inférieures** (`N3`, `N2`, `M_`, `F_`, `PG 17`) : réglages système `REG_parameters`, profils applicatifs N3 `M_app_module_params`, formules SQL `M_formulas`, paramètres de demandes CHUB (`champs-chub.json`), paramètres MCO (`opsMco.*`) et paramètres `2IAM` (`2iam.*`).
 
 :::detail Clés Pivots `PF-*` (section)
-`dev-introspection` (`PF-J2N-0067`) ; `REG_parameters` (`PF-J2M-0670`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_formules` (`PF-J2M-0650`) — Onglet(s) : `04c_J2_MW_N2_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
+`dev-introspection` (`PF-J2N-0067`) ; `REG_parameters` (`PF-J2M-0670`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_formulas` (`PF-J2M-0650`) — Onglet(s) : `04c_J2_MW_N2_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Modèle de table canonique obligatoire (`4` colonnes clés)
@@ -62,5 +62,5 @@ Cette Console Paramètres CHUB rend **100 % transparent** ce qui entre dans CHUB
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`serveur-jambe1.mjs` (`PF-J1I-0001`) ; `m_http.mjs` (`PF-CHS-0024`) ; `m_auth.mjs` (`PF-CHS-0035`) ; `REG_parameters` (`PF-J2M-0670`) ; `budget` (`PF-J2N-0688`) ; `M_formules` (`PF-J2M-0650`) ; `M_app_module_params` (`PF-J2M-0633`) ; `ops-mco` (`PF-J2N-0367`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03a_J1_CHUB_Instance`, `02b_CHUB_Serveur_Auth`, `04e_J2_Moteur2_Prg_Ops`.
+`serveur-jambe1.mjs` (`PF-J1I-0001`) ; `m_http.mjs` (`PF-CHS-0024`) ; `m_auth.mjs` (`PF-CHS-0035`) ; `REG_parameters` (`PF-J2M-0670`) ; `budget` (`PF-J2N-0688`) ; `M_formulas` (`PF-J2M-0650`) ; `M_app_module_params` (`PF-J2M-0633`) ; `ops-mco` (`PF-J2N-0367`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03a_J1_CHUB_Instance`, `02b_CHUB_Serveur_Auth`, `04e_J2_Moteur2_Prg_Ops`.
 :::

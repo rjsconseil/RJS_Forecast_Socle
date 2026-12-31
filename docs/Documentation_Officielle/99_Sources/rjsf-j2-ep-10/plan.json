@@ -76,7 +76,7 @@
     {
      "num": "3.2",
      "titre": "Chaîne de synchronisation `0 → 1`, MAJ code (`FMI`) et audit (`VCI`)",
-     "page": 14
+     "page": 13
     },
     {
      "num": "3.3",
@@ -104,7 +104,7 @@
     {
      "num": "4.2",
      "titre": "Critère ultime de validation de Forge avant la bascule V3",
-     "page": 17
+     "page": 16
     }
    ]
   }

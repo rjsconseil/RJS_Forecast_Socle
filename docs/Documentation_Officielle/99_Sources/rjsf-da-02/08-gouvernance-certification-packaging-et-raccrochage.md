@@ -3,11 +3,11 @@ titre: Cycle de vie, certification 9 critères, packaging et raccrochage Jambe 1
 courant: Cycle de vie, certification et raccrochage
 chapeau: Comment chaque outil d’exploitation passe de l’état conceptuel à l’exploitation réelle certifiée, comment il est empaqueté en .rjs-app.tgz, comment les neuf critères bloquants verrouillent la qualité et comment la Jambe 2 se raccroche à la Jambe 1 par simple fichier JSON.
 image: une ligne de certification industrielle aboutissant à des paquets indépendants et à un interrupteur déclaratif JSON pour raccrocher la Jambe 1 à la demande
-pieces: `M_transitions`, `M_etats`, `M_app_groups`, `EP_OUT_tool_states`, `OUT-MNT-02`, `PRG-00`, `mnt-sync`, `mco-sync`, `sup-sync`, `metier-sync`
+pieces: `M_transitions`, `M_states`, `M_app_groups`, `EP_OUT_tool_states`, `OUT-MNT-02`, `PRG-00`, `mnt-sync`, `mco-sync`, `sup-sync`, `metier-sync`
 ---
 ## Cycle de vie verrouillé en base (`M_transitions` · `SQLSTATE 23514`)
 
-Chaque outil d’exploitation progresse dans `EP_OUT_tool_states.lifecyclePhase` selon **8 phases** inscrites dans `M_etats` et verrouillées au niveau PostgreSQL 17 par le trigger `M_TRIG_transition_lifecyclePhase` :
+Chaque outil d’exploitation progresse dans `EP_OUT_tool_states.lifecyclePhase` selon **8 phases** inscrites dans `M_states` et verrouillées au niveau PostgreSQL 17 par le trigger `M_TRIG_transition_lifecyclePhase` :
 
 `non_demarre` (`L0`) → `conception` (`L1`) → `developpement` (`L1`) → `integration` (`L2`) → `qualification` (`L2`) → `operationnel` (`L3`) ↔ `maintenance` (`L3`) → `deprecie` *(réactivation contrôlée via `maintenance` uniquement)*.
 
@@ -16,7 +16,7 @@ Tout saut d’étape (ex. passer directement de `developpement` à `operationnel
 {{figure: cycle-vie-certification-livraison-jambe2 | Chaîne complète de gouvernance : cycle de vie SQL verrouillé, porte de certification en 9 critères, distribution .rjs-app.tgz et topologie déclarative JSON. :: Aucun outil ne passe en production réelle sans franchir les neuf critères vérifiables automatiquement.}}
 
 :::detail Clés Pivots `PF-*` (section)
-`M_transitions` (`PF-J2M-0668`) ; `M_etats` (`PF-J2M-0649`) ; `M_TRIG_transition_lifecyclePhase` (`PF-J2M-1120`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
+`M_transitions` (`PF-J2M-0668`) ; `M_states` (`PF-J2M-0649`) ; `M_TRIG_transition_lifecyclePhase` (`PF-J2M-1120`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Porte de certification obligatoire en neuf critères (`N2-C1..C8` + `N3-G1`)

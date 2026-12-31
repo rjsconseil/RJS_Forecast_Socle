@@ -49,9 +49,9 @@ Avec `SOCLE_MODE=jambe2-seule`, la coupure de la Jambe 1 est complète et vérif
 :::
 
 :::detail
-Pièces techniques du mode autonome : `api/src/modules/index.mjs` (`SOCLE_MODULES_JAMBE2_AUTONOME`), `api/src/moteur/m_services/m_chub_bus.mjs` (`moteurUnique`), `api/src/moteur/m_services/m_http.mjs`, `api/src/server.mjs` (`SOCLE_MODE=jambe2-seule`), `base-de-donnees/scripts/base.mjs` (`installer-jambe2` / `verifier-jambe2`).
+Pièces techniques du mode autonome : `api/src/modules/index.mjs` (`SOCLE_MODULES_JAMBE2_AUTONOME`), `m_moteur/api/m_services/m_chub_bus.mjs` (`moteurUnique`), `m_moteur/api/m_services/m_http.mjs`, `api/src/server.mjs` (`SOCLE_MODE=jambe2-seule`), `base-de-donnees/scripts/base.mjs` (`installer-jambe2` / `verifier-jambe2`).
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`programme` (`PF-J2A-0243`) ; `exp` (`PF-J2A-0666`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_interfaces` (`PF-J2M-0651`) ; `api/src/modules/index.mjs` (`PF-J2S-0010`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `api/src/moteur/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `api/src/moteur/m_services/m_http.mjs` (`PF-CHS-0024`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`programme` (`PF-J2A-0243`) ; `exp` (`PF-J2A-0666`) ; `M_app_module_params` (`PF-J2M-0633`) ; `M_interfaces` (`PF-J2M-0651`) ; `api/src/modules/index.mjs` (`PF-J2S-0010`) ; `SOCLE_MODULES_JAMBE2_AUTONOME` (`PF-J2S-0012`) ; `m_moteur/api/m_services/m_chub_bus.mjs` (`PF-CHS-0001`) ; `m_moteur/api/m_services/m_http.mjs` (`PF-CHS-0024`) ; *+2 autre(s) clé(s) en récapitulatif* — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::

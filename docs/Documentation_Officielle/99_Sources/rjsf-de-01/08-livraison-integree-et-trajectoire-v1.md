@@ -2,7 +2,7 @@
 titre: Livraison nue DSI et trajectoire vers la V1 officielle
 chapeau: Ce qu’emporte une DSI lors de l’installation atomique de la « Plateforme nue » RJS Forecast, le bilan lucide du jalon v0.6 après la greffe N0–N2 et le branchement symétrique F_, et la feuille de route en huit lots jusqu’à la V1.0 officielle.
 image: la ligne d’assemblage d’une Plateforme nue prête pour une DSI : châssis Jambe 1 vierge, bloc F_ symétrique et atelier complet Jambe 2 certifiés ensemble
-pieces: `M_VIEW_garanties`, `M_VIEW_orphelins`, `F_VIEW_integrity`, `M_store`, `m_installerAutonome`, `m_rechargerDepuis`, `PRG_promotion_checks`
+pieces: `M_VIEW_guarantees`, `M_VIEW_orphans`, `F_VIEW_integrity`, `M_store`, `m_installerAutonome`, `m_rechargerDepuis`, `PRG_promotion_checks`
 ---
 ## La « Livraison nue » pour une Direction des Systèmes d’Information (DSI)
 
@@ -10,7 +10,7 @@ L’aboutissement produit de cette architecture est la **« Plateforme nue »** 
 
 | Composant de la livraison nue DSI | Ce qui est livré d’usine | Garde-fou bloquant à l’installation |
 |---|---|---|
-| **Jambe 1 · Châssis métier nu (`public`)** | Moteur `M_ #1` (`3.0.0`), SSO unique (`scrypt` + 2FA TOTP + HMAC), `11` modules `N0`–`N2` standards et usine `npm run app:creer` — **`0` application N3 métier embarquée**, emplacement prêt pour les apps de la DSI. | `M_VIEW_garanties` = `0`, `M_VIEW_orphelins` = `0`, empreinte `M_store` vérifiée au démarrage. |
+| **Jambe 1 · Châssis métier nu (`public`)** | Moteur `M_ #1` (`3.0.0`), SSO unique (`scrypt` + 2FA TOTP + HMAC), `11` modules `N0`–`N2` standards et usine `npm run app:creer` — **`0` application N3 métier embarquée**, emplacement prêt pour les apps de la DSI. | `M_VIEW_guarantees` = `0`, `M_VIEW_orphans` = `0`, empreinte `M_store` vérifiée au démarrage. |
 | **Pivot Autonome Financement (`"Financement"` `:3440`)** | Schéma autonome `F_` Option 3A (`31` tables, `8` vues, `45` routines = `32` f. + `13` p., `0` dép. SQL externe) rattaché à Jambe 1 et **détaché de Jambe 2** (`jambe2Detachee: true`, zéro `j2::`). | `F_VIEW_integrity = 0` · Bi-CHUB `4/4` sain (`/healthz`). |
 | **Jambe 2 · Suite de maintenance (`"Program"` + `"Operations"`)** | Moteur `M_ #2` (`3.0.0`), **copie greffée des `11` modules `N0`–`N2` historiques** (`42` lectures SQL nommées), futurs `6` middlewares `ops-*` N2 et **4 familles de maintenance N3** (`10` produits prêts dès J1). | `verifierMoteurExploitation` = `0` anomalie (`garantiesNonValidees: 0`, `liensCasses: 0`, `financementBranche: true`). |
 | **Installation & mise à jour atomiques** | `npm run base:installer` monte les `4` schémas PG 17 d’un seul tenant ; `npm run base:mettre-a-jour` reconstruit et recopie `100 %` des données et détails via `m_rechargerDepuis` avec empreinte table par table. | Arrêt immédiat sans perte si le moindre écart apparaît ({{MR-01 § 22.4}}). |

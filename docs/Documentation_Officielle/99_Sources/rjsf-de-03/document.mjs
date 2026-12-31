@@ -44,7 +44,7 @@ export default {
   ],
   historique: [
     ['1.0', '28 décembre 2026', 'Spécification normative initiale alignée sur l’implémentation live du Pivot 360° `ops-etats-outils`, du contrat `RJSF-TOOL-EXCHANGE-1.0` (`48` champs `familyMetrics`), des `16` demandes `CHUB.OPS.ETATS_OUTILS.*` et de la règle d’unicité du module N2 transverse par famille'],
-    ['1.1', '28 décembre 2026', 'Intégration de la granularité **1 outil d’exploitation = 1 application N3 dédiée**, regroupée fonctionnellement par famille via les **5 groupes `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) et les appels signés inter-N3 (`m_services_apps.mjs`), plus critère de certification `N3-G1` et alignement sur `RJSF-DA-00` et `RJSF-DA-02`'],
+    ['1.1', '28 décembre 2026', 'Intégration de la granularité **1 outil d’exploitation = 1 application N3 dédiée**, regroupée fonctionnellement par famille via les **5 groupes `M_app_groups`** (`grp_pilotage`, `grp_maintenance`, `grp_mco`, `grp_supervision`, `grp_metier`) et les appels signés inter-N3 (`m_app_services.mjs`), plus critère de certification `N3-G1` et alignement sur `RJSF-DA-00` et `RJSF-DA-02`'],
   ],
   lies: [
     ['RJSF-DA-00', 'Plateforme Forecast Globale — Document Chapeau démonstratif (Jambe 1 + Jambe 2, v1.0)'],

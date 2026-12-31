@@ -3,7 +3,7 @@ titre: Anatomie de la table de communication pivot et du modèle SQL 360°
 courant: Table pivot et modèle SQL 360°
 chapeau: Spécification complète des trois tables du pivot dans le schéma Operations, des sept blocs de champs d’EP_OUT_tool_states, du cycle de vie verrouillé par trigger SQL et des trois fonctions PostgreSQL 17 qui assurent la consolidation 360° sans aucun calcul JavaScript.
 image: une table centrale structurée en sept compartiments typés, encadrée par son registre de capacités et son journal chronologique, où PostgreSQL assemble douze tables en temps réel
-pieces: `EP_OUT_tool_states`, `EP_OUT_tool_capabilities`, `EP_OUT_tool_state_history`, `FUNC_EP_OUT_pivot_360`, `FUNC_EP_OUT_avancement_familles`, `FUNC_EP_OUT_matrice_croisee_n2`, `M_transitions`, `M_etats`
+pieces: `EP_OUT_tool_states`, `EP_OUT_tool_capabilities`, `EP_OUT_tool_state_history`, `FUNC_EP_OUT_pivot_360`, `FUNC_EP_OUT_avancement_familles`, `FUNC_EP_OUT_matrice_croisee_n2`, `M_transitions`, `M_states`
 ---
 ## Trois tables dédiées dans le schéma `"Operations"`
 
@@ -37,7 +37,7 @@ La zone d’échange pivot est portée par **trois tables** du schéma `"Operati
 
 ## Cycle de vie verrouillé en base (`M_transitions` · `SQLSTATE 23514`)
 
-La progression de création et d’exploitation de chaque outil (`EP_OUT_tool_states.lifecyclePhase`) est inscrite dans `M_etats` et verrouillée directement dans PostgreSQL 17 par le trigger `M_TRIG_transition_lifecyclePhase` (`api/src/modules/exploitation/etats.mjs`) :
+La progression de création et d’exploitation de chaque outil (`EP_OUT_tool_states.lifecyclePhase`) est inscrite dans `M_states` et verrouillée directement dans PostgreSQL 17 par le trigger `M_TRIG_transition_lifecyclePhase` (`api/src/modules/exploitation/etats.mjs`) :
 
 | Phase courante | Transitions autorisées en base (`UPDATE`) | Maturité par défaut | Interdictions bloquées (`23514`) |
 |---|---|---|---|
@@ -51,7 +51,7 @@ La progression de création et d’exploitation de chaque outil (`EP_OUT_tool_st
 | `deprecie` *(terminal)* | `maintenance` *(réactivation contrôlée uniquement)* | `L3_operationnel` | Saut direct vers `operationnel` |
 
 :::detail Clés Pivots `PF-*` (section)
-`M_transitions` (`PF-J2M-0668`) ; `M_etats` (`PF-J2M-0649`) ; `M_TRIG_transition_lifecyclePhase` (`PF-J2M-1120`) ; `api/src/modules/exploitation/etats.mjs` (`PF-J2S-0903`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
+`M_transitions` (`PF-J2M-0668`) ; `M_states` (`PF-J2M-0649`) ; `M_TRIG_transition_lifecyclePhase` (`PF-J2M-1120`) ; `api/src/modules/exploitation/etats.mjs` (`PF-J2S-0903`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04d_J2_m_shell`.
 :::
 
 ## Moteur de consolidation 100 % PostgreSQL 17 (zéro calcul JS)

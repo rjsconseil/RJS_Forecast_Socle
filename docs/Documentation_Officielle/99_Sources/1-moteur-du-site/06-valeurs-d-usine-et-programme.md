@@ -2,15 +2,15 @@
 titre: Les valeurs d'usine et le programme
 chapeau: Presque tout, dans RJS Forecast, peut être réglé : un seuil, une formule, une liste, un mot. Ce chapitre explique où vit chaque valeur, laquelle l'emporte, et comment on revient en arrière.
 image: le calculateur, sa cartographie et les préférences du conducteur
-pieces: `M_reglages`, `M_formules`, `M_listes`, `REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`
+pieces: `M_settings`, `M_formulas`, `M_lists`, `REG_parameters`, `REG_profile_parameters`, `REG_settings_journal`
 ---
 ## Livré avec ses réglages
 
 Le Moteur arrive avec une valeur pour chaque chose qui se règle. Ces valeurs d'usine sont dans trois tables :
 
-- `M_reglages`, pour les 792 réglages : seuils, formats, listes, textes, options ;
-- `M_formules`, pour les 203 formules, en clair et traduites en SQL ;
-- `M_listes`, pour les 27 listes de choix et leurs 135 lignes.
+- `M_settings`, pour les 792 réglages : seuils, formats, listes, textes, options ;
+- `M_formulas`, pour les 203 formules, en clair et traduites en SQL ;
+- `M_lists`, pour les 27 listes de choix et leurs 135 lignes.
 
 S'y ajoutent quatorze réglages composés, comme les trois seuils d'une jauge ou une palette de couleurs. Leur valeur d'usine est dans le code du m_shell : la base ne les lit pas.
 
@@ -19,14 +19,14 @@ Personne ne modifie ces tables à la main. Elles viennent du code et sont remise
 C'est toute la différence entre **remplacer** et **recouvrir**. La valeur d'usine reste là, intacte. On peut toujours y revenir.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_reglages` (`PF-J1M-0605` · `PF-J2M-0661`) ; `M_formules` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_listes` (`PF-J1M-0600` · `PF-J2M-0656`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_settings` (`PF-J1M-0605` · `PF-J2M-0661`) ; `M_formulas` (`PF-J1M-0594` · `PF-J2M-0650`) ; `M_lists` (`PF-J1M-0600` · `PF-J2M-0656`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Quelle valeur l'emporte
 
 Un réglage peut donc avoir jusqu'à trois valeurs. Le Moteur les lit toujours dans le même ordre, de la plus personnelle à la plus générale, et garde la première qu'il trouve.
 
-{{figure: trois-etages | Les trois étages d'un réglage. :: La fonction `M_FUNC_reglage` suit cet ordre dans la base, et le m_shell suit le même dans le serveur.}}
+{{figure: trois-etages | Les trois étages d'un réglage. :: La fonction `M_FUNC_setting` suit cet ordre dans la base, et le m_shell suit le même dans le serveur.}}
 
 **La préférence du profil** passe en premier, mais seulement pour les réglages faits pour cela. Il y en a onze : le style de l'apparence, la page d'accueil, et la façon d'écrire les dates, les heures, les montants et les pourcentages. Une préférence laissée vide suit le site.
 
@@ -41,7 +41,7 @@ Léa préfère voir les centimes partout. Elle change le nombre de décimales de
 Les formules suivent une règle un peu différente : elles n'ont pas de valeur personnelle. Un calcul doit donner le même résultat pour tous. Il n'y a donc que deux étages, le site puis l'usine.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_FUNC_reglage` (`PF-J1M-0414` · `PF-J2M-0425`) ; `REG_parameters` (`PF-J1M-0614` · `PF-J2M-0670`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_FUNC_setting` (`PF-J1M-0414` · `PF-J2M-0425`) ; `REG_parameters` (`PF-J1M-0614` · `PF-J2M-0670`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Les six tables du programme
@@ -86,9 +86,9 @@ La valeur d'usine n'est jamais effacée, seulement recouverte. Profil d'abord, s
 :::
 
 :::detail
-**Dans la base :** `M_FUNC_reglage` et ses variantes, dans `m_noyau.sql`. **Dans le code :** `api/src/moteur/m_reglages/m_parametres.mjs` pour la lecture et l'écriture, `m_droits.mjs` pour les droits. **La liste :** RJSF-RP-03 donne les 792 réglages, leur valeur d'usine et leur portée.
+**Dans la base :** `M_FUNC_setting` et ses variantes, dans `m_core.sql`. **Dans le code :** `m_moteur/api/m_settings/m_parameters.mjs` pour la lecture et l'écriture, `m_rights.mjs` pour les droits. **La liste :** RJSF-RP-03 donne les 792 réglages, leur valeur d'usine et leur portée.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`M_FUNC_reglage` (`PF-J1M-0414` · `PF-J2M-0425`) ; `m_noyau.sql` (`PF-J1M-0375` · `PF-J2M-0386`) ; `api/src/moteur/m_reglages/m_parametres.mjs` (`PF-J1S-0092` · `PF-J2S-0190`) ; `m_droits.mjs` (`PF-J1S-0102` · `PF-J2S-0200`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
+`M_FUNC_setting` (`PF-J1M-0414` · `PF-J2M-0425`) ; `m_core.sql` (`PF-J1M-0375` · `PF-J2M-0386`) ; `m_moteur/api/m_settings/m_parameters.mjs` (`PF-J1S-0092` · `PF-J2S-0190`) ; `m_rights.mjs` (`PF-J1S-0102` · `PF-J2S-0200`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
 :::

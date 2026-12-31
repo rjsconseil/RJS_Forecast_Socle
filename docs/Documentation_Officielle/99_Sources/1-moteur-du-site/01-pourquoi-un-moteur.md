@@ -59,5 +59,5 @@ Les écrans demandent, les modules donnent le sens, le Moteur calcule. Un chiffr
 :::
 
 :::detail
-**Dans le dépôt :** `docs/socle/MOTEUR-M-EXT.md` pour le cahier des charges d'origine et `docs/socle/MANUEL-TECHNIQUE-MOTEUR.md` pour le manuel technique. **Dans le code :** `base-de-donnees/moteur/`, `api/src/moteur/` et `shared/moteur/`.
+**Dans le dépôt :** `docs/socle/MOTEUR-M-EXT.md` pour le cahier des charges d'origine et `docs/socle/MANUEL-TECHNIQUE-MOTEUR.md` pour le manuel technique. **Dans le code :** `m_moteur/base-de-donnees/`, `m_moteur/api/` et `m_moteur/shared/`.
 :::

@@ -8,13 +8,13 @@ Une architecture peut respecter 100 % des règles verticales le jour 1 et diverg
 
 | Contrôle `D.5` | Application concrète dans `GIAM Forecast` & RJS Forecast V2.0 |
 | --- | --- |
-| **1. Source** | Identifier la source autoritative unique (ex. `m_chub_bus`, `M_formules`, `SOCLE_N0_N2`, `suite-cadre`, `2IAM-01`) et sa version. |
+| **1. Source** | Identifier la source autoritative unique (ex. `m_chub_bus`, `M_formulas`, `SOCLE_N0_N2`, `suite-cadre`, `2IAM-01`) et sa version. |
 | **2. Conformité verticale** | Vérifier que chaque descendant applique les invariants de sa strate (`api:check`, `controle:moteur`, `controle:procedures`, `controle:calculs-js`). |
 | **3. Comportement horizontal** | Tester l’échange effectif entre objets pairs (`topologie-bi-chub.test.mjs`, `contrat-socle`, tests `M_app_groups`, porte active **`controle:moteur2iam`**). |
 | **4. Évolution** | Appliquer une mutation légitime à la source (ex. modifier une formule partagée `envelopes.ceiling` ou un contrat CHUB) et vérifier que tous les descendants héritent sans rupture sémantique. |
 
 :::detail Clés Pivots `PF-*` (section)
-`M_formules` (`PF-J1M-0594` · `PF-J2M-0650`) ; `SOCLE_N0_N2` (`PF-J1S-0009` · `PF-J2S-0013`) ; `M_app_groups` (`PF-J1M-0575` · `PF-J2M-0632`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
+`M_formulas` (`PF-J1M-0594` · `PF-J2M-0650`) ; `SOCLE_N0_N2` (`PF-J1S-0009` · `PF-J2S-0013`) ; `M_app_groups` (`PF-J1M-0575` · `PF-J2M-0632`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `03d_J1_m_shell`.
 :::
 
 ## Séparation stricte : Conformité CI vs Autorité du Réel (`GIAM V6 · G.1–G.3`)

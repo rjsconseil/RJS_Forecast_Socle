@@ -55,7 +55,7 @@ Une enveloppe peut appartenir à un groupe, un foyer par exemple. Elle est rang�
 L'application qui gère le groupe ouvre un **partage** avec `openShared`, et reçoit une dizaine de gestes adaptés : ouvrir, ajuster, doter, demander au nom de quelqu'un, décider. Les droits de chacun restent chez elle.
 
 :::branchement Où sont rangées les enveloppes aujourd'hui
-Dans Forecast, au 25 décembre 2026, les enveloppes sont dans `M_envelopes` et ses tables de détail, leurs règles dans `FN_envelope_rules`. Le code `f_` les ouvre, les change et les ferme par la prise `F_EXT_C_host`. Les tables `F_envelopes…` décrites dans ce manuel ne sont pas installées dans la base de production.
+Dans Forecast, au 30 décembre 2026, les enveloppes sont rangées dans `M_envelopes` et ses tables de détail, leurs règles dans `FN_envelope_rules`. Le code `f_` les ouvre, les change et les ferme par la prise `F_EXT_C_host`. Des déclencheurs du site en tiennent une copie dans les tables `F_envelopes…`, dans la même transaction, et c'est cette copie que lisent les pistons. Le trajet est à sens unique, du site vers le moteur.
 :::
 
 :::retenir

@@ -11,7 +11,7 @@ L’Outil **`RJSF-J2-EP-00`** ne repose sur aucun bricolage parallèle : il tour
 
 | Dimension architecturale | Jambe 1 (Plateforme Forecast) | Jambe 2 (Outil Programme & Ticketing) | Nature du lien |
 | :--- | :--- | :--- | :--- |
-| **Moteur du site** | Moteur `M_` `#1` (`"public"`) | Moteur `M_` `#2` (`"Program"` + `"Operations"`) | Même code noyau `m_noyau` et organes `M6→M9` |
+| **Moteur du site** | Moteur `M_` `#1` (`"public"`) | Moteur `M_` `#2` (`"Program"` + `"Operations"`) | Même code noyau `m_core` et organes `M6→M9` |
 | **Enveloppe JS** | `m_shell` (OM, états, lectures, idempotence) | Même `m_shell` + enregistrement isolé `exploitation/index.mjs` | Zéro divergence du noyau |
 | **Moteur de Financement** | Accès direct à l’unique `"Financement"` (`F_`) | Accès symétrique **`j2::`** à l’unique `"Financement"` (`F_`) | Non dupliqué, isolation stricte par espace de noms |
 | **Goulet d’API** | Instance `CHUB #1` (port `3410`) | Instance dédiée **`CHUB #2`** (port `3420`, SSO zéro-secret) | Isolation totale de panne prouvée (`200 OK` si `CHUB #1` coupé) |
@@ -27,7 +27,7 @@ Chaque contrat sensible de `RJSF-J2-EP-00` fait l’objet d’une vérification 
 | **Zéro shell arbitraire MCO** | `COMMANDES_MCO_AUTORISEES` (`7` commandes `npm`), `execFile(..., { shell: false })`, masquage des URL et jetons | `api/src/modules/exploitation/commun/corpus-sync.mjs` / tests `ops-mco` |
 | **Verrouillage d’états SQL** | Triggers `M_transitions` (`SQLSTATE 23514`) sur `PRG_programs`, `PRG_deliverables`, `PRG_decisions`, `EP_TCK_tickets`, `EP_OUT_tool_states` | `npm run base:verifier:jambe2` |
 | **Souveraineté humaine RBAC** | Matrice 5 rôles (`PRG_role_assignments`), interdiction serveur au rôle `agent_ia` d’arbitrer, promouvoir ou lancer MCO réel | `shared/produit/rbac-ops.mjs` |
-| **Intégrité 4 schémas PG 17** | `0` garantie non validée (`M_VIEW_garanties`), `0` lien orphelin (`M_VIEW_orphelins`), branchement `F_` vérifié (`TRIG_AFT_FN_miroir_enveloppes`) | `npm run base:verifier` |
+| **Intégrité 4 schémas PG 17** | `0` garantie non validée (`M_VIEW_guarantees`), `0` lien orphelin (`M_VIEW_orphans`), branchement `F_` vérifié (`TRIG_AFT_FN_miroir_enveloppes`) | `npm run base:verifier` |
 | **Zéro calcul métier en JS** | 11 fonctions `FUNC_PRG_*`, 4 fonctions `FUNC_EP_*` (`TCK_sla`, `OUT_sante_live`, `OUT_pivot_360`, `OUT_avancement_familles`) + 7 lectures directes SQL | `programme-moteur2.sql` & `ops-n2-moteur2.sql` |
 | **Isolation Bi-CHUB & Gel J1** | Coupure de `CHUB #1` sans impact sur `/programme` (`CHUB #2`) ; intégrité SHA-256 Jambe 1 intacte | `topologie-bi-chub.test.mjs` & `controle:gel-jambe1` |
 

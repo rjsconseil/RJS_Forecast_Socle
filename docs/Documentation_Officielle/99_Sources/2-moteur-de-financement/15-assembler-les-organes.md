@@ -15,18 +15,20 @@ Cette fonction, `f_assemble`, ne touche ni à la base ni au réseau. Elle lit, v
 
 ## L'hôte est un objet ordinaire
 
-Celui qui branche quelque chose s'appelle un **fournisseur**. C'est un simple objet JavaScript : son nom, et des clés qui portent le nom des prises.
+Celui qui branche quelque chose s'appelle un **fournisseur**. C'est un simple objet JavaScript : un identifiant, et des clés qui portent le nom des prises.
 
 ```js
 const forecast = {
-  name: 'forecast',
+  id: 'forecast',
   F_EXT_C_host: ouvrirHote,
   F_EXT_T_period: periodeEnCours,
 };
 f_createEngine({ providers: [forecast] });
 ```
 
-Il n'y a rien à hériter, rien à enregistrer ailleurs. Le nom du fournisseur sert surtout en cas d'erreur, pour dire qui a mal branché quoi.
+Il n'y a rien à hériter, rien à enregistrer ailleurs. L'identifiant sert surtout en cas d'erreur, pour dire qui a mal branché quoi.
+
+Tout ce dont un hôte a besoin, `f_assemble`, `f_createEngine`, `f_install` et quelques autres fonctions, se trouve dans un seul fichier, `f_moteur/f_shell/f_shell.mjs`. Et si l'hôte demande une langue que le moteur ne parle pas, celui-ci prend l'anglais et le signale (`localeFallback`).
 
 ## Quatre façons de réunir
 
