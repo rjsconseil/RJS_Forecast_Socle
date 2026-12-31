@@ -220,10 +220,16 @@ export function createDecisions(socle, droits, liens, acces, financement) {
   async function apercevoir(ctx, sujetId, input) {
     const avant = socle.stateOf(ctx);
     const present = om.owned(avant, 'sujet', sujetId, ctx.userId);
-    const { draft, result } = await om.simulate('familleApercevoirCloture', ctx, { ...input, sujetId }, (tx) => fermer(tx, ctx, sujetId, { ...input, expectedRevision: present.revision, forcer: true }, { controler: false }));
+    const { base: avantSim, draft, result } = await om.simulate(
+      'familleApercevoirCloture',
+      ctx,
+      { ...input, sujetId },
+      (tx) => fermer(tx, ctx, sujetId, { ...input, expectedRevision: present.revision, forcer: true }, { controler: false }),
+      { noms: ['familleProjets', 'familleLots', 'partageCycles'] },
+    );
     const { projetId } = present;
     const vue = (etat) => ({ projet: acces.ligne(etat, 'familleProjets', projetId), lot: result.lotId ? acces.ligne(etat, 'familleLots', result.lotId) : null });
-    return { sujetId, optionIds: result.optionIds, avant: vue(avant), apres: vue(draft) };
+    return { sujetId, optionIds: result.optionIds, avant: vue(avantSim), apres: vue(draft) };
   }
 
   return { creerSujet, modifierSujet, relancer, proposer, modifierOption, donnerAvis, voter, clore, apercevoir };

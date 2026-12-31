@@ -212,7 +212,7 @@ export async function demarrerServeurJambe2({
   const secretPlateforme = process.env.SOCLE_AUTH_SECRET || null;
   const sources = identitySources
     ?? (schemaJambe1 || !secretPlateforme
-      ? [sqlIdentitySource({ chub: principal, pool: socle.store.engine.pool, schema: schemaJambe1 || topo.jambe1.schema || 'public' })]
+      ? [sqlIdentitySource({ chub: principal, pool: socle.store.engine.fastPool, schema: schemaJambe1 || topo.jambe1.schema || 'public' })]
       : topo.chubs.filter((c) => c.active).map((c) => httpIdentitySource({ chub: c, urls: replicaUrls(c), secret: secretPlateforme })));
   const projecteurSso = activerSso
     ? creerProjecteurSso({ socle, directory: createIdentityDirectory(sources), ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000 })
@@ -268,6 +268,7 @@ export async function demarrerServeurJambe2({
     await handler.close?.();
     server.closeIdleConnections?.();
     await new Promise((res) => server.close(() => res()));
+    for (const s of sources) s?.close?.();
     await fermerPontsLive2iam();
     await pool2iam?.end().catch(() => {});
     await socle.close();

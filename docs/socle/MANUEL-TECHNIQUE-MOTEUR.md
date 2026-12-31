@@ -75,8 +75,18 @@ flowchart TB
 - **Tables & triggers** : `M_PROC_attach_version_triggers()` (`m_moteur/base-de-donnees/m_core.sql`) pose 4 triggers
   statement-level (`M_TRIG_ver_ins`, `M_TRIG_ver_upd`, `M_TRIG_ver_del`, `M_TRIG_ver_trunc`) sur chaque table gérée,
   chaque table de détail et les catalogues (`M_object_meta`, `M_snapshots`, `M_snapshot_items`, `M_formulas`, `M_settings`).
+  Pour les tables de détail (`M_details`), les triggers `M_FUNC_trig_version_parent_ins`, `M_FUNC_trig_version_parent_upd` et
+  `M_FUNC_trig_version_parent_del` résolvent le `user_id` via la table parent afin d'invalider uniquement le profil touché
+  (et non la partition globale `'*'`, ce qui évite toute invalidation globale sous forte volumétrie — PR `#358`).
 - **Coût en écriture** : 1 seul `INSERT ... ON CONFLICT DO UPDATE` par `(user_id, table_name)` et par ordre SQL, grâce aux
-  transition tables PostgreSQL (`REFERENCING NEW/OLD TABLE AS ...`).
+  transition tables PostgreSQL (`REFERENCING NEW/OLD TABLE AS ...`). `M_versions` est réglée avec `fillfactor = 80`,
+  `autovacuum_vacuum_scale_factor = 0.02` et `autovacuum_vacuum_threshold = 50` pour favoriser les mises à jour HOT.
+- **Exclusions sélectives de matérialisation (`M_materialization_exclusions`, PR `#358`)** : par défaut, toute procédure
+  déclarée à résultat gardé mémorise son empreinte et sa table `<SEC>_res_*`. Lorsqu'une procédure n'est pas rentable à
+  matérialiser sous forte volumétrie, `CALL "M_PROC_set_materialization"(p_procedure, p_active, p_raison, p_purger)`
+  l'inscrit (ou la retire) dans `M_materialization_exclusions`. `M_FUNC_materialization_active(p_nom)` est consultée par les
+  procédures générées, `M_PROC_open_batches`, `M_PROC_run_batch` et `base:preparer` : les procédures exclues sont relues
+  à la volée sans écrire ni lire `<SEC>_res_*` ni `M_fingerprints`.
 - **Coût en lecture d'empreinte** : `M_FUNC_table_fingerprint(profil, tablesVersionnees, p_nom)` agrège uniquement les
   compteurs entiers de `M_versions` pour le profil et la partition globale `'*'` — **zéro scan de table métier**.
 - **Mémoïsation intra-lot** : en transaction `READ ONLY` ou sous jeton `M_FUNC_freeze_inputs()` (posé automatiquement par
@@ -131,20 +141,19 @@ Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) récla
 - **Zéro avertissement `pg@9`** : le multi-fetch utilise une unique requête simple (`client.query(batchSql)` sans
   paramètres liés), ce qui retourne un tableau de `Result` typés (OID natifs préservés pour `typedRows`) sans jamais
   appeler `client.query()` en parallèle sur une même connexion.
-- **File coalescente (`apresLecture` dans `m_moteur/api/m_storage/m_screens.mjs`)** :
-  - Chaque lancement observé est poussé dans un tampon de journal inséré en lot dans `M_runs`.
-  - Les procédures recalculées (`issue === 'recalcule'`) sont indexées par `(userId, day, procedure)` : en cas de rafale
-    d'écritures sur un même utilisateur, seul l'état le plus récent est enregistré en 1 seul appel
-    `M_PROC_open_batches(..., p_fermer => true)` (aucun empilement de transactions obsolètes en arrière-plan).
+- **File coalescente bornée (`apresLecture` dans `m_engine/api/m_storage/m_screens.mjs`)** :
+  - Chaque lancement observé est poussé dans un tampon de journal borné (`SOCLE_MAX_JOURNAL_BUFFER`, `4096` entrées par défaut) inséré en lot dans `M_runs`.
+  - Les procédures recalculées (`issue === 'recalcule'`) sont indexées par `(userId, day, procedure)` dans une file bornée (`SOCLE_MAX_PENDING_LOTS`, `256` lots par défaut, PR `#358`) : en cas de rafale d'écritures sur un même utilisateur, seul l'état le plus récent est enregistré en 1 seul appel `M_PROC_open_batches(..., p_fermer => true)` sans saturer la mémoire ni le pool.
 
-### 3.4. Unité de Travail SQL (`UniteSql`) et relecture sélective (`planRelecture`)
+### 3.4. Unité de Travail SQL (`UniteSql`), pool rapide `#fastPool` et relecture sélective (`planRelecture`)
 
 1. **Une tentative = 1 connexion, 1 transaction `REPEATABLE READ`** (`m_moteur/api/m_storage/m_sgbd.mjs`) :
    - Les brouillons/aperçus posent un `SAVEPOINT rjs_apercu` puis font `ROLLBACK TO SAVEPOINT` ; la publication finale
      réutilise exactement la même transaction jusqu'au `COMMIT`.
    - Un verrou `SELECT 1 FROM "M_partitions" WHERE user_id = '' AND revision = $2 FOR SHARE` garantit qu'aucun réglage
      système n'a changé entre le calcul du brouillon et le `COMMIT`.
-2. **Relecture sélective (`m_moteur/api/m_readings/m_reread.mjs`)** :
+   - **Consolidations 1,5 M profils (PR `#358`)** : un pool dédié `#fastPool` (dimensionné par `SOCLE_PG_FAST_POOL`) isole les lectures courtes d'identité/session du pool principal ; les requêtes chaudes utilisent des **requêtes préparées** PostgreSQL 17 ; `readPartition` lit les tables métier puis charge `M_object_meta` séparément par profil au lieu de 51 `LEFT JOIN M_object_meta`.
+2. **Relecture sélective (`m_engine/api/m_readings/m_reread.mjs`)** :
    - S'appuie sur le graphe vivant `engine.catalogues.dependancesLectures` extrait de PostgreSQL (`M_FUNC_sql_graph`) à
      l'ouverture.
    - Sur écriture mono-partition, seules les lectures dépendant des tables effectivement modifiées sont relues ; les autres
@@ -252,8 +261,8 @@ DEALLOCATE test_proc;
 
 ### 6.2. Métriques Prometheus & santé HTTP
 
-- **`GET /api/health`** (serveur moteur `M_` dans `m_moteur/api/m_services/m_http.mjs`) : latence PostgreSQL et état du pool de l'instance (`:3410` Jambe 1 ou `:3420` Jambe 2).
-- **`GET /healthz`** (façade Bi-CHUB : `scripts/dispatcheur-bi-chub.mjs` `:3400` et `scripts/site-server.mjs` `:4300`) : sonde consolidée des `4` upstreams (`:3410` Jambe 1, `:3420` Jambe 2, `:3430` Moteur 2IAM, `:3440` Moteur Financement).
+- **`GET /api/health`** (serveur moteur `M_` dans `m_engine/api/m_services/m_http.mjs`) : latence PostgreSQL et état du pool de l'instance (`:3410` Jambe 1 ou `:3420` Jambe 2).
+- **`GET /healthz`** (façade Multi-CHUB : `scripts/dispatcheur-bi-chub.mjs` `:3400` et `scripts/site-server.mjs` `:4300`) : sonde consolidée du CHUB principal (`jambe1` et ses `replicas[]`), des CHUB supplémentaires (`chubs.<id>` avec `replicas[]` et `financement` optionnel), de la Jambe 2 (`:3420`) et des moteurs autonomes (`:3430` 2IAM, `:3440` Financement). Voir [`MULTI-CHUB.md`](./MULTI-CHUB.md).
 - **`GET /metrics`** (si activé sur `m_http.mjs`) : histogrammes HTTP, `poolStats()` (`total`, `idle`, `waiting`, `errors`, `listenConnected`,
   `enArrierePlan`) et compteurs `DataManager.stats` (`commits`, `retries`, `relecturesSelectives`, `lotsEpargnes`).
 
@@ -308,8 +317,7 @@ DEALLOCATE test_proc;
 - **Préchauffage matinal** : `npm run base:preparer` chauffe les procédures à résultat gardé, par profil, en 1 seul aller-retour
   `M_PROC_open_batches(..., 'enregistrer', true)`.
 - **Nettoyage du journal et orphelins** : `npm run base:nettoyer` (`node base-de-donnees/scripts/base.mjs nettoyer`, qui délègue à `M_PROC_clean_cache(retentionJours)`).
-- **Autovacuum** : `M_fingerprints`, `M_versions` et toutes les tables `<SEC>_res_*` sont réglées à
-  `autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20` dès l'installation.
+- **Autovacuum** : `M_versions` est réglée à `fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50` (PR `#358`), et `M_fingerprints` ainsi que les tables `<SEC>_res_*` à `autovacuum_vacuum_scale_factor = 0.05, autovacuum_vacuum_threshold = 20` dès l'installation.
 
 ### 7.5. Extraire et embarquer le moteur dans une autre application
 

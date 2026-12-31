@@ -50,7 +50,8 @@ Le m_shell résout ce problème de façon générique, sans aucune règle propre
 
 - une route d'écriture peut déclarer les lots dont elle a besoin juste après confirmation (`lotsApres`) ;
 - `planRelecture` (`m_relecture.mjs`) n'accepte alors de relire en base que ces lots précis et leurs dépendances dans le graphe vivant ;
-- `lireLotsDansUnite` (`m_sgbd.mjs`) ne rapatrie que les tables concernées, et `m_changements.mjs` charge la base de comparaison de manière paresseuse.
+- `lireLotsDansUnite` (`m_sgbd.mjs`) ne rapatrie que les tables concernées, et `m_changements.mjs` charge la base de comparaison de manière paresseuse ;
+- à l'échelle des millions de profils (consolidations PR `#358` et cycle `3M`), `m_sgbd.mjs` isole l'ensemble du plan de contrôle O(1) (`revisions`, `receipt`, `pg_notify`, `ping()`, `throttleStore()`, annuaire signé `identity-directory.mjs`) dans un second pool dédié **`#fastPool`** (`SOCLE_PG_FAST_POOL`, `engine.fastPool`), passe `{ lotsApres: [] }` sur les contrôles purement identité/auth/révision (`m_http.mjs`), exécute ses requêtes chaudes en **requêtes préparées** PostgreSQL 17, et charge `M_objet_meta` par profil en une requête dédiée plutôt que par 51 jointures `LEFT JOIN` sur chaque lecture de partition (`readPartition`).
 
 Sur PostgreSQL 17, l'ajout d'une écriture (`CHUB.ENTREE.CREER`) descend ainsi à **9,03 ms** (médiane) sur **10 800 opérations** (10 ans) et **17,94 ms** sur **50 400 opérations**, avec un parcours d'index mesuré à `0,031 ms`. Le tout est empaquetable d'un seul bloc en `@rjs/moteur-site`.
 
@@ -74,7 +75,7 @@ Cette reprise automatique ne vaut que si la commande a toujours un sens sur les 
 
 Beaucoup d'écrans montrent l'effet d'une saisie avant qu'on la valide : « avec cette dépense, il restera 104 € ». On pourrait refaire le calcul dans l'écran. Ce serait une seconde version de la règle, donc un jour une différence.
 
-Le m_shell fait mieux. Il exécute la vraie commande dans une vraie transaction, laisse la base calculer les vrais chiffres, les lit, puis annule tout. L'aperçu et l'enregistrement donnent le même résultat parce que ce sont les mêmes opérations.
+Le m_shell fait mieux. Il exécute la vraie commande dans une vraie transaction (`SAVEPOINT rjs_apercu`), laisse la base calculer uniquement les lots déclarés (`apercu(userId, fn, { noms })`), épinglés contre l'éviction LRU (`#enGardant`), renvoie le couple cohérent `{ base, draft, result }` à révision identique (zéro dérive concurrente et zéro `LOTS_ABSENTS`), puis annule tout. L'aperçu et l'enregistrement donnent le même résultat parce que ce sont les mêmes opérations.
 
 :::detail Clés Pivots `PF-*` (section)
 `PF-J1S-0001..PF-J1S-0803` (03d_J1_m_shell) — Onglet(s) : `03d_J1_m_shell`.

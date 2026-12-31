@@ -238,7 +238,7 @@ export function createHttpHandler(socle, {
     const token = bearer ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
     const session = sessions.verify(token);
     if (!session || !users) return null;
-    const account = await socle.store.within(session.userId, () => users.accountOf(session.userId));
+    const account = await socle.store.within(session.userId, () => users.accountOf(session.userId), { lotsApres: [] });
     if (!account || session.issuedAt < account.sessionsFrom) return null;
     if (session.sessionId && account.revokedSessions.includes(session.sessionId)) return null;
     return { userId: session.userId, role: account.role, email: account.email, sessionId: session.sessionId, expiresAt: session.expiresAt };
@@ -276,7 +276,7 @@ export function createHttpHandler(socle, {
         if (!permet(droits, besoin.famille, besoin.niveau)) {
           fail('FORBIDDEN', besoin.niveau === 'voir' ? 'Tu n’as pas accès à ces réglages.' : 'Tu peux voir ces réglages, pas les modifier.', { famille: besoin.famille, niveau: besoin.niveau });
         }
-      }, { skipRefresh: alreadyRefreshed });
+      }, { skipRefresh: alreadyRefreshed, lotsApres: [] });
     }
     return { isAdminUser, alreadyRefreshed };
   }
@@ -299,7 +299,7 @@ export function createHttpHandler(socle, {
         user: u ? { id: u.id, label: u.label } : null,
         account: a ? { email: a.email, role: a.role, totpEnabled: Boolean(a.totpEnabled) } : null,
       };
-    }));
+    }, { lotsApres: [] }));
     switch (`${req.method} ${path}`) {
       case 'GET /api/auth/status':
         return { payload: await status(ctx.identity?.userId ?? (required ? null : ctx.userId)) };
@@ -333,14 +333,14 @@ export function createHttpHandler(socle, {
         // Se déconnecter : le jeton de CET appareil est révoqué (refusé même s'il a été copié), pas seulement le cookie.
         const id = ctx.identity;
         if (id?.sessionId) {
-          await socle.store.within(id.userId, () => users.revokeSession({ userId: id.userId }, id.sessionId, id.expiresAt));
+          await socle.store.within(id.userId, () => users.revokeSession({ userId: id.userId }, id.sessionId, id.expiresAt), { lotsApres: [] });
           closeSseFor({ sessionId: id.sessionId });
         }
         return { payload: { mode: authMode, user: null }, ...logout };
       }
       case 'POST /api/auth/logout-all':
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
-        await socle.store.within(ctx.userId, () => users.revokeSessions(ctx));
+        await socle.store.within(ctx.userId, () => users.revokeSessions(ctx), { lotsApres: [] });
         closeSseFor({ userId: ctx.userId });
         return { payload: { mode: authMode, user: null }, ...logout };
       case 'POST /api/auth/credentials': {
@@ -348,7 +348,7 @@ export function createHttpHandler(socle, {
         const credKeys = [`creds:${ctx.userId}`, `ip:${clientAddress(req)}`];
         await throttle.check(credKeys);
         try {
-          const result = await socle.store.within(ctx.userId, () => users.setCredentials(ctx, body));
+          const result = await socle.store.within(ctx.userId, () => users.setCredentials(ctx, body), { lotsApres: [] });
           await throttle.succeeded(credKeys.slice(0, 1));
           return { payload: result, ...login(ctx.userId) };
         } catch (err) {
@@ -358,13 +358,13 @@ export function createHttpHandler(socle, {
       }
       case 'POST /api/auth/totp/setup':
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
-        return { payload: await socle.store.within(ctx.userId, () => users.prepareTotp(ctx)) };
+        return { payload: await socle.store.within(ctx.userId, () => users.prepareTotp(ctx), { lotsApres: [] }) };
       case 'POST /api/auth/totp/enable': {
         if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
         const totpKeys = [`totp:${ctx.userId}`, `ip:${clientAddress(req)}`];
         await throttle.check(totpKeys);
         try {
-          const payload = await socle.store.within(ctx.userId, () => users.enableTotp(ctx, body));
+          const payload = await socle.store.within(ctx.userId, () => users.enableTotp(ctx, body), { lotsApres: [] });
           await throttle.succeeded(totpKeys.slice(0, 1));
           return { payload };
         } catch (err) {
@@ -377,7 +377,7 @@ export function createHttpHandler(socle, {
         const totpKeys = [`totp:${ctx.userId}`, `ip:${clientAddress(req)}`];
         await throttle.check(totpKeys);
         try {
-          const payload = await socle.store.within(ctx.userId, () => users.disableTotp(ctx, body));
+          const payload = await socle.store.within(ctx.userId, () => users.disableTotp(ctx, body), { lotsApres: [] });
           await throttle.succeeded(totpKeys.slice(0, 1));
           return { payload };
         } catch (err) {
@@ -513,7 +513,7 @@ export function createHttpHandler(socle, {
     (req.once ?? req.on)?.call(req, 'close', () => { closedEarly = true; });
     // Lecture de la révision AVANT la réservation du slot : évite toute course sur maxSse/maxSsePerUser
     // et toute fuite de listener si le client coupe la connexion pendant l'await (REV-05).
-    const revisionDe = (s, id) => s.store.within(id, () => (s.store.parts.has(id) ? s.store.viewOf(id).revision : null)).catch(() => null);
+    const revisionDe = (s, id) => s.store.within(id, () => (s.store.parts.has(id) ? s.store.viewOf(id).revision : null), { lotsApres: [] }).catch(() => null);
     let revision = userId ? await revisionDe(socle, userId) : null;
     // Partitions partagées : une écriture d'un autre membre pendant une coupure doit aussi relire l'écran.
     for (const hote of userId ? await partages.partitionsPartagees(userId).catch(() => []) : []) revision = (revision ?? 0) + (await revisionDe(socle, hote) ?? 0);
@@ -602,7 +602,7 @@ export function createHttpHandler(socle, {
       await socle.store.within(ctx.userId, () => {
         const account = users.accountOf(ctx.userId);
         if (account && account.role !== 'admin') fail('FORBIDDEN', 'Réservé à l’administration.');
-      });
+      }, { lotsApres: [] });
     }
     let moteursRuntime = null;
     if (multiMoteur) {
@@ -705,7 +705,7 @@ export function createHttpHandler(socle, {
     if (targetMoteur !== 'principal' && targetUserId && targetSocle.modules.users?.assurerProfilSso) {
       const existeDeja = await targetSocle.store.within(targetUserId, () => Boolean(targetSocle.om.get(targetSocle.stateOf({ userId: targetUserId }), 'user', targetUserId)), { lotsApres: [] });
       if (!existeDeja) {
-        const srcUser = await socle.store.within(targetUserId, () => socle.om.get(socle.stateOf({ userId: targetUserId }), 'user', targetUserId));
+        const srcUser = await socle.store.within(targetUserId, () => socle.om.get(socle.stateOf({ userId: targetUserId }), 'user', targetUserId), { lotsApres: [] });
         if (srcUser) {
           await targetSocle.modules.users.assurerProfilSso({
             id: srcUser.id,

@@ -13,8 +13,8 @@ Avant de choisir *comment* raccrocher la Jambe 1 à la Jambe 2, une question pr�
 | Développer, tester et exécuter les `4` familles d’outils de maintenance (`10` produits N3) | **Oui (100 %)** sur Jambe 2 seule (`SOCLE_MODE=jambe2-seule`) | **Non** — aucun couplage requis pendant la construction. |
 | Exécuter des applications clientes DSI sur `M_ #1` + `F_` | **Oui (100 %)** sur Jambe 1 seule | **Non** — la Jambe 1 sert ses clients sans connaître la Jambe 2. |
 | Collecter des sondes HTTP `/healthz`, `/metrics`, ou des enveloppes `RJSF-OPS-EVENT` distantes | **Oui** par appels HTTP/CHUB signés entre serveurs | **Non** — un couplage léger par protocole suffit (Mode D). |
-| **Session SSO unique & bascule `/forecast` transparente** sans double connexion ni annuaire externe OIDC | **Non** (deux sessions et deux bases comptes) | **Oui** — exige partage SSO (`public` → projection `Program`) ou OIDC commun. |
-| **Pivots Autonomes Hors-Jambe (`2IAM` `:3430` & `F_` `:3440`)** | **Oui** (autonomes par bus CHUB) | **Oui** — Bi-CHUB 4/4 route `2IAM` (`:3430`) pour J1+J2 et `F_` (`:3440`) exclusivement pour J1 (`jambe2Detachee: true`). |
+| **Session SSO & annuaire signé multi-CHUB** sans couplage SQL | **Oui via annuaire signé** (`identity-directory.mjs`, PR `#360`) | **Couplage minimal HTTP signé** — zéro lecture SQL sur les tables CHUB ; la Jambe 2 survit à l’arrêt de tout CHUB (`<chubId>:<email>`, `keepRoles`). |
+| **Piles CHUB parallèles (`chubs[]`) & Pivots Autonomes (`2IAM` `:3430` · `F_` `:3440` / par CHUB)** | **Oui** (autonomes par bus CHUB) | **Oui** — la façade Multi-CHUB route 0..N CHUB parallèles (chacun avec son `M_` et sa copie `F_`), **13/13** `CHUB.2IAM.*` vers `:3430` et `F_` détaché de la Jambe 2 (`jambe2Detachee: true`). |
 | **Goulet `CHUB` + flux SSE temps réel + corrélation `x-request-id` unifiés** et vérifications atomiques `4` schémas | **Non** (deux bus HTTP et deux flux SSE disjoints) | **Oui** — justifie un bus `m_http.mjs` partagé (Modes A, B ou C). |
 | **Livraison atomique « Plateforme nue DSI »** (`1` installation, `1` sauvegarde 3-2-1, `1` mise à jour `m_rechargerDepuis`) | **Non** (deux cycles de vie à synchroniser manuellement) | **Oui** — justifie la topologie unifiée pilotée par fichier JSON. |
 
@@ -35,6 +35,9 @@ Pour rendre ce choix **réversible, lisible, auditable et sans modification de c
   "mode": "bi-jambe",
   "facade": { "host": "127.0.0.1", "portSite": 4300, "portDevDispatcheur": 3400 },
   "jambe1": { "actif": true, "port": 3410, "schema": "public", "modeLivraison": "demo", "chubId": "chub-jambe1" },
+  "chubs": [
+    { "id": "retail", "name": "Retail", "port": 3510, "replicas": 2, "applications": ["famille"], "financing": { "servicePort": 3540 } }
+  ],
   "jambe2": { "actif": true, "port": 3420, "schemaProgram": "Program", "schemaOperations": "Operations", "chubId": "chub-jambe2" },
   "financement": { "schema": "Financement", "rattachement": "jambe1", "partage": false, "symetrique": false, "jambe2Detachee": true, "cibleAutonome": true, "prefixeJambe2": null },
   "moteursAutonomes": {
@@ -76,7 +79,7 @@ Lorsque la Jambe 2 aura atteint sa maturité et que le besoin d’une capacité 
 
 {{figure: quatre-modes-raccrochage | Les quatre modes de raccrochage paramétrables depuis api/data/plateforme-topologie.json. :: Chaque mode s’active uniquement s’il apporte une capacité inaccessible en séparation (SSO natif, F_ en UNION ALL, bus CHUB unifié ou pilotage multi-instances).}}
 
-- **Mode `bi-jambe` *(nominal V2.0 actif)*** — **4/4 upstreams actifs** derrière le dispatcheur Bi-CHUB `:3400` / site `:4300` : Jambe 1 (`:3410`), Jambe 2 (`:3420`), Pivot `2IAM` (`:3430`), Pivot `Financement` (`:3440`), SSO zéro-secret J1→J2, 5 schémas PG 17 (compatible livraison Jambe 1 `demo` ou `nue`).
+- **Mode `bi-jambe` *(nominal V2.0 Multi-CHUB actif)*** — derrière la façade unique `:3400` / `:4300` : CHUB principal (`:3410`), **0 à N CHUB parallèles déclarés dans `chubs[]`** (`scripts/serveur-chub.mjs`, chacun avec ses réplicas sticky, ses sessions `rjs_session_<id>` et sa copie `Financement_<schema>`), Jambe 2 indépendante (`:3420`, reliée uniquement par l’annuaire signé `identity-directory.mjs`), Pivot `2IAM` (`:3430`, 13/13 `CHUB.2IAM.*`), Pivot `Financement` (`:3440` + 1 par CHUB optionnel). Voir `docs/socle/MULTI-CHUB.md`.
 - **Mode `jambe2-seule`** — Jambe 2 autonome (`:3420`, `"Program"` + `"Operations"`) + Pivot `2IAM` (`:3430`), sans Jambe 1 ni Financement (`SOCLE_MODE=jambe2-seule`).
 - **Mode `jambe1-seule`** — Jambe 1 métier (`:3410`, `public`) + Pivot `Financement` (`:3440`) + Pivot `2IAM` (`:3430`), sans poste d’exploitation local.
 - **Mode `federe`** — Serveurs physiques distincts (`SOCLE_PG_URL_EXP`), échanges protocolaires Bi-CHUB signés et haute volumétrie cellulaire.

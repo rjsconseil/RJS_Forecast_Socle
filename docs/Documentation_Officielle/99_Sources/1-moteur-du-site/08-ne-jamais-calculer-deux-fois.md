@@ -20,7 +20,7 @@ Le compteur ne dit pas ce qui a changé. Il dit que quelque chose a changé, et 
 
 {{figure: empreinte | Comment le Moteur sait qu'un résultat a vieilli. :: Les compteurs des tables lues, le jour et la version installée forment une empreinte. Une empreinte différente veut dire : à refaire.}}
 
-Les compteurs avancent tout seuls. Quatre déclencheurs sont posés sur chacune des 67 tables qui ont un profil, et un sur chacune des 15 tables communes à tout le site. Enregistrer trois cents mouvements d'un coup fait avancer le compteur d'un seul cran, car le déclencheur réagit à l'écriture et non à chaque ligne.
+Les compteurs avancent tout seuls. Quatre déclencheurs sont posés sur chacune des 67 tables qui ont un profil, et un sur chacune des 15 tables communes à tout le site. Enregistrer trois cents mouvements d'un coup fait avancer le compteur d'un seul cran, car le déclencheur réagit à l'écriture et non à chaque ligne. Sur les tables de détail (`M_details`), trois déclencheurs dédiés (`M_FUNC_trig_version_parent_ins`, `M_FUNC_trig_version_parent_upd`, `M_FUNC_trig_version_parent_del`) remontent le profil parent pour n'invalider que le compte modifié — jamais la partition commune `*`. Pour encaisser la fréquence d'écriture à haute volumétrie, `M_versions` est réglée avec `fillfactor = 80` et `autovacuum_vacuum_scale_factor = 0.02`.
 
 Les tables communes ont leur propre compteur, noté `*`. Quand un réglage du site change, tous les profils voient leurs résultats vieillir. Quand Léa enregistre une course, seuls les siens vieillissent.
 
@@ -50,7 +50,9 @@ Quand on l'appelle, une procédure finit toujours par l'une de ces issues :
 
 {{figure: issues | Les issues d'une procédure. :: Le Moteur répond d'abord, il enregistre ensuite. La personne n'attend jamais l'écriture.}}
 
-Toutes les procédures ne gardent pas leur résultat. Sur 83, 29 le font : celles dont le calcul coûte plus cher que la relecture. Les autres recalculent à chaque fois, parce que garder leur résultat ne ferait rien gagner.
+Toutes les procédures ne gardent pas leur résultat. Sur 84, 29 le font : celles dont le calcul coûte plus cher que la relecture. Les autres recalculent à chaque fois, parce que garder leur résultat ne ferait rien gagner.
+
+En exploitation à très haute volumétrie, une table de paramétrage — **`M_materialisation_exclusions`** — permet de désactiver par exception l'enregistrement d'une procédure précise sans toucher à son code : `CALL "M_PROC_regler_materialisation"(p_procedure, p_active, p_raison, p_purger)` l'inscrit ou la réactive à chaud. `M_FUNC_materialisation_active(p_nom)` est consultée par les procédures générées, `M_PROC_ouvrir_lots`, `M_PROC_executer_lot` et `base:preparer` : toute procédure exclue est relue à la volée sans écrire ni dans `<SEC>_res_*` ni dans `M_empreintes`.
 
 La même procédure sert aux deux usages, lire et enregistrer. Un mode, passé à l'appel, choisit : `total` pour répondre, `enregistrer` pour garder. Un verrou empêche deux enregistrements simultanés du même calcul pour le même profil.
 
@@ -60,7 +62,7 @@ La même procédure sert aux deux usages, lire et enregistrer. Un mode, passé �
 
 ## Répondre d'abord, enregistrer ensuite
 
-Quand un résultat est à refaire, le Moteur calcule et répond tout de suite. L'enregistrement attend que la réponse soit partie. Il se fait en arrière-plan, et les demandes en attente sont regroupées : pendant une rafale de saisies, seul l'état le plus récent est enregistré.
+Quand un résultat est à refaire, le Moteur calcule et répond tout de suite. L'enregistrement attend que la réponse soit partie. Il se fait en arrière-plan, et les demandes en attente sont regroupées dans une file bornée (`SOCLE_MAX_PENDING_LOTS`, 256 lots par défaut ; tampon `M_lancements` borné par `SOCLE_MAX_JOURNAL_BUFFER`, 4 096 entrées) : pendant une rafale de saisies, seul l'état le plus récent est enregistré sans saturer la mémoire ni le pool PostgreSQL.
 
 Chaque lancement d'une procédure qui garde son résultat laisse une trace dans `M_lancements` : quelle procédure, quelle issue, combien de temps, combien de lignes. C'est là qu'on regarde quand un écran paraît lent.
 
@@ -95,7 +97,7 @@ Un résultat est gardé avec l'empreinte de ce qu'il a lu. Même empreinte : on 
 :::
 
 :::detail
-**Dans la base :** `m_noyau.sql`, parties B et D. **Dans le code :** `api/src/moteur/m_stockage/m_ecrans.mjs` pour l'ouverture groupée et l'enregistrement différé. **La liste :** RJSF-RP-01 donne les 83 procédures avec ce que chacune lit. **Pour écrire une procédure :** `docs/PROCEDURES.md`. **Les mesures :** `docs/socle/MANUEL-TECHNIQUE-MOTEUR.md`.
+**Dans la base :** `m_noyau.sql`, parties B et D (incluant `M_materialisation_exclusions` et `M_PROC_regler_materialisation`). **Dans le code :** `api/src/moteur/m_stockage/m_ecrans.mjs` pour l'ouverture groupée et l'enregistrement différé borné. **La liste :** RJSF-RP-01 donne les procédures avec ce que chacune lit. **Pour écrire une procédure :** `docs/PROCEDURES.md`. **Les mesures :** `docs/socle/MANUEL-TECHNIQUE-MOTEUR.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

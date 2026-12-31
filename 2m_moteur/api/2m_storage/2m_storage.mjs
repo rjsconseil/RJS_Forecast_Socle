@@ -94,7 +94,7 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
   const rows = _2m_createRows({ assembly, names });
   const { feed } = _2m_createIntake({ assembly, names, database, registry });
   // Une écriture du catalogue passe par une table `2M_*` ou par une fonction qui écrit (`2M_FUNC_archiver_seq`…).
-  const RE_CATALOG_WRITE_SQL = /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+(?:"[^"]+"\.)?"2M_(?!journal"|recus"|empreintes"|res_)|"2M_FUNC_(?:creer_projet|allouer_seq|archiver_seq)"/i;
+  const RE_CATALOG_WRITE_SQL = /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+(?:"[^"]+"\.)?"2M_(?!journal"|journal_stats"|recus"|empreintes"|res_)|"2M_FUNC_(?:creer_projet|allouer_seq|archiver_seq)"/i;
   async function _2m_trackedQuery(client, text, values) {
     const res = await _2m_query(client, text, values);
     if (typeof text === 'string' && RE_CATALOG_WRITE_SQL.test(text)) _2m_markSurfaceDirty(client);
@@ -230,7 +230,7 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
     });
   }
 
-  /** Agrégation statistique du journal ACID `2M_journal` par action (cache TTL court maintenu incrémentalement en O(1)). */
+  /** Agrégation statistique O(1) du journal ACID via la table de compteurs sharded `2M_journal_stats` (0 seq_scan sur `2M_journal`). */
   async function statsJournal(_ctx, { scopeId = null } = {}) {
     const scope = scopeId ? String(scopeId).trim() : null;
     const cacheKey = scope ?? '__ALL__';
@@ -246,15 +246,15 @@ export function _2m_mount({ registry }, { assembly, pool, schema, sensors = true
     const load = database.transaction(async (client) => {
       const sql = scope
         ? names.sql(`
-            SELECT action, count(*)::integer AS total, min(at) AS first_at, max(at) AS last_at
-            FROM "2M_journal"
+            SELECT action, sum(total)::bigint AS total, min(first_at) AS first_at, max(last_at) AS last_at
+            FROM "2M_journal_stats"
             WHERE scope_id = $1::text
             GROUP BY action
             ORDER BY total DESC, action ASC
           `)
         : names.sql(`
-            SELECT action, count(*)::integer AS total, min(at) AS first_at, max(at) AS last_at
-            FROM "2M_journal"
+            SELECT action, sum(total)::bigint AS total, min(first_at) AS first_at, max(last_at) AS last_at
+            FROM "2M_journal_stats"
             GROUP BY action
             ORDER BY total DESC, action ASC
           `);

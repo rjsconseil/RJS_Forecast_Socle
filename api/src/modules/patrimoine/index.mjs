@@ -328,7 +328,7 @@ export default {
     const s = socle.modules.patrimoine;
     return [
       ['GET', '/api/patrimoine', ({ ctx }) => s.read(ctx)],
-      ['PUT', '/api/patrimoine/:id', ({ ctx, params, body }) => s.updatePatrimoine(ctx, params.id, body)],
+      ['PUT', '/api/patrimoine/:id', ({ ctx, params, body }) => s.updatePatrimoine(ctx, params.id, body), { lotsApres: ['wealth', 'running'] }],
     ];
   },
 };
