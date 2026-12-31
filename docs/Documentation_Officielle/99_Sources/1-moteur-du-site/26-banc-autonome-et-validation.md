@@ -3,7 +3,7 @@ titre: Banc d'épreuve autonome sur base vierge
 chapeau: Sortir le Moteur du site de RJS Forecast, le poser sur une base PostgreSQL 17 neuve hors du dépôt avec ses tables de paramétrage et son m_shell, l'éprouver en mode général puis en mode Forecast complet et sous charge, et mesurer sa robustesse.
 image: le banc d'essai en atelier, bloc M_ et faisceau m_shell déposés hors de la voiture et mis sous charge à froid
 origine: campagne de validation autonome du 26 décembre 2026 (Lot 4), sur PostgreSQL 17.12 isolé
-pieces: `m_installerAutonome`, `m_rechargerDepuis`, `m_desinstallerAutonome`, `installerApplications`, `m_creerMoteur`, `createHttpHandler`, `m_chub_bus`, `M_VIEW_guarantees`, `M_VIEW_orphans`, `M_PROC_open_batches`, `M_TRIG_formulas_recompile`, `M_PROC_attach_transition_triggers`, `M_PROC_archive_journal`
+pieces: `m_installStandalone`, `m_reloadFrom`, `m_uninstallStandalone`, `installerApplications`, `m_createEngine`, `createHttpHandler`, `m_chub_bus`, `M_VIEW_guarantees`, `M_VIEW_orphans`, `M_PROC_open_batches`, `M_TRIG_formulas_recompile`, `M_PROC_attach_transition_triggers`, `M_PROC_archive_journal`
 ---
 ## Pourquoi un banc hors du dépôt
 
@@ -21,13 +21,13 @@ La sortie du Moteur du site tient en six actions reproductibles, sans emporter u
 
 1. **Copier exclusivement les trois dossiers moteur (`109` fichiers)** : `m_moteur/base-de-donnees/` (**18 fichiers**), `m_moteur/shared/` (**15 fichiers**) et `m_moteur/api/` (**76 fichiers**), dans un répertoire vierge avec un `package.json` ESM minimal et une copie locale de l'unique dépendance externe **`pg`** (zéro lien symbolique, zéro fichier `shared/sections.json`, `api/src/modules/`, `api/src/produit/`, `base-de-donnees/schema/` ou `web/`).
 2. **Contrôler la frontière d'imports** : sur les `109` fichiers extraits, **107 sont 100 % autonomes** (aucun import hors des 3 dossiers moteur, `node:*` et `pg`). Seuls `m_installer.mjs` et `m_reload.mjs` (réservés au site Forecast complet) référencent le produit et restent inutilisés hors du site.
-3. **S'appuyer sur le repli autonome du catalogue des sections** : en l'absence de `shared/sections.json`, `m_sections.mjs` bascule automatiquement sur `M_CATALOGUE_SECTIONS_AUTONOME`, qui ne connaît que les trois sections techniques (`M_`, `REG_`, `SY_`).
+3. **S'appuyer sur le repli autonome du catalogue des sections** : en l'absence de `shared/sections.json`, `m_sections.mjs` bascule automatiquement sur `M_STANDALONE_SECTIONS_CATALOG`, qui ne connaît que les trois sections techniques (`M_`, `REG_`, `SY_`).
 4. **Initialiser une base PostgreSQL 17 vierge** (`initdb`, port dédié, `createdb`, schéma vide). Aucune extension ni préparation préalable n'est nécessaire.
-5. **Installer la base en une transaction** par `m_installerAutonome` (`m_standalone.mjs`) : crée les **30 tables techniques `M_*`**, les **6 tables de paramétrage/idempotence (`REG_*` et `SY_creation_requests`)**, les tables des modules hôtes déclarées par `M_EXT_C_schema`, les **7 vues d'admission `M_EXT_0_*`**, puis installe automatiquement chaque organe SQL dont les tables requises sont présentes, avant de poser les triggers O(1) `M_TRIG_ver_*` et les triggers de recompilation `@formule`. Les applications `N3` et leurs profils sont initialisés par `installerApplications`.
-6. **Monter le `m_shell` et la couche HTTP** par `m_creerMoteur({ pgUrl, modules, partitionCache })` puis `createHttpHandler`.
+5. **Installer la base en une transaction** par `m_installStandalone` (`m_standalone.mjs`) : crée les **30 tables techniques `M_*`**, les **6 tables de paramétrage/idempotence (`REG_*` et `SY_creation_requests`)**, les tables des modules hôtes déclarées par `M_EXT_C_schema`, les **7 vues d'admission `M_EXT_0_*`**, puis installe automatiquement chaque organe SQL dont les tables requises sont présentes, avant de poser les triggers O(1) `M_TRIG_ver_*` et les triggers de recompilation `@formule`. Les applications `N3` et leurs profils sont initialisés par `installerApplications`.
+6. **Monter le `m_shell` et la couche HTTP** par `m_createEngine({ pgUrl, modules, partitionCache })` puis `createHttpHandler`.
 
 :::detail Clés Pivots `PF-*` (section)
-`shared/sections.json` (`PF-J1S-0803` · `PF-J2S-1022`) ; `m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_reload.mjs` (`PF-J1M-0277` · `PF-J2M-0288`) ; `m_sections.mjs` (`PF-J1S-0473` · `PF-J2S-0571`) ; `m_installerAutonome` (`PF-J1M-0291` · `PF-J2M-0302`) ; `m_standalone.mjs` (`PF-J1M-0258` · `PF-J2M-0269`) ; `SY_creation_requests` (`PF-J1M-0619` · `PF-J2M-0675`) ; `installerApplications` (`PF-J1M-0286` · `PF-J2M-0297`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`, `03e_J1_Moteur1_public`.
+`shared/sections.json` (`PF-J1S-0803` · `PF-J2S-1022`) ; `m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_reload.mjs` (`PF-J1M-0277` · `PF-J2M-0288`) ; `m_sections.mjs` (`PF-J1S-0473` · `PF-J2S-0571`) ; `m_installStandalone` (`PF-J1M-0291` · `PF-J2M-0302`) ; `m_standalone.mjs` (`PF-J1M-0258` · `PF-J2M-0269`) ; `SY_creation_requests` (`PF-J1M-0619` · `PF-J2M-0675`) ; `installerApplications` (`PF-J1M-0286` · `PF-J2M-0297`) ; *+1 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03d_J1_m_shell`, `04d_J2_m_shell`, `03e_J1_Moteur1_public`.
 :::
 
 ## Ce qui s'installe en base : Moteur Général vs Moteur Complet
@@ -36,7 +36,7 @@ Deux schémas vierges ont été montés successivement sur la même instance Pos
 
 | Relevé sur base vierge | Montage A · Moteur Général (`M1`–`M5`) | Montage B · Moteur Complet (`M1`–`M10`) |
 |---|---|---|
-| Temps d'installation (`m_installerAutonome`) | **51,1 ms** | **60,3 ms** |
+| Temps d'installation (`m_installStandalone`) | **51,1 ms** | **60,3 ms** |
 | Organes SQL auto-installés | **2 / 6** (`m_primitives`, `m_time`) | **6 / 6** (`m_primitives`, `m_time`, `m_envelopes`, `m_cycles`, `m_cycle_closures`, `m_caps`) |
 | Tables (`M_` / `REG_` / `SY_` / métier Forecast) | **40** (`30` `M_` · `5` `REG_` · `5` `SY_` · **`0` Forecast**) | **51** (`39` `M_` · `5` `REG_` · `7` `SY_` · **`0` Forecast**) |
 | Vues / Fonctions / Procédures / Déclencheurs | `10` / `54` / `17` / `60` | `10` / `62` / `17` / `104` |
@@ -44,10 +44,10 @@ Deux schémas vierges ont été montés successivement sur la même instance Pos
 | Pistons SQL `M_EXT_0/1/2_*` actifs | 8 (`7` Étage 0 + `M_EXT_1_flows`) | **12 / 12** (`7` Étage 0 + `2` Étage 1 + `3` Étage 2) |
 | `M_VIEW_guarantees` / `M_VIEW_orphans` | **4 validées (`0` ko) / `0` orphelin** | **28 validées (`0` ko) / `0` orphelin** |
 
-Une tentative de réinstallation sur un schéma déjà peuplé est immédiatement refusée par `m_installerAutonome`.
+Une tentative de réinstallation sur un schéma déjà peuplé est immédiatement refusée par `m_installStandalone`.
 
 :::detail Clés Pivots `PF-*` (section)
-`m_installerAutonome` (`PF-J1M-0291` · `PF-J2M-0302`) ; `M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphans` (`PF-J1M-0460` · `PF-J2M-0471`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`m_installStandalone` (`PF-J1M-0291` · `PF-J2M-0302`) ; `M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphans` (`PF-J1M-0460` · `PF-J2M-0471`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Les trois montages éprouvés
@@ -65,11 +65,11 @@ Une application tierce non financière (« Atelier & Maintenance ») est assembl
 
 ### Montage B — Moteur Complet `M1`–`M10` (6/6 organes SQL, 12/12 pistons `M_EXT_`)
 
-Une application financière tierce (« Trésorerie & Cycles Indie ») branche les **7 prises d'admission `M_EXT_0_*`** et déclenche l'installation automatique de tous les organes SQL (`m_primitives`, `m_time`, `m_envelopes`, `m_cycles`, `m_cycle_closures`, `m_caps`). Le compilateur `m_compilerExtensionsSql` confirme également son garde-fou DAG en rejetant toute référence d'un étage vers un étage supérieur ou égal (`Violation DAG M_EXT_`).
+Une application financière tierce (« Trésorerie & Cycles Indie ») branche les **7 prises d'admission `M_EXT_0_*`** et déclenche l'installation automatique de tous les organes SQL (`m_primitives`, `m_time`, `m_envelopes`, `m_cycles`, `m_cycle_closures`, `m_caps`). Le compilateur `m_compileExtensionsSql` confirme également son garde-fou DAG en rejetant toute référence d'un étage vers un étage supérieur ou égal (`Violation DAG M_EXT_`).
 
 - **Organe `M6` — Temps et flux (`15,16 ms`)** : `M_FUNC_occurrences` gère l'ajustement fin de mois (`31 jan → 28 fév → 31 mar → 30 avr`) ; `M_EXT_1_flows` fusionne mouvements réels et occurrences projetées sans jamais doubler une occurrence matérialisée, tout en isolant les flux personnels (`partages = false`) des flux partagés (`partages = true`) ; `M_VIEW_calendar` et les quatre cadences (`monthly`, `quarterly`, `weekly`, `biweekly`) concordent exactement entre SQL et JavaScript (`NOV26_00002`).
-- **Organe `M7` — Cycles, clôtures et instantanés (`20,61 ms`)** : `M_FUNC_cycle_periods` et `M_FUNC_cycle_frame` détectent la période échue (`phase = to_close`, `retard = 1`) ; `M_EXT_2_points` fait basculer un point ouvert en `deferred` après `M_EXT_L_reporter` ; `M_EXT_L_cloturer` fige atomiquement l'instantané dans `M_snapshots`/`M_snapshot_items` via `M_EXT_L_figer`, reporte le mouvement et marque la décision `applied`, ramenant le cycle en `running`. Les relectures SQL (`M_FUNC_is_frozen`, `M_FUNC_snapshot_rows`) et mémoire (`m_estFige`, `m_lireInstantane`, `m_lignesInstantane`), `m_reconstituerActions` et `m_syntheseControlesCloture` concordent intégralement.
-- **Organes `M8`, `M9` et `M10` (`21,45 ms`)** : `M_EXT_2_envelopes` vérifie les 13 colonnes de synthèse d'une enveloppe (dotation `5 000 €`, dépassement autorisé `500 €`, plafond `5 500 €`, parts `2 000 €`, disponible `3 500 €`, payé `1 200 €`, engagé `1 500 €`, restant `4 300 €`, payé avant attribution `150 €`, demandes en attente `500 €`, `1` retour, état `deficit`) avec `M_EXT_T_enveloppe`. `M_EXT_1_taxonomy` fusionne postes standard et personnalisés ; `M_EXT_2_caps` distingue le plafond vivant (`1 500 €`) du plafond figé dans l'instantané (`1 300 €`) ; `M_FUNC_asset_value` valide l'appréciation composée et linéaire ainsi que la dépréciation bornée au plancher (`5 000 €`). Côté `m_shell` seul (`M10`), `m_deriverEtatParent`, `m_agregerUnites`, `m_simulerTrajectoire`, `m_agregerSignaux` et `m_parcoursPriorise` tournent sans aucune dépendance externe.
+- **Organe `M7` — Cycles, clôtures et instantanés (`20,61 ms`)** : `M_FUNC_cycle_periods` et `M_FUNC_cycle_frame` détectent la période échue (`phase = to_close`, `retard = 1`) ; `M_EXT_2_points` fait basculer un point ouvert en `deferred` après `M_EXT_L_carryOver` ; `M_EXT_L_close` fige atomiquement l'instantané dans `M_snapshots`/`M_snapshot_items` via `M_EXT_L_freeze`, reporte le mouvement et marque la décision `applied`, ramenant le cycle en `running`. Les relectures SQL (`M_FUNC_is_frozen`, `M_FUNC_snapshot_rows`) et mémoire (`m_isFrozen`, `m_readSnapshot`, `m_snapshotRows`), `m_rebuildActions` et `m_closureChecksSummary` concordent intégralement.
+- **Organes `M8`, `M9` et `M10` (`21,45 ms`)** : `M_EXT_2_envelopes` vérifie les 13 colonnes de synthèse d'une enveloppe (dotation `5 000 €`, dépassement autorisé `500 €`, plafond `5 500 €`, parts `2 000 €`, disponible `3 500 €`, payé `1 200 €`, engagé `1 500 €`, restant `4 300 €`, payé avant attribution `150 €`, demandes en attente `500 €`, `1` retour, état `deficit`) avec `M_EXT_T_envelope`. `M_EXT_1_taxonomy` fusionne postes standard et personnalisés ; `M_EXT_2_caps` distingue le plafond vivant (`1 500 €`) du plafond figé dans l'instantané (`1 300 €`) ; `M_FUNC_asset_value` valide l'appréciation composée et linéaire ainsi que la dépréciation bornée au plancher (`5 000 €`). Côté `m_shell` seul (`M10`), `m_deriveParentState`, `m_aggregateUnits`, `m_simulateTrajectory`, `m_aggregateSignals` et `m_prioritizedPath` tournent sans aucune dépendance externe.
 
 ### Montage C — Charge, cache LRU borné et concurrence optimiste
 
@@ -88,14 +88,14 @@ Trente profils sont alimentés en parallèle par **10 workers** (**600 mouvement
 
 Les trois axes de finition mis au jour par cette campagne hors dépôt ont été réalisés aussitôt et vérifiés en boîte noire hors dépôt (`moteur-autonome-complet.test.mjs`) :
 
-1. **Rechargement autonome base à base (`m_reload.mjs` découplé — `110 / 111` fichiers autonomes)** : les outils d'introspection vivent désormais dans `m_introspection.mjs`, `m_reload.mjs` (`m_rechargerDepuis`) n'importe plus aucun fichier du site (verrouillé en CI par `controle-moteur.mjs`), et le site Forecast injecte ses propres migrations via `installation/recharger.mjs`. Seul `m_installer.mjs` reste lié au site.
-2. **Installation entièrement déclarative dans `m_installerAutonome`** : l'installateur autonome prend désormais en charge `etats`, `transitions`, `diagnostics`, `listes`, `reglages`, `interfaces`, `applications`, `groupesApplications`, `recharger`, `restaurerCode` et `verifierTransitionsSql`.
-3. **Désinstallateur symétrique à `f_uninstall` (`m_desinstallerAutonome`) et garde SQL permanent sur `M_transitions`** : `m_uninstall.mjs` retire le moteur en deux temps (`data: false` conserve 100 % des données pour réinstallation via `restaurerCode: true` ; `data: true` retire aussi les données et le schéma vide hors `public`), sans jamais recourir à `CASCADE` (blocage garanti en `SQLSTATE 2BP01`). Les 16 déclencheurs `M_TRIG_transition_*` (`M_PROC_attach_transition_triggers`) ont été qualifiés sur toute la plateforme Forecast (+0,02 ms médian, 0 régression) et activés par défaut à l'installation (`SQLSTATE 23514` sur tout passage interdit en SQL direct).
+1. **Rechargement autonome base à base (`m_reload.mjs` découplé — `110 / 111` fichiers autonomes)** : les outils d'introspection vivent désormais dans `m_introspection.mjs`, `m_reload.mjs` (`m_reloadFrom`) n'importe plus aucun fichier du site (verrouillé en CI par `controle-moteur.mjs`), et le site Forecast injecte ses propres migrations via `installation/recharger.mjs`. Seul `m_installer.mjs` reste lié au site.
+2. **Installation entièrement déclarative dans `m_installStandalone`** : l'installateur autonome prend désormais en charge `etats`, `transitions`, `diagnostics`, `listes`, `reglages`, `interfaces`, `applications`, `groupesApplications`, `recharger`, `restaurerCode` et `verifierTransitionsSql`.
+3. **Désinstallateur symétrique à `f_uninstall` (`m_uninstallStandalone`) et garde SQL permanent sur `M_transitions`** : `m_uninstall.mjs` retire le moteur en deux temps (`data: false` conserve 100 % des données pour réinstallation via `restaurerCode: true` ; `data: true` retire aussi les données et le schéma vide hors `public`), sans jamais recourir à `CASCADE` (blocage garanti en `SQLSTATE 2BP01`). Les 16 déclencheurs `M_TRIG_transition_*` (`M_PROC_attach_transition_triggers`) ont été qualifiés sur toute la plateforme Forecast (+0,02 ms médian, 0 régression) et activés par défaut à l'installation (`SQLSTATE 23514` sur tout passage interdit en SQL direct).
 4. **Rétention maîtrisée de `M_journal`, parité jauges SQL et CI PostgreSQL 17 (Lot 2)** : `M_PROC_archive_journal` (mode `dry_run`, garde `< 7` jours) et le réglage `moteur.journalRetentionJours` (défaut `0` = tout garder) sont branchés sur le travail de la nuit ; les seuils `seuil.jauges` sont lus dynamiquement en SQL dans Budget partagé et Budget Famille ; toute la CI tourne sur **PostgreSQL 17**.
-5. **Repli autonome exemplaire** : `M_CATALOGUE_SECTIONS_AUTONOME` (dans `m_sections.mjs`) et le basculement automatique ouvert ↔ fermé de `createHttpHandler` selon la présence d'un catalogue CHUB rendent l'intégration hors Forecast immédiate.
+5. **Repli autonome exemplaire** : `M_STANDALONE_SECTIONS_CATALOG` (dans `m_sections.mjs`) et le basculement automatique ouvert ↔ fermé de `createHttpHandler` selon la présence d'un catalogue CHUB rendent l'intégration hors Forecast immédiate.
 
 :::detail Clés Pivots `PF-*` (section)
-`m_reload.mjs` (`PF-J1M-0277` · `PF-J2M-0288`) ; `m_introspection.mjs` (`PF-J1M-0279` · `PF-J2M-0290`) ; `m_rechargerDepuis` (`PF-J1M-0292` · `PF-J2M-0303`) ; `controle-moteur.mjs` (`PF-GOU-0006`) ; `installation/recharger.mjs` (`PF-J1M-0483` · `PF-J2M-0472`) ; `m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_installerAutonome` (`PF-J1M-0291` · `PF-J2M-0302`) ; `etats` (`PF-J1S-0793` · `PF-J2S-0907`) ; *+11 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `05_Gouvernance_CI_Liv`.
+`m_reload.mjs` (`PF-J1M-0277` · `PF-J2M-0288`) ; `m_introspection.mjs` (`PF-J1M-0279` · `PF-J2M-0290`) ; `m_reloadFrom` (`PF-J1M-0292` · `PF-J2M-0303`) ; `controle-moteur.mjs` (`PF-GOU-0006`) ; `installation/recharger.mjs` (`PF-J1M-0483` · `PF-J2M-0472`) ; `m_installer.mjs` (`PF-J1M-0256` · `PF-J2M-0267`) ; `m_installStandalone` (`PF-J1M-0291` · `PF-J2M-0302`) ; `etats` (`PF-J1S-0793` · `PF-J2S-0907`) ; *+11 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `05_Gouvernance_CI_Liv`.
 :::
 
 ## Évaluation de la robustesse
@@ -103,7 +103,7 @@ Les trois axes de finition mis au jour par cette campagne hors dépôt ont été
 | Critère | Note | Constat après Lot 2 (26 décembre 2026) |
 |---|---|---|
 | Extractibilité boîte noire et frontière produit | **9,9 / 10** | 111 fichiers en 3 dossiers, seule dépendance `pg`, `110/111` autonomes, commentaires `PARAM_*`/`outils` purgés |
-| Installation déclarative, rechargement et retrait 2 temps | **9,9 / 10** | `51,1 ms` / `60,3 ms`, `m_rechargerDepuis`, `m_desinstallerAutonome` anti-`CASCADE` (`2BP01`), CI sur PostgreSQL 17 |
+| Installation déclarative, rechargement et retrait 2 temps | **9,9 / 10** | `51,1 ms` / `60,3 ms`, `m_reloadFrom`, `m_uninstallStandalone` anti-`CASCADE` (`2BP01`), CI sur PostgreSQL 17 |
 | Intégrité SQL, `@formule`, cache 2-RTT et `M_versions` O(1) | **10,0 / 10** | 0 garantie ko, 0 orphelin, 16 triggers `M_TRIG_transition_*` actifs sur Forecast et purge `M_PROC_archive_journal` |
 | Complétude `m_shell` (`P1`–`P6`, `REG_*`/`SY_*`, `M_app_*`, `CHUB`) | **9,8 / 10** | 6/6 tables `REG_*`/`SY_*`, isolation `P1`–`P6`, appels signés `N3 → N2`, groupes `N3 → N3`, dual-mode HTTP/CHUB |
 | Richesse et parité du Moteur Forecast (`M6`–`M10`) | **9,8 / 10** | 6/6 organes SQL, 12/12 pistons `M_EXT_`, parité SQL/JS complète y compris `seuil.jauges`, actifs et `M10` |
@@ -119,5 +119,5 @@ Sorti de RJS Forecast et posé sur une base PostgreSQL 17 vierge, le Moteur du s
 :::
 
 :::detail Clés Pivots `PF-*` (section)
-`m_rechargerDepuis` (`PF-J1M-0292` · `PF-J2M-0303`) ; `m_desinstallerAutonome` (`PF-J1M-0290` · `PF-J2M-0301`) ; `M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_PROC_archive_journal` (`PF-J1M-0432` · `PF-J2M-0443`) ; `M_transitions` (`PF-J1M-0612` · `PF-J2M-0668`) ; `M_journal` (`PF-J1M-0596` · `PF-J2M-0652`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`m_reloadFrom` (`PF-J1M-0292` · `PF-J2M-0303`) ; `m_uninstallStandalone` (`PF-J1M-0290` · `PF-J2M-0301`) ; `M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_PROC_archive_journal` (`PF-J1M-0432` · `PF-J2M-0443`) ; `M_transitions` (`PF-J1M-0612` · `PF-J2M-0668`) ; `M_journal` (`PF-J1M-0596` · `PF-J2M-0652`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::

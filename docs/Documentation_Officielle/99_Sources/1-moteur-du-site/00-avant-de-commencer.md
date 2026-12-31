@@ -6,7 +6,7 @@ chapeau: Comment ce manuel est construit, les signes qu'il emploie et l'exemple 
 
 Ce manuel se lit d'un bout à l'autre. Il part de l'idée la plus simple, à quoi sert le Moteur, et ajoute une pièce à la fois. Chaque chapitre commence par une phrase qui résume ce qu'il apporte, suivie d'un bandeau qui dit où l'on se trouve dans l'image de la voiture et quelles pièces sont en jeu.
 
-Les explications longues sur un point précis et les listes complètes ne sont pas ici. Elles sont dans les manuels et dans les classeurs qui accompagnent ce document. À la fin de chaque chapitre, un encadré « Où trouver le détail » indique les fichiers du code et les classeurs à ouvrir pour aller plus loin.
+Les explications longues sur un point précis et les listes complètes ne sont pas ici. Elles sont destinées aux manuels et aux classeurs qui accompagneront ce document. À la fin de chaque chapitre, un encadré « Où trouver le détail » indique les fichiers du code et les classeurs à ouvrir pour aller plus loin. Au 31 décembre 2026, les classeurs RJSF-DD-01, RJSF-RP-01, RJSF-RP-03 et RJSF-RP-04, le relevé RJSF-RE-01, le rapport RJSF-RA-01 et le manuel RJSF-MR-03 ne sont pas encore parus : en attendant, le code cité à côté fait foi.
 
 Les chapitres et leurs sections sont numérotés. Pour signaler une remarque, il suffit de citer le document et la section, par exemple « MR-01, 7.3 ».
 

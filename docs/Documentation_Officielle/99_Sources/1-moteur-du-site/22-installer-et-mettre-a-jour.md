@@ -77,7 +77,7 @@ Installer ou reconstruire, jamais retoucher. Une mise à jour réussit en entier
 :::
 
 :::detail
-**Les commandes**, avec leurs options et ce qu'il faut vérifier avant et après : RJSF-MX-01. **Dans le code :** `m_moteur/base-de-donnees/` et `base-de-donnees/scripts/base.mjs`. **À lire aussi :** `base-de-donnees/README.md` et `docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md`.
+**Les commandes**, avec leurs options et ce qu'il faut vérifier avant et après : RJSF-ME-01 pour installer, RJSF-ME-02 pour mettre à jour. **Dans le code :** `m_moteur/base-de-donnees/` et `base-de-donnees/scripts/base.mjs`. **À lire aussi :** `base-de-donnees/README.md` et `docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md`.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

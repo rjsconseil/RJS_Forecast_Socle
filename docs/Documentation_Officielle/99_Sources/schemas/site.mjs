@@ -7,7 +7,7 @@ export default (fiche) => ({
 
   'deux-cartographies': () => deuxCartographies({
     ton: 'm',
-    piece: '`m_niveauPlafond`',
+    piece: '`m_capLevel`',
     cas: [
       { titre: 'Cartographie d’usine', programme: ['Seuils des jauges', '50, 75 et 90 %'], mesure: ['250 € sur 400 €', 'soit 62,5 %'], verdict: ['Niveau moyen', 'la jauge est bleue', 'm'] },
       { titre: 'Cartographie du site, modifiée', programme: ['Seuils des jauges', '40, 60 et 90 %'], mesure: ['250 € sur 400 €', 'soit 62,5 %'], verdict: ['Niveau haut', 'la jauge est jaune', 'p'] },
@@ -92,9 +92,9 @@ export default (fiche) => ({
   }),
 
   'anatomie-nom': () => anatomie([
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'FUNC_', l: 84, ton: 'p', sens: 'sorte : une fonction', note: 84 }, { texte: 'jauge_niveau', l: 158, ton: 'n', sens: 'ce qu’elle fait', note: 150 }],
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: '2_', l: 54, ton: 'v', sens: 'son étage, de 0 à 9', note: 56 }, { texte: 'enveloppes', l: 138, ton: 'n', sens: 'ce qu’il transmet', note: 130 }],
-    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: 'L_', l: 54, ton: 'v', sens: 'sa famille : un levier', note: 56 }, { texte: 'cloturer', l: 116, ton: 'n', sens: 'le geste qu’il actionne', note: 124 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'FUNC_', l: 84, ton: 'p', sens: 'sorte : une fonction', note: 84 }, { texte: 'gauge_level', l: 158, ton: 'n', sens: 'ce qu’elle fait', note: 150 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: '2_', l: 54, ton: 'v', sens: 'son étage, de 0 à 9', note: 56 }, { texte: 'envelopes', l: 138, ton: 'n', sens: 'ce qu’il transmet', note: 130 }],
+    [{ texte: 'M_', l: 54, ton: 'm', sens: 'appartient au Moteur', note: 62 }, { texte: 'EXT_', l: 72, ton: 'o', sens: 'un piston de transmission', note: 74 }, { texte: 'L_', l: 54, ton: 'v', sens: 'sa famille : un levier', note: 56 }, { texte: 'close', l: 116, ton: 'n', sens: 'le geste qu’il actionne', note: 124 }],
   ]),
 
   frontiere: () => {
@@ -373,8 +373,8 @@ export default (fiche) => ({
     s.texte(12, 194, 172, 'La liste vient des modules, par le piston des points.', { taille: 'mini' });
     s.zone(216, 0, 196, 236, '2. On décide', { ton: 'p', sous: 'point par point' });
     s.boite('d1', 228, 48, 172, 40, 'Régler ou annuler', '', { ton: 'b', taille: 'mini' });
-    s.boite('d3', 228, 144, 172, 40, 'Reporter au cycle suivant', '`M_EXT_L_reporter`', { ton: 'b', taille: 'mini' });
-    s.zone(432, 0, 195, 236, '3. On clôture', { ton: 'm', sous: '`M_EXT_L_cloturer`' });
+    s.boite('d3', 228, 144, 172, 40, 'Reporter au cycle suivant', '`M_EXT_L_carryOver`', { ton: 'b', taille: 'mini' });
+    s.zone(432, 0, 195, 236, '3. On clôture', { ton: 'm', sous: '`M_EXT_L_close`' });
     s.boite('c1', 444, 48, 171, 40, 'Figer les chiffres', 'dans un instantané', { ton: 'm', taille: 'mini' });
     s.boite('c2', 444, 96, 171, 40, 'Porter ce qui est reporté', 'vers le cycle choisi', { ton: 'm', taille: 'mini' });
     s.boite('c3', 444, 144, 171, 40, 'Marquer les décisions appliquées', '', { ton: 'm', taille: 'mini' });
@@ -444,11 +444,14 @@ export default (fiche) => ({
 
   etages: () => {
     const s = new Scene(627, 326);
-    s.zone(0, 236, 627, 90, 'Étage 0 : l’admission', { ton: 'o', sous: 'sept vues, remplies par les modules' });
+    // Le titre de l’étage 0 est sous ses boîtes : les flèches montent sans le traverser.
+    s.zone(0, 236, 627, 90, '', { ton: 'o' });
+    s.texte(11, 288, 300, 'Étage 0 : l’admission', { taille: 'moyen', ton: 'o', gras: true });
+    s.texte(11, 304, 300, 'sept vues, remplies par les modules', { ton: 'o' });
     s.zone(0, 122, 627, 74, 'Étage 1 : la projection', { ton: 'v' });
     s.zone(0, 0, 627, 82, 'Étage 2 : la synthèse', { ton: 'm' });
-    const v0 = ['mouvements', 'series', 'liens_ enveloppes', 'elements', 'points', 'taxonomie', 'evenements'];
-    v0.forEach((n, i) => s.boite(`z${i}`, 10 + i * 87.6, 276, 82, 38, `\`${n.replace(' ', '')}\``, '', { ton: 'b', taille: 'mini' }));
+    const v0 = ['movements', 'series', 'envelope_ links', 'items', 'points', 'taxonomy', 'events'];
+    v0.forEach((n, i) => s.boite(`z${i}`, 10 + i * 87.6, 245, 82, 38, `\`${n.replace(' ', '')}\``, '', { ton: 'b', taille: 'mini' }));
     s.boite('flux', 40, 146, 150, 38, '`M_EXT_1_flows`', '', { ton: 'v', plein: true, taille: 'mini' });
     s.boite('taxo', 437, 146, 150, 38, '`M_EXT_1_taxonomy`', '', { ton: 'v', plein: true, taille: 'mini' });
     s.boite('env', 122, 30, 150, 40, '`M_EXT_2_envelopes`', '', { ton: 'm', plein: true, taille: 'mini' });
@@ -467,10 +470,10 @@ export default (fiche) => ({
     const s = new Scene(627, 236);
     const f = [
       ['C', 'Contrat', 'dit la forme attendue d’une donnée', '`M_EXT_C_schema`', 'm'],
-      ['G', 'Garde', 'refuse une écriture qui ne respecte pas une règle', '`M_EXT_G_PointDepartFige`', 'r'],
-      ['H', 'Suite', 'ajoute un geste après une écriture', '`M_EXT_H_SyncNomBudgetSurProjet`', 'g'],
-      ['T', 'Traducteur', 'fait correspondre les mots du Moteur et ceux du site', '`M_EXT_T_enveloppe`', 'v'],
-      ['L', 'Levier', 'actionne un geste du Moteur, d’un seul mouvement', '`M_EXT_L_cloturer`', 'o'],
+      ['G', 'Garde', 'refuse une écriture qui ne respecte pas une règle', '`M_EXT_G_FrozenStartPoint`', 'r'],
+      ['H', 'Suite', 'ajoute un geste après une écriture', '`M_EXT_H_SyncBudgetNameToProject`', 'g'],
+      ['T', 'Traducteur', 'fait correspondre les mots du Moteur et ceux du site', '`M_EXT_T_envelope`', 'v'],
+      ['L', 'Levier', 'actionne un geste du Moteur, d’un seul mouvement', '`M_EXT_L_close`', 'o'],
     ];
     f.forEach(([l, n, d, ex, ton], i) => {
       const y = i * 48;

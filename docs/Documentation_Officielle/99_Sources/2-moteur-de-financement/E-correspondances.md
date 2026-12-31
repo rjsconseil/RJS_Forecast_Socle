@@ -35,7 +35,7 @@ Cette table ne reprend que les pièces dont l'origine éclaire la lecture. Le cl
 | `F_PROC_forget_results` | `M_PROC_invalidate_cache` | Aucun |
 | `F_receipts` | `SY_creation_requests` | Effacés au bout de trente jours |
 | `F_journal` | `M_journal` | Une ligne par commande |
-| `F_EXT_L_mutate` | `M_EXT_L_muter` | Même ordre, avec un hôte au choix |
+| `F_EXT_L_mutate` | `M_EXT_L_mutate` | Même ordre, avec un hôte au choix |
 | `F_EXT_C_schema` | `M_EXT_C_schema` | Sert à ajouter des champs aux objets du moteur |
 
 ## Compter le temps et l'argent

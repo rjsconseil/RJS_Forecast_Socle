@@ -2,7 +2,7 @@
 titre: La transmission : les pistons
 chapeau: Le Moteur ne connaît pas les modules, et les modules ne connaissent pas l'intérieur du Moteur. Ils se rejoignent sur des emplacements nommés, les pistons `M_EXT_`.
 image: les emplacements prévus sur le bloc, où chaque véhicule branche ce qu'il a
-pieces: `M_EXT_0_movements`, `M_EXT_0_series`, `M_EXT_1_flows`, `M_EXT_2_envelopes`, `M_EXT_L_muter`, `M_EXT_G_PointDepartFige`
+pieces: `M_EXT_0_movements`, `M_EXT_0_series`, `M_EXT_1_flows`, `M_EXT_2_envelopes`, `M_EXT_L_mutate`, `M_EXT_G_FrozenStartPoint`
 ---
 ## Le problème : parler sans se connaître
 

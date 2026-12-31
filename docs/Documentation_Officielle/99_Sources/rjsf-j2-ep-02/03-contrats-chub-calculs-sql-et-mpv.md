@@ -11,7 +11,7 @@ Toutes les interactions passent obligatoirement par le goulet CHUB `#2` (`/api/c
 | :--- | :--- | :--- | :--- |
 | `CHUB.EXP.INITIALISER` | `POST /initialiser` | `idempotence` · utilisateur | Amorçage idempotent `MAC-LOCAL` + manifeste + rituels + runbooks + P2/P3 |
 | `CHUB.EXP.CORE.INSTANCES.LISTER` | `GET /core/instances` | Utilisateur · filtres `environment`, `status` | Liste triée (`isLocal DESC, code ASC`) enrichie de `synthese` SQL |
-| `CHUB.EXP.CORE.INSTANCES.CREER` | `POST /core/instances` | `idempotence` · utilisateur | Crée une instance `eci` via `M_EXT_L_muter` |
+| `CHUB.EXP.CORE.INSTANCES.CREER` | `POST /core/instances` | `idempotence` · utilisateur | Crée une instance `eci` via `M_EXT_L_mutate` |
 | `CHUB.EXP.CORE.INSTANCES.MODIFIER` | `PUT /core/instances/:id` | `revision` optimiste · `M_transitions` | Met à jour les métadonnées ou fait évoluer `status` |
 | `CHUB.EXP.CORE.SYNTHESE.LIRE` | `GET /core/synthese` | Utilisateur · paramètre `instanceId` | Agrège `epExpSynthese`, `epMcoEtat` et `epIncStatistiques` |
 | `CHUB.EXP.CORE.MANIFESTES.LISTER` | `GET /core/manifestes` | Utilisateur · filtre `instanceId` | Historique trié par `validatedAt DESC` |

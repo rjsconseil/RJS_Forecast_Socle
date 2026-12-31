@@ -16,7 +16,7 @@ export default {
   etat: 'version de travail v0.1 (98_Travail · périmètre Back sous CHUB + intégration 2IAM)',
   date: '28 décembre 2026',
   couleurs: { a: '#6d28d9', fonce: '#1e1038', fond: '#f5f3ff', trait: '#c4b5fd' },
-  schemas: ['schemas.mjs'],
+  schemas: ['../rjsf-dev-01/schemas.mjs'],
   identite: [
     ['Référence', 'RJSF-DEV-01 (Code application N3 : `forge` · Préfixe CHUB : `CHUB.DEV.*`)'],
     ['Titre', 'Forge Forecast — Atelier d’Aide au Développement, Console CHUB & Reconstruction de Plateforme'],

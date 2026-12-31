@@ -574,7 +574,7 @@ export default (fiche) => ({
     s.boite('prete', 12, 196, 126, 84, 'Ce que Forecast prête', 'objets, lectures, réglages, cycle', { ton: 'm', taille: 'mini' });
     s.boite('tr', 192, 62, 190, 66, 'Transmet', '13 actions, 12 gestes, 6 lectures, 9 accès à un objet', { ton: 'b' });
     s.boite('br', 192, 206, 190, 64, 'Branche', 'huit prises, une seule fois', { ton: 'b' });
-    s.boite('site', 192, 142, 190, 50, 'Garde ce qui est au site', 'adresses, page de réglages, contrôle FN-01', { ton: 'n', taille: 'mini' });
+    s.boite('site', 192, 142, 190, 50, 'Garde ce qui est au site', 'contrôle FN-01, adresses, page de réglages', { ton: 'n', taille: 'mini' });
     s.boite('lev', 436, 62, 179, 66, 'Ses fonctions', 'ouvrir, décider, facturer, arrêter', { ton: 'f', plein: true });
     s.boite('pri', 436, 206, 179, 64, 'Ses prises', '`F_EXT_C_…`, `F_EXT_T_…`', { ton: 'f' });
     [0, 1, 2, 3].forEach((i) => s.fleche(`c${i}`, 'tr', { par: `d g${0.2 + i * 0.2}`, ton: 'n', via: 165 }));

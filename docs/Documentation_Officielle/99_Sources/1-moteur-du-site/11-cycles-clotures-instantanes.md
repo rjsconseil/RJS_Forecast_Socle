@@ -41,10 +41,10 @@ Clôturer un cycle, c'est dire : ces chiffres sont les bons, on n'y touche plus.
 
 **Les décisions** sont gardées dans `M_closing_decisions`. Reporter un point au cycle suivant ne déplace rien tout de suite. C'est une intention, qu'on peut annuler tant que la clôture n'a pas eu lieu. On ne peut reporter que vers un cycle qui n'est pas terminé, et pas au-delà de vingt-quatre cycles, une limite qui se règle.
 
-**La clôture** elle-même est un seul geste, `M_EXT_L_cloturer`. Il fige les chiffres, porte ce qui a été reporté et marque les décisions comme appliquées. Si l'une de ces étapes échoue, aucune n'a eu lieu.
+**La clôture** elle-même est un seul geste, `M_EXT_L_close`. Il fige les chiffres, porte ce qui a été reporté et marque les décisions comme appliquées. Si l'une de ces étapes échoue, aucune n'a eu lieu.
 
 :::detail Clés Pivots `PF-*` (section)
-`M_EXT_2_points` (`PF-J1M-0374` · `PF-J2M-0385`) ; `M_closing_decisions` (`PF-J1M-0580`) ; `M_EXT_L_cloturer` (`PF-J1M-0208` · `PF-J2M-0208`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+`M_EXT_2_points` (`PF-J1M-0374` · `PF-J2M-0385`) ; `M_closing_decisions` (`PF-J1M-0580`) ; `M_EXT_L_close` (`PF-J1M-0208` · `PF-J2M-0208`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 :::
 
 ## Vivant ou figé

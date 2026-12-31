@@ -1,7 +1,7 @@
 ---
 titre: Modèle de données EP-DST et objets JS Distribution
 chapeau: Quatre tables `EP_DST_*` isolées dans `"Operations"` (`edp`, `edr`, `edi`, `edc`) et le service `ep_dst_creerServiceDistrib` déléguant 100 % de la compatibilité à PostgreSQL 17.
-pieces: EP_DST_packages, EP_DST_releases, EP_DST_installations, EP_DST_compat_checks, M_EXT_C_schema, M_EXT_L_muter
+pieces: EP_DST_packages, EP_DST_releases, EP_DST_installations, EP_DST_compat_checks, M_EXT_C_schema, M_EXT_L_mutate
 ---
 ## Les quatre tables `"Operations"."EP_DST_*"`
 
@@ -25,4 +25,4 @@ Exposé par `api/src/modules/exp/distrib/index.mjs` (`PF-J2A-0627`), le service 
 3. **Générateur de commandes d’installation (`construireCommandesInstallation`)** : assemble les commandes exactes `app:empaqueter`, `app:installer --dry-run`, `app:installer` et la liste `etapesApres` (ajoutant `npm run base:mettre-a-jour` dès que `pkg.sqlPrefix` est renseigné ou `pkg.sqlSchema !== 'public'`).
 4. **Générateur de plan de désinstallation (`construirePlanDesinstallation`)** : bâtit le plan symétrique en deux objets distincts `temps1` (`donneesPreservees: true`) et `temps2` (`sansCascade: true`, `gardeSqlState: '2BP01'`).
 
-Lors de la publication d’un paquet (`publierPaquetDistrib`), un garde-fou `avant` dans `om.M_EXT_L_muter` rejette tout doublon d’`appId` avec le code `CONFLICT`. Lors de l’enregistrement d’une release (`enregistrerReleaseDistrib`), `latestVersion` est automatiquement mis à jour sur le paquet parent `ep_dst_package` dans la même transaction OM.
+Lors de la publication d’un paquet (`publierPaquetDistrib`), un garde-fou `avant` dans `om.M_EXT_L_mutate` rejette tout doublon d’`appId` avec le code `CONFLICT`. Lors de l’enregistrement d’une release (`enregistrerReleaseDistrib`), `latestVersion` est automatiquement mis à jour sur le paquet parent `ep_dst_package` dans la même transaction OM.

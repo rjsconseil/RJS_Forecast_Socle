@@ -67,7 +67,7 @@ Payé, engagé, disponible : trois chiffres différents, trois questions différ
 :::
 
 :::detail
-**Dans la base :** `m_envelopes.sql`. **Dans le code :** `m_moteur/api/m_envelopes/m_rules.mjs`, avec le traducteur `M_EXT_T_enveloppe`. **La suite :** RJSF-MR-02, Moteur de Financement.
+**Dans la base :** `m_envelopes.sql`. **Dans le code :** `m_moteur/api/m_envelopes/m_rules.mjs`, avec le traducteur `M_EXT_T_envelope`. **La suite :** RJSF-MR-02, Moteur de Financement.
 :::
 
 :::detail Clés Pivots `PF-*` (section)

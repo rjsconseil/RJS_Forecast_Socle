@@ -66,7 +66,7 @@ export default {
     ['Relevés', 'Les nombres cités ont été lus dans le code et dans la base installée, en lecture seule'],
   ],
   historique: [
-    ['1.2', '30 décembre 2026', 'Texte relu face au code du jour. Encadrés restés à l’état du 25 décembre, nombres, chemins et figures corrigés ; chapitres 19, 23 et 25 repris pour le montage actuel, où le site verse ses données et où le moteur calcule ; sixième lecture, quatre leviers et service autonome ajoutés'],
+    ['1.2', '31 décembre 2026', 'Texte relu face au code du jour. Encadrés restés à l’état du 25 décembre, nombres, chemins et figures corrigés ; chapitres 19, 23 et 25 repris pour le montage actuel, où le site verse ses données et où le moteur calcule ; sixième lecture, quatre leviers, service autonome et contrôle de ses droits ajoutés ; pièces du Moteur du site citées par leurs noms anglais'],
     ['1.1', '26 décembre 2026', 'Cockpit opérationnel `/financement` complet (12 demandes CHUB couvrant arbitrage des demandes, facturation des dépassements, retours, libération, reprise et clôture), relecture ciblée `lotsApres` et empaquetage boîte noire `@rjs/moteur-financement` avec publication `release.yml`'],
     ['1.0', '26 décembre 2026', 'Passage en version 1.0 officielle (Lot 1 livré) : bascule réelle des enveloppes Forecast sur le schéma `"Financement"`, équivalence croisée CI 14/14, `F_setting_history`, `F_PROC_purge_journal`, `F_DEFAULT_LOCALE` (`en`/`fr`) et purge des utilitaires morts du relais N2'],
     ['0.10', '26 décembre 2026', 'Ajout de la Partie VI (chapitre 26) : extraction boîte noire, installation sur PostgreSQL 17 vierge, résultats du banc autonome (3 montages, 500 enveloppes, comparaison 14/14) et notation de robustesse'],
@@ -74,7 +74,7 @@ export default {
     ['0.8', '25 décembre 2026', 'Première version complète, livrée avant relecture'],
   ],
   lies: [
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.1, l’origine, même plan que celui-ci)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.2, l’origine, même plan que celui-ci)'],
     ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture (v1.1)'],
     ['RJSF-MD-01', 'Développement et paramétrage, Guide pratique (v1.1)'],
     ['RJSF-RP-02', 'Répertoire des pièces du Moteur de Financement (classeur xlsx, à paraître)'],

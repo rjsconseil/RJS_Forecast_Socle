@@ -33,7 +33,7 @@ Avant qu’une famille ou un outil d’exploitation ne soit promu en phase `oper
 | **N2-C6 · Complétude contrat** | `100 %` des champs `requisL3` de la famille fournis et validés (`validerMetriquesFamille`). | Test PG 17 dédié + `DETAIL_360` |
 | **N2-C7 · Directives & bascule** | `DIRECTIVES.LIRE` consommé (`freezeActive` honoré) ; `bascule_reel` tracé ; protégé contre `SIMULER`. | Test PG 17 dédié |
 | **N2-C8 · Bijection CHUB** | Toutes les demandes présentes dans le catalogue CHUB, contrat TS, JSON Schema, OpenAPI et SDK. | `controle:chub` + `chub:contrats -- --verifier` |
-| **N3-G1 · 1 outil = 1 N3 & `M_app_groups`** | Chaque outil est un N3 signé (`sig:app:<outil>`) inscrit dans son unique groupe familial `M_app_groups` ; tout appel N3 inter-familles non autorisé est bloqué par `verifierHabilitation`. | Test PG 17 `m_services_apps` |
+| **N3-G1 · 1 outil = 1 N3 & `M_app_groups`** | Chaque outil est un N3 signé (`sig:app:<outil>`) inscrit dans son unique groupe familial `M_app_groups` ; tout appel N3 inter-familles non autorisé est bloqué par `verifierHabilitation`. | Test PG 17 `m_app_services` |
 
 :::detail Clés Pivots `PF-*` (section)
 `validerMetriquesFamille` (`PF-J2S-1000`) ; `M_app_groups` (`PF-J2M-0632`) — Onglet(s) : `04d_J2_m_shell`, `04e_J2_Moteur2_Prg_Ops`.

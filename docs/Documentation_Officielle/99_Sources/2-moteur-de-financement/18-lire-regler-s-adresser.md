@@ -62,7 +62,7 @@ Deux leviers parlent du moteur lui-même. `describe` rend sa fiche complète : s
 Le moteur reçoit un **contexte**, qui dit au nom de quel profil on agit. Il s'y tient : on ne lit et on n'écrit que ce qui appartient à ce profil. Mais il ne sait pas **qui** a le droit de prendre ce contexte. Vérifier une identité, distinguer un administrateur, limiter ce qu'un membre du foyer peut faire : tout cela reste à l'hôte.
 
 :::attention
-Cela vaut aussi pour les réglages et les formules. Employé seul, le moteur laisse n'importe quel appelant les changer, y compris pour tous les profils à la fois. Un hôte doit donc protéger ces quatre adresses avant de les ouvrir. Au 30 décembre 2026, le service autonome du chapitre 23 ne le fait pas encore.
+Cela vaut aussi pour les réglages et les formules. Employé seul, le moteur laisse n'importe quel appelant les changer, y compris pour tous les profils à la fois. Un hôte doit donc protéger ces quatre adresses avant de les ouvrir. Le service autonome du chapitre 23 le fait depuis le 31 décembre 2026 : ce qui est commun à tous n'y change que par un administrateur.
 :::
 
 :::branchement D'où viennent les chiffres aujourd'hui

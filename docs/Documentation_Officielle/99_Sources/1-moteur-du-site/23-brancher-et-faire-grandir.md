@@ -72,7 +72,7 @@ On déclare, le Moteur fabrique. Et tout ce qu'il sait faire, il sait le faire s
 :::
 
 :::detail
-**Pour développer un module pas à pas :** le Guide du développeur, RJSF-GD-01. **La preuve d'extraction :** `api/test/moteur-autonome.test.mjs` et `api/test/moteur-extraction.test.mjs`. **À lire aussi :** `docs/PROCEDURES.md` pour les calculs, `docs/APPLICATIONS.md` pour inscrire une application.
+**Pour développer pas à pas :** le guide pratique RJSF-MD-01, chapitres 3 à 6. **La preuve d'extraction :** `api/test/moteur-autonome.test.mjs` et `api/test/moteur-extraction.test.mjs`. **À lire aussi :** `docs/PROCEDURES.md` pour les calculs, `docs/APPLICATIONS.md` pour inscrire une application.
 :::
 
 :::detail Clés Pivots `PF-*` (section)
