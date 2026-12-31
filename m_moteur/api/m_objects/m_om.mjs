@@ -439,10 +439,11 @@ export class ObjectManager {
             tx.requestKey = key;
             const { requestKey, _fault, ...payload } = input;
             fingerprint = fingerprintOf({ command: action, userId: tx.userId, payload });
-            const existing = draft.creationRequests[key] ?? stored;
+            const inDraft = draft.creationRequests[key];
+            const existing = inDraft ?? stored;
             if (existing) {
               if (existing.command === action && existing.fingerprint === fingerprint) {
-                return { unchanged: true, value: { ...existing.result, replayed: true } };
+                return { unchanged: true, value: { ...existing.result, replayed: true }, refreshContext: !inDraft };
               }
               fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: existing.command });
             }
@@ -451,7 +452,9 @@ export class ObjectManager {
           const result = runSync(fn, tx);
           if (tx.unchanged) return { unchanged: true, value: { ...result, written: false } };
           if (creation) {
-            // Purge paresseuse des reçus d'idempotence expirés (TTL par défaut 30 j) pour borner la partition.
+            // F2 : purge paresseuse bornée O(1) sur la seule fenêtre RAM récente (`SOCLE_RECEIPT_WINDOW`, défaut 20).
+            // La purge globale TTL de l'ensemble de `SY_creation_requests` est exécutée côté SQL par lots bornés
+            // via `M_PROC_clean_cache` (`npm run base:entretenir` / `npm run base:nettoyer`).
             const ttlDays = Number(process.env.SOCLE_RECEIPT_TTL_DAYS ?? 30);
             if (ttlDays > 0) {
               const cutoff = Date.parse(tx.now) - ttlDays * 24 * 3600 * 1000;
@@ -496,6 +499,8 @@ export class ObjectManager {
         const after = await this.store.receipt(key);
         if (after) {
           if (after.command === action && after.fingerprint === expectedFp) {
+            const targetPart = partition !== undefined ? partition : (anonymous ? null : ctx?.userId ?? null);
+            if (targetPart) await this.store.refreshContext?.(targetPart);
             return { ...after.result, replayed: true };
           }
           fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: after.command });

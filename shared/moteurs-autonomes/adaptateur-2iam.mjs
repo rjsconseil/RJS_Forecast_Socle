@@ -151,7 +151,16 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
         );
       }
       const maxPool = Math.max(4, Number(process.env.SOCLE_PG_POOL_2IAM) || 16);
-      poolEffectif = new pg.Pool({ connectionString: urlSql, max: maxPool, options: '-c search_path=' });
+      poolEffectif = new pg.Pool({
+        connectionString: urlSql,
+        max: maxPool,
+        options: '-c search_path=',
+        connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+        idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
+        statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+        idle_in_transaction_session_timeout: Number(process.env.SOCLE_PG_IDLE_IN_TX_TIMEOUT_MS) || 30000,
+        lock_timeout: Number(process.env.SOCLE_PG_LOCK_TIMEOUT_MS) || 15000,
+      });
       poolProprietaire = true;
     }
 

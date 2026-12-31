@@ -23,6 +23,12 @@ async function f_exclusively(client, schema, transaction, work) {
   }
 }
 
+const F_STORAGE_PARAMS = Object.freeze([
+  ['F_fingerprints', 'fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50'],
+  ['F_movements', 'fillfactor = 85, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50'],
+  ['F_series', 'fillfactor = 85, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50'],
+]);
+
 /**
  * Installe le moteur, ou le remet à niveau ; les données sont gardées. Une base déjà à la bonne version n'est pas touchée.
  * @param {any} client
@@ -31,6 +37,7 @@ async function f_exclusively(client, schema, transaction, work) {
  */
 export async function f_install(client, { assembly, schema = F_DEFAULT_SCHEMA, sensors = true, transaction = true, force = false }) {
   const script = f_createScript({ assembly, schema, sensors });
+  const names = f_createNames(schema);
   return f_exclusively(client, schema, transaction, async () => {
     const previous = await f_installedVersion(client, schema);
     const changed = force || previous !== script.version;
@@ -39,6 +46,15 @@ export async function f_install(client, { assembly, schema = F_DEFAULT_SCHEMA, s
         await client.query(step.sql);
       } catch (cause) {
         throw new Error(`Installation du moteur de financement, étape « ${step.name} » : ${cause.message}`, { cause });
+      }
+    }
+    if (changed) {
+      for (const [table, params] of F_STORAGE_PARAMS) {
+        const ref = names.of(table);
+        const { rows: [exists] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS yes', [ref]);
+        if (exists?.yes) {
+          await client.query(`ALTER TABLE ${ref} SET (${params})`);
+        }
       }
     }
     return { schema, version: script.version, previous, changed };

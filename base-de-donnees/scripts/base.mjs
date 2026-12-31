@@ -18,15 +18,19 @@
 //   preparer       prépare les résultats des lots CL/MB/MP en mode 'enregistrer' pour un jour (défaut : aujourd'hui) ;
 //   installer-chub installe la pile des CHUB déclarés dans la topologie (--chub <id> : un seul) : leur schéma, leur moteur et leur
 //                  propre moteur de Financement. Un CHUB déjà installé est seulement vérifié, jamais réécrit ;
-//   nettoyer       purge PARAM_lancements (> --retention-jours, défaut 30) et les lignes de cache des profils disparus.
+//   nettoyer       purge M_runs (> --retention-jours, défaut 30), SY_creation_requests expirés et lignes orphelines ;
+//   entretenir     maintenance unifiée par lots sur public, "Program" et "2IAM" (M_runs, SY_creation_requests,
+//                  M_journal, 2M_journal) : --retention-runs=7 --retention-recus=7 --retention-journal=0
+//                  --retention-2iam=30 --lot=50000 [--dry-run].
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { adresseDuSite } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
 import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
-import { installerMoteurExploitation, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
-import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
+import { installerMoteurExploitation, schemasExploitationDe, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
+import { installerMoteur2iam, schemaMoteur2iamDe, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
 import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, reglageDeSauvegarde, sauvegarder, sauvegardesCoupees } from './sauvegarde.mjs';
@@ -36,7 +40,35 @@ import { renameEngine, schemasToRename, structure } from '../installation/rename
 import { verifier } from './verifier.mjs';
 
 const [commande, ...args] = process.argv.slice(2);
-const option = (nom) => { const i = args.indexOf(`--${nom}`); return i >= 0 ? (args[i + 1] ?? true) : null; };
+const option = (nom) => {
+  const prefix = `--${nom}=`;
+  const eq = args.find((a) => a.startsWith(prefix));
+  if (eq !== undefined) return eq.slice(prefix.length);
+  const i = args.indexOf(`--${nom}`);
+  if (i < 0) return null;
+  const next = args[i + 1];
+  return next === undefined || next.startsWith('--') ? true : next;
+};
+
+function parseEntierOption(nom, defaut, { min = 0 } = {}) {
+  const brut = option(nom);
+  if (brut === null) return defaut;
+  const n = Number(brut);
+  if (!Number.isInteger(n) || n < min) {
+    throw new Error(`Option --${nom} invalide (entier >= ${min} attendu, reçu : ${brut}).`);
+  }
+  return n;
+}
+
+function parseBoolOption(nom) {
+  const brut = option(nom);
+  if (brut === null || brut === false) return false;
+  if (brut === true) return true;
+  const s = String(brut).trim().toLowerCase();
+  if (s === '' || s === '1' || s === 'true' || s === 'oui') return true;
+  if (s === '0' || s === 'false' || s === 'non') return false;
+  throw new Error(`Option --${nom} invalide (booléen attendu, reçu : ${brut}).`);
+}
 
 function adresse() {
   const url = option('url') || process.env.SOCLE_PG_URL || adresseDuSite();
@@ -151,86 +183,275 @@ async function mettreAJour(url) {
   return { base: nom, neuve: gardee ? nom : neuve, ancienneGardeeSous: gardee, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne, ...compteRendu, controle };
 }
 
-try {
-  const url = adresse();
-  let resultat;
-  if (commande === 'installer') resultat = await installer(url);
-  else if (commande === 'installer-chub') {
-    const demande = option('chub');
-    const stores = chubStores(chargerTopologie(), { principalUrl: url }).filter((s) => !demande || s.chub.id === demande);
-    if (!stores.length) throw new Error(demande ? `Le CHUB « ${demande} » n’est pas dans la topologie.` : 'Aucun autre CHUB dans la topologie.');
-    resultat = [];
-    for (const store of stores) resultat.push(await installChub(store));
-    if (resultat.some((r) => !r.check.aJour)) process.exitCode = 1;
-  }
-  else if (commande === 'installer-jambe2') resultat = await installerMoteurExploitation(url, { hostSchema: 'public' });
-  else if (commande === 'installer-2iam') {
-    const ver = versionInstallation();
-    const lit = `'${ver.replaceAll("'", "''")}'`;
-    resultat = await avecClient(url, async (c) => {
-      const inst = await installerMoteur2iam(c, { hostSchema: 'public', force: Boolean(option('force')) });
-      for (const sch of ['public', 'Program']) {
-        const hasStore = Boolean((await c.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${qi(sch)}."M_store"`])).rows[0]?.ok);
-        if (!hasStore) continue;
-        await c.query(`INSERT INTO ${qi(sch)}."M_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [CLE_VERSION, JSON.stringify(ver)]);
-        await c.query(`CREATE OR REPLACE FUNCTION ${qi(sch)}."M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${lit}::text $$`);
+async function entretenirSchemaMoteur(c, schema, { retentionRuns, retentionRecus, retentionJournal, lot, dryRun }) {
+  const { rows: [reg] } = await c.query(
+    'SELECT to_regclass($1) IS NOT NULL AS runs_ok, to_regclass($2) IS NOT NULL AS jrn_ok',
+    [`${qi(schema)}."M_runs"`, `${qi(schema)}."M_journal"`],
+  );
+  if (!reg?.runs_ok || !reg?.jrn_ok) return { present: false };
+
+  const { rows: [prev] } = await c.query("SELECT current_setting('search_path') AS sp");
+  await c.query(`SET search_path TO ${qi(schema)}`);
+  try {
+    let effRetentionJournal = retentionJournal;
+    if (effRetentionJournal === null) {
+      const { rows: [fn] } = await c.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+           WHERE n.nspname = current_schema() AND p.proname = 'M_FUNC_setting_integer'
+         ) AS ok`,
+      );
+      if (fn?.ok) {
+        const { rows: [regJ] } = await c.query(`SELECT coalesce("M_FUNC_setting_integer"('moteur.journalRetentionJours'), 0)::integer AS j`);
+        effRetentionJournal = Number(regJ?.j ?? 0);
+      } else {
+        effRetentionJournal = 0;
       }
-      const verif = await verifierMoteur2iam(c, 'public');
-      return { version: ver, installation: inst, verification: verif };
-    });
-  }
-  else if (commande === 'installer-financement') {
-    const schemaCible = option('schema') || 'Financement';
-    resultat = await avecClient(url, async (c) => {
-      const inst = await installerFinancementAutonome(c, {
-        schema: schemaCible,
-        force: Boolean(option('force')),
-        hostSchema: option('host-schema') || 'public',
-        synchroniserHote: !option('sans-synchro'),
-      });
-      return inst;
-    });
-  }
-  else if (commande === 'detacher-financement-jambe2') {
-    resultat = await avecClient(url, async (c) => {
-      const detache = await detacherHoteSecondaireFinancement(c, { primarySchema: 'public', secondarySchema: 'Program' });
-      return detache;
-    });
-  }
-  else if (commande === 'verifier-jambe2') {
-    resultat = await avecClient(url, async (c) => {
-      const m2 = await verifierMoteurExploitation(c, 'public');
-      const fin = await verifierIntegriteFinancement(c, 'public');
+    }
+    if (!Number.isInteger(effRetentionJournal) || effRetentionJournal < 0 || (effRetentionJournal > 0 && effRetentionJournal < 7)) {
+      throw new Error(`Rétention M_journal invalide sur « ${schema} » (0 ou entier >= 7, reçu : ${effRetentionJournal}).`);
+    }
+
+    if (dryRun) {
+      const { rows: [rRuns] } = await c.query(
+        'SELECT count(*)::bigint AS n FROM "M_runs" WHERE "lanceLe" < now() - make_interval(days => $1)',
+        [retentionRuns],
+      );
+      let recusSupprimes = 0;
+      if (retentionRecus > 0) {
+        const { rows: [hasRec] } = await c.query(`SELECT to_regclass(format('%I.%I', current_schema(), 'SY_creation_requests')) IS NOT NULL AS ok`);
+        if (hasRec?.ok) {
+          const { rows: [rRec] } = await c.query(
+            'SELECT count(*)::bigint AS n FROM "SY_creation_requests" WHERE "completedAt" IS NOT NULL AND "completedAt" < now() - make_interval(days => $1)',
+            [retentionRecus],
+          );
+          recusSupprimes = Number(rRec?.n ?? 0);
+        }
+      }
+      let orphelinsSupprimes = 0;
+      const { rows: [hasUsers] } = await c.query(`SELECT to_regclass(format('%I.%I', current_schema(), 'SY_users')) IS NOT NULL AS ok`);
+      if (hasUsers?.ok) {
+        const { rows: [rFp] } = await c.query(
+          `SELECT count(*)::bigint AS n FROM "M_fingerprints" e WHERE e.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = e.user_id)`,
+        );
+        orphelinsSupprimes += Number(rFp?.n ?? 0);
+        const { rows: resTabs } = await c.query(
+          `SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename ~ '^[A-Z]+_(ent|res)_' ORDER BY tablename`,
+        );
+        for (const { tablename } of resTabs) {
+          const { rows: [rTab] } = await c.query(
+            `SELECT count(*)::bigint AS n FROM ${qi(tablename)} t WHERE t.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = t.user_id)`,
+          );
+          orphelinsSupprimes += Number(rTab?.n ?? 0);
+        }
+      }
+      let journalSupprimees = 0;
+      if (effRetentionJournal > 0) {
+        const { rows: [rJ] } = await c.query(
+          'CALL "M_PROC_archive_journal"($1::integer, true, NULL, $2::integer)',
+          [effRetentionJournal, lot],
+        );
+        journalSupprimees = Number(rJ?.supprimees ?? 0);
+      }
       return {
-        ...m2,
-        financementJambe1: { schema: fin.schema, anomalies: fin.anomalies },
-        aJour: Boolean(m2.installe && m2.anomalies === 0 && m2.financementDetache && fin.anomalies === 0),
+        present: true,
+        dryRun: true,
+        retentionRuns,
+        retentionRecus,
+        retentionJournal: effRetentionJournal,
+        lot,
+        lancementsSupprimes: Number(rRuns?.n ?? 0),
+        orphelinsSupprimes,
+        recusSupprimes,
+        journalSupprimees,
       };
-    });
-    if (!resultat.aJour) process.exitCode = 1;
+    }
+
+    const { rows: [r] } = await c.query(
+      'CALL "M_PROC_clean_cache"($1::integer, NULL, NULL, $2::integer, $3::integer, NULL)',
+      [retentionRuns, retentionRecus, lot],
+    );
+    let journalSupprimees = 0;
+    if (effRetentionJournal > 0) {
+      const { rows: [rJ] } = await c.query(
+        'CALL "M_PROC_archive_journal"($1::integer, false, NULL, $2::integer)',
+        [effRetentionJournal, lot],
+      );
+      journalSupprimees = Number(rJ?.supprimees ?? 0);
+    }
+    return {
+      present: true,
+      dryRun: false,
+      retentionRuns,
+      retentionRecus,
+      retentionJournal: effRetentionJournal,
+      lot,
+      lancementsSupprimes: Number(r?.lancements_supprimes ?? 0),
+      orphelinsSupprimes: Number(r?.orphelins_supprimes ?? 0),
+      recusSupprimes: Number(r?.recus_supprimes ?? 0),
+      journalSupprimees,
+    };
+  } finally {
+    await c.query("SELECT set_config('search_path', $1, false)", [prev?.sp ?? 'public']);
   }
-  else if (commande === 'renommer-moteur') resultat = await renommerMoteur(url);
-  else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
-  else if (commande === 'sauvegarder') { exigerSauvegardes(url); resultat = await sauvegarderEtCopier(url); }
-  else if (commande === 'copier') {
-    const dossier = option('dossier');
-    resultat = await copierHorsDuPoste(dossierExterne(url), dossier ? { dossier: resolve(dossier), sousDossier: 'anciennes' } : {});
-    if (resultat.etat !== 'a-jour') process.exitCode = 1;
-  } else if (commande === 'eprouver') { exigerSauvegardes(url); resultat = await eprouver(url, { externe: dossierExterne(url) }); }
-  else if (commande === 'verifier') {
-    resultat = await verifier(url);
-    if (!resultat.aJour || resultat.tablesManquantes?.length) process.exitCode = 1;
-  } else if (commande === 'preparer') {
-    resultat = await preparer(url, { jour: option('jour') || undefined, profil: option('profil') || null });
-  } else if (commande === 'nettoyer') {
-    resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
-  } else {
-    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
-    process.exit(2);
+}
+
+async function entretenirSchema2iam(c, schema, { retention2iam, lot, dryRun }) {
+  const { rows: [reg] } = await c.query(
+    'SELECT to_regclass($1) IS NOT NULL AS ok',
+    [`${qi(schema)}."2M_journal"`],
+  );
+  if (!reg?.ok) return { present: false };
+  if (dryRun) {
+    const { rows: [r] } = await c.query(
+      `SELECT count(*)::bigint AS n FROM ${qi(schema)}."2M_journal" WHERE at < now() - make_interval(days => $1)`,
+      [retention2iam],
+    );
+    return { present: true, dryRun: true, retentionJours: retention2iam, lot, journalSupprimees: Number(r?.n ?? 0) };
   }
-  console.log(`Base : ${masquer(url)}`);
-  console.log(JSON.stringify(resultat, null, 2));
-} catch (err) {
-  console.error(`Échec : ${err.message}`);
-  process.exitCode = 1;
+  const { rows: [r] } = await c.query(
+    `CALL ${qi(schema)}."2M_PROC_purger_journal"($1::integer, NULL, $2::integer)`,
+    [retention2iam, lot],
+  );
+  return { present: true, dryRun: false, retentionJours: retention2iam, lot, journalSupprimees: Number(r?.p_deleted ?? 0) };
+}
+
+/**
+ * Maintenance unifiée par lots sur `public` (ou schéma courant), `"Program"` (si présent) et `"2IAM"` (si présent) :
+ * purge `M_runs`, `SY_creation_requests` expirés, orphelins de cache, `M_journal` (si activé) et `2M_journal`.
+ */
+export async function entretenir(url, {
+  retentionRuns = 7,
+  retentionRecus = 7,
+  retentionJournal = null,
+  retention2iam = 30,
+  lot = 50000,
+  dryRun = false,
+} = {}) {
+  if (!Number.isInteger(retentionRuns) || retentionRuns < 0) throw new Error(`retentionRuns invalide : ${retentionRuns}`);
+  if (!Number.isInteger(retentionRecus) || retentionRecus < 0) throw new Error(`retentionRecus invalide : ${retentionRecus}`);
+  if (retentionJournal !== null && (!Number.isInteger(retentionJournal) || retentionJournal < 0 || (retentionJournal > 0 && retentionJournal < 7))) {
+    throw new Error(`retentionJournal invalide (0 ou entier >= 7) : ${retentionJournal}`);
+  }
+  if (!Number.isInteger(retention2iam) || retention2iam < 1) throw new Error(`retention2iam invalide (>= 1) : ${retention2iam}`);
+  if (!Number.isInteger(lot) || lot < 1) throw new Error(`lot invalide (>= 1) : ${lot}`);
+
+  const debut = performance.now();
+  return avecClient(url, async (c) => {
+    const { rows: [schRow] } = await c.query('SELECT current_schema() AS sch');
+    const hostSchema = schRow?.sch || 'public';
+    const { program: schemaProgram } = schemasExploitationDe(hostSchema);
+    const schema2iam = schemaMoteur2iamDe(hostSchema);
+
+    const schemas = {};
+    schemas[hostSchema] = await entretenirSchemaMoteur(c, hostSchema, { retentionRuns, retentionRecus, retentionJournal, lot, dryRun });
+    if (schemaProgram !== hostSchema) {
+      schemas[schemaProgram] = await entretenirSchemaMoteur(c, schemaProgram, { retentionRuns, retentionRecus, retentionJournal, lot, dryRun });
+    }
+    schemas[schema2iam] = await entretenirSchema2iam(c, schema2iam, { retention2iam, lot, dryRun });
+
+    return {
+      dryRun: Boolean(dryRun),
+      lot,
+      dureeMs: Number((performance.now() - debut).toFixed(2)),
+      schemas,
+    };
+  });
+}
+
+const estMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
+if (estMain) {
+  try {
+    const url = adresse();
+    let resultat;
+    if (commande === 'installer') resultat = await installer(url);
+    else if (commande === 'installer-chub') {
+      const demande = option('chub');
+      const stores = chubStores(chargerTopologie(), { principalUrl: url }).filter((s) => !demande || s.chub.id === demande);
+      if (!stores.length) throw new Error(demande ? `Le CHUB « ${demande} » n’est pas dans la topologie.` : 'Aucun autre CHUB dans la topologie.');
+      resultat = [];
+      for (const store of stores) resultat.push(await installChub(store));
+      if (resultat.some((r) => !r.check.aJour)) process.exitCode = 1;
+    }
+    else if (commande === 'installer-jambe2') resultat = await installerMoteurExploitation(url, { hostSchema: 'public' });
+    else if (commande === 'installer-2iam') {
+      const ver = versionInstallation();
+      const lit = `'${ver.replaceAll("'", "''")}'`;
+      resultat = await avecClient(url, async (c) => {
+        const inst = await installerMoteur2iam(c, { hostSchema: 'public', force: Boolean(option('force')) });
+        for (const sch of ['public', 'Program']) {
+          const hasStore = Boolean((await c.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${qi(sch)}."M_store"`])).rows[0]?.ok);
+          if (!hasStore) continue;
+          await c.query(`INSERT INTO ${qi(sch)}."M_store" (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [CLE_VERSION, JSON.stringify(ver)]);
+          await c.query(`CREATE OR REPLACE FUNCTION ${qi(sch)}."M_FUNC_version_code"() RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT ${lit}::text $$`);
+        }
+        const verif = await verifierMoteur2iam(c, 'public');
+        return { version: ver, installation: inst, verification: verif };
+      });
+    }
+    else if (commande === 'installer-financement') {
+      const schemaCible = option('schema') || 'Financement';
+      resultat = await avecClient(url, async (c) => {
+        const inst = await installerFinancementAutonome(c, {
+          schema: schemaCible,
+          force: Boolean(option('force')),
+          hostSchema: option('host-schema') || 'public',
+          synchroniserHote: !option('sans-synchro'),
+        });
+        return inst;
+      });
+    }
+    else if (commande === 'detacher-financement-jambe2') {
+      resultat = await avecClient(url, async (c) => {
+        const detache = await detacherHoteSecondaireFinancement(c, { primarySchema: 'public', secondarySchema: 'Program' });
+        return detache;
+      });
+    }
+    else if (commande === 'verifier-jambe2') {
+      resultat = await avecClient(url, async (c) => {
+        const m2 = await verifierMoteurExploitation(c, 'public');
+        const fin = await verifierIntegriteFinancement(c, 'public');
+        return {
+          ...m2,
+          financementJambe1: { schema: fin.schema, anomalies: fin.anomalies },
+          aJour: Boolean(m2.installe && m2.anomalies === 0 && m2.financementDetache && fin.anomalies === 0),
+        };
+      });
+      if (!resultat.aJour) process.exitCode = 1;
+    }
+    else if (commande === 'renommer-moteur') resultat = await renommerMoteur(url);
+    else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
+    else if (commande === 'sauvegarder') { exigerSauvegardes(url); resultat = await sauvegarderEtCopier(url); }
+    else if (commande === 'copier') {
+      const dossier = option('dossier');
+      resultat = await copierHorsDuPoste(dossierExterne(url), dossier ? { dossier: resolve(dossier), sousDossier: 'anciennes' } : {});
+      if (resultat.etat !== 'a-jour') process.exitCode = 1;
+    } else if (commande === 'eprouver') { exigerSauvegardes(url); resultat = await eprouver(url, { externe: dossierExterne(url) }); }
+    else if (commande === 'verifier') {
+      resultat = await verifier(url);
+      if (!resultat.aJour || resultat.tablesManquantes?.length) process.exitCode = 1;
+    } else if (commande === 'preparer') {
+      resultat = await preparer(url, { jour: option('jour') || undefined, profil: option('profil') || null });
+    } else if (commande === 'nettoyer') {
+      resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
+    } else if (commande === 'entretenir') {
+      const retentionJournal = option('retention-journal') === null ? null : parseEntierOption('retention-journal', 0, { min: 0 });
+      resultat = await entretenir(url, {
+        retentionRuns: parseEntierOption('retention-runs', 7, { min: 0 }),
+        retentionRecus: parseEntierOption('retention-recus', 7, { min: 0 }),
+        retentionJournal,
+        retention2iam: parseEntierOption('retention-2iam', 30, { min: 1 }),
+        lot: parseEntierOption('lot', 50000, { min: 1 }),
+        dryRun: parseBoolOption('dry-run'),
+      });
+    } else {
+      console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30] | entretenir [--retention-runs=7] [--retention-recus=7] [--retention-journal=0] [--retention-2iam=30] [--lot=50000] [--dry-run]  (option --url <adresse>)');
+      process.exit(2);
+    }
+    console.log(`Base : ${masquer(url)}`);
+    console.log(JSON.stringify(resultat, null, 2));
+  } catch (err) {
+    console.error(`Échec : ${err.message}`);
+    process.exitCode = 1;
+  }
 }

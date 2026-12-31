@@ -31,6 +31,7 @@ export function startChub({ chub, replica = 1, port = chub.port + replica - 1, p
 
 if (process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
   loadSiteConfig();
+  if (process.env.SOCLE_M_RUNS_MODE === undefined) process.env.SOCLE_M_RUNS_MODE = 'writes';
   const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   const chub = chargerTopologie().chubs.find((c) => c.id === option('chub'));
   if (!chub) {

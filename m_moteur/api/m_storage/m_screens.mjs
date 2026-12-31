@@ -100,9 +100,13 @@ async function enregistrerLot(pool, userId, day, aEnregistrer, avantLectures = [
   const client = await pool.connect();
   const parProc = new Map(aEnregistrer.map((l) => [l.procedure, l]));
   const procs = [...parProc.keys()].sort((a, b) => a.localeCompare(b));
+  const nomsLots = [...new Set(aEnregistrer.flatMap((l) => l.lectures ?? []))];
+  const ctxAvant = nomsLots.length
+    ? { noms: nomsLots, aLire: nomsLots, procedures: procs, phase: 'enregistrer' }
+    : { procedures: procs, phase: 'enregistrer' };
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-    for (const preparer of avantLectures) await preparer(client, userId, day);
+    for (const preparer of avantLectures) await preparer(client, userId, day, ctxAvant);
     const { rows: [lot] } = await client.query(
       'CALL "M_PROC_open_batches"($1::text, $2::date, $3::text[], $4::text, true, NULL, NULL, NULL, NULL, NULL)',
       [userId, day, procs, 'enregistrer'],
@@ -144,14 +148,33 @@ async function viderJournal(pool, entrees) {
 const MAX_PENDING_LOTS = Math.max(32, Number(process.env.SOCLE_MAX_PENDING_LOTS) || 256);
 const MAX_JOURNAL_BUFFER = Math.max(256, Number(process.env.SOCLE_MAX_JOURNAL_BUFFER) || 4096);
 
+/**
+ * Mode de journalisation `M_runs` (`SOCLE_M_RUNS_MODE`, lu dynamiquement) :
+ * - `'all'` (défaut) : trace toutes les exécutions hors `'direct'` (`recalcule`, `enregistre`, `reutilise`, `deja_enregistre`) ;
+ * - `'writes'` : ne trace que les calculs/enregistrements (`recalcule`, `enregistre`) et ignore les hits triviaux ;
+ * - `'off'` : n'écrit rien dans `M_runs` (l'enregistrement asynchrone `aEnregistrer` continue normalement).
+ */
+export function mRunsMode() {
+  const raw = String(process.env.SOCLE_M_RUNS_MODE ?? 'all').trim().toLowerCase();
+  if (raw === 'off' || raw === 'writes' || raw === 'all') return raw;
+  return 'all';
+}
+
+function doitJournaliserRun(issue, mode = mRunsMode()) {
+  if (mode === 'off') return false;
+  if (mode === 'writes') return issue === 'recalcule' || issue === 'enregistre';
+  return true;
+}
+
 export function apresLecture(pool, userId, day, lancements, avantLectures = []) {
   // Lecture simple (`direct`) : ni résultat à garder, ni décision de cache à tracer.
   const aSuivre = lancements.filter((l) => l.issue !== 'direct');
   if (!aSuivre.length) return;
   const etat = obtenirEtatPool(pool);
   if (avantLectures?.length) etat.avantLectures = avantLectures;
+  const runMode = mRunsMode();
   for (const l of aSuivre) {
-    if (etat.journal.length < MAX_JOURNAL_BUFFER) {
+    if (doitJournaliserRun(l.issue, runMode) && etat.journal.length < MAX_JOURNAL_BUFFER) {
       etat.journal.push({
         procedure: l.procedure, user_id: userId, mode: l.mode ?? 'total', parametres: `jour=${day}`,
         empreinte: l.empreinte ?? null, issue: l.issue, dureeMs: Number(l.dureeMs.toFixed(3)), lignes: l.lignes,
@@ -169,7 +192,7 @@ export function apresLecture(pool, userId, day, lancements, avantLectures = []) 
       cible.procs.set(l.procedure, l);
     }
   }
-  if (etat.draineur) return;
+  if (etat.draineur || (etat.journal.length === 0 && etat.aEnregistrer.size === 0)) return;
 
   const tache = (async () => {
     try {
@@ -197,7 +220,9 @@ export function apresLecture(pool, userId, day, lancements, avantLectures = []) 
             }
             if (!traces.length && error.code !== '40001') logEvent('warn', 'procedure.enregistrement', { message: error.message });
           }
+          const modeTrace = mRunsMode();
           for (const t of traces) {
+            if (!doitJournaliserRun(t.issue, modeTrace)) continue;
             tracesJournal.push({
               procedure: t.procedure, user_id: lot.userId, mode: 'enregistrer', parametres: `jour=${lot.day}`,
               empreinte: t.empreinte ?? null, issue: t.issue, dureeMs: Number(t.dureeMs.toFixed(3)), lignes: t.lignes,
@@ -289,6 +314,7 @@ export async function lireLots(client, lectures, userId, day, names, { mode = 't
       for (const { name } of entrees) lots[name] = index;
       lancements.push({
         procedure,
+        lectures: entrees.map((e) => e.name),
         statement: entrees[0]?.statement,
         mode,
         issue: lotOuvert.issues[i],
@@ -310,6 +336,7 @@ export async function lireLots(client, lectures, userId, day, names, { mode = 't
     lots[name] = typedRows(lu.lignes);
     lancements.push({
       procedure: statement.match(/CALL\s+"?(\w+)"?/i)[1],
+      lectures: [name],
       statement,
       mode,
       issue: lu.issue,

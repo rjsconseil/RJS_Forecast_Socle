@@ -96,6 +96,14 @@ export class UniteSql {
 }
 
 const PARTITION_SCALARS = new Set(['revision', 'updatedAt']);
+const DEFAULT_RECEIPT_WINDOW = 20;
+/** Fenêtre bornée des reçus d'idempotence (`SY_creation_requests`) chargés en RAM par partition utilisateur (F2). */
+export function receiptWindow() {
+  const raw = process.env.SOCLE_RECEIPT_WINDOW;
+  if (raw === undefined || raw === '') return DEFAULT_RECEIPT_WINDOW;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_RECEIPT_WINDOW;
+}
 let nextStmtSeq = 0;
 const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', message, details);
 const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
@@ -144,6 +152,7 @@ export class SgbdEngine {
   #fastPool = null;
   #userTables = new Map();
   #sqlReadUserObjects = '';
+  #sqlReadUserReceipts = '';
   #sqlReadUserMeta = '';
   #sqlReadUserJournal = '';
   #sqlReadUserSnaps = '';
@@ -420,13 +429,18 @@ export class SgbdEngine {
     this.#pg = pg;
     this.#closing = false;
     const mainMax = Number(process.env.SOCLE_PG_POOL) || 10;
+    const stmtTimeout = Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000;
+    const idleTxTimeout = Number(process.env.SOCLE_PG_IDLE_IN_TX_TIMEOUT_MS) || 30000;
+    const lockTimeout = Number(process.env.SOCLE_PG_LOCK_TIMEOUT_MS) || 15000;
     this.pool = new pg.Pool({
       connectionString: this.#effectiveUrl(),
       types: typeParsers(pg),
       max: mainMax,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
       idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
-      statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+      statement_timeout: stmtTimeout,
+      idle_in_transaction_session_timeout: idleTxTimeout,
+      lock_timeout: lockTimeout,
     });
     // Voie rapide dédiée (anti Head-of-Line Blocking) pour les requêtes O(1) du plan de contrôle
     // (`revisions`, `receipt`, `pg_notify`, `ping`, `throttleStore`, annuaire d'identité) :
@@ -438,7 +452,9 @@ export class SgbdEngine {
       max: fastMax,
       connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
       idleTimeoutMillis: 15000,
-      statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
+      statement_timeout: stmtTimeout,
+      idle_in_transaction_session_timeout: idleTxTimeout,
+      lock_timeout: lockTimeout,
     });
     this.#fastPool.on('error', (err) => {
       this.#poolErrors += 1;
@@ -461,17 +477,24 @@ export class SgbdEngine {
       this.#schemas = await loadCatalogSchemas(this.pool);
       this.#lectures = (await this.pool.query('SELECT nom, texte FROM "M_readings" ORDER BY nom')).rows.map((r) => [r.nom, r.texte]);
       this.catalogues = await chargerCataloguesBase(this.pool);
-      // Pré-calcul unique des requêtes de chargement de partition (Prepared Statements PG 17 : élimine le re-planning 51 tables).
+      // Pré-calcul unique des requêtes de chargement de partition (Prepared Statements PG 17 : élimine le re-planning 50 tables).
+      // F2 : `creationRequests` (`SY_creation_requests`) est exclu du UNION ALL utilisateur et lu via `#sqlReadUserReceipts`
+      // sur l'index `(user_id, ord)` avec fenêtre bornée (`SOCLE_RECEIPT_WINDOW`, défaut 20). `this.tables` le conserve
+      // intégralement pour `findObject` (idempotence O(1) sur `#fastPool`), `findAll`, `readPartition(SYSTEM_PARTITION)`, `commit`.
       this.#stmtTag = `rjs_${++nextStmtSeq}_${schema.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 's'}`;
-      this.#userTables = new Map([...this.tables].filter(([c]) => !this.#systeme.has(c)));
+      this.#userTables = new Map([...this.tables].filter(([c]) => !this.#systeme.has(c) && c !== 'creationRequests'));
       const buildUnionWithMeta = (tbls, whereClause) => [...tbls].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t))} FROM ${this.#tableRef(t)} t LEFT JOIN "M_object_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${whereClause}`).join(' UNION ALL ');
-      // Partition utilisateur : zéro LEFT JOIN M_object_meta dans les 51 branches (remplacé par 1 seul scan indexé M_object_meta_user).
+      // Partition utilisateur : zéro LEFT JOIN M_object_meta dans les branches (remplacé par 1 seul scan indexé M_object_meta_user).
       const buildUserUnionSansMeta = (tbls) => [...tbls].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t), 't', '')} FROM ${this.#tableRef(t)} t WHERE t.user_id = $1`).join(' UNION ALL ');
       const userUnion = buildUserUnionSansMeta(this.#userTables);
       const sysUnion = buildUnionWithMeta(this.tables, 't.user_id IS NULL');
       this.#sqlReadUserObjects = userUnion ? `SELECT c, id, fields FROM (${userUnion}) x ORDER BY c, ord` : '';
+      const rcpTable = this.tables.get('creationRequests');
+      this.#sqlReadUserReceipts = rcpTable
+        ? `SELECT t.id, ${payloadProjection(this.#schemas.get(rcpTable), 't', '')} FROM ${this.#tableRef(rcpTable)} t WHERE t.user_id = $1 ORDER BY t.ord DESC LIMIT $2`
+        : '';
       this.#sqlReadUserMeta = 'SELECT table_name, object_id, provenance, "lastChange", null_fields FROM "M_object_meta" WHERE user_id = $1';
       this.#sqlReadSysObjects = sysUnion ? `SELECT c, id, fields, null_fields FROM (${sysUnion}) x ORDER BY c, ord` : '';
       const jrnProj = payloadProjection(this.#schemas.get('M_journal'));
@@ -562,13 +585,13 @@ export class SgbdEngine {
    * objets anciens sous une révision nouvelle : une écriture calculée dessus passerait le contrôle de révision et
    * écraserait l'autre sans erreur (faiblesse n° 2 du rapport « architecture et faiblesses »).
    */
-  async readPartition(key) {
+  async readPartition(key, { allReceipts = false } = {}) {
     const user = userParam(key);
     const client = await this.pool.connect();
     const schemas = this.#schemas;
     const tag = this.#stmtTag;
     const tables = user === null ? this.tables : this.#userTables;
-    let rev, objects, metaRows, journal, snaps, scalars, collections;
+    let rev, objects, receiptRows, metaRows, journal, snaps, scalars, collections;
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       await marquerCorrelationPg(client);
@@ -585,6 +608,7 @@ export class SgbdEngine {
         objects = this.#sqlReadSysObjects
           ? await client.query({ name: `${tag}_rp_sobj`, text: this.#sqlReadSysObjects })
           : { rows: [] };
+        receiptRows = null;
         metaRows = null;
         journal = await client.query({ name: `${tag}_rp_sjrn`, text: this.#sqlReadSysJournal });
         snaps = { rows: [] };
@@ -595,6 +619,10 @@ export class SgbdEngine {
         if (this.afterRevisionRead) await this.afterRevisionRead(key);
         objects = this.#sqlReadUserObjects
           ? await client.query({ name: `${tag}_rp_uobj`, text: this.#sqlReadUserObjects, values: [user] })
+          : { rows: [] };
+        const rWin = receiptWindow();
+        receiptRows = (this.#sqlReadUserReceipts && (allReceipts || rWin > 0))
+          ? await client.query({ name: `${tag}_rp_urcp`, text: this.#sqlReadUserReceipts, values: [user, allReceipts ? null : rWin] })
           : { rows: [] };
         metaRows = await client.query({ name: `${tag}_rp_umeta`, text: this.#sqlReadUserMeta, values: [user] });
         journal = await client.query({ name: `${tag}_rp_ujrn`, text: this.#sqlReadUserJournal, values: [user] });
@@ -608,9 +636,10 @@ export class SgbdEngine {
     } finally {
       client.release();
     }
-    if (metaRows?.rows?.length) {
-      const metaMap = new Map();
-      for (const m of metaRows.rows) metaMap.set(`${m.table_name}\0${m.object_id}`, m);
+    const metaMap = metaRows?.rows?.length
+      ? new Map(metaRows.rows.map((m) => [`${m.table_name}\0${m.object_id}`, m]))
+      : null;
+    if (metaMap) {
       for (const r of objects.rows) {
         const tbl = tables.get(r.c);
         const m = metaMap.get(`${tbl}\0${r.id}`);
@@ -627,6 +656,23 @@ export class SgbdEngine {
       for (const r of objects.rows) {
         if (r.null_fields === undefined) r.null_fields = [];
         (collections[r.c] ??= {})[r.id] = decodePayload(r, schemas.get(tables.get(r.c)));
+      }
+    }
+    if (receiptRows?.rows?.length) {
+      const rcpTable = this.tables.get('creationRequests');
+      const rcpSchema = schemas.get(rcpTable);
+      // Restaure l'ordre chronologique ascendant (`ord` croissant) sur la fenêtre récente.
+      for (let i = receiptRows.rows.length - 1; i >= 0; i -= 1) {
+        const r = receiptRows.rows[i];
+        const m = metaMap?.get(`${rcpTable}\0${r.id}`);
+        if (m) {
+          r.null_fields = m.null_fields ?? [];
+          if (m.provenance !== null && m.provenance !== undefined) r.fields.provenance = m.provenance;
+          if (m.lastChange !== null && m.lastChange !== undefined) r.fields.lastChange = m.lastChange;
+        } else {
+          r.null_fields = [];
+        }
+        (collections.creationRequests ??= {})[r.id] = decodePayload(r, rcpSchema);
       }
     }
     const snapshots = Object.fromEntries((snaps?.rows ?? []).map((r) => [r.id, {
@@ -649,7 +695,11 @@ export class SgbdEngine {
         SELECT $1, m.id, $2, m.provenance, m."lastChange", m.null_fields
         FROM jsonb_to_recordset($3::jsonb) AS m(id text, provenance jsonb, "lastChange" jsonb, null_fields text[])
         ON CONFLICT (table_name, object_id) DO UPDATE
-          SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields`,
+          SET user_id = excluded.user_id, provenance = excluded.provenance, "lastChange" = excluded."lastChange", null_fields = excluded.null_fields
+          WHERE "M_object_meta".user_id IS DISTINCT FROM excluded.user_id
+             OR "M_object_meta".provenance IS DISTINCT FROM excluded.provenance
+             OR "M_object_meta"."lastChange" IS DISTINCT FROM excluded."lastChange"
+             OR "M_object_meta".null_fields IS DISTINCT FROM excluded.null_fields`,
       [table, user, JSON.stringify(fields.metaUpserts)]);
     }
     if (fields.metaDeleteIds?.length) {
@@ -773,7 +823,7 @@ export class SgbdEngine {
   async lireLotsDansUnite(travail, userId, day, names) {
     if (!this.readScreens || !userId || userId === SYSTEM_PARTITION || !names?.length) return {};
     const client = await travail.ouvrir(false);
-    for (const preparer of this.avantLectures) await preparer(client, userId, day);
+    for (const preparer of this.avantLectures) await preparer(client, userId, day, { noms: names, aLire: names, phase: 'read' });
     const lu = await lireLots(client, this.#lectures, userId, day, names, { mode: 'total' });
     return lu.lots;
   }
@@ -908,14 +958,14 @@ export class SgbdEngine {
         const jourPreparation = lots || today();
         for (const change of ordered) {
           if (change.key === SYSTEM_PARTITION) continue;
-          for (const preparer of this.avantLectures) await preparer(client, change.key, jourPreparation);
+          for (const preparer of this.avantLectures) await preparer(client, change.key, jourPreparation, { noms, aLire, phase: 'commit' });
         }
       }
       if (lots && this.readScreens) {
         for (const change of ordered) {
           if (change.key === SYSTEM_PARTITION) continue;
           if (apercu) {
-            for (const preparer of this.avantLectures) await preparer(client, change.key, lots);
+            for (const preparer of this.avantLectures) await preparer(client, change.key, lots, { noms, aLire, phase: 'apercu' });
           }
           const lu = await lireLots(client, this.#lectures, change.key, lots, aLire);
           relus.set(change.key, lu.lots);

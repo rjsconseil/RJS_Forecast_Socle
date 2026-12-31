@@ -200,6 +200,7 @@ export function createHttpHandler(socle, {
           module: m.id,
           moteur: moteurId,
           socle: cibleSocle,
+          lotsAvant: Array.isArray(meta?.lotsAvant) ? meta.lotsAvant : null,
           lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
           // Route réservée à l'administration, déclarée par son module (`{ adminOnly: true }`), hors des adresses /api/admin.
           adminOnly: meta?.adminOnly === true,
@@ -677,7 +678,7 @@ export function createHttpHandler(socle, {
 
     // Parité authMode=required : l'annuaire ne retourne que son propre profil, même appelé par CHUB.
     if (required && targetMoteur === 'principal' && method === 'GET' && targetPath === '/api/users') {
-      const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean);
+      const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed, lotsApres: [] })].filter(Boolean);
       return { result: own, ecritureEffective: false, status: 200, moteur: targetMoteur };
     }
 
@@ -732,6 +733,7 @@ export function createHttpHandler(socle, {
       ? targetSocle.store.withinSystem(fn)
       : targetSocle.store.within(targetUserId, fn, {
         screens: method === 'GET' && targetPath,
+        lotsAvant: method !== 'GET' ? routeDef.lotsAvant : null,
         lotsApres: method !== 'GET' ? routeDef.lotsApres : null,
         skipRefresh: targetMoteur === 'principal' && alreadyRefreshed && targetUserId === ctx.userId,
       }));
@@ -1116,7 +1118,7 @@ export function createHttpHandler(socle, {
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         guard(req.method, url.pathname, ctxFull);
         const { alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);
-        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean));
+        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed, lotsApres: [] })].filter(Boolean));
       }
       let params;
       try {
@@ -1149,6 +1151,25 @@ export function createHttpHandler(socle, {
           ? { 'retry-after': String(retryAfter) }
           : {};
         return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() }, extra);
+      }
+      const errCode = err instanceof Error ? /** @type {NodeJS.ErrnoException} */ (err).code : null;
+      const clientAborted = Boolean(
+        req.aborted
+        || (req.destroyed && !req.complete)
+        || res.destroyed
+        || req.socket?.destroyed
+        || (err instanceof Error && (
+          err.message === 'aborted'
+          || errCode === 'ECONNRESET'
+          || errCode === 'ERR_STREAM_PREMATURE_CLOSE'
+        )),
+      );
+      if (clientAborted) {
+        logEvent('info', 'http.client_aborted', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
+        if (!res.writableEnded && !res.headersSent) {
+          return send(499, { error: { code: 'CLIENT_CLOSED', message: 'Connexion interrompue par le client.' } });
+        }
+        return;
       }
       logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
       return send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });

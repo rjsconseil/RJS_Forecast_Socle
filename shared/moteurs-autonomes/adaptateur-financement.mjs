@@ -270,9 +270,19 @@ export const DESCRIPTEUR_MOTEUR_FINANCEMENT = Object.freeze({
       const rawPool = process.env.SOCLE_PG_POOL_FINANCEMENT;
       const parsedPool = rawPool !== undefined && String(rawPool).trim() !== '' ? Number(rawPool) : Number.NaN;
       const maxPool = Number.isFinite(parsedPool) && parsedPool >= 1 ? Math.min(64, Math.floor(parsedPool)) : 6;
-      poolEffectif = new pg.Pool({ connectionString: urlSql, max: maxPool, options: '-c search_path=' });
+      const stmtTimeout = Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000;
+      const idleTxTimeout = Number(process.env.SOCLE_PG_IDLE_IN_TX_TIMEOUT_MS) || 30000;
+      const lockTimeout = Number(process.env.SOCLE_PG_LOCK_TIMEOUT_MS) || 15000;
+      const pgGuard = {
+        connectionTimeoutMillis: Number(process.env.SOCLE_PG_CONNECT_TIMEOUT_MS) || 10000,
+        idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
+        statement_timeout: stmtTimeout,
+        idle_in_transaction_session_timeout: idleTxTimeout,
+        lock_timeout: lockTimeout,
+      };
+      poolEffectif = new pg.Pool({ connectionString: urlSql, max: maxPool, options: '-c search_path=', ...pgGuard });
       // Voie dédiée aux sondes `/healthz` et `SANTE.LIRE` (évite tout blocage derrière une rafale de `CALCULER`).
-      poolSante = new pg.Pool({ connectionString: urlSql, max: 2, options: '-c search_path=' });
+      poolSante = new pg.Pool({ connectionString: urlSql, max: 2, options: '-c search_path=', ...pgGuard });
       poolProprietaire = true;
     }
 

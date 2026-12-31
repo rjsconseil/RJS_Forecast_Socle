@@ -40,7 +40,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Collections enregistrées (M_tables) | 64 | base neuve |
 | Colonnes des tables et des vues | 1857 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
-| Index | 298 | base neuve |
+| Index | 300 | base neuve |
 | Fonctions et procédures stockées | 394 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |

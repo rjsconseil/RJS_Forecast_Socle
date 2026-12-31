@@ -872,47 +872,100 @@ LANGUAGE sql AS $$
     SET parametres = EXCLUDED.parametres, "empreinteEntrees" = EXCLUDED."empreinteEntrees", "entreesLe" = EXCLUDED."entreesLe",
         "empreinteResultat" = EXCLUDED."empreinteResultat", "resultatLe" = EXCLUDED."resultatLe", lignes = EXCLUDED.lignes $$;
 
--- Nettoyage périodique du cache : journal M_runs et lignes orphelines (profils absents de SY_users).
-CREATE OR REPLACE PROCEDURE "M_PROC_clean_cache"(retention_jours integer DEFAULT 30,
-  INOUT lancements_supprimes bigint DEFAULT 0, INOUT orphelins_supprimes bigint DEFAULT 0)
+-- Nettoyage périodique du cache : journal M_runs (par lots), reçus SY_creation_requests expirés (par lots)
+-- et lignes orphelines (profils absents de SY_users, en préservant la sentinelle globale '*').
+DROP PROCEDURE IF EXISTS "M_PROC_clean_cache"(integer, bigint, bigint);
+CREATE OR REPLACE PROCEDURE "M_PROC_clean_cache"(
+  retention_jours integer DEFAULT 30,
+  INOUT lancements_supprimes bigint DEFAULT 0,
+  INOUT orphelins_supprimes bigint DEFAULT 0,
+  receipt_retention_jours integer DEFAULT 7,
+  lot integer DEFAULT 50000,
+  INOUT recus_supprimes bigint DEFAULT 0
+)
 LANGUAGE plpgsql AS $$
 DECLARE
   r record;
   n bigint;
+  v_lot integer := GREATEST(1, coalesce(lot, 50000));
+  v_seuil timestamptz;
+  v_seuil_recus timestamptz;
 BEGIN
   lancements_supprimes := 0;
   orphelins_supprimes := 0;
+  recus_supprimes := 0;
   IF retention_jours IS NOT NULL AND retention_jours >= 0 THEN
-    DELETE FROM "M_runs" WHERE "lanceLe" < now() - make_interval(days => retention_jours);
-    GET DIAGNOSTICS lancements_supprimes = ROW_COUNT;
+    v_seuil := now() - make_interval(days => retention_jours);
+    LOOP
+      DELETE FROM "M_runs"
+      WHERE ctid IN (
+        SELECT ctid FROM "M_runs"
+        WHERE "lanceLe" < v_seuil
+        LIMIT v_lot
+      );
+      GET DIAGNOSTICS n = ROW_COUNT;
+      lancements_supprimes := lancements_supprimes + n;
+      EXIT WHEN n < v_lot;
+    END LOOP;
   END IF;
-  IF to_regclass('"SY_users"') IS NOT NULL THEN
-    DELETE FROM "M_fingerprints" e WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = e.user_id);
+  IF receipt_retention_jours IS NOT NULL AND receipt_retention_jours > 0
+     AND to_regclass(format('%I.%I', current_schema(), 'SY_creation_requests')) IS NOT NULL THEN
+    v_seuil_recus := now() - make_interval(days => receipt_retention_jours);
+    LOOP
+      EXECUTE format(
+        'WITH supprimes AS (
+           DELETE FROM %I
+           WHERE ctid IN (
+             SELECT ctid FROM %I
+             WHERE "completedAt" IS NOT NULL AND "completedAt" < $1
+             LIMIT $2
+           )
+           RETURNING id
+         ), nettoyage AS (
+           DELETE FROM "M_object_meta" m
+           USING supprimes s
+           WHERE m.table_name = ''SY_creation_requests'' AND m.object_id = s.id
+         )
+         SELECT count(*)::bigint FROM supprimes',
+        'SY_creation_requests', 'SY_creation_requests'
+      ) INTO n USING v_seuil_recus, v_lot;
+      recus_supprimes := recus_supprimes + coalesce(n, 0);
+      EXIT WHEN coalesce(n, 0) < v_lot;
+    END LOOP;
+  END IF;
+  IF to_regclass(format('%I.%I', current_schema(), 'SY_users')) IS NOT NULL THEN
+    DELETE FROM "M_fingerprints" e
+    WHERE e.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = e.user_id);
     GET DIAGNOSTICS n = ROW_COUNT;
     orphelins_supprimes := orphelins_supprimes + n;
-    DELETE FROM "M_versions" v WHERE v.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = v.user_id);
+    DELETE FROM "M_versions" v
+    WHERE v.user_id <> '*' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = v.user_id);
     FOR r IN
       SELECT tablename FROM pg_tables
       WHERE schemaname = current_schema() AND tablename ~ '^[A-Z]+_(ent|res)_'
       ORDER BY tablename
     LOOP
-      EXECUTE format('DELETE FROM %I t WHERE NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = t.user_id)', r.tablename);
+      EXECUTE format('DELETE FROM %I t WHERE t.user_id <> ''*'' AND NOT EXISTS (SELECT 1 FROM "SY_users" u WHERE u.id = t.user_id)', r.tablename);
       GET DIAGNOSTICS n = ROW_COUNT;
       orphelins_supprimes := orphelins_supprimes + n;
     END LOOP;
   END IF;
 END $$;
 
--- Archivage / purge maîtrisée du journal des commandes M_journal.
+-- Archivage / purge maîtrisée du journal des commandes M_journal (par lots bornés).
 -- retention_jours = 0 (ou NULL) : désactivé (tout garder, 0 suppression) ; sinon exige >= 7 jours.
+DROP PROCEDURE IF EXISTS "M_PROC_archive_journal"(integer, boolean, bigint);
 CREATE OR REPLACE PROCEDURE "M_PROC_archive_journal"(
   retention_jours integer DEFAULT 365,
   dry_run boolean DEFAULT false,
-  INOUT supprimees bigint DEFAULT 0
+  INOUT supprimees bigint DEFAULT 0,
+  p_lot integer DEFAULT 50000
 )
 LANGUAGE plpgsql AS $$
 DECLARE
   v_seuil timestamptz;
+  v_lot integer := GREATEST(1, coalesce(p_lot, 50000));
+  n bigint;
 BEGIN
   supprimees := 0;
   IF retention_jours IS NULL OR retention_jours = 0 THEN
@@ -929,9 +982,17 @@ BEGIN
     WHERE at ~ '^\d{4}-\d{2}-\d{2}' AND at::timestamptz < v_seuil;
     RETURN;
   END IF;
-  DELETE FROM "M_journal"
-  WHERE at ~ '^\d{4}-\d{2}-\d{2}' AND at::timestamptz < v_seuil;
-  GET DIAGNOSTICS supprimees = ROW_COUNT;
+  LOOP
+    DELETE FROM "M_journal"
+    WHERE ctid IN (
+      SELECT ctid FROM "M_journal"
+      WHERE at ~ '^\d{4}-\d{2}-\d{2}' AND at::timestamptz < v_seuil
+      LIMIT v_lot
+    );
+    GET DIAGNOSTICS n = ROW_COUNT;
+    supprimees := supprimees + n;
+    EXIT WHEN n < v_lot;
+  END LOOP;
 END $$;
 
 -- Graphe transitif des objets SQL du schéma courant et des schémas externes appelés (fonctions compilées, vues M_EXT_* et schémas compagnons).

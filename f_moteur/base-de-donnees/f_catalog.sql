@@ -77,5 +77,5 @@ CREATE TABLE "F_fingerprints" (
   rows integer NOT NULL,
   computed_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (procedure, user_id, shared)
-);
+) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
 CREATE INDEX IF NOT EXISTS "F_fingerprints_user" ON "F_fingerprints" (user_id);
