@@ -27,6 +27,36 @@ const LECTURES_DU_MOTEUR = Object.freeze({
 });
 
 /**
+ * Lectures nommées (`M_readings`) dont le graphe SQL est prouvé indépendant des 6 tables `"Financement"."F_res_*"`
+ * (aucun appel direct ou transitif à `FUNC_FN_enveloppes`, `FUNC_FN_ventilations`, `FUNC_FN_sources`, `FUNC_FN_abandon`,
+ * `FUNC_FN_reglements` ou `FUNC_FN_soldes_sous_elements`).
+ * Liste blanche fail-safe : tout lot absent de cet ensemble (les 21 lots Financement/Budget/BPM/Famille dépendants, ou
+ * tout nouveau lot) déclenche `PROC_FN_preparer_resultats`.
+ */
+const LOTS_SANS_FINANCEMENT = new Set([
+  // Noyau (N1)
+  'projects', 'tasks',
+  // Patrimoine (N2)
+  'wealth', 'running', 'assets', 'wealthDetail',
+  'partageEpargne', 'partageObjectifs', 'partageDetail',
+  // Budget (N2 — hors sommesPeriodes et impactConsolidation)
+  'operations', 'monthly', 'postings', 'overruns', 'echeances', 'progressionExcedent',
+  'postes', 'postesTotaux', 'impactBudgets', 'perspectives',
+  'partageEcheances', 'partageCycles', 'partagePostes', 'partageMembres', 'partageEquilibre', 'partageAnnees',
+  // Cycles & Mon projet de vie (N3 — hors vieSynthese et vieProjets)
+  'periodes', 'cycles', 'allocations', 'payments',
+  'bilans', 'bilansProjets', 'bilansPostes', 'bilansTotaux', 'bilansRegistre',
+  'cloturePoints', 'cloture', 'clotureImpacts',
+  'vieCycle', 'vieNatures', 'vieATraiter', 'vieResultats', 'vieFinancement', 'reglementsCycles',
+  // Budget Famille (N3 — hors familleLots/Projets/Options/Sujets/Attentes/Charge/Patrimoine/Alertes/Synthese/Taches/Groupes/Actions)
+  'familleObjectifs', 'familleEssais', 'familleEfforts', 'familleVisees', 'familleCycles',
+  'familleRepartition', 'familleAnnees', 'familleCalendrier', 'famillePeriodes',
+  'famillePlafonds', 'familleRegroupements', 'familleRegulier',
+  // Calendrier
+  'events',
+]);
+
+/**
  * Les champs que Forecast ajoute aux objets du moteur : l'aperçu d'abandon d'un projet de la vie (Budget) dit aussi ce qui était
  * payé et restait à payer, et ce que l'abandon a écarté (`M_envelope_abandonments`, base-de-donnees/schema/details.mjs).
  */
@@ -122,9 +152,17 @@ export default {
 
     // Avant lecture des lots et après écriture, déclenche le moteur autonome (F_PROC_open_batch 'store')
     // pour matérialiser les 6 tables de résultats `"Financement"."F_res_*"` (no-op O(1) via F_fingerprints).
+    // Sur un commit HTTP déclarant explicitement ses lots (`meta.phase === 'commit' && Array.isArray(meta.noms)`),
+    // saute cet appel synchrone dès qu'aucun lot effectivement relu (`meta.aLire`) ne dépend de `"Financement"."F_res_*"`
+    // (les écritures SQL directes sans `lotsApres` et les lectures/rattrapages conservent la matérialisation systématique).
     if (Array.isArray(socle.avantLectures)) {
-      socle.avantLectures.push(async (client, userId, day) => {
+      socle.avantLectures.push(async (client, userId, day, meta = null) => {
         if (!userId || !day) return;
+        if (meta?.phase === 'commit' && Array.isArray(meta.noms)) {
+          const aLire = Array.isArray(meta.aLire) ? meta.aLire : meta.noms;
+          if (!aLire.length) return;
+          if (aLire.every((lot) => LOTS_SANS_FINANCEMENT.has(lot))) return;
+        }
         await client.query('CALL "PROC_FN_preparer_resultats"($1::text, $2::date)', [userId, day]);
       });
     }

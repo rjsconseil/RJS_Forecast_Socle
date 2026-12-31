@@ -287,7 +287,7 @@ export default {
                 return { auth: { ...current.auth, totp: { ...current.auth.totp, backupHashes: reste.remainingHashes } } };
               },
               apres: (tx) => ({ userId: tx.userId }),
-            }));
+            }), { lotsApres: [] });
           }
         }
         return { userId: c.userId, role: c.role ?? 'member' };
@@ -441,7 +441,7 @@ export default {
         const users = [...all].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(offset, offset + limit);
         const out = [];
         // Chaque user dans sa propre partition, chargée et revalidée (moteurs asynchrones compris).
-        for (const u of users) out.push(await socle.store.within(u.id, () => summary(socle.store.viewOf(u.id), u)));
+        for (const u of users) out.push(await socle.store.within(u.id, () => summary(socle.store.viewOf(u.id), u), { lotsApres: [] }));
         return out;
       },
 

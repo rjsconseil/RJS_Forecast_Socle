@@ -14,7 +14,7 @@ import {
   executerDansContexteHttp2iam,
   fermerPontsLive2iam,
 } from '../api/src/modules/exploitation/ops-2iam/pont-moteur-2iam.mjs';
-import { CHUB_HEADER, replicaUrls } from '../shared/exploitation/chubs.mjs';
+import { CHUB_HEADER, createChubSessionsResolver, replicaUrls, resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { createIdentityDirectory, httpIdentitySource, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
@@ -41,22 +41,24 @@ function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 
   const cacheSync = new Map();
   const inFlight = new Map();
 
-  async function synchroniser(userId, { hint = null } = {}) {
+  async function synchroniser(userId, { hint = null, strict = false } = {}) {
     if (!userId || typeof userId !== 'string') return;
+    const cleCache = `${strict && hint ? hint : ''}:${userId}`;
     const now = Date.now();
-    const dernier = cacheSync.get(userId);
+    const dernier = cacheSync.get(cleCache);
     if (dernier && now - dernier < ttlMs) return;
 
-    const existante = inFlight.get(userId);
+    const existante = inFlight.get(cleCache);
     if (existante) return existante;
 
     const tache = (async () => {
       // 1. Le compte, donné par le CHUB qui le tient. Absent ou CHUB injoignable : ne bloque jamais la Jambe 2.
-      const { found, unavailable } = await directory.find(userId, { hint });
+      const { found, unavailable } = await directory.find(userId, { hint, strict });
       if (!found) {
         // CHUB injoignable : ce profil garde ce que la Jambe 2 sait déjà, et la question est reposée cinq secondes plus tard.
-        if (unavailable.length) cacheSync.set(userId, Date.now() - ttlMs + Math.min(5000, ttlMs));
-        return;
+        if (unavailable.length) cacheSync.set(cleCache, Date.now() - ttlMs + Math.min(5000, ttlMs));
+        // Le CHUB qui a signé la session a répondu qu'il ne connaît pas ce compte : la session ne vaut rien ici.
+        return strict && !unavailable.length ? { inconnu: true } : undefined;
       }
       const srcUser = found.user;
       const { chub } = found;
@@ -130,25 +132,31 @@ function creerProjecteurSso({ socle, directory, ttlMs = 30000, maxCache = 16384 
         const plusAncien = cacheSync.keys().next().value;
         if (plusAncien !== undefined) cacheSync.delete(plusAncien);
       }
-      cacheSync.set(userId, Date.now());
+      cacheSync.set(cleCache, Date.now());
     })();
 
-    inFlight.set(userId, tache);
+    inFlight.set(cleCache, tache);
     try {
       return await tache;
     } finally {
-      inFlight.delete(userId);
+      inFlight.delete(cleCache);
     }
   }
 
   return {
     synchroniser,
-    invalider: (userId) => (userId ? cacheSync.delete(userId) : cacheSync.clear()),
+    invalider: (userId) => {
+      if (!userId) { cacheSync.clear(); return; }
+      for (const k of [...cacheSync.keys()]) {
+        if (k === userId || k.endsWith(`:${userId}`)) cacheSync.delete(k);
+      }
+    },
   };
 }
 
 /** Crée et démarre l'instance HTTP CHUB #2 (réutilisable en CLI comme en tests PG 17). */
 export async function demarrerServeurJambe2({
+  topologie = null,
   pgUrl = null,
   schema = null,
   schemaJambe1 = null,
@@ -159,8 +167,8 @@ export async function demarrerServeurJambe2({
   ssoActif = null,
   silencieux = false,
 } = {}) {
-  const topo = chargerTopologie();
-  const [{ createSocle }, { SOCLE_MODULES_JAMBE2_AUTONOME }, { filtrerModulesJambe2 }, { createHttpHandler }, { logEvent }, { authSecret, createSessions }, { schemasExploitationDe }] = await Promise.all([
+  const topo = topologie || chargerTopologie();
+  const [{ createSocle }, { SOCLE_MODULES_JAMBE2_AUTONOME }, { filtrerModulesJambe2 }, { createHttpHandler }, { logEvent }, { createSessions }, { schemasExploitationDe }] = await Promise.all([
     import('../m_moteur/api/m_index.mjs'),
     import('../api/src/modules/index.mjs'),
     import('../api/src/modules/exploitation/index.mjs'),
@@ -185,6 +193,8 @@ export async function demarrerServeurJambe2({
   });
   const schema2iamEffectif = schemaMoteur2iamDe(schemaEffectif === 'Program' ? 'public' : schemaEffectif.replace(/^Program_/, ''));
   const pool2iam = pgUrlEffectif ? new pg.Pool({ connectionString: pgUrlEffectif, max: 4, options: '-c search_path=' }) : null;
+  // Une connexion au repos coupée par la base ne doit pas arrêter le service.
+  pool2iam?.on('error', (err) => console.error('[jambe2] connexion PostgreSQL perdue, reprise à la prochaine demande :', err.message));
   let gatewayUrl2iam = process.env.SOCLE_BI_CHUB_URL
     || (topo.jambe1.actif ? `http://${topo.facade.host || '127.0.0.1'}:${topo.facade.portDevDispatcheur || 3400}` : null);
 
@@ -195,6 +205,7 @@ export async function demarrerServeurJambe2({
     jambe: 'jambe2',
     chubId: topo.jambe2.chubId,
     versionPlateforme: topo.versionPlateforme,
+    topologie: topo,
     moteur2iam: {
       pool: pool2iam,
       pgUrl: pgUrlEffectif,
@@ -203,17 +214,31 @@ export async function demarrerServeurJambe2({
     },
   };
 
-  const handler = createHttpHandler(socle, { authMode, moteurs: {}, moteurUnique: 'exploitation' });
   const required = authMode === 'required';
-  const sessions = createSessions({ secret: authSecret({ shared: required }) });
-  // Un annuaire par CHUB actif, joint par le réseau avec le secret de la plateforme. `schemaJambe1` : lecture directe
+  const sessions = createChubSessionsResolver({
+    chubs: topo.chubs,
+    shared: required,
+    createSessionsFn: createSessions,
+  });
+  const handler = createHttpHandler(socle, { authMode, moteurs: {}, moteurUnique: 'exploitation', sessions });
+  // Un annuaire par CHUB actif, joint par le réseau avec le secret propre à chaque CHUB. `schemaJambe1` : lecture directe
   // d'un schéma de la même base, pour les essais et les lanceurs démarrés à la main sans secret commun.
   const principal = topo.chubs.find((c) => c.principal);
-  const secretPlateforme = process.env.SOCLE_AUTH_SECRET || null;
-  const sources = identitySources
-    ?? (schemaJambe1 || !secretPlateforme
-      ? [sqlIdentitySource({ chub: principal, pool: socle.store.engine.fastPool, schema: schemaJambe1 || topo.jambe1.schema || 'public' })]
-      : topo.chubs.filter((c) => c.active).map((c) => httpIdentitySource({ chub: c, urls: replicaUrls(c), secret: secretPlateforme })));
+  let sources = identitySources;
+  if (!sources) {
+    if (schemaJambe1) {
+      sources = [sqlIdentitySource({ chub: principal, pool: socle.store.engine.fastPool, schema: schemaJambe1 })];
+    } else {
+      const httpSources = [];
+      for (const c of topo.chubs.filter((ch) => ch.active)) {
+        const { sessionSecret } = resolveChubSessionSecrets(c, { shared: required });
+        if (sessionSecret) httpSources.push(httpIdentitySource({ chub: c, urls: replicaUrls(c), secret: sessionSecret }));
+      }
+      sources = httpSources.length
+        ? httpSources
+        : [sqlIdentitySource({ chub: principal, pool: socle.store.engine.fastPool, schema: topo.jambe1.schema || 'public' })];
+    }
+  }
   const projecteurSso = activerSso
     ? creerProjecteurSso({ socle, directory: createIdentityDirectory(sources), ttlMs: (topo.sso.ttlSyncSecondes || 30) * 1000 })
     : null;
@@ -221,13 +246,25 @@ export async function demarrerServeurJambe2({
   const server = createServer(async (req, res) => {
     res.setHeader('x-rjs-jambe', 'jambe2');
     res.setHeader('x-rjs-chub-id', topo.jambe2.chubId);
+    const headerChub = String(req.headers[CHUB_HEADER] ?? '').trim() || null;
+    let sess = null;
     if (projecteurSso) {
       try {
         const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
         const token = bearer ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
-        const sess = token ? sessions.verify(token) : null;
+        sess = token ? sessions.verify(token, Date.now(), req) : null;
         const uid = sess?.userId || (!required ? req.headers['x-user-id'] : null);
-        if (uid) await projecteurSso.synchroniser(String(uid), { hint: req.headers[CHUB_HEADER] ?? null });
+        if (uid) {
+          const compte = await projecteurSso.synchroniser(String(uid), {
+            hint: sess?.chubId ?? headerChub,
+            strict: Boolean(sess?.chubId),
+          });
+          if (compte?.inconnu) {
+            sess = null;
+            delete req.headers.authorization;
+            delete req.headers.cookie;
+          }
+        }
       } catch {
         // Ne jamais empêcher le traitement CHUB standard si la projection SSO échoue.
       }
@@ -237,6 +274,7 @@ export async function demarrerServeurJambe2({
       authorization: req.headers.authorization,
       userId: !required ? req.headers['x-user-id'] : null,
       hop: req.headers['x-rjs-2iam-hop'],
+      chubId: sess?.chubId ?? headerChub,
     }, () => handler(req, res));
   });
 
@@ -280,6 +318,7 @@ export async function demarrerServeurJambe2({
 const estMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (estMain) {
   const siteConfig = loadSiteConfig();
+  if (process.env.SOCLE_M_RUNS_MODE === undefined) process.env.SOCLE_M_RUNS_MODE = 'writes';
   if (process.env.J1_ENABLE_RECETTE_RESET === '1' && (!process.env.SOCLE_PG_URL || memeBase(process.env.SOCLE_PG_URL, siteConfig.SOCLE_PG_URL))) {
     console.error(`\n✖ Réinitialisation de recette refusée sur la base du site (${SITE_CONFIG}).\n`);
     process.exit(1);

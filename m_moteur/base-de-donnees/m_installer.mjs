@@ -590,9 +590,39 @@ ${organesSql}`);
   if (metierSql.trim()) await client.query(metierSql);
   await client.query('CALL "M_PROC_attach_version_triggers"()');
   await client.query('CALL "M_PROC_attach_transition_triggers"()');
-  // fillfactor 80 + autovacuum fréquent sur M_fingerprints et M_versions (tables à fort renouvellement HOT).
+  // fillfactor 80 + autovacuum fréquent sur M_fingerprints, M_versions, M_partitions et M_object_meta (tables à fort renouvellement HOT).
   await client.query('ALTER TABLE "M_fingerprints" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
   await client.query('ALTER TABLE "M_versions" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
+  await client.query('ALTER TABLE "M_partitions" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
+  await client.query('ALTER TABLE "M_object_meta" SET (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)');
+  // F3b : index temporel sur M_journal pour les purges par lots (M_PROC_archive_journal).
+  await client.query('CREATE INDEX IF NOT EXISTS "M_journal_at" ON "M_journal" (at)');
+  // F2 : index partiel sur SY_creation_requests."completedAt" + autovacuum agressif (purge TTL par lots).
+  await client.query(`DO $$ BEGIN
+    IF to_regclass(format('%I.%I', current_schema(), 'SY_creation_requests')) IS NOT NULL THEN
+      CREATE INDEX IF NOT EXISTS "SY_creation_requests_completedAt" ON "SY_creation_requests" ("completedAt") WHERE "completedAt" IS NOT NULL;
+      ALTER TABLE "SY_creation_requests" SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
+    END IF;
+  END $$`);
+  // F5 : anti-bloat soft-deletes / mises à jour HOT (fillfactor 85 + autovacuum 2 %) sur les tables métier
+  // portant un marquage logique (removed / cancelledAt / cancelledFrom / deletedAt / archived), découvertes via M_columns.
+  await client.query(`DO $$
+  DECLARE r record;
+  BEGIN
+    FOR r IN
+      SELECT DISTINCT c.table_name
+      FROM "M_columns" c
+      JOIN "M_tables" t ON t.table_name = c.table_name
+      WHERE NOT t.systeme
+        AND t.schema_name IS NULL
+        AND c.field_key IN ('removed', 'cancelledAt', 'cancelledFrom', 'deletedAt', 'archived')
+      ORDER BY c.table_name
+    LOOP
+      IF to_regclass(format('%I.%I', current_schema(), r.table_name)) IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE %I SET (fillfactor = 85, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50)', r.table_name);
+      END IF;
+    END LOOP;
+  END $$`);
   await client.query(`INSERT INTO "M_sql_objects" (nom, sorte, fichier, version, "installeLe")
     SELECT o.nom, o.sorte, o.fichier, $2::text, now() FROM jsonb_to_recordset($1::jsonb) AS o(nom text, sorte text, fichier text)
     ON CONFLICT (sorte, nom) DO NOTHING`,

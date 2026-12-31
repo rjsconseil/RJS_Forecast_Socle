@@ -25,10 +25,31 @@ const CATALOGS = ['M_procedures', 'M_treatments', 'M_readings', 'M_sql_objects',
   'M_columns', 'M_entities', 'M_tables', 'M_states', 'M_transitions', 'M_lists', 'M_versions'];
 
 /**
- * Restes connus d'anciennes versions : retirés des scripts, encore présents dans une base installée avant, et sans usage
- * (aucun déclencheur ne les appelle). Le renommage les laisse en place et les signale ; tout autre objet en trop l'annule.
+ * Restes connus d'anciennes versions : retirés des scripts, encore présents dans une base installée avant.
+ * S'ils n'ont aucun déclencheur dépendant dans `pg_trigger`, ils sont supprimés proprement (`droppedLeftovers`).
+ * `LEFTOVERS` reste un garde-fou défensif dans `compare` si un reliquat est encore référencé ou hors schémas renommés.
  */
 const LEFTOVERS = new Set(['fonction public.FUNC_FN_trig_recompile_moteur()']);
+
+/** Supprime les reliquats connus d'anciennes versions sans aucun déclencheur dépendant dans `pg_trigger`. */
+async function dropLeftoverFunctions(client, schemas) {
+  const { rows } = await client.query(`
+    SELECT n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = ANY($1::text[])
+      AND p.prokind = 'f'
+      AND p.proname = 'FUNC_FN_trig_recompile_moteur'
+      AND p.pronargs = 0
+      AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgfoid = p.oid)
+    ORDER BY n.nspname, p.proname`, [schemas]);
+  const dropped = [];
+  for (const r of rows) {
+    await client.query(`DROP FUNCTION ${q(r.schema)}.${q(r.name)}()`);
+    dropped.push(`fonction ${r.schema}.${r.name}(${r.args})`);
+  }
+  return dropped;
+}
 
 /** Schémas qui portent encore le moteur sous ses anciens noms. */
 export async function schemasToRename(client) {
@@ -145,6 +166,7 @@ export async function renameEngine(client, reference) {
     // Un moteur de Financement d'une autre version, que son serveur refuserait de servir, est remis à niveau dans la même transaction.
     report.financing = [];
     for (const schema of schemas) report.financing.push(...await remettreFinancementANiveau(client, schema));
+    report.droppedLeftovers = await dropLeftoverFunctions(client, schemas);
     Object.assign(report, await compare(client, reference, schemas));
     await client.query("SELECT set_config('search_path', $1, false)", [before]);
     await client.query('COMMIT');

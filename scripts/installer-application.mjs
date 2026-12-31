@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync,
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -26,7 +26,7 @@ import { chargerFicheApplication, collecterFichiersApplication } from './empaque
 
 const ROOT = resolve(import.meta.dirname, '..');
 const IDENT_SQL_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const PREFIXE_TABLE_PROTEGEE_RE = /^(?:M|SY|REG)_/;
+export const PREFIXE_TABLE_PROTEGEE_RE = /^(?:M|SY|REG|F|2M)_/;
 
 function versPosix(chemin) {
   return chemin.split(sep).join('/');
@@ -62,6 +62,12 @@ function avecDossierPaquet(paquet, fn) {
   }
   if (!existsSync(absPaquet) || !statSync(absPaquet).isFile()) {
     throw new Error(`Archive de paquet introuvable : ${absPaquet}`);
+  }
+  const listeVerbose = execFileSync('tar', ['-tvzf', absPaquet], { encoding: 'utf8' });
+  for (const ligne of listeVerbose.split('\n').map((l) => l.trimEnd()).filter(Boolean)) {
+    if (/^[lhcbps]/.test(ligne) || !/^[-d]/.test(ligne)) {
+      throw new Error(`Entrée non autorisée dans l’archive (symlink, hardlink ou périphérique interdit) : « ${ligne} ».`);
+    }
   }
   const listeBrute = execFileSync('tar', ['-tzf', absPaquet], { encoding: 'utf8' });
   for (const entree of listeBrute.split('\n').map((l) => l.trim()).filter(Boolean)) {
@@ -100,7 +106,8 @@ function listerFichiersDansDossier(dossierAbsolu, baseAbsolue, acc = []) {
   for (const entree of readdirSync(dossierAbsolu, { withFileTypes: true })) {
     if (entree.name === '.DS_Store') continue;
     const complet = join(dossierAbsolu, entree.name);
-    if (entree.isDirectory()) listerFichiersDansDossier(complet, baseAbsolue, acc);
+    if (entree.isSymbolicLink()) acc.push(versPosix(relative(baseAbsolue, complet)));
+    else if (entree.isDirectory()) listerFichiersDansDossier(complet, baseAbsolue, acc);
     else if (entree.isFile()) acc.push(versPosix(relative(baseAbsolue, complet)));
   }
   return acc;
@@ -178,6 +185,11 @@ function verifierDossierPaquet(absPaquet) {
       erreurs.push(`Fichier manquant dans le paquet : ${rel}`);
       continue;
     }
+    const lst = lstatSync(absFichier);
+    if (lst.isSymbolicLink() || !lst.isFile()) {
+      erreurs.push(`Lien symbolique ou fichier non régulier refusé dans le paquet : ${rel}`);
+      continue;
+    }
     const taille = statSync(absFichier).size;
     if (taille !== entree.octets) {
       erreurs.push(`Taille modifiée pour ${rel} (attendu ${entree.octets}, trouvé ${taille}).`);
@@ -239,23 +251,41 @@ export function installerApplication({
       }
     }
 
+    const dossierFichiers = resolve(absPaquet, 'fichiers');
+    const ciblesResolues = manifeste.fichiers.map((entree) => {
+      const src = resolve(dossierFichiers, entree.chemin);
+      const dst = resolve(absCible, entree.chemin);
+      if (!src.startsWith(dossierFichiers + sep)) {
+        throw new Error(`Chemin source hors confinement refusé : « ${entree.chemin} ».`);
+      }
+      if (!dst.startsWith(absCible + sep)) {
+        throw new Error(`Chemin cible hors confinement refusé : « ${entree.chemin} ».`);
+      }
+      return { entree, src, dst };
+    });
+
     if (!remplacer) {
       const conflits = [];
-      for (const entree of manifeste.fichiers) {
-        if (existsSync(join(absCible, entree.chemin))) conflits.push(entree.chemin);
+      for (const { entree, dst } of ciblesResolues) {
+        if (existsSync(dst)) conflits.push(entree.chemin);
       }
       if (conflits.length > 0) {
         throw new Error(`Fichier(s) déjà présent(s) (ajoutez --remplacer pour mettre à jour) : ${conflits.slice(0, 5).join(', ')}`);
       }
     }
 
-    const dossierFichiers = join(absPaquet, 'fichiers');
     const copies = [];
     if (!dryRun) {
-      for (const entree of manifeste.fichiers) {
-        const dst = join(absCible, entree.chemin);
+      for (const { entree, src, dst } of ciblesResolues) {
+        const lstSrc = lstatSync(src);
+        if (lstSrc.isSymbolicLink() || !lstSrc.isFile()) {
+          throw new Error(`Lien symbolique ou fichier non régulier refusé à la copie : « ${entree.chemin} ».`);
+        }
+        if (existsSync(dst) && lstatSync(dst).isSymbolicLink()) {
+          throw new Error(`Destination lien symbolique refusée : « ${entree.chemin} ».`);
+        }
         mkdirSync(dirname(dst), { recursive: true });
-        cpSync(join(dossierFichiers, entree.chemin), dst);
+        cpSync(src, dst);
         copies.push(entree.chemin);
       }
     }
@@ -376,6 +406,11 @@ export async function purgerDonneesApplication({
   const schemaPropre = validerIdentSql(schema, 'Schéma PostgreSQL');
   if (!Array.isArray(tables) || tables.length === 0) {
     throw new Error('Liste de tables (--tables) obligatoire pour la purge Temps 2.');
+  }
+  for (const t of tables) {
+    if (typeof t === 'string' && PREFIXE_TABLE_PROTEGEE_RE.test(t)) {
+      throw new Error(`Refus de purge Temps 2 : la table « ${t} » appartient au socle protégé.`);
+    }
   }
   const tablesUniques = [...new Set(tables.map((t) => validerIdentSql(t, 'Nom de table')))];
   for (const t of tablesUniques) {

@@ -119,7 +119,8 @@ export class Parameters {
       tx.unchanged = true;
       return this.effectivePourProfil(tx.draft, key, userId);
     }
-    if (value !== null) this.validate(tx.draft, key, value);
+    const effectiveValue = value === null ? this.value(tx.draft, key) : value;
+    this.validate(tx.draft, key, effectiveValue, { userId });
     if (value !== null && isDeepStrictEqual(value, previous)) {
       tx.unchanged = true;
       return this.effectivePourProfil(tx.draft, key, userId);
@@ -158,23 +159,39 @@ export class Parameters {
    */
   restaurerProfil(tx, userId, at) {
     if (typeof at !== 'string' || !at) fail('VALIDATION', 'Le moment à restaurer (at) est requis.', { field: 'at' });
-    const restored = [];
+    let attente = [];
     for (const key of this.parProfil()) {
       const cible = this.valeurDuProfilA(tx.draft, userId, key, at);
       const now = this.effectivePourProfil(tx.draft, key, userId);
       const actuelle = now.profil?.propre ? now.value : null;
-      if (isDeepStrictEqual(cible, actuelle)) continue;
-      if (cible !== null && !this.#valide(tx.draft, key, cible)) continue;
-      this.writeProfil(tx, userId, key, cible, { expectedRevision: now.profil?.revision ?? 0, note: `Retour à l’état du ${at}` });
-      restored.push(key);
+      if (!isDeepStrictEqual(cible, actuelle)) attente.push({ key, cible });
+    }
+    // Convergence multi-passes : deux préférences interdépendantes (ex. séparateur décimal ↔ milliers)
+    // peuvent s'inverser sans collision lorsqu'un premier tour libère l'autre valeur.
+    const restored = [];
+    while (attente.length) {
+      const refus = [];
+      for (const item of attente) {
+        const { key, cible } = item;
+        const effectiveTarget = cible === null ? this.value(tx.draft, key) : cible;
+        if (!this.#valide(tx.draft, key, effectiveTarget, { userId })) {
+          refus.push(item);
+          continue;
+        }
+        const now = this.effectivePourProfil(tx.draft, key, userId);
+        this.writeProfil(tx, userId, key, cible, { expectedRevision: now.profil?.revision ?? 0, note: `Retour à l’état du ${at}` });
+        restored.push(key);
+      }
+      if (refus.length === attente.length) break;
+      attente = refus;
     }
     if (!restored.length) tx.unchanged = true;
     else tx.unchanged = false;
     return restored;
   }
 
-  #valide(state, key, value) {
-    try { this.validate(state, key, value); return true; } catch { return false; }
+  #valide(state, key, value, options) {
+    try { this.validate(state, key, value, options); return true; } catch { return false; }
   }
 
   effectiveList(state) {
@@ -182,7 +199,7 @@ export class Parameters {
   }
 
   /** Valide une valeur selon le type déclaré et, le cas échéant, la règle propre au module. */
-  validate(state, key, value) {
+  validate(state, key, value, { userId = null } = {}) {
     const def = this.definition(key);
     switch (def.type) {
       case 'formula':
@@ -211,7 +228,7 @@ export class Parameters {
     if (def.choices && !def.validate && !def.choices.includes(value)) fail('VALIDATION', `Valeur attendue parmi : ${def.choices.join(', ')}.`, { key });
     if (def.min !== undefined && value < def.min) fail('VALIDATION', `Valeur minimale : ${def.min}.`, { key });
     if (def.max !== undefined && value > def.max) fail('VALIDATION', `Valeur maximale : ${def.max}.`, { key });
-    def.validate?.(value, state, this.#socle);
+    def.validate?.(value, state, this.#socle, { userId });
   }
 
   /**

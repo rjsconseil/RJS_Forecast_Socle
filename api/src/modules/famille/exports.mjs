@@ -48,7 +48,7 @@ const periode = (r) => `Au ${jour(r.jour)}, cycle du ${jour(r.synthese.debut)} a
 /** Une cellule CSV : jamais lue comme une formule par un tableur, guillemets doublés. */
 const cellule = (valeur) => {
   const texte = String(valeur ?? '');
-  return `"${(/^[=+\-@\t]/.test(texte) && !/^-?\d+(,\d+)?$/.test(texte) ? `'${texte}` : texte).replace(/"/g, '""')}"`;
+  return `"${(/^[=+\-@\t\r]/.test(texte) && !/^-?\d+(,\d+)?$/.test(texte) ? `'${texte}` : texte).replace(/"/g, '""')}"`;
 };
 const nombreCsv = (cents) => (cents === null || cents === undefined ? '' : `${cents < 0 ? '-' : ''}${String(Math.abs(cents)).padStart(3, '0').replace(/(\d{2})$/, ',$1')}`);
 

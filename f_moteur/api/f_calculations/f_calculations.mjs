@@ -122,6 +122,39 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
     });
   }
 
+  /** Lit une table de résultats matérialisée `F_res_<reading>` sur une connexion déjà dans un instantané cohérent. */
+  async function readResultOnClient(client, userId, name, isShared) {
+    const procName = `F_PROC_${name}`;
+    const tableName = `F_res_${name}`;
+    const { rows: [fp] } = await f_query(
+      client,
+      sql('SELECT day, fingerprint, rows, computed_at AS "computedAt" FROM "F_fingerprints" WHERE procedure = $1::text AND user_id = $2::text AND shared = $3::boolean'),
+      [procName, userId, isShared],
+    );
+    const { rows: cols } = await f_query(
+      client,
+      sql('SELECT to_jsonb(columns) AS columns FROM "F_procedures" WHERE reading = $1::text'),
+      [name],
+    );
+    const colList = (cols[0]?.columns ?? ['id']).map(f_quote).join(', ');
+    const { rows } = await f_query(
+      client,
+      `SELECT ${colList} FROM ${names.of(tableName)} WHERE user_id = $1::text AND shared = $2::boolean ORDER BY result_rank`,
+      [userId, isShared],
+    );
+    return {
+      reading: name,
+      table: tableName,
+      shared: isShared,
+      materialized: Boolean(fp),
+      day: fp?.day ?? null,
+      fingerprint: fp?.fingerprint ?? null,
+      computedAt: fp?.computedAt ?? null,
+      count: rows.length,
+      rows,
+    };
+  }
+
   /**
    * F_EXT_L_readResult — lit une table de résultats matérialisée `F_res_<reading>` (sortie standardisée, zéro recalcul).
    * @param {{ userId: string }} ctx
@@ -134,41 +167,15 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
       fail('NOT_FOUND', 'reading.unknown', { reading: name }, { reading: name, available: Object.keys(readings).join(', ') });
     }
     const isShared = query?.shared === true || query?.shared === 'true' || query?.shared === '1';
-    const procName = `F_PROC_${name}`;
-    const tableName = `F_res_${name}`;
-    return database.transaction(async (client) => {
-      const { rows: [fp] } = await f_query(
-        client,
-        sql('SELECT day, fingerprint, rows, computed_at AS "computedAt" FROM "F_fingerprints" WHERE procedure = $1::text AND user_id = $2::text AND shared = $3::boolean'),
-        [procName, ctx.userId, isShared],
-      );
-      const { rows: cols } = await f_query(
-        client,
-        sql('SELECT to_jsonb(columns) AS columns FROM "F_procedures" WHERE reading = $1::text'),
-        [name],
-      );
-      const colList = (cols[0]?.columns ?? ['id']).map(f_quote).join(', ');
-      const { rows } = await f_query(
-        client,
-        `SELECT ${colList} FROM ${names.of(tableName)} WHERE user_id = $1::text AND shared = $2::boolean ORDER BY result_rank`,
-        [ctx.userId, isShared],
-      );
-      return {
-        reading: name,
-        table: tableName,
-        shared: isShared,
-        materialized: Boolean(fp),
-        day: fp?.day ?? null,
-        fingerprint: fp?.fingerprint ?? null,
-        computedAt: fp?.computedAt ?? null,
-        count: rows.length,
-        rows,
-      };
-    });
+    return database.transaction(
+      (client) => readResultOnClient(client, ctx.userId, name, isShared),
+      { isolation: 'REPEATABLE READ READ ONLY' },
+    );
   }
 
   /**
-   * F_EXT_L_readResults — lit l'ensemble (ou un sous-ensemble) des tables de résultats `F_res_*` matérialisées pour ce profil.
+   * F_EXT_L_readResults — lit l'ensemble (ou un sous-ensemble) des tables de résultats `F_res_*` matérialisées pour ce profil
+   * dans une seule transaction REPEATABLE READ READ ONLY (instantané cohérent entre toutes les lectures).
    * @param {{ userId: string }} ctx
    * @param {{ readings?: string | string[], shared?: boolean | string }} [query]
    */
@@ -176,10 +183,13 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
     if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
     const list = resolveReadings(query?.readings);
     const isShared = query?.shared === true || query?.shared === 'true' || query?.shared === '1';
-    const tables = {};
-    for (const name of list) {
-      tables[name] = await readResult(ctx, name, { shared: isShared });
-    }
+    const tables = await database.transaction(async (client) => {
+      const out = {};
+      for (const name of list) {
+        out[name] = await readResultOnClient(client, ctx.userId, name, isShared);
+      }
+      return out;
+    }, { isolation: 'REPEATABLE READ READ ONLY' });
     return {
       userId: ctx.userId,
       shared: isShared,

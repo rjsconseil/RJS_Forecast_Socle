@@ -126,7 +126,7 @@ export default () => ({
     s.boite('mw3', 216, 112, 92, 32, 'Relais Fin.', 'F_ / FN_*', { ton: 'f', taille: 'mini' });
     s.boite('mw4', 318, 112, 92, 32, 'Cycle / Cal.', 'CL_* / Nav', { ton: 'b', taille: 'mini' });
 
-    s.boite('n1', 0, 172, 422, 44, 'Niveau N1 · Noyau Projets & Tâches (`core`)', 'Objets génériques `MP_projects`, `MP_tasks` · sans logique financière', { ton: 'n' });
+    s.boite('n1', 0, 172, 422, 44, 'Niveau N1 · Noyau Projets & Tâches (`core`)', 'Objets génériques `MP_core_projects`, `MP_tasks` · sans logique financière', { ton: 'n' });
     s.boite('n0', 0, 236, 422, 50, 'Niveau N0 · Socle transverse (`users`, `administration`, `object-management`)', 'Identité, sessions, RBAC, réglages `REG_*`, inspecteur OM', { ton: 'p' });
 
     s.fleche('mpv', 'mw1', { par: 'b h', ton: 'v' });

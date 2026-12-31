@@ -34,7 +34,7 @@ export default {
     ['Plateforme', 'RJS Forecast 1.3.0 (`main`, 26 décembre 2026 — v1.1 officielle)'],
     ['Outillage CLI', 'Usine `app:creer`, contrats `chub:contrats`, `chub:schemas`, `chub:sdk`, `moteurs:empaqueter`, `sbom:generer`, `docs:officielle:verifier`, `bench:volumetrie`, `e2e:visuel`, `e2e:a11y`, `livrer:deployer`'],
     ['Base & Runtime', 'Node 22+, PostgreSQL 17, Angular 22 (`OnPush` + Signals + Zoneless)'],
-    ['Références', 'S’appuie sur `RJSF-DA-01` (architecture v1.1), `RJSF-MR-01` (Moteur `M_` v1.1) et `RJSF-MR-02` (Moteur `F_` v1.1)'],
+    ['Références', 'S’appuie sur `RJSF-DA-01` (architecture v1.1), `RJSF-MR-01` (Moteur `M_` v1.2) et `RJSF-MR-02` (Moteur `F_` v1.2)'],
   ],
   historique: [
     ['1.1', '26 décembre 2026', 'Ajout des nouvelles portes et commandes v1.1 : explorateur `/admin/chub-api`, SDK `@rjs/forecast-chub-sdk`, empaquetage `@rjs/moteur-*`, SBOM CycloneDX 1.5 (`sbom:generer`), garde-fou PDF (`docs:officielle:verifier`), workflow `release.yml`, banc `bench:volumetrie` (10k/50k) et `e2e:visuel` (24 écrans + multi-thèmes)'],
@@ -42,8 +42,8 @@ export default {
   ],
   lies: [
     ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture (v1.1)'],
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.1)'],
-    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.1)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence (v1.2)'],
+    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence (v1.2)'],
     ['docs/socle/Tome7', 'Fabrique fonctionnelle et patrons de développement'],
     ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-IF0-0001..PF-IF0-0135, PF-IFS-0001..PF-IFS-1410, PF-CHC-0001..PF-CHC-0099, PF-J1N-0001..PF-J1N-0796, …)'],
   ],

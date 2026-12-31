@@ -230,7 +230,11 @@ const CONTROLE = () => {
       }
     }
   }
-  for (const c of document.querySelectorAll('table, pre.bloc')) if (c.scrollWidth > c.clientWidth + 2) defauts.push(`tableau ou code trop large : ${c.textContent.slice(0, 40)}`);
+  for (const c of document.querySelectorAll('table, pre.bloc')) {
+    if (c.scrollWidth > c.clientWidth + 2 || c.getBoundingClientRect().width > 629) {
+      defauts.push(`tableau ou code trop large (${Math.round(c.getBoundingClientRect().width)} px) : ${c.textContent.slice(0, 40)}`);
+    }
+  }
   return defauts;
 };
 

@@ -41,10 +41,16 @@ export function _2m_mount({ registry, storage, objects }, { assembly, parts }) {
   let cachedRoutes = null;
   const routes = () => (cachedRoutes ??= Object.freeze(collectRoutes()));
 
-  function match(route, segments) {
+  function match(route, segments, path) {
     const expected = _2m_segments(route.path);
     if (expected.length !== segments.length || !expected.every((p, i) => p.startsWith(':') || p === segments[i])) return null;
-    return segments.filter((_, i) => expected[i].startsWith(':')).map(decodeURIComponent);
+    return segments.filter((_, i) => expected[i].startsWith(':')).map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        fail('VALIDATION', 'field.choice', { field: 'path', path });
+      }
+    });
   }
 
   async function emitTrace(event) {
@@ -57,7 +63,7 @@ export function _2m_mount({ registry, storage, objects }, { assembly, parts }) {
   async function handle(ctx, { method, path, query = {}, body = {} }) {
     const segments = _2m_segments(path);
     for (const route of routes()) {
-      const values = route.method === method ? match(route, segments) : null;
+      const values = route.method === method ? match(route, segments, path) : null;
       if (values) {
         const result = await route.run(ctx, ...values, method === 'GET' ? query : body);
         await emitTrace({ at: registry.clock(), route: route.name, method, path });

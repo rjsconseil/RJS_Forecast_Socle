@@ -6,12 +6,12 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 
 | Quoi | Combien | D'où ça vient |
 |---|---:|---|
-| Demandes CHUB | 563 | `api/src/produit/chub-catalogue.mjs` |
+| Demandes CHUB | 564 | `api/src/produit/chub-catalogue.mjs` |
 | Routes déclarées par les modules N0 à N3 | 304 | `api/src/modules/` |
 | Cibles HTTP particulières | 14 | `m_moteur/api/m_services/m_http.mjs` |
 | Demandes à clé fixe, sur une route déjà reliée | 2 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur BPM et de l’interface (fiches du Tome 0) | 94 | `api/src/produit/chub-catalogue.mjs` |
-| Autres demandes : socle, administration, noyau, services, applications | 469 | `api/src/produit/chub-catalogue.mjs` |
+| Autres demandes : socle, administration, noyau, services, applications | 470 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en GET | 44 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en POST | 37 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes du cœur en PUT | 13 | `api/src/produit/chub-catalogue.mjs` |
@@ -22,7 +22,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes back-office hors écran | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Interfaces enregistrées | 6 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
-| Routes de l’API au contrat | 564 | `api/test/contrat/routes-api.json` |
+| Routes de l’API au contrat | 565 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 184 | `api/test/contrat/interface-site.json` |
 | Codes d’erreur | 41 | `m_moteur/api/m_errors.mjs` |
 | Métriques bpm.* | 39 | `api/src/modules/mon-projet-de-vie/metrics.mjs` |
@@ -40,7 +40,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Collections enregistrées (M_tables) | 64 | base neuve |
 | Colonnes des tables et des vues | 1857 | `docs/FORECAST-CHAMPS.csv` |
 | Vues | 10 | base neuve |
-| Index | 298 | base neuve |
+| Index | 300 | base neuve |
 | Fonctions et procédures stockées | 394 | base neuve |
 | Clés étrangères | 93 | base neuve |
 | dont composites et DEFERRABLE | 76 | base neuve |

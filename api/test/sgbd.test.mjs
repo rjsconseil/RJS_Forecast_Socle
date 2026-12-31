@@ -870,3 +870,32 @@ test('suivi des lectures : des lectures simples seules n’écrivent rien et ne 
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(ecritures, []);
 });
+
+test('sgbd · rejeu d’idempotence inter-réplicas : le second réplica rafraîchit sa vue locale et ne renvoie jamais goal: null', async () => {
+  await freshBase();
+  const one = await open();
+  const two = await open();
+  try {
+    const { ctx } = await camille(one);
+    // Préchauffe le cache local du réplica `two` à la révision N (avant la création sur `one`).
+    await two.store.within(ctx.userId, () => two.modules.patrimoine.goals(ctx));
+    const requestKey = key('goal-xrep');
+    const input = { requestKey, label: 'Objectif cross-replica', type: 'achat', date: '2031-06-01', targetToday: 5000 };
+    // Reproduit exactement la course inter-réplicas : `two` entre dans `within(..., { skipRefresh: true })` (fresh: true sur N),
+    // `one` committe N+1 entre-temps, puis `two` rejoue via `this.store.receipt(key)`.
+    const { first, replay } = await two.store.within(ctx.userId, async () => {
+      const first = await inUser(one, ctx, () => one.modules.patrimoine.createGoal(ctx, input));
+      const replay = await two.modules.patrimoine.createGoal(ctx, input);
+      return { first, replay };
+    }, { skipRefresh: true });
+    assert.equal(first.replayed, false);
+    assert.ok(first.goal?.id);
+    assert.equal(replay.replayed, true);
+    assert.ok(replay.goal, 'le rejeu inter-réplicas ne doit jamais renvoyer goal: null');
+    assert.equal(replay.goal.id, first.goal.id);
+    assert.equal(replay.goal.label, 'Objectif cross-replica');
+  } finally {
+    await one.close();
+    await two.close();
+  }
+});

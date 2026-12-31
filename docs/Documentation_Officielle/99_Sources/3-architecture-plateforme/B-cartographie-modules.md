@@ -7,7 +7,7 @@ chapeau: Inventaire complet des modules assemblés dans api/src/modules/index.mj
 | **N0** | `users` | `api/src/modules/users/` | Profils, inscription, authentification, sessions et mots de passe. |
 | **N0** | `administration` | `api/src/modules/administration/` | Paramètres `REG_*`, pages `/admin/<Module>`, interfaces CHUB, signatures, groupes, carte des réglages et état de la nuit. |
 | **N0** | `object-management` | `m_moteur/api/m_objects/m_inspector.mjs` | Inventaire, graphe des relations, reçus, journal, diagnostics et exports CSV/ZIP. |
-| **N1** | `core` | `api/src/modules/core/` | Noyau neutre de projets (`MP_projects`) et de tâches (`MP_tasks`). |
+| **N1** | `core` | `api/src/modules/core/` | Noyau neutre de projets (`MP_core_projects`) et de tâches (`MP_tasks`). |
 | **N2** | `cycle` | `api/src/modules/cycle/` | Cadence, ouverture, clôture et instantanés de cycles (`CL_*`). |
 | **N2** | `calendar` | `api/src/modules/calendar/` | Projection calendaire transverse configurable par page (`calendrier.<id>`). |
 | **N2** | `navigation` | `api/src/modules/navigation/` | Atelier de configuration dynamique du système de navigation. |

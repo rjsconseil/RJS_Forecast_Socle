@@ -7,6 +7,9 @@ import { appliquerFormats } from './m_number_format.mjs';
 import { m_settingCache } from '../m_context.mjs';
 
 const DECIMALES = [0, 1, 2].map((n) => ({ value: n, label: String(n) }));
+const valeurEffective = (socle, state, key, userId) => (
+  userId ? socle.parameters.effectivePourProfil(state, key, userId).value : socle.parameters.value(state, key)
+);
 
 export const FORMAT_PARAMETERS = [
   { key: 'format.montant.tableau.decimales', field: 'tableauDecimales', type: 'integer', min: 0, max: 2, default: 2, choix: DECIMALES,
@@ -17,15 +20,15 @@ export const FORMAT_PARAMETERS = [
     label: 'Pourcentages : décimales au plus', description: 'Nombre maximal de décimales des pourcentages (20,5 % avec 1).' },
   { key: 'format.separateur.decimal', field: 'separateurDecimal', type: 'text', default: ',', choix: [{ value: ',', label: 'Virgule (20,5)' }, { value: '.', label: 'Point (20.5)' }],
     label: 'Séparateur décimal', description: 'Virgule (« 20,5 ») ou point (« 20.5 »).',
-    validate: (v, state, socle) => {
+    validate: (v, state, socle, { userId = null } = {}) => {
       if (![',', '.'].includes(v)) fail('VALIDATION', 'Séparateur décimal : « , » ou « . ».', { field: 'value' });
-      if (v === '.' && socle.parameters.value(state, 'format.separateur.milliers') === 'point') fail('VALIDATION', 'Le point est déjà le séparateur des milliers.', { field: 'value' });
+      if (v === '.' && valeurEffective(socle, state, 'format.separateur.milliers', userId) === 'point') fail('VALIDATION', 'Le point est déjà le séparateur des milliers.', { field: 'value' });
     } },
   { key: 'format.separateur.milliers', field: 'separateurMilliers', type: 'text', default: 'espace', choix: [{ value: 'espace', label: 'Espace (10 266)' }, { value: 'aucun', label: 'Aucun (10266)' }, { value: 'point', label: 'Point (10.266)' }],
     label: 'Séparateur des milliers', description: 'Espace (« 10 266 »), aucun (« 10266 ») ou point (« 10.266 »).',
-    validate: (v, state, socle) => {
+    validate: (v, state, socle, { userId = null } = {}) => {
       if (!['espace', 'aucun', 'point'].includes(v)) fail('VALIDATION', 'Séparateur des milliers : espace, aucun ou point.', { field: 'value' });
-      if (v === 'point' && socle.parameters.value(state, 'format.separateur.decimal') === '.') fail('VALIDATION', 'Le point est déjà le séparateur décimal.', { field: 'value' });
+      if (v === 'point' && valeurEffective(socle, state, 'format.separateur.decimal', userId) === '.') fail('VALIDATION', 'Le point est déjà le séparateur décimal.', { field: 'value' });
     } },
   { key: 'format.pourcentage.espace', field: 'espaceAvantPourcentage', type: 'boolean', default: true, choix: [{ value: true, label: 'Oui (20,5 %)' }, { value: false, label: 'Non (20,5%)' }],
     label: 'Espace avant « % »', description: '« 20,5 % » (oui) ou « 20,5% » (non).' },

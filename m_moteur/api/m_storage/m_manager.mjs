@@ -352,15 +352,25 @@ export class DataManager {
     }
   }
 
-  async #withinUser(userId, fn, { skipRefresh, screens, lotsApres = null }) {
-    const initialLots = screens ? (this.lotsDe?.(screens) ?? null) : (Array.isArray(lotsApres) ? lotsApres : null);
+  async #withinUser(userId, fn, { skipRefresh, screens, lotsApres = null, lotsAvant = null }) {
+    const initialLots = screens
+      ? (this.lotsDe?.(screens) ?? null)
+      : (Array.isArray(lotsAvant) ? lotsAvant : (Array.isArray(lotsApres) ? lotsApres : null));
     const vue = await this.#vuePrete(userId, initialLots, { skipRefresh });
     // Chaque requête garde la vue préparée avec ses lots initiaux jusqu'à une écriture effective dans `mutate()` :
     // une écriture concurrente (ex. `LOTS_SANS_RELECTURE`) ne peut donc jamais retirer les lots sous les pieds d'un aperçu ou d'une lecture.
     // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
     // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
     const empty = !this.parts.has(userId);
-    const contexte = { userId, ecran: Boolean(screens), vue: vue ?? this.#emptyPartitionView(initialLots), empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    const contexte = {
+      userId,
+      ecran: Boolean(screens),
+      vue: vue ?? this.#emptyPartitionView(initialLots),
+      empty,
+      fresh: !empty,
+      lotsApres: Array.isArray(lotsApres) ? lotsApres : null,
+      lotsAvant: Array.isArray(lotsAvant) ? lotsAvant : null,
+    };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -380,8 +390,8 @@ export class DataManager {
     }
   }
 
-  async within(userId, fn, { skipRefresh = false, screens = false, lotsApres = null } = {}) {
-    if (userId) return this.#enGardant(userId, () => this.#withinUser(userId, fn, { skipRefresh, screens, lotsApres }));
+  async within(userId, fn, { skipRefresh = false, screens = false, lotsApres = null, lotsAvant = null } = {}) {
+    if (userId) return this.#enGardant(userId, () => this.#withinUser(userId, fn, { skipRefresh, screens, lotsApres, lotsAvant }));
     this.#fullDepth += 1;
     try {
       await this.#refreshAll();
@@ -485,13 +495,16 @@ export class DataManager {
 
   /**
    * @param {Function} fn
-   * @param {{partition?:string, beforeCommit?:Function, lotsApres?:string[] | null}} [options]
+   * @param {{partition?:string, beforeCommit?:Function, lotsApres?:string[] | null, lotsAvant?:string[] | null}} [options]
    */
-  mutate(fn, { partition, beforeCommit, lotsApres = null } = {}) {
+  mutate(fn, { partition, beforeCommit, lotsApres = null, lotsAvant = null } = {}) {
     const all = partition === undefined;
     const key = all ? null : partition || SYSTEM_PARTITION;
     const contexteAppel = DATA_CONTEXT.getStore();
     const cible = !all ? (Array.isArray(lotsApres) ? lotsApres : (contexteAppel?.lotsApres ?? null)) : null;
+    const cibleAvant = !all
+      ? (Array.isArray(lotsAvant) ? lotsAvant : (Array.isArray(contexteAppel?.lotsAvant) ? contexteAppel.lotsAvant : cible))
+      : null;
     const run = async () => {
       if (this.closed) throw new DomainError('PERSISTENCE_UNAVAILABLE', 'Stockage fermé.');
       for (let attempt = 1; ; attempt += 1) {
@@ -504,7 +517,7 @@ export class DataManager {
         const base = all
           ? this.fullView()
           : (key === SYSTEM_PARTITION ? this.viewOf(null) : (this.parts.has(key) ? this.viewOf(key) : this.#emptyPartitionView()));
-        if (!(await this.#lotsDeLaVue(key, base, cible))) {
+        if (!(await this.#lotsDeLaVue(key, base, cibleAvant))) {
           if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
           this.stats.retries += 1;
           await backoff(attempt);
@@ -521,7 +534,9 @@ export class DataManager {
               apercuDe: (ch, j, n) => this.#apercuDe(ch, j, n, travail, revisionSysteme),
               lireBase: (j, n) => this.engine.lireLotsDansUnite(travail, key, j, n ?? this.engine.screenNames),
             });
-            if (passe.result?.unchanged) return { unchanged: true, value: passe.result.value };
+            if (passe.result?.unchanged) {
+              return { unchanged: true, value: passe.result.value, refreshContext: Boolean(passe.result.refreshContext) };
+            }
             if (beforeCommit) beforeCommit(passe.draft);
             const changes = computeChanges(base, passe.draft, all, this);
             const { result } = passe;
@@ -553,9 +568,22 @@ export class DataManager {
         }
         if (outcome.unchanged) {
           // Demande déjà traitée (rejeu, clics simultanés) : la suite relit l'état présent, pas la vue prise avant l'attente.
+          // Si le reçu provient d'un autre réplica (absent du draft local), on rafraîchit d'abord la partition afin que
+          // les relectures post-commande (`om.get`) voient bien l'objet fraîchement committé (évite `goal: null` en cross-replica).
+          let vueCourante = base;
+          if (outcome.refreshContext && !all && key && key !== SYSTEM_PARTITION) {
+            await this.#refresh([SYSTEM_PARTITION, key]);
+            vueCourante = this.parts.has(key) ? this.viewOf(key) : this.#emptyPartitionView();
+          }
+          // Si `lotsAvant` a sauté la pré-lecture avant la mutation (ou après rafraîchissement cross-replica), préparer
+          // les lots attendus après commande (`cible`) sur `vueCourante` avant de rendre la main (évite `LOTS_ABSENTS`).
+          const doitPreparerApres = Array.isArray(cible) ? cible.length > 0 : Array.isArray(cibleAvant);
+          if (!all && key && key !== SYSTEM_PARTITION && doitPreparerApres && this.parts.has(key)) {
+            vueCourante = await this.#assurerLotsVue(key, vueCourante, cible);
+          }
           const appel = DATA_CONTEXT.getStore();
-          if (!all && appel?.vue && !appel.ecran && appel.userId === key && this.parts.has(key)) {
-            appel.vue = base;
+          if (!all && appel && !appel.ecran && appel.userId === key && this.parts.has(key)) {
+            appel.vue = vueCourante;
             appel.empty = false;
           }
           return outcome.value;
@@ -595,6 +623,42 @@ export class DataManager {
       }
     };
     return all ? this.#enqueueAll(run) : this.#enqueue(key, run);
+  }
+
+  /**
+   * Resynchronise la partition d'une requête et ré-épingle sa vue en contexte (ex. rejeu d'idempotence après
+   * `PERSISTENCE_CONFLICT` inter-réplicas, afin qu'un `om.get` post-commande ne lise jamais une vue périmée).
+   */
+  async refreshContext(partition) {
+    if (!partition || partition === SYSTEM_PARTITION || this.closed) return;
+    await this.#enqueue(partition, async () => {
+      if (this.closed) return;
+      await this.#refresh([SYSTEM_PARTITION, partition]);
+      const appel = DATA_CONTEXT.getStore();
+      if (appel && !appel.ecran && appel.userId === partition && this.parts.has(partition)) {
+        let vue = this.viewOf(partition);
+        if (Array.isArray(appel.lotsApres) && appel.lotsApres.length > 0) {
+          vue = await this.#assurerLotsVue(partition, vue, appel.lotsApres);
+        }
+        appel.vue = vue;
+        appel.empty = false;
+      }
+    });
+  }
+
+  /** Garantit que `cible` est préparé sur la vue courante de `key` (rafraîchit et réessaie si la révision avance). */
+  async #assurerLotsVue(key, vue, cible) {
+    let courante = vue;
+    if (await this.#lotsDeLaVue(key, courante, cible)) return courante;
+    for (let attempt = 1; ; attempt += 1) {
+      await this.#refresh([SYSTEM_PARTITION, key]);
+      if (!this.parts.has(key)) return this.#emptyPartitionView(cible);
+      courante = this.viewOf(key);
+      if (await this.#lotsDeLaVue(key, courante, cible)) return courante;
+      if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : lecture à refaire.', { partition: key });
+      this.stats.retries += 1;
+      await backoff(attempt);
+    }
   }
 
   /** Prépare les lots de la vue d'une commande (`cible` restreint la préparation aux lots déclarés par la route). */

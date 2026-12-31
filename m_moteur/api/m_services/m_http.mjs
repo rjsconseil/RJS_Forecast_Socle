@@ -1,7 +1,7 @@
 // Couche HTTP du socle : expose en JSON les routes déclarées par chaque module, établit l'identité de chaque requête
 // (authentification), la fait travailler dans la partition de son user et annonce les changements aux pages ouvertes.
 // Aucune règle métier ici : les comptes et leurs règles sont dans le module users, les outils dans socle/auth.mjs.
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { DomainError, ERROR_HTTP, fail } from '../m_errors.mjs';
@@ -122,6 +122,7 @@ export function createHttpHandler(socle, {
   chubRateLimit = undefined,
   chubRateWindowMs = Number(process.env.SOCLE_CHUB_RATE_WINDOW_MS) || 60_000,
   buildId = undefined,
+  sessions: customSessions = null, sessionSecret = null, previousSessionSecret = undefined,
 } = {}) {
   const activeBuildId = resolveBuildId(buildId);
   if (!AUTH_MODES.includes(authMode)) throw new Error(`SOCLE_AUTH inconnu : ${authMode} (attendu : ${AUTH_MODES.join(', ')})`);
@@ -170,7 +171,7 @@ export function createHttpHandler(socle, {
     }
   };
   const engine = socle.store.engine;
-  const sessions = createSessions({ secret: authSecret({ shared: required }) });
+  const sessions = customSessions ?? createSessions({ secret: sessionSecret ?? authSecret({ shared: required }), ...(previousSessionSecret !== undefined ? { previousSecret: previousSessionSecret } : {}) });
   const throttle = createThrottle(engine.throttleStore ? { store: engine.throttleStore() } : {});
   const registerThrottle = createThrottle({ max: 20, windowMs: 15 * 60 * 1000, ...(engine.throttleStore ? { store: engine.throttleStore() } : {}) });
   const users = socle.modules.users ?? null;
@@ -199,6 +200,7 @@ export function createHttpHandler(socle, {
           module: m.id,
           moteur: moteurId,
           socle: cibleSocle,
+          lotsAvant: Array.isArray(meta?.lotsAvant) ? meta.lotsAvant : null,
           lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
           // Route réservée à l'administration, déclarée par son module (`{ adminOnly: true }`), hors des adresses /api/admin.
           adminOnly: meta?.adminOnly === true,
@@ -238,9 +240,9 @@ export function createHttpHandler(socle, {
   async function identityOf(req) {
     const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     const token = bearer ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
-    const session = sessions.verify(token);
+    const session = sessions.verify(token, Date.now(), req);
     if (!session || !users) return null;
-    const account = await socle.store.within(session.userId, () => users.accountOf(session.userId), { lotsApres: [] });
+    const account = await socle.store.within(session.userId, () => (socle.store.parts.has(session.userId) ? users.accountOf(session.userId) : null), { lotsApres: [] });
     if (!account || session.issuedAt < account.sessionsFrom) return null;
     if (session.sessionId && account.revokedSessions.includes(session.sessionId)) return null;
     return { userId: session.userId, role: account.role, email: account.email, sessionId: session.sessionId, expiresAt: session.expiresAt };
@@ -676,7 +678,7 @@ export function createHttpHandler(socle, {
 
     // Parité authMode=required : l'annuaire ne retourne que son propre profil, même appelé par CHUB.
     if (required && targetMoteur === 'principal' && method === 'GET' && targetPath === '/api/users') {
-      const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean);
+      const own = [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed, lotsApres: [] })].filter(Boolean);
       return { result: own, ecritureEffective: false, status: 200, moteur: targetMoteur };
     }
 
@@ -731,6 +733,7 @@ export function createHttpHandler(socle, {
       ? targetSocle.store.withinSystem(fn)
       : targetSocle.store.within(targetUserId, fn, {
         screens: method === 'GET' && targetPath,
+        lotsAvant: method !== 'GET' ? routeDef.lotsAvant : null,
         lotsApres: method !== 'GET' ? routeDef.lotsApres : null,
         skipRefresh: targetMoteur === 'principal' && alreadyRefreshed && targetUserId === ctx.userId,
       }));
@@ -883,7 +886,14 @@ export function createHttpHandler(socle, {
       if (req.method === 'GET' && url.pathname === '/metrics') {
         const expectedToken = process.env.SOCLE_METRICS_TOKEN;
         const bearer = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-        const tokenOk = Boolean(expectedToken && bearer && bearer === expectedToken);
+        const tokenOk = Boolean(
+          expectedToken
+          && bearer
+          && timingSafeEqual(
+            createHash('sha256').update(bearer).digest(),
+            createHash('sha256').update(expectedToken).digest(),
+          ),
+        );
         if (!tokenOk) {
           if (required && (!ctxFull.identity || ctxFull.identity.role !== 'admin')) {
             return send(ctxFull.identity ? 403 : 401, { error: { code: ctxFull.identity ? 'FORBIDDEN' : 'AUTH_REQUIRED', message: 'Accès métriques réservé.' } });
@@ -1108,7 +1118,7 @@ export function createHttpHandler(socle, {
       if (required && req.method === 'GET' && url.pathname === '/api/users') {
         guard(req.method, url.pathname, ctxFull);
         const { alreadyRefreshed } = await checkAdminRights(req.method, url.pathname, ctxFull, ctx);
-        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed })].filter(Boolean));
+        return send(200, [await socle.store.within(ctx.userId, () => users.userSummary(ctx.userId), { skipRefresh: alreadyRefreshed, lotsApres: [] })].filter(Boolean));
       }
       let params;
       try {
@@ -1141,6 +1151,25 @@ export function createHttpHandler(socle, {
           ? { 'retry-after': String(retryAfter) }
           : {};
         return send(ERROR_HTTP[err.code] ?? 400, { error: err.toJSON() }, extra);
+      }
+      const errCode = err instanceof Error ? /** @type {NodeJS.ErrnoException} */ (err).code : null;
+      const clientAborted = Boolean(
+        req.aborted
+        || (req.destroyed && !req.complete)
+        || res.destroyed
+        || req.socket?.destroyed
+        || (err instanceof Error && (
+          err.message === 'aborted'
+          || errCode === 'ECONNRESET'
+          || errCode === 'ERR_STREAM_PREMATURE_CLOSE'
+        )),
+      );
+      if (clientAborted) {
+        logEvent('info', 'http.client_aborted', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
+        if (!res.writableEnded && !res.headersSent) {
+          return send(499, { error: { code: 'CLIENT_CLOSED', message: 'Connexion interrompue par le client.' } });
+        }
+        return;
       }
       logEvent('error', 'http.unhandled_error', { reqId, method: req.method, url: req.url, message: err instanceof Error ? err.message : String(err) });
       return send(500, { error: { code: 'INTERNAL', message: 'Erreur interne inattendue.' } });

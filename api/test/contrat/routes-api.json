@@ -383,6 +383,7 @@
     "POST /api/ops/etats-outils/synchroniser-catalogue"
   ],
   "ops-2iam": [
+    "GET /api/ops/2iam/chubs",
     "GET /api/ops/2iam/ids-pool",
     "GET /api/ops/2iam/logs",
     "GET /api/ops/2iam/logs/:runId",

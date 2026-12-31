@@ -236,6 +236,7 @@ export type ChubDemande =
   | 'CHUB.OPS.MCO.EXECUTER_REEL'
   | 'CHUB.OPS.MCO.SUPERVISION.LIRE'
   | 'CHUB.OPS.MCO.SUPERVISION.CAPTURER'
+  | 'CHUB.2IAM.CHUBS.LISTER'
   | 'CHUB.2IAM.MANUELS.LISTER'
   | 'CHUB.2IAM.MANUEL.LIRE'
   | 'CHUB.2IAM.IDS.POOL.LIRE'
@@ -818,6 +819,7 @@ export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Obj
   'CHUB.OPS.MCO.EXECUTER_REEL': {"demande":"CHUB.OPS.MCO.EXECUTER_REEL","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/taches/:id/executer-reel","paramsChemin":["id"],"parametresFixes":null},
   'CHUB.OPS.MCO.SUPERVISION.LIRE': {"demande":"CHUB.OPS.MCO.SUPERVISION.LIRE","domaine":"ops-mco","acteur":"ops-mco","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/mco/supervision","paramsChemin":[],"parametresFixes":null},
   'CHUB.OPS.MCO.SUPERVISION.CAPTURER': {"demande":"CHUB.OPS.MCO.SUPERVISION.CAPTURER","domaine":"ops-mco","acteur":"ops-mco","effet":"mutation","transport":"json","publique":false,"idempotence":true,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/mco/supervision/capturer","paramsChemin":[],"parametresFixes":null},
+  'CHUB.2IAM.CHUBS.LISTER': {"demande":"CHUB.2IAM.CHUBS.LISTER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/chubs","paramsChemin":[],"parametresFixes":null},
   'CHUB.2IAM.MANUELS.LISTER': {"demande":"CHUB.2IAM.MANUELS.LISTER","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/manuels","paramsChemin":[],"parametresFixes":null},
   'CHUB.2IAM.MANUEL.LIRE': {"demande":"CHUB.2IAM.MANUEL.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/manuel","paramsChemin":[],"parametresFixes":null},
   'CHUB.2IAM.IDS.POOL.LIRE': {"demande":"CHUB.2IAM.IDS.POOL.LIRE","domaine":"ops-2iam","acteur":"ops-2iam","effet":"lecture","transport":"json","publique":false,"idempotence":false,"idempotenceEtat":false,"revision":false,"exigeUtilisateur":true,"methode":"GET","route":"/api/ops/2iam/ids-pool","paramsChemin":[],"parametresFixes":null},

@@ -44,8 +44,8 @@ export default {
   ],
   lies: [
     ['RJSF-DE-01', 'Plateforme Forecast, Dossier d’architecture — Plateforme nue bi-jambe cible (v0.6)'],
-    ['RJSF-MR-01', 'Moteur du site, Manuel de référence — `M_` 3.0.0 et `m_shell` (v1.1 officielle)'],
-    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence — `F_` 1.0.0 (v1.1 officielle)'],
+    ['RJSF-MR-01', 'Moteur du site, Manuel de référence — `M_` 3.0.0 et `m_shell` (v1.2 officielle)'],
+    ['RJSF-MR-02', 'Moteur de Financement, Manuel de référence — `F_` 1.0.0 (v1.2 officielle)'],
     ['RJSF-DA-01', 'Plateforme Forecast, Dossier d’architecture — Socle et Jambe 1 (v1.1 officielle)'],
     ['RJSF-MD-01', 'Développement et paramétrage, Guide pratique — Usine `app:creer` (v1.1 officielle)'],
     ['Clés Pivots `PF-*`', '00_PILOTAGE-REVUE-PLATEFORME-FORECAST.xlsx (PF-CHF-0001..PF-CHF-0037, PF-J1I-0001..PF-J1I-0001, PF-J2I-0001..PF-J2I-0003, PF-J2S-0001..PF-J2S-1093, …)'],

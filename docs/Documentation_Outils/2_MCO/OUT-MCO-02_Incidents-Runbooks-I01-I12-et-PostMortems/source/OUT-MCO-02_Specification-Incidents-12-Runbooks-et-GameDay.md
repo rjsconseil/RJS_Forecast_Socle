@@ -37,7 +37,7 @@ Fonctionnalités actuellement livrées :
 |---|---|---|---|
 | `I-01` | `P1` | Base & Démarrage | Refus démarrage API (`BASE_NON_INSTALLEE` / version SQL divergente) |
 | `I-02` | `P1` | PostgreSQL | `/api/health` en `503` — indisponibilité PostgreSQL ou disque saturé |
-| `I-03` | `P1` | Intégrité 4 schémas | Anomalie `base:verifier` (`M_VIEW_garanties` ou `M_VIEW_orphelins`) |
+| `I-03` | `P1` | Intégrité 4 schémas | Anomalie `base:verifier` (`M_VIEW_guarantees` ou `M_VIEW_orphans`) |
 | `I-04` | `P2` | Sécurité / Auth | Vague `HTTP 403` / échec CSRF / `SOCLE_ALLOWED_ORIGINS` |
 | `I-05` | `P2` | Étanchéité CHUB | Appels `HTTP 404` hors-CHUB ou régression Frontière #1 |
 | `I-06` | `P2` | Concurrence | Rafales `HTTP 409 CONFLICT` (conflits de révision optimiste) |
@@ -50,7 +50,7 @@ Fonctionnalités actuellement livrées :
 
 ---
 
-> **Clés Pivots `PF-*` (section)** : `seed-exp.mjs` (`PF-J2A-0551`) ; `M_VIEW_garanties` (`PF-J2M-0470`) ; `M_VIEW_orphelins` (`PF-J2M-0471`) — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
+> **Clés Pivots `PF-*` (section)** : `seed-exp.mjs` (`PF-J2A-0551`) ; `M_VIEW_guarantees` (`PF-J2M-0470`) ; `M_VIEW_orphans` (`PF-J2M-0471`) — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
 
 ## 3. Modèle de données, procédure SQL et contrat CHUB
 
@@ -115,8 +115,8 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous assure la réconciliation exacte
 | `PF-CHC-0001..PF-CHC-0099` | **CHUB · Catalogue des Demandes, Interfaces M_i…** | `02c_CHUB_Catalogue_Client` |
 | `PF-J2M-0668` | `M_transitions` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2A-0551` | `seed-exp.mjs` | `04b_J2_Apps_N3_Exp_Forge` |
-| `PF-J2M-0470` | `M_VIEW_garanties` | `04e_J2_Moteur2_Prg_Ops` |
-| `PF-J2M-0471` | `M_VIEW_orphelins` | `04e_J2_Moteur2_Prg_Ops` |
+| `PF-J2M-0470` | `M_VIEW_guarantees` | `04e_J2_Moteur2_Prg_Ops` |
+| `PF-J2M-0471` | `M_VIEW_orphans` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2A-0891` | `exp-moteur2.sql` | `04b_J2_Apps_N3_Exp_Forge` |
 | `PF-J2A-0894` | `FUNC_EXP_INC_statistiques` | `04b_J2_Apps_N3_Exp_Forge` |
 | `PF-J2A-0903` | `PROC_EXP_INC_statistiques` | `04b_J2_Apps_N3_Exp_Forge` |

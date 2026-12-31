@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { CHUB_UI_COOKIE, ChubContextService } from './chub/chub-context.service';
 import { RecetteContext, UserDirectory } from './core/api.service';
 import { AuthSession } from './core/auth-session';
 import type { TestUser } from './core/models';
@@ -39,7 +40,10 @@ describe('coquille du site', () => {
     };
     return { fixture, router, touche, settle, root: fixture.nativeElement as HTMLElement };
   }
-  afterEach(() => document.querySelectorAll('dialog[open]').forEach((d) => d.removeAttribute('open')));
+  afterEach(() => {
+    document.querySelectorAll('dialog[open]').forEach((d) => d.removeAttribute('open'));
+    document.cookie = `${CHUB_UI_COOKIE}=; path=/; max-age=0`;
+  });
 
   it('donne à l’interface ouverte sa marque, son menu et la page courante', async () => {
     const { root } = await ouvrir('/mon-projet-de-vie/mouvements');
@@ -115,5 +119,35 @@ describe('coquille du site', () => {
     const { router } = await ouvrir('/mon-projet-de-vie/taches', { connexion: 'exigee' });
     expect(router.url).toMatch(/connexion/);
     expect(decodeURIComponent(router.url)).toContain('/mon-projet-de-vie/taches');
+  });
+
+  it('cloisonne PinnedPages et rjs.menu.interface par CHUB tout en gardant rjs-forecast-shell et rjs-forecast-appearance globaux', async () => {
+    const p = await ouvrir('/mon-projet-de-vie/mouvements');
+    const chub = TestBed.inject(ChubContextService);
+    const pinned = TestBed.inject(PinnedPages);
+    const prefs = TestBed.inject(ShellPreferences);
+
+    // Sur principal : clés historiques sans préfixe.
+    expect(sessionStorage.getItem('rjs.menu.interface')).toBe('mon-projet-de-vie');
+    pinned.toggle('/projects', 'Projets', 'Noyau');
+    expect(localStorage.getItem('rjs-pins:usr_1')).toContain('/projects');
+
+    // Bascule sur sandbox : les épingles et l'interface mémorisée sont cloisonnées.
+    chub.setChubId('sandbox');
+    TestBed.inject(RecetteContext).select('usr_1');
+    await p.settle();
+    expect(pinned.has('/projects')).toBe(false);
+    pinned.toggle('/tasks', 'Tâches', 'Noyau');
+    expect(localStorage.getItem('chub:sandbox:rjs-pins:usr_1')).toContain('/tasks');
+    expect(localStorage.getItem('rjs-pins:usr_1')).not.toContain('/tasks');
+    expect(sessionStorage.getItem('chub:sandbox:rjs.menu.interface')).toBe('mon-projet-de-vie');
+
+    // Préférences appareil (rjs-forecast-shell et rjs-forecast-appearance) restent globales (sans préfixe chub:sandbox:).
+    prefs.setDensity('compact');
+    expect(localStorage.getItem('rjs-forecast-shell')).toContain('compact');
+    expect(localStorage.getItem('chub:sandbox:rjs-forecast-shell')).toBeNull();
+    (p.fixture.componentInstance as any).setVisualStyle({ target: { value: 'editorial' } });
+    expect(localStorage.getItem('rjs-forecast-appearance')).toBe('editorial');
+    expect(localStorage.getItem('chub:sandbox:rjs-forecast-appearance')).toBeNull();
   });
 });
