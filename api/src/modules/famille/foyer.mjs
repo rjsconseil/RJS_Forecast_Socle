@@ -1,8 +1,8 @@
 // Le foyer et ses membres : l'application décide qui entre, avec quel rôle et quelle voix ; le middleware Budget tient les
 // participants et leur argent.
 import { randomBytes } from 'node:crypto';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { integer, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { integer, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { estActif, estPilote } from './droits.mjs';
 import { clePourUnNouveauFoyer } from './parametres.mjs';

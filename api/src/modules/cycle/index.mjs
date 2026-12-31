@@ -2,8 +2,8 @@
 // Il ne porte aucun objet : ce sont les règles du temps que les middlewares métier partagent (Budget pour
 // ses périodes et récurrences, Patrimoine pour ses apports). Le sortir de Budget rend ces deux middlewares
 // indépendants l'un de l'autre. Une application y accède par la façade du middleware métier qu'elle utilise.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { entierPositif, isCalendarDate, nombreDAdresse, oneOf } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { entierPositif, isCalendarDate, nombreDAdresse, oneOf } from '../../../../m_moteur/api/m_validation.mjs';
 import { codesDe } from '../../../../shared/produit/etats.mjs';
 import { today, periodContaining, periodByIndex } from './periods.mjs';
 import { CADENCES, CADENCE_LABEL, PER_YEAR, monthlyAverageCents } from './cadences.mjs';

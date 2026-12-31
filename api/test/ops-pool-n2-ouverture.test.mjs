@@ -16,9 +16,9 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
@@ -28,7 +28,7 @@ import {
   declarerDependancesPoolN2,
 } from '../../shared/produit/pool-n2-exploitation.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('Pool N2 #1 — Ouverture universelle : introspection, migration exp (0 lien programme N3) & branchement d’un nouvel outil N3 externe', async () => {
   const base = await ouvrirBaseEssai();

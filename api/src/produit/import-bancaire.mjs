@@ -1,7 +1,7 @@
 // Analyseur technique de relevés bancaires (CSV français/international et OFX 1.x / 2.x) + détection de doublons.
 // Module purement technique de décodage de format (aucune dépendance externe, aucune mutation de base).
-import { fail } from '../moteur/m_erreurs.mjs';
-import { isCalendarDate } from '../moteur/m_validation.mjs';
+import { fail } from '../../../m_moteur/api/m_errors.mjs';
+import { isCalendarDate } from '../../../m_moteur/api/m_validation.mjs';
 
 export const IMPORT_MAX_LIGNES = 500;
 const DEFAUT_POSTE_CHARGE = 'std:divers';

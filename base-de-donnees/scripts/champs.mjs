@@ -9,8 +9,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../moteur/m_base_essai.mjs';
-import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 
 export const CHAMPS_CSV = fileURLToPath(new URL('../../docs/FORECAST-CHAMPS.csv', import.meta.url));
 export const ENTETE = 'objet,categorie,nature,position,champ,type_sql,cle_stockage';
@@ -68,7 +68,7 @@ export async function extraireChampsDepuisClient(client) {
     JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
     LEFT JOIN "M_tables" pt ON pt.table_name = c.relname
     LEFT JOIN "M_details" pd ON pd.detail_table = c.relname
-    LEFT JOIN "M_colonnes" pc ON pc.table_name = c.relname AND pc.column_name = a.attname AND pc.stockage IN ('colonne', 'technique')
+    LEFT JOIN "M_columns" pc ON pc.table_name = c.relname AND pc.column_name = a.attname AND pc.stockage IN ('colonne', 'technique')
     WHERE n.nspname = current_schema()
       AND c.relkind IN ('r', 'v')
   `);

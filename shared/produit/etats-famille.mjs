@@ -1,6 +1,6 @@
 // États et listes fermées de l'application Budget Famille (tables FB_). Enregistrés avec le catalogue du produit
 // (`etats.mjs`) : la base, le serveur et le site lisent les mêmes codes, les mêmes groupes et les mêmes transitions.
-import { m_etat as etat } from '../moteur/m_etats.mjs';
+import { m_state as etat } from '../../m_moteur/shared/m_states.mjs';
 
 const liste = (cleListe, entite, tables, valeurs) => Object.freeze({
   cleListe, entite, listeSysteme: null,

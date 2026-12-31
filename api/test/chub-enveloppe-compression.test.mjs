@@ -5,10 +5,10 @@ import { createServer, request } from 'node:http';
 import test from 'node:test';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { codageAccepte, SEUIL_COMPRESSION } from '../src/moteur/m_services/m_compression.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { codageAccepte, SEUIL_COMPRESSION } from '../../m_moteur/api/m_services/m_compression.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('Compression · codage choisi selon ce que le client accepte', () => {
   assert.equal(codageAccepte('gzip, deflate, br'), 'br');

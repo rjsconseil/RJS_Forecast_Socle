@@ -11,11 +11,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES_JAMBE2_AUTONOME } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import {
   installerMoteurExploitation,
@@ -23,7 +23,7 @@ import {
   verifierMoteurExploitation,
 } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 

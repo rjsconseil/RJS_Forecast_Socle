@@ -18,20 +18,20 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
-import { ERROR_HTTP } from '../api/src/moteur/m_erreurs.mjs';
-import { CHUB_ROUTES_HTTP } from '../api/src/moteur/m_services/m_http.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
+import { ERROR_HTTP } from '../m_moteur/api/m_errors.mjs';
+import { CHUB_ROUTES_HTTP } from '../m_moteur/api/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
 import { DEFAULT_DASHBOARD } from '../api/src/modules/mon-projet-de-vie/metrics.mjs';
 import { CHAMPS_PRODUIT } from '../api/src/produit/champs.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../api/src/produit/chub-interfaces.mjs';
 import { SAISIES_PRODUIT } from '../api/src/produit/saisies.mjs';
-import { SEMANTIC_PAGES } from '../shared/moteur/m_cibles.mjs';
-import { FICHES } from '../shared/moteur/m_inscriptions.mjs';
-import { CHAMPS_CLASSE_3, SOUS_TYPES_PILOTAGE } from '../shared/moteur/m_flux.mjs';
+import { SEMANTIC_PAGES } from '../m_moteur/shared/m_targets.mjs';
+import { FICHES } from '../m_moteur/shared/m_registrations.mjs';
+import { CHAMPS_CLASSE_3, SOUS_TYPES_PILOTAGE } from '../m_moteur/shared/m_flows.mjs';
 import { motsConnus, verifierLesNomsCites, verifierLesSorties } from './exactitude-bible.mjs';
-import { ouvrirBaseEssai } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { DEMANDES_AUTONOMES_2IAM } from '../shared/moteurs-autonomes/adaptateur-2iam.mjs';
 import { DEMANDES_AUTONOMES_FINANCEMENT } from '../shared/moteurs-autonomes/adaptateur-financement.mjs';
 
@@ -61,10 +61,12 @@ function identifiantsMExt() {
       const chemin = join(dossier, e.name);
       if (e.isDirectory()) { if (e.name !== 'node_modules') lire(chemin); continue; }
       if (!/\.(mjs|sql)$/.test(e.name)) continue;
+      // La table des anciens noms français n'est pas un branchement de plus.
+      if (chemin.endsWith('installation/engine-names.mjs')) continue;
       for (const [nom] of readFileSync(chemin, 'utf8').matchAll(/\bM_EXT_(?:[012]|[CGHTL])_[A-Za-z][A-Za-z_]*/g)) trouves.add(nom);
     }
   };
-  for (const d of ['api/src', 'base-de-donnees', 'shared']) lire(join(RACINE, d));
+  for (const d of ['api/src', 'base-de-donnees', 'shared', 'm_moteur']) lire(join(RACINE, d));
   return [...trouves];
 }
 
@@ -88,18 +90,18 @@ async function compterLaBase() {
         (SELECT count(*)::int FROM pg_constraint, ici WHERE connamespace = n AND contype = 'f' AND cardinality(conkey) > 1 AND condeferrable) AS "clesComposites",
         (SELECT count(*)::int FROM pg_constraint, ici WHERE connamespace = n AND contype = 'c') AS controles,
         (SELECT count(*)::int FROM "M_tables") AS collections,
-        (SELECT count(*)::int FROM "M_formules") AS formules,
-        (SELECT count(*)::int FROM "M_reglages") AS reglages,
-        (SELECT count(*)::int FROM "M_listes") AS listes,
-        (SELECT count(*)::int FROM "M_etats") AS etats,
+        (SELECT count(*)::int FROM "M_formulas") AS formules,
+        (SELECT count(*)::int FROM "M_settings") AS reglages,
+        (SELECT count(*)::int FROM "M_lists") AS listes,
+        (SELECT count(*)::int FROM "M_states") AS etats,
         (SELECT count(*)::int FROM "M_transitions") AS transitions,
         (SELECT count(*)::int FROM "M_diagnostics") AS diagnostics,
-        (SELECT count(*)::int FROM "M_traitements") AS traitements,
+        (SELECT count(*)::int FROM "M_treatments") AS traitements,
         (SELECT count(*)::int FROM "M_procedures") AS procedures,
         (SELECT count(*)::int FROM "M_procedures" WHERE nom LIKE 'PROC\\_FN\\_%') AS "proceduresFn",
         ${AVEC_TABLES.map((f) => `(SELECT count(*)::int FROM "M_procedures" WHERE nom LIKE 'PROC\\_${f.section.prefix}\\_%') AS "${cleProcedures(f)}",`).join('\n        ')}
-        (SELECT count(*)::int FROM "M_lectures") AS lectures,
-        (SELECT count(*)::int FROM "M_lectures" WHERE procedure IS NULL) AS "lecturesDirectes",
+        (SELECT count(*)::int FROM "M_readings") AS lectures,
+        (SELECT count(*)::int FROM "M_readings" WHERE procedure IS NULL) AS "lecturesDirectes",
         (SELECT count(*)::int FROM pg_class, ici WHERE relnamespace = n AND relkind = 'r' AND relname LIKE 'AA\\_MP\\_%') AS "tablesMesProjets",
         (SELECT count(*)::int FROM information_schema.columns WHERE table_schema = current_schema()) AS "colonnesBrutes"`);
     // Les noms que l'installation fabrique (procédures, tables de résultats, colonnes) ne sont pas tous écrits dans le code.
@@ -140,7 +142,7 @@ export async function releverLeCode() {
   const faits = {
     demandes: [CHUB_CATALOGUE.length, 'Demandes CHUB', 'api/src/produit/chub-catalogue.mjs'],
     routesModules: [routesModules.length, 'Routes déclarées par les modules N0 à N3', 'api/src/modules/'],
-    routesHttp: [CHUB_ROUTES_HTTP.length, 'Cibles HTTP particulières', 'api/src/moteur/m_services/m_http.mjs'],
+    routesHttp: [CHUB_ROUTES_HTTP.length, 'Cibles HTTP particulières', 'm_moteur/api/m_services/m_http.mjs'],
     alias: [CHUB_CATALOGUE.length - cibles.size, 'Demandes à clé fixe, sur une route déjà reliée', 'api/src/produit/chub-catalogue.mjs'],
     coeur: [coeur.length, 'Demandes du cœur BPM et de l’interface (fiches du Tome 0)', 'api/src/produit/chub-catalogue.mjs'],
     transverses: [CHUB_CATALOGUE.length - coeur.length, 'Autres demandes : socle, administration, noyau, services, applications', 'api/src/produit/chub-catalogue.mjs'],
@@ -156,12 +158,12 @@ export async function releverLeCode() {
     modules: [SOCLE_MODULES.length, 'Modules du serveur', 'api/src/modules/index.mjs'],
     routesApi: [Object.values(routesApi).reduce((n, l) => n + (Array.isArray(l) ? l.length : Object.keys(l).length), 0), 'Routes de l’API au contrat', 'api/test/contrat/routes-api.json'],
     exportsSite: [sommeDesTailles(contrat('interface-site.json')), 'Exports du grand noyau au contrat', 'api/test/contrat/interface-site.json'],
-    erreurs: [Object.keys(ERROR_HTTP).length, 'Codes d’erreur', 'api/src/moteur/m_erreurs.mjs'],
+    erreurs: [Object.keys(ERROR_HTTP).length, 'Codes d’erreur', 'm_moteur/api/m_errors.mjs'],
     metriques: [metriques.length, 'Métriques bpm.*', 'api/src/modules/mon-projet-de-vie/metrics.mjs'],
     metriquesParDefaut: [DEFAULT_DASHBOARD.flatMap((s) => s.metrics).length, 'Métriques du tableau de bord par défaut', 'api/src/modules/mon-projet-de-vie/metrics.mjs'],
     variables: [variables.length, 'Variables sources des métriques', 'api/src/modules/'],
-    pages: [SEMANTIC_PAGES.length, 'Pages sémantiques de /forecast', 'shared/moteur/m_cibles.mjs'],
-    classe3: [CHAMPS_CLASSE_3.length ?? CHAMPS_CLASSE_3.size, 'Champs de classe 3', 'shared/moteur/m_flux.mjs'],
+    pages: [SEMANTIC_PAGES.length, 'Pages sémantiques de /forecast', 'm_moteur/shared/m_targets.mjs'],
+    classe3: [CHAMPS_CLASSE_3.length ?? CHAMPS_CLASSE_3.size, 'Champs de classe 3', 'm_moteur/shared/m_flows.mjs'],
     saisies: [Object.keys(SAISIES_PRODUIT).length, 'Champs saisis', 'api/src/produit/saisies.mjs'],
     champs: [Object.keys(CHAMPS_PRODUIT).length, 'Champs affichés', 'api/src/produit/champs.mjs'],
     identifiantsExt: [ext.length + 1, 'Identifiants M_EXT_ (bus M_EXT_sql compris)', 'api/src, base-de-donnees, shared'],
@@ -181,18 +183,18 @@ export async function releverLeCode() {
     proceduresSections: [AVEC_TABLES.reduce((n, f) => n - base[cleProcedures(f)], base.procedures - base.proceduresFn), 'dont procédures des cinq sections', 'base neuve'],
     proceduresFn: [base.proceduresFn, 'dont procédures du financement (FN)', 'base neuve'],
     ...Object.fromEntries(AVEC_TABLES.map((f) => [cleProcedures(f), [base[cleProcedures(f)], `dont procédures de ${f.libelle} (${f.section.prefix})`, 'base neuve']])),
-    lectures: [base.lectures, 'Lectures nommées (M_lectures)', 'base neuve'],
+    lectures: [base.lectures, 'Lectures nommées (M_readings)', 'base neuve'],
     lecturesDirectes: [base.lecturesDirectes, 'dont lectures sans procédure', 'base neuve'],
-    formules: [base.formules, 'Formules (M_formules)', 'base neuve'],
-    reglages: [base.reglages, 'Réglages (M_reglages)', 'base neuve'],
-    listes: [base.listes, 'Lignes de listes (M_listes)', 'base neuve'],
-    etats: [base.etats, 'États (M_etats)', 'base neuve'],
+    formules: [base.formules, 'Formules (M_formulas)', 'base neuve'],
+    reglages: [base.reglages, 'Réglages (M_settings)', 'base neuve'],
+    listes: [base.listes, 'Lignes de listes (M_lists)', 'base neuve'],
+    etats: [base.etats, 'États (M_states)', 'base neuve'],
     transitions: [base.transitions, 'Transitions (M_transitions)', 'base neuve'],
     diagnostics: [base.diagnostics, 'Diagnostics (M_diagnostics)', 'base neuve'],
-    traitements: [base.traitements, 'Modèles de traitement (M_traitements)', 'base neuve'],
+    traitements: [base.traitements, 'Modèles de traitement (M_treatments)', 'base neuve'],
   };
   for (const [code, d] of Object.entries(SOUS_TYPES_PILOTAGE)) {
-    faits[`classe${code}`] = [d.champs.length, `Champs de classe ${code}`, 'shared/moteur/m_flux.mjs'];
+    faits[`classe${code}`] = [d.champs.length, `Champs de classe ${code}`, 'm_moteur/shared/m_flows.mjs'];
   }
   return {
     faits,
@@ -257,8 +259,8 @@ export const REGLES = [
   regle('proceduresSections', '#procédures sur les 5 sections'),
   regle('proceduresFn', '#procédures de la zone'),
   ...['b', 'c', 'd', 'e', 'f'].map((s) => ({ fait: `classe4${s}`, motif: `4${s} — N clés`, expression: new RegExp(`\`4${s}\` \\(\`\\w+\` — (\\d+) clés\\)`, 'g') })),
-  ...[['collections', 'M_tables'], ['formules', 'M_formules'], ['reglages', 'M_reglages'], ['listes', 'M_listes'], ['diagnostics', 'M_diagnostics'],
-    ['traitements', 'M_traitements'], ['lectures', 'M_lectures'], ['interfaces', 'M_interfaces']]
+  ...[['collections', 'M_tables'], ['formules', 'M_formulas'], ['reglages', 'M_settings'], ['listes', 'M_lists'], ['diagnostics', 'M_diagnostics'],
+    ['traitements', 'M_treatments'], ['lectures', 'M_readings'], ['interfaces', 'M_interfaces']]
     .map(([fait, table]) => ({ fait, motif: `| \`${table}\` | N |`, expression: new RegExp(`^\\| \`${table}\` \\| (\\d+) \\|`, 'gm') })),
 ];
 

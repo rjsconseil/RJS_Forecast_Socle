@@ -9,7 +9,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { empaqueterTousLesMoteurs } from '../../scripts/empaqueter-moteurs.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('packaging autonome : @rjs/moteur-site et @rjs/moteur-financement sortent séparément et tournent sur PG 17 vierge', async (t) => {
   const horsDepot = mkdtempSync(join(tmpdir(), 'rjs-pkg-moteurs-'));
@@ -67,8 +67,8 @@ test('packaging autonome : @rjs/moteur-site et @rjs/moteur-financement sortent s
   }
 
   // 3. Exécution réelle du paquet @rjs/moteur-site extrait hors dépôt (installation autonome sur schéma vierge + désinstallation).
-  const siteAutonome = await import(pathToFileURL(join(site.dir, 'base-de-donnees/moteur/m_autonome.mjs')).href);
-  const siteManifeste = await import(pathToFileURL(join(site.dir, 'api/src/moteur/m_manifeste_moteur.mjs')).href);
+  const siteAutonome = await import(pathToFileURL(join(site.dir, 'm_moteur/base-de-donnees/m_standalone.mjs')).href);
+  const siteManifeste = await import(pathToFileURL(join(site.dir, 'm_moteur/api/m_engine_manifest.mjs')).href);
   assert.equal(siteManifeste.M_ENGINE_VERSION, site.manifest.version);
 
   const schemaSite = `pkg_site_${Date.now().toString(36)}`;
@@ -76,13 +76,13 @@ test('packaging autonome : @rjs/moteur-site et @rjs/moteur-financement sortent s
   const baseSiteUrl = new URL(process.env.SOCLE_PG_URL_ESSAIS);
   baseSiteUrl.searchParams.set('options', `-c search_path=${schemaSite}`);
   try {
-    const instSite = await siteAutonome.m_installerAutonome(baseSiteUrl.toString(), {
+    const instSite = await siteAutonome.m_installStandalone(baseSiteUrl.toString(), {
       modules: [],
       organes: [],
       reglages: [{ cle: 'app.seuil', valeur: 42, type: 'integer', portee: 'global' }],
     });
     assert.ok(instSite.version, 'version installée par le paquet autonome @rjs/moteur-site');
-    const retrait = await siteAutonome.m_desinstallerAutonome(baseSiteUrl.toString(), { conserverDonnees: false });
+    const retrait = await siteAutonome.m_uninstallStandalone(baseSiteUrl.toString(), { conserverDonnees: false });
     assert.equal(retrait.desinstalle, true);
   } finally {
     await pool.query(`DROP SCHEMA IF EXISTS "${schemaSite}" CASCADE`).catch(() => {});

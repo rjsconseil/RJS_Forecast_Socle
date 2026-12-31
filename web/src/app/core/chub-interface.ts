@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { SEMANTIC_PAGES } from '../../../../shared/moteur/m_cibles.mjs';
+import { SEMANTIC_PAGES } from '../../../../m_moteur/shared/m_targets.mjs';
 import { ChubClient } from '../chub/chub-client.service';
 import { adresseDAccueil } from './apparence';
 import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';

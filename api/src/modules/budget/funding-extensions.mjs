@@ -1,8 +1,8 @@
 // Extensions du financement des projets — middleware Budget (niveau 2) : gardes des écritures, rattachement d'une
 // tâche, retour au budget de vie à la complétion d'une tâche, validation d'un règlement.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { objectsWith } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { objectsWith } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { isActiveReturn, isTriggeredReturn } from '../financement/api.mjs';
 import { estTacheTerminee, taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';

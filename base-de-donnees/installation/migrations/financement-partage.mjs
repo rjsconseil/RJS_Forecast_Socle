@@ -4,7 +4,7 @@
 //   dépassements dans M_envelope_overruns, tous marqués `shared`. Chaque ligne reprise garde son numéro et change de préfixe.
 import { colonnes, existe } from './introspection.mjs';
 import { reprendre } from './budget-partage.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 
 const repris = (vers, de, expression) => `regexp_replace(${expression}, '^${de}_', '${vers}_')`;
 const membre = (colonne) => repris('bpa', 'fme', `a.${q(colonne)}`);
@@ -64,9 +64,9 @@ async function executerFinancementPartage({ ancienne, neuve }) {
     FROM "FB_projets" a`, [retirees]);
   financementPartage.FB_projets = (await neuve.query(`INSERT INTO "FB_projets" (${gardees.map(q).join(', ')})
     SELECT ${gardees.map(q).join(', ')} FROM jsonb_populate_recordset(NULL::"FB_projets", $1::jsonb)`, [projets])).rowCount;
-  await neuve.query(`UPDATE "M_objet_meta" SET null_fields = ARRAY(SELECT c FROM unnest(null_fields) AS c WHERE c <> ALL($1::text[]))
+  await neuve.query(`UPDATE "M_object_meta" SET null_fields = ARRAY(SELECT c FROM unnest(null_fields) AS c WHERE c <> ALL($1::text[]))
     WHERE table_name = 'FB_projets' AND null_fields && $1::text[]`, [retirees]);
-  await neuve.query(`DELETE FROM "M_objet_meta" WHERE table_name = 'FB_depassements'`);
+  await neuve.query(`DELETE FROM "M_object_meta" WHERE table_name = 'FB_depassements'`);
 
   // Une demande déjà traitée, rejouée, rend la même réponse avec le nouvel identifiant.
   if (await existe(neuve, 'SY_creation_requests')) {

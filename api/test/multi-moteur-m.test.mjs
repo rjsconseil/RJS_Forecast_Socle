@@ -1,8 +1,8 @@
 // Essais PostgreSQL 17 bout-en-bout du Lot 0A (MOTEUR-02) :
 //   1. Support natif multi-schéma dans le moteur M_ (`M_tables.schema_name`) : un moteur M_ installé sur
 //      un schéma "Program" pilote à la fois "Program"."PRG_*" et "Operations"."EP_*" (FK inter-schémas,
-//      M_objet_meta, triggers M_versions O(1), triggers SQL M_transitions, graphe SQL M_FUNC_graphe_sql,
-//      procédure de calcul PROC_EP_INC_synthese, vues M_VIEW_orphelins/M_VIEW_garanties et désinstallation 2 temps).
+//      M_object_meta, triggers M_versions O(1), triggers SQL M_transitions, graphe SQL M_FUNC_sql_graph,
+//      procédure de calcul PROC_EP_INC_synthese, vues M_VIEW_orphans/M_VIEW_guarantees et désinstallation 2 temps).
 //   2. Architecture multi-moteur derrière l'unique goulet CHUB : Moteur 1 (auth/SSO unique + métier) et
 //      Moteur 2 (programme + exploitation, zéro SY_users) partagent 1 seul createHttpHandler, 1 seule session
 //      SSO HttpOnly, 1 seul flux SSE /api/chub/flux, 1 seul /api/health, /api/admin/runtime et /metrics.
@@ -12,12 +12,12 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { m_desinstallerAutonome, m_installerAutonome, m_urlAvecSchema } from '../../base-de-donnees/moteur/m_autonome.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
+import { adresseDesEssais, ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { m_uninstallStandalone, m_installStandalone, m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { normaliserFiche } from '../../shared/moteur/m_inscriptions.mjs';
+import { normaliserFiche } from '../../m_moteur/shared/m_registrations.mjs';
 
 const PG_URL = adresseDesEssais();
 
@@ -94,7 +94,7 @@ function creerModulesSuiteExploitation(schemaOperations) {
     setup({ om, stateOf }) {
       return {
         list: (ctx) => om.list(stateOf(ctx), 'deliverable'),
-        create: (ctx, input) => om.M_EXT_L_muter('programme.deliverable.create', ctx, input, {
+        create: (ctx, input) => om.M_EXT_L_mutate('programme.deliverable.create', ctx, input, {
           kind: 'deliverable',
           mode: 'create',
           fields: {
@@ -187,7 +187,7 @@ function creerModulesSuiteExploitation(schemaOperations) {
     setup({ om, stateOf }) {
       return {
         list: (ctx) => om.list(stateOf(ctx), 'incident'),
-        create: (ctx, input) => om.M_EXT_L_muter('exploitation.incident.create', ctx, input, {
+        create: (ctx, input) => om.M_EXT_L_mutate('exploitation.incident.create', ctx, input, {
           kind: 'incident',
           mode: 'create',
           fields: {
@@ -199,7 +199,7 @@ function creerModulesSuiteExploitation(schemaOperations) {
           },
           apres: (_tx, obj) => ({ incidentId: obj.id, incident: obj }),
         }),
-        transition: (ctx, id, input) => om.M_EXT_L_muter('exploitation.incident.status', ctx, input, {
+        transition: (ctx, id, input) => om.M_EXT_L_mutate('exploitation.incident.status', ctx, input, {
           kind: 'incident',
           mode: 'update',
           id,
@@ -267,12 +267,12 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       FROM "${schOperations}"."EP_INC_incidents"
       WHERE user_id = profil
     $$;
-    CALL "M_PROC_declarer_procedure"('EP', 'INC_synthese', 1, 'exp.sql', 'exp.synthese');
+    CALL "M_PROC_declare_procedure"('EP', 'INC_synthese', 1, 'exp.sql', 'exp.synthese');
   `;
 
   try {
     // 1. Installation multi-schéma autonome.
-    const inst = await m_installerAutonome(PG_URL, {
+    const inst = await m_installStandalone(PG_URL, {
       schema: schProgram,
       modules,
       etats,
@@ -284,14 +284,14 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
     assert.deepEqual(inst.schemasSecondaires, [schOperations]);
 
     // Vérification physique des tables et de M_tables.schema_name.
-    const urlProg = m_urlAvecSchema(PG_URL, schProgram);
+    const urlProg = m_urlWithSchema(PG_URL, schProgram);
     const { rows: mtRows } = await execSql(urlProg, `SELECT table_name, schema_name FROM "M_tables" WHERE table_name IN ('PRG_deliverables', 'EP_INC_incidents') ORDER BY table_name`);
     assert.deepEqual(mtRows, [
       { table_name: 'EP_INC_incidents', schema_name: schOperations },
       { table_name: 'PRG_deliverables', schema_name: null },
     ]);
 
-    // Le graphe SQL M_FUNC_graphe_sql a découvert la table secondaire EP_INC_incidents dans tablesVersionnees !
+    // Le graphe SQL M_FUNC_sql_graph a découvert la table secondaire EP_INC_incidents dans tablesVersionnees !
     const { rows: [procRow] } = await execSql(urlProg, `SELECT "tablesLues", "tablesVersionnees" FROM "M_procedures" WHERE nom = 'PROC_EP_INC_synthese'`);
     assert.ok(procRow.tablesLues.includes('EP_INC_incidents'), `tablesLues doit inclure EP_INC_incidents : ${JSON.stringify(procRow.tablesLues)}`);
     assert.ok(procRow.tablesVersionnees.includes('EP_INC_incidents'), `tablesVersionnees doit inclure EP_INC_incidents`);
@@ -324,7 +324,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       });
       assert.ok(inc.incidentId.startsWith('inc_'));
 
-      // Vérifie le stockage physique dans les deux schémas + M_objet_meta (champ explicitement null préservé).
+      // Vérifie le stockage physique dans les deux schémas + M_object_meta (champ explicitement null préservé).
       const { rows: [physLiv] } = await execSql(PG_URL, `SELECT id, code FROM "${schProgram}"."PRG_deliverables" WHERE id = $1`, [liv.deliverableId]);
       const { rows: [physInc] } = await execSql(PG_URL, `SELECT id, title, "deliverableId" FROM "${schOperations}"."EP_INC_incidents" WHERE id = $1`, [inc.incidentId]);
       assert.equal(physLiv.code, 'RJSF-ME-01');
@@ -389,17 +389,17 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
       assert.equal(p3.issue, 'recalcule', 'M_versions O(1) doit invalider le cache après UPDATE SQL direct sur le schéma secondaire');
       assert.deepEqual(p3.data, [{ id: 'synthese', total: 1, ouverts: 0 }]);
 
-      // M_VIEW_orphelins & M_VIEW_garanties couvrent les 2 schémas.
-      const { rows: orphelins } = await execSql(urlProg, `SELECT * FROM "M_VIEW_orphelins"`);
+      // M_VIEW_orphans & M_VIEW_guarantees couvrent les 2 schémas.
+      const { rows: orphelins } = await execSql(urlProg, `SELECT * FROM "M_VIEW_orphans"`);
       assert.equal(orphelins.length, 0);
-      const { rows: garanties } = await execSql(urlProg, `SELECT "table", garantie, validee FROM "M_VIEW_garanties" WHERE "table" = 'EP_INC_incidents'`);
+      const { rows: garanties } = await execSql(urlProg, `SELECT "table", garantie, validee FROM "M_VIEW_guarantees" WHERE "table" = 'EP_INC_incidents'`);
       assert.ok(garanties.some((g) => g.garantie === 'fk_EP_INC_incidents_deliverableId' && g.validee));
     } finally {
       await socle.close();
     }
 
     // 5. Désinstallation 2 temps multi-schéma (`data: false` conserve les 2 schémas, `restaurerCode: true` restaure, `data: true` supprime tout).
-    const retraitCode = await m_desinstallerAutonome(urlProg, { data: false });
+    const retraitCode = await m_uninstallStandalone(urlProg, { data: false });
     assert.equal(retraitCode.desinstalle, true);
     assert.equal(retraitCode.schemaSupprime, false);
     const { rows: [encoreLa] } = await execSql(PG_URL, `SELECT count(*)::int AS n FROM "${schOperations}"."EP_INC_incidents"`);
@@ -413,7 +413,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
     assert.equal(trigsRestants.length, 0, 'data: false doit retirer les triggers M_TRIG_* du schéma secondaire');
 
     // Restauration du code sur données conservées.
-    const restaure = await m_installerAutonome(PG_URL, {
+    const restaure = await m_installStandalone(PG_URL, {
       schema: schProgram,
       modules,
       etats,
@@ -425,7 +425,7 @@ test('multi-schéma M_ · un moteur installé sur "Program" pilote "Program"."PR
     assert.equal(restaure.restaure, true);
 
     // Retrait complet `data: true` : retire tables + schémas Program ET Operations sans CASCADE.
-    const retraitTotal = await m_desinstallerAutonome(urlProg, { data: true });
+    const retraitTotal = await m_uninstallStandalone(urlProg, { data: true });
     assert.equal(retraitTotal.desinstalle, true);
     assert.equal(retraitTotal.schemaSupprime, true);
     assert.deepEqual(retraitTotal.schemasSecondairesSupprimes, [schOperations]);
@@ -451,11 +451,11 @@ test('multi-moteur CHUB · Moteur 1 (Forecast réel + SSO) + Moteur 2 (Program +
   let server = null;
 
   try {
-    await m_installerAutonome(PG_URL, { schema: schProgram, modules: modsExp });
+    await m_installStandalone(PG_URL, { schema: schProgram, modules: modsExp });
 
     socleMain = await createSocle({ pgUrl: essaiMain.url, modules: SOCLE_MODULES });
     // Simule également l'usage d'une URL dédiée (sharding physique prêt à basculer vers un autre serveur PG).
-    socleExp = await createSocle({ pgUrl: m_urlAvecSchema(PG_URL, schProgram), modules: modsExp });
+    socleExp = await createSocle({ pgUrl: m_urlWithSchema(PG_URL, schProgram), modules: modsExp });
 
     const schMain = socleMain.store.engine.defaultSchema;
     assert.notEqual(socleMain.store.engine.notifyChannel, socleExp.store.engine.notifyChannel);

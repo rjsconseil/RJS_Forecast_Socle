@@ -4,10 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle } from './helpers.mjs';
-import { euros } from '../src/moteur/m_reglages/m_format_chiffres.mjs';
-import { seuilEnVigueur } from '../src/moteur/m_reglages/m_seuils.mjs';
-import { listeSysteme } from '../src/moteur/m_reglages/m_listes_systeme.mjs';
-import { calcul } from '../src/moteur/m_reglages/m_calculs.mjs';
+import { euros } from '../../m_moteur/api/m_settings/m_number_format.mjs';
+import { seuilEnVigueur } from '../../m_moteur/api/m_settings/m_thresholds.mjs';
+import { listeSysteme } from '../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { calcul } from '../../m_moteur/api/m_settings/m_calculations.mjs';
 
 test('tables vivantes scopées par instance socle : aucune contamination entre deux instances parallèles', async () => {
   const [{ socle: a }, { socle: b }] = await Promise.all([makeSocle(), makeSocle()]);

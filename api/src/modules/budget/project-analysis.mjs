@@ -1,7 +1,7 @@
-import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { DomainError } from '../../moteur/m_erreurs.mjs';
-import { objectById, tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { check } from '../../../../m_moteur/api/m_objects/m_inspector.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { DomainError } from '../../../../m_moteur/api/m_errors.mjs';
+import { objectById, tous } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 import { sommesDe } from './lectures.mjs';
 import { budgetLines, sourceOf } from './lines.mjs';
 import { toEuros } from './views.mjs';

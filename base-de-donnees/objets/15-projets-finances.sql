@@ -1,6 +1,6 @@
 -- Projets financés par le budget de vie (section Mes projets, MP_).
 
-CALL "M_PROC_declarer_traitement"(
+CALL "M_PROC_declare_treatment"(
   'FUNC_MP_vie_synthese',
   'profil text, jour date',
   $$TABLE (id text, "projectCount" integer, "fundedCount" integer, "deficitCount" integer, "allocatedCents" bigint,
@@ -89,7 +89,7 @@ LANGUAGE sql STABLE AS $$
     SELECT b.id, b."periodKey", coalesce(sum(i."projectMoveCents"), 0)::bigint AS cents
     FROM b
     LEFT JOIN "FUNC_MP_imputations"(profil) i ON i."budgetId" = b.id AND i."effectiveFundingSource" = 'cycle'
-     AND "M_FUNC_dans_periode"(i."effectiveAccountingDate", b."periodStart", b."periodEnd")
+     AND "M_FUNC_in_period"(i."effectiveAccountingDate", b."periodStart", b."periodEnd")
     GROUP BY b.id, b."periodKey"
   )
   SELECT r.id || '|' || r."periodKey", r.id, r."periodKey", r.cents FROM r
@@ -99,5 +99,5 @@ LANGUAGE sql STABLE AS $$
   FROM p
   ORDER BY 1 $$;
 
-CALL "M_PROC_declarer_procedure"('MP', 'vie_synthese', 10, '15-projets-finances.sql', p_lecture => 'vieSynthese');
-CALL "M_PROC_declarer_procedure"('MP', 'vie_financement', 20, '15-projets-finances.sql', p_lecture => 'vieFinancement');
+CALL "M_PROC_declare_procedure"('MP', 'vie_synthese', 10, '15-projets-finances.sql', p_lecture => 'vieSynthese');
+CALL "M_PROC_declare_procedure"('MP', 'vie_financement', 20, '15-projets-finances.sql', p_lecture => 'vieFinancement');

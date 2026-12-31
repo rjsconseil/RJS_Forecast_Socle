@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/produit/champs.mjs';
-import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
+import { classifyOperand, hasAmountArithmetic, memberDefinition, pipedOperands, scan } from '../../m_moteur/api/m_services/m_introspection/m_screen_control.mjs';
 import { verify } from '../../scripts/controle-calculs.mjs';
 import { makeSocle } from './helpers.mjs';
 
@@ -126,7 +126,7 @@ test('contrôle des noms : titres des chiffres par le pipe chiffre, noms d’ori
   assert.equal(cleDuTitre({ champ: null, cles: ['budget.prevu', 'champ.plannedCents'] }), null);
   assert.match(verifier([...releve, ...Array.from({ length: plafond() + 1 - releve.length }, () => ({}))])[0], /plus que le plafond/);
   // Un calcul déclaré par une application autonome (chargée dans le même processus) ne change pas les noms du site.
-  const { declarerCalculDApplication } = await import('../src/moteur/m_reglages/m_calculs.mjs');
+  const { declarerCalculDApplication } = await import('../../m_moteur/api/m_settings/m_calculations.mjs');
   declarerCalculDApplication({ key: 'aa.essainoms.ecart', label: 'Écart d’essai', description: 'Essai.', formule: 'a - b', entrees: { a: { label: 'A' }, b: { label: 'B' } } });
   assert.equal(nomsDOrigine()['aa.essainoms.ecart'], undefined);
   assert.deepEqual(verifier(releve), []);
@@ -150,6 +150,6 @@ test('calculs du site : le site évalue les formules en vigueur du registre, ave
   assert.deepEqual(lu(), { key: 'financement.enveloppeAugmentee', formule: 'siInconnu(enveloppe, 0) + ajout', decimales: 0, unite: 'EUR', entrees: ['enveloppe', 'ajout'] });
   await admin.setParameter('calcul.financement.enveloppeAugmentee', { value: 'enveloppe + ajout', expectedRevision: 0 });
   assert.equal(lu().formule, 'enveloppe + ajout', 'la formule réglée est servie au site');
-  const { reinitialiserCalculs } = await import('../src/moteur/m_reglages/m_calculs.mjs');
+  const { reinitialiserCalculs } = await import('../../m_moteur/api/m_settings/m_calculations.mjs');
   reinitialiserCalculs();
 });

@@ -166,7 +166,7 @@ RETURNS TABLE (
   FROM note n
   ORDER BY n.is_local DESC, n.code, n.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'EXP_synthese', 1, 'exp-moteur2.sql', 'epExpSynthese');
+CALL "M_PROC_declare_procedure"('EP', 'EXP_synthese', 1, 'exp-moteur2.sql', 'epExpSynthese');
 
 -- 2. État MCO détaillé par instance : RPO effectif (heures), taux de réussite des nuits sur 30 j, rituels & rotations de secrets.
 CREATE OR REPLACE FUNCTION "FUNC_EP_MCO_etat"(profil text, jour date)
@@ -245,7 +245,7 @@ RETURNS TABLE (
   FROM base b, ref_ts
   ORDER BY b.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat');
+CALL "M_PROC_declare_procedure"('EP', 'MCO_etat', 2, 'exp-moteur2.sql', 'epMcoEtat');
 
 -- 3. Statistiques Incidents & Couverture des 12 runbooks I-01 à I-12 (par instance + agrégat 'global').
 CREATE OR REPLACE FUNCTION "FUNC_EP_INC_statistiques"(profil text, jour date)
@@ -340,4 +340,4 @@ RETURNS TABLE (
   FROM tous x
   ORDER BY x.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'INC_statistiques', 3, 'exp-moteur2.sql', 'epIncStatistiques');
+CALL "M_PROC_declare_procedure"('EP', 'INC_statistiques', 3, 'exp-moteur2.sql', 'epIncStatistiques');

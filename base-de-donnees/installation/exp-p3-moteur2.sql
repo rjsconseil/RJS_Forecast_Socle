@@ -328,7 +328,7 @@ RETURNS TABLE (
   WHERE inst.user_id = profil
   ORDER BY inst.id, rel.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'DST_compatibilite', 20, 'exp-p3-moteur2.sql', 'epDstCompatibilite');
+CALL "M_PROC_declare_procedure"('EP', 'DST_compatibilite', 20, 'exp-p3-moteur2.sql', 'epDstCompatibilite');
 
 -- 2. Matrice Flotte complète Instances × Applications N3 (PROC_EP_DST_matrice_flotte, lecture `epDstMatriceFlotte`).
 CREATE OR REPLACE FUNCTION "FUNC_EP_DST_matrice_flotte"(profil text, jour date)
@@ -398,4 +398,4 @@ RETURNS TABLE (
   WHERE inst.user_id = profil AND pkg.user_id = profil
   ORDER BY coalesce(inst."isLocal", false) DESC, inst.code, pkg."appId", inst.id, pkg.id
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'DST_matrice_flotte', 21, 'exp-p3-moteur2.sql', 'epDstMatriceFlotte');
+CALL "M_PROC_declare_procedure"('EP', 'DST_matrice_flotte', 21, 'exp-p3-moteur2.sql', 'epDstMatriceFlotte');

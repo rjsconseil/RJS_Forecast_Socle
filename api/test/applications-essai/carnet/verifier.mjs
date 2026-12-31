@@ -1,9 +1,9 @@
 // Lancé par `applications-inscription.test.mjs`, avec la fiche du carnet dans `SOCLE_APPLICATIONS_ESSAI` : installe une base
 // d'essai, sert le site, parle au CHUB, et écrit en JSON ce qu'il a vu.
 import { createServer } from 'node:http';
-import { createChubClient } from '../../../src/moteur/m_services/m_chub_client.mjs';
-import { createHttpHandler } from '../../../src/moteur/m_services/m_http.mjs';
-import { SECTION_LIST } from '../../../src/moteur/m_services/m_sections.mjs';
+import { createChubClient } from '../../../../m_moteur/api/m_services/m_chub_client.mjs';
+import { createHttpHandler } from '../../../../m_moteur/api/m_services/m_http.mjs';
+import { SECTION_LIST } from '../../../../m_moteur/api/m_services/m_sections.mjs';
 import { CHAMPS_PRODUIT } from '../../../src/produit/champs.mjs';
 import { CHUB_CATALOGUE } from '../../../src/produit/chub-catalogue.mjs';
 import { SAISIES_PRODUIT } from '../../../src/produit/saisies.mjs';
@@ -31,10 +31,10 @@ const lignes = (texte) => sqlEssai(pgUrl, texte);
 const vu = {
   base: {
     table: (await lignes(`SELECT table_name FROM "M_tables" WHERE collection = 'visites'`))[0]?.table_name,
-    etats: (await lignes(`SELECT code FROM "M_etats" WHERE "table" = 'CS_visites' ORDER BY ordre`)).map((l) => l.code),
+    etats: (await lignes(`SELECT code FROM "M_states" WHERE "table" = 'CS_visites' ORDER BY ordre`)).map((l) => l.code),
     procedures: (await lignes(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = current_schema()::regnamespace AND p.proname LIKE 'PROC\\_CS\\_%' ORDER BY p.proname`)).map((l) => l.proname),
     interface: (await lignes(`SELECT id, code FROM "M_interfaces" WHERE id = 90`))[0],
-    formule: (await lignes(`SELECT formule FROM "M_formules" WHERE cle = 'carnet.resteACharge' AND origine`))[0]?.formule,
+    formule: (await lignes(`SELECT formule FROM "M_formulas" WHERE cle = 'carnet.resteACharge' AND origine`))[0]?.formule,
   },
   visites: donnees.visites.map(({ praticien, aVenir, resteAChargeCents }) => ({ praticien, aVenir, resteAChargeCents })),
   demandes: CHUB_CATALOGUE.filter((d) => d.acteur === 'carnet').map((d) => d.demande),

@@ -2,7 +2,7 @@
 // partagé est tenu à plusieurs : ses participants, leur clé de répartition, qui paie, qui verse, qui rembourse. Ses lignes
 // vivent dans les mêmes tables que le budget de vie et les budgets de projet, avec `shared` à vrai.
 // Une liste sans table décrit le vocabulaire du contrat : elle se déduit de plusieurs colonnes (sens, statut, `skipped`).
-import { m_etat as etat } from '../moteur/m_etats.mjs';
+import { m_state as etat } from '../../m_moteur/shared/m_states.mjs';
 
 const liste = (cleListe, entite, tables, valeurs) => Object.freeze({
   cleListe, entite, listeSysteme: null,

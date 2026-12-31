@@ -1,8 +1,8 @@
 // Photos à date. Une photo recopie les lignes que la base vient de calculer ; la clôture d'un cycle, tenue par le middleware
 // Budget, en laisse une aussi. Celle d'un conseil de famille garde en plus ce qui s'y est dit : sa note en est le compte rendu.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { date, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { date, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { ETATS, LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 
 const VIDE = { ordre: null, prevuCents: null, engageCents: null, regleCents: null, plafondCents: null, soldeCents: null };

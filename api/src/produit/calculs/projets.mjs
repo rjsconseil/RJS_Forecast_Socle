@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Mes projets : avancement, temps passé et suivi des projets hors financement.
 // Les calculs d'enveloppes, parts, dépassements et abandon vivent dans la famille Financement (financement.mjs).
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { TEMPS_DE_TACHE } from './formes.mjs';
 
 const F = 'Mes projets';

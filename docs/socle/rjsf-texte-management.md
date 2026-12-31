@@ -11,7 +11,7 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 
 | Où | Quoi |
 |---|---|
-| `api/src/moteur/m_services/m_texte/` | serveur : `m_index.mjs` (porte d'entrée), `m_catalogue.mjs` (textes en vigueur), `m_situations.mjs` (inventaire et moteur des situations), `m_contenus.mjs` (contenu standard et forks des interfaces), `m_sources.mjs`, `m_paquets.mjs`, `m_cles_historiques.mjs` ; moteur pur partagé avec le site dans `shared/moteur/m_texte.mjs` |
+| `m_moteur/api/m_services/m_text/` | serveur : `m_index.mjs` (porte d'entrée), `m_catalog.mjs` (textes en vigueur), `m_situations.mjs` (inventaire et moteur des situations), `m_contents.mjs` (contenu standard et forks des interfaces), `m_sources.mjs`, `m_bundles.mjs`, `m_legacy_keys.mjs` ; moteur pur partagé avec le site dans `m_moteur/shared/m_text.mjs` |
 | `api/src/produit/textes/contenus/standard/` & `shared/rjsf-texte/dictionnaire-du-socle.json` | le **contenu standard** commun à toutes les interfaces (`mon-projet-de-vie` étant l'interface standard, BPM-Astra ayant été supprimée) : `textes-du-site.json` (catalogue), `ambiguites.json`, et le dictionnaire d'origine `shared/rjsf-texte/dictionnaire-du-socle.json` (29 termes `TS_*`) |
 | `api/src/produit/textes/contenus/<interface>/` | le **fork** de chacune des 6 interfaces (`mon-projet-de-vie/`, `famille/`, `financement/`, `programme/`, `exploitation/`, `forge/`) : `textes-du-site.json` (textes propres et textes standard réécrits), `dictionnaire-du-socle.json` (termes `TS_` réécrits) |
 | `web/src/app/core/rjsf-texte/` | `textes-initiaux.site.json` : les textes que le cadre du site nomme, embarqués à l’ouverture. L’API fournit ensuite les textes en vigueur de l’interface ouverte. `textes-du-site.site.json` (tout le catalogue) est chargé à la demande pour les sources et le secours. `npm run textes:site` régénère les deux fichiers. |
@@ -27,7 +27,7 @@ pilotage (Calculs de base, Formats et listes, Paramètres du site, Vocabulaire, 
 ## Contenu standard et forks des interfaces
 
 Le site a **une interface standard**, `mon-projet-de-vie` (`id = 2`, `role: 'standard'`, BPM-Astra ayant été supprimée), et **5 interfaces spécifiques** (`famille`, `financement`, `programme`, `exploitation`, `forge`).
-Le **moteur est unique** (`shared/moteur/m_texte.mjs`, le même au serveur et au site) ; le **contenu** est rangé par interface dans `api/src/produit/textes/contenus/` :
+Le **moteur est unique** (`m_moteur/shared/m_text.mjs`, le même au serveur et au site) ; le **contenu** est rangé par interface dans `api/src/produit/textes/contenus/` :
 
 - `api/src/produit/textes/contenus/standard/` porte le contenu commun de référence du site (complété par le dictionnaire `shared/rjsf-texte/dictionnaire-du-socle.json`).
 - `api/src/produit/textes/contenus/<interface>/` est le **fork** d'une interface (6 dossiers d'interfaces enregistrés). Comme un fork Git, il part de **tout** le contenu standard et ne garde que ce qui diffère : ses textes propres (clés absentes du standard, ex. `libelle.mpv.*`) et les textes et mots du dictionnaire qu'il réécrit (même clé). Un fork ne recopie jamais le standard (test `api/test/contenus-des-interfaces.test.mjs`).
@@ -145,7 +145,7 @@ champs. Un texte à valeurs qu'aucun appel n'atteint est compté (`valeursSansAp
 
 ## Garanties
 
-- **Un seul moteur** : `shared/moteur/m_texte.mjs` est pur ; le site l'importe tel quel. Le serveur et le site écrivent la même phrase.
+- **Un seul moteur** : `m_moteur/shared/m_text.mjs` est pur ; le site l'importe tel quel. Le serveur et le site écrivent la même phrase.
 - **Un texte réglé** ne peut employer que les valeurs de son texte d'origine, des termes qui existent et des formes connues.
 - **Un terme employé** par une phrase d'origine peut être renommé, pas retiré.
 - **Clés génériques figées** : un terme garde sa clé (`TS_Poste`) quand on change sa valeur ; un réglage antérieur sans clé la retrouve par son nom, un réglage à l'ancienne clé (`poste`) la suit par `clesRenommees`.

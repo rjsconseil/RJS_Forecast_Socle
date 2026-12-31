@@ -4,7 +4,7 @@
 //   2. migrerRecusFinancement : réalignement des reçus SY_creation_requests (`dmt_` → `fnr_`, `ovr_` → `fno_`) ;
 //   3. migrerFormulesFinancement : déplacement pérenne `projets.*` → `financement.*` dans REG_*.
 import { COMPORTEMENTS_PAR_DEFAUT } from '../../schema/details.mjs';
-import { q } from '../../../api/src/moteur/m_stockage/m_tables_noms.mjs';
+import { q } from '../../../m_moteur/api/m_storage/m_table_names.mjs';
 import { CLES_FORMULES_MIGREES_DEPUIS_PROJETS } from '../../../api/src/produit/calculs/financement.mjs';
 import { FORMULES_REPRISES_PAR_FINANCEMENT } from '../../../api/src/produit/calculs/famille.mjs';
 import { colonnes, existe } from './introspection.mjs';
@@ -43,7 +43,7 @@ async function peuplerFinancement(ancienne, neuve, plan, releve) {
     const rows = lot.filter((r) => r.provenance != null).map((r) => ({ id: r.id, user_id: r.user_id, provenance: r.provenance }));
     if (!rows.length) return;
     await neuve.query(`
-      INSERT INTO "M_objet_meta" (table_name, object_id, user_id, provenance)
+      INSERT INTO "M_object_meta" (table_name, object_id, user_id, provenance)
       SELECT $1, x.id, x.user_id, x.provenance
       FROM jsonb_to_recordset($2::jsonb) AS x(id text, user_id text, provenance jsonb)
       ON CONFLICT (table_name, object_id) DO UPDATE SET user_id = excluded.user_id, provenance = excluded.provenance

@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Budget Famille (zone FB_) : les projets et leurs lots,
 // les options mises au vote, l'épargne encore libre. Le cycle et les comptes entre membres sont dans partage.mjs. La base les applique par leur nom (`@formule`, `@somme`).
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { montantSeul } from './formes.mjs';
 
 const F = 'Budget Famille';

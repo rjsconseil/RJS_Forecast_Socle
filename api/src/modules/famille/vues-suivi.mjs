@@ -1,8 +1,8 @@
 // Écrans de suivi : le récapitulatif à une date, et le calendrier du foyer. Les cycles vécus sont dans vues-cycles.mjs,
 // l'épargne dans vues-epargne.mjs.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { date } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { date } from '../../../../m_moteur/api/m_validation.mjs';
 import { LISTES_ETATS, estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { alertesEnVigueur } from './parametres.mjs';
 

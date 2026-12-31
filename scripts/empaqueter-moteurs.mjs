@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Empaqueteur autonome des deux moteurs RJS Forecast en paquets npm indépendants et hermétiques :
-//   - @rjs/moteur-site        (Moteur M_ : base-de-donnees/moteur + api/src/moteur + shared/moteur)
+//   - @rjs/moteur-site        (Moteur M_ : m_moteur/base-de-donnees + m_moteur/api + m_moteur/shared)
 //   - @rjs/moteur-financement (Moteur F_ : f_moteur/api + f_moteur/base-de-donnees + f_moteur/shared)
 //
 // Zéro code mutualisé entre les deux paquets : chaque paquet sort d'un bloc avec son package.json,
@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
-import { M_ENGINE_VERSION } from '../api/src/moteur/m_manifeste_moteur.mjs';
+import { M_ENGINE_VERSION } from '../m_moteur/api/m_engine_manifest.mjs';
 import { F_ENGINE_VERSION } from '../f_moteur/shared/f_manifest.mjs';
 
 /** Versions des deux moteurs autonomes, exposées pour l'inventaire SBOM sans multiplier les appelants directs. */
@@ -44,8 +44,8 @@ function listerFichiers(dir, acc = []) {
 
 function filtrerCopieSite(src) {
   return !src.endsWith('.DS_Store')
-    && !src.endsWith('/base-de-donnees/moteur/m_installer.mjs')
-    && !src.endsWith('/base-de-donnees/moteur/m_base_essai.mjs');
+    && !src.endsWith('/m_moteur/base-de-donnees/m_installer.mjs')
+    && !src.endsWith('/m_moteur/base-de-donnees/m_test_database.mjs');
 }
 
 function filtrerCopie(src) {
@@ -56,7 +56,7 @@ function filtrerCopie(src) {
 export function empaqueterMoteurSite(dest) {
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
-  for (const rel of ['base-de-donnees/moteur', 'api/src/moteur', 'shared/moteur']) {
+  for (const rel of ['m_moteur/base-de-donnees', 'm_moteur/api', 'm_moteur/shared']) {
     const cible = join(dest, rel);
     mkdirSync(dirname(cible), { recursive: true });
     cpSync(join(ROOT, rel), cible, { recursive: true, filter: filtrerCopieSite });
@@ -71,22 +71,22 @@ export function empaqueterMoteurSite(dest) {
     private: true,
     engines: { node: '>=22.0.0' },
     exports: {
-      '.': './api/src/moteur/m_index.mjs',
-      './autonome': './base-de-donnees/moteur/m_autonome.mjs',
-      './manifeste': './api/src/moteur/m_manifeste_moteur.mjs',
-      './http': './api/src/moteur/m_services/m_http.mjs',
-      './chub': './api/src/moteur/m_services/m_chub_bus.mjs',
-      './chub-client': './api/src/moteur/m_services/m_chub_client.mjs',
-      './chub-schemas': './api/src/moteur/m_services/m_chub_schemas.mjs',
-      './shared/*': './shared/moteur/*.mjs',
+      '.': './m_moteur/api/m_index.mjs',
+      './autonome': './m_moteur/base-de-donnees/m_standalone.mjs',
+      './manifeste': './m_moteur/api/m_engine_manifest.mjs',
+      './http': './m_moteur/api/m_services/m_http.mjs',
+      './chub': './m_moteur/api/m_services/m_chub_bus.mjs',
+      './chub-client': './m_moteur/api/m_services/m_chub_client.mjs',
+      './chub-schemas': './m_moteur/api/m_services/m_chub_schemas.mjs',
+      './shared/*': './m_moteur/shared/*.mjs',
     },
     dependencies: { pg: pgVersion },
-    files: ['base-de-donnees/moteur', 'api/src/moteur', 'shared/moteur', 'README.md'],
+    files: ['m_moteur/base-de-donnees', 'm_moteur/api', 'm_moteur/shared', 'README.md'],
   };
   writeFileSync(join(dest, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   writeFileSync(
     join(dest, 'README.md'),
-    `# @rjs/moteur-site (${M_ENGINE_VERSION})\n\nPaquet autonome du Moteur du site RJS Forecast (\`M_\` / \`m_shell\` / \`M_EXT_\`).\n\n## Points d'entrée\n- \`@rjs/moteur-site/autonome\` : \`m_installerAutonome\`, \`m_rechargerDepuis\`, \`m_desinstallerAutonome\`\n- \`@rjs/moteur-site\` : \`createSocle\` / \`m_creerMoteur\`\n- \`@rjs/moteur-site/chub\` & \`@rjs/moteur-site/chub-client\` : bus et client CHUB\n`,
+    `# @rjs/moteur-site (${M_ENGINE_VERSION})\n\nPaquet autonome du Moteur du site RJS Forecast (\`M_\` / \`m_shell\` / \`M_EXT_\`).\n\n## Points d'entrée\n- \`@rjs/moteur-site/autonome\` : \`m_installStandalone\`, \`m_reloadFrom\`, \`m_uninstallStandalone\`\n- \`@rjs/moteur-site\` : \`createSocle\` / \`m_createEngine\`\n- \`@rjs/moteur-site/chub\` & \`@rjs/moteur-site/chub-client\` : bus et client CHUB\n`,
     'utf8',
   );
   return { dir: dest, manifest, fichiers: listerFichiers(dest).length };
@@ -174,7 +174,7 @@ export function empaqueterTousLesMoteurs({ sortie, tarballs = false } = {}) {
     }),
     ...verifierIsolationPaquet(dirFin, {
       nom: '@rjs/moteur-financement',
-      motifsInterdits: [{ label: 'moteur M_', re: /\/m_index\.mjs|\/m_autonome\.mjs|base-de-donnees\/moteur/ }],
+      motifsInterdits: [{ label: 'moteur M_', re: /\/m_index\.mjs|\/m_standalone\.mjs|base-de-donnees\/moteur/ }],
     }),
   ];
   if (anomalies.length) {

@@ -1,5 +1,5 @@
 // Sous-module EP_INS_ : Journal des déploiements & Contrôles de réception sûrs en lecture seule.
-import { text } from '../../../moteur/m_validation.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { EP_EXP_STATUTS } from '../etats.mjs';
 import { EP_EXP_COLLECTIONS_OPERATIONS } from '../schemas.mjs';
 import { executerVerificationsLocalesSures } from '../utilitaires.mjs';

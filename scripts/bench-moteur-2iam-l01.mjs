@@ -14,7 +14,7 @@ import {
   _2m_uninstall,
 } from '../2m_moteur/2m_shell/2m_shell.mjs';
 import { _2m_controlSources } from '../2m_moteur/2m_control.mjs';
-import { adresseDesEssais } from '../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../m_moteur/base-de-donnees/m_test_database.mjs';
 import { CONTROLE_MOTEUR_2IAM } from './controle-moteur-2iam.mjs';
 
 function stats(samplesMs, wallMs) {

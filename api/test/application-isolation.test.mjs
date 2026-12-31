@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INTERFACES_SPECIFIQUES } from '../src/moteur/m_services/m_texte/m_contenus.mjs';
-import { FICHES, lirePiece } from '../../shared/moteur/m_inscriptions.mjs';
+import { INTERFACES_SPECIFIQUES } from '../../m_moteur/api/m_services/m_text/m_contents.mjs';
+import { FICHES, lirePiece } from '../../m_moteur/shared/m_registrations.mjs';
 import { needsTypeScript, sourceDependencies, ts } from './helpers/source-dependencies.mjs';
 
 const app = fileURLToPath(new URL('../../web/src/app/', import.meta.url));

@@ -1,6 +1,6 @@
 # Intégration continue : à chaque push et à chaque PR, les mêmes contrôles qu'en local.
 # Aucune donnée réelle : tests, jeux d'essai et e2e travaillent sur des bases d'essai PostgreSQL jetables
-# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; base-de-donnees/moteur/m_base_essai.mjs).
+# (un schéma essai_… par socle ouvert, dans la base de test SOCLE_PG_URL_ESSAIS ; m_moteur/base-de-donnees/m_test_database.mjs).
 name: Contrôles
 
 permissions:

@@ -5,7 +5,7 @@ import { key, makeSocle, makeUser, sqlEssai } from './helpers.mjs';
 
 test('Cadres SQL unifiés (S3b) · présence des cadres uniques et disparition des cadres jumeaux dupliqués', async () => {
   const { pgUrl } = await makeSocle();
-  const rows = await sqlEssai(pgUrl, `SELECT nom, fichier FROM \"M_objets_sql\" WHERE sorte = 'fonction'`);
+  const rows = await sqlEssai(pgUrl, `SELECT nom, fichier FROM \"M_sql_objects\" WHERE sorte = 'fonction'`);
   const parNom = new Map(rows.map((r) => [r.nom, r.fichier]));
 
   // Cadres uniques attendus
@@ -43,7 +43,7 @@ test('Réglages lus une fois par requête · le poste et la nature d’une ligne
   await client.connect();
   try {
     await client.query('BEGIN');
-    await client.query(`UPDATE "M_reglages" SET origine = $1::jsonb WHERE cle = 'budget.centresStandards'`,
+    await client.query(`UPDATE "M_settings" SET origine = $1::jsonb WHERE cle = 'budget.centresStandards'`,
       [JSON.stringify([{ key: 'a', label: 'Premier' }, { key: 'a', label: 'Second' }, { key: 'b' }, { label: 'Sans clé' }])]);
     await client.query(`DELETE FROM "REG_parameters" WHERE key = 'budget.centresStandards'`);
     const { rows: [l] } = await client.query(`

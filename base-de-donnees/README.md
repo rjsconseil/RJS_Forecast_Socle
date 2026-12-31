@@ -10,7 +10,7 @@ peut toujours la reconstruire avec ces scripts, puis y recharger les données.
 |---|---|
 | `objets/` | Les objets stockés en base : fonctions `FUNC_`, procédures `PROC_` et déclencheurs `TRIG_`. Chaque lecture du site est servie par une procédure ; les plus simples sont dans `02-lectures.sql`. |
 | `schema/` | La déclaration du schéma : entités, détails, et pour chaque collection du site ses colonnes typées, ses index, ses garanties (CHECK). |
-| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_recharger.mjs`), la version de l'installation, les bases d'essai (`m_base_essai.mjs`). |
+| `moteur/` | Le moteur `M_` : ses objets SQL, l'installateur (une transaction, tout ou rien), le rechargement (`m_reload.mjs`), la version de l'installation, les bases d'essai (`m_test_database.mjs`). |
 | `installation/` | Le registre des changements de noms entre deux versions (`migrations/`), lu par le rechargement. |
 | `scripts/` | Les commandes `npm run base:…`. |
 | `sauvegardes/` | Les sauvegardes des données (`.dump` + empreinte `.sha256`). **Hors Git**. Copie sur un disque externe chiffré possible, si `SOCLE_SAUVEGARDE_EXTERNE` est réglée. |
@@ -38,8 +38,9 @@ npm run base:sauvegarder      # .dump + empreinte dans base-de-donnees/sauvegard
 npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont pas encore
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées, vérifiées, échange
+npm run base:renommer-moteur  # une seule fois, le site arrêté : anciens noms français du moteur → anglais, sur place, sans recopier les données
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
-npm run base:nettoyer         # purge M_lancements (> --retention-jours 30) et lignes de cache orphelines
+npm run base:nettoyer         # purge M_runs (> --retention-jours 30) et lignes de cache orphelines
 npm run base:champs           # régénère docs/FORECAST-CHAMPS.csv depuis une base vierge (--verifier contrôle en CI)
 ```
 
@@ -56,6 +57,11 @@ disque non chiffré. `base:copier -- --dossier <chemin>` copie aussi les sauvega
 `base:eprouver` prouve que la copie est utilisable, sans toucher à la base du site : il la restaure avec
 `deploy/restore-pg.sh` dans une base jetable et compare toutes les tables. Les anciennes sauvegardes `.sql` se relisent
 avec `psql` sur une base vide.
+
+`base:renommer-moteur` (grosse base aux anciens noms français du moteur) : sauvegarde, base modèle vide `<base>_modele` installée à
+côté, renommage dans une seule transaction, comparaison de la structure avec le modèle, puis suppression du modèle. Au moindre écart,
+rien n'est changé. Les formules réglées et toutes les données restent en place.
+`-- --sans-sauvegarde` ne garde que l'ancienne structure (quelques Mo, aucune donnée), pour une base trop grosse pour le disque.
 
 `base:mettre-a-jour` :
 

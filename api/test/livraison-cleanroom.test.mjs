@@ -20,7 +20,7 @@ import {
 } from '../../scripts/livraison/certifier-installation.mjs';
 import { construirePlanPhases } from '../../scripts/livraison/certifier.mjs';
 import { collecterAutorisationsMigrations, MIGRATIONS } from '../../base-de-donnees/installation/migrations/index.mjs';
-import { ouvrirBaseEssai, purgerPoolEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai, purgerPoolEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('attestation · scellage canonique et vérification SHA-256 (archive, commit, altération)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'rjs-attest-'));

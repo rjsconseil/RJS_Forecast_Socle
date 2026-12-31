@@ -2,8 +2,8 @@
 // Démarre et exécute le moteur M_ à nu sur un schéma PostgreSQL vierge avec une mini-application tierce
 // (« Atelier de réparation » : tickets et devis) — ZERO module RJS Forecast, ZERO table MQ_/MP_/MB_/PT_/CL_/FN_ !
 // Vérifie de bout en bout :
-//   1. `m_installerAutonome` installe M_TABLES_BASE + M_EXT_C_schema + m_noyau.sql + @formule + M_PROC_declarer_procedure ;
-//   2. `m_creerMoteur` monte le registre, Object Management, M_EXT_L_muter (validation, garde M_EXT_G_*, hook M_EXT_H_*) ;
+//   1. `m_installStandalone` installe M_BASE_TABLES + M_EXT_C_schema + m_core.sql + @formule + M_PROC_declare_procedure ;
+//   2. `m_createEngine` monte le registre, Object Management, M_EXT_L_mutate (validation, garde M_EXT_G_*, hook M_EXT_H_*) ;
 //   3. Procédure SQL auto-générée + invalidation O(1) via M_versions + lecture nommée ;
 //   4. Instantané figé `M_snapshots` / `M_snapshot_items` ;
 //   5. Couche HTTP `createHttpHandler` sert les routes de l'application tierce sans module `users` ni `administration`.
@@ -11,20 +11,20 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { m_installerAutonome } from '../../base-de-donnees/moteur/m_installer.mjs';
-import { m_creerMoteur } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { fail } from '../src/moteur/m_erreurs.mjs';
-import { parseFormula } from '../../shared/moteur/m_formules.mjs';
-import { versSql } from '../../shared/moteur/m_formules_sql.mjs';
-import { M_EXT_T_enveloppe, m_enveloppeEnRegime } from '../src/moteur/m_enveloppes/m_regles.mjs';
-import { M_EXT_L_figer, m_lignesInstantane, m_lireInstantane } from '../src/moteur/m_cycles/m_snapshots.mjs';
-import { m_idCycleDe, m_periodeContenant } from '../src/moteur/m_cycles/m_periodes.mjs';
-import { m_niveauPlafond } from '../src/moteur/m_services/m_plafonds.mjs';
-import { m_agregerUnites, m_deriverEtatParent } from '../src/moteur/m_services/m_hierarchie.mjs';
-import { m_simulerTrajectoire } from '../src/moteur/m_services/m_simulateur.mjs';
-import { m_agregerSignaux, m_parcoursPriorise } from '../src/moteur/m_services/m_signaux.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { m_installStandalone } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { m_createEngine } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { fail } from '../../m_moteur/api/m_errors.mjs';
+import { parseFormula } from '../../m_moteur/shared/m_formulas.mjs';
+import { versSql } from '../../m_moteur/shared/m_formulas_sql.mjs';
+import { M_EXT_T_envelope, m_envelopeInForce } from '../../m_moteur/api/m_envelopes/m_rules.mjs';
+import { M_EXT_L_freeze, m_snapshotRows, m_readSnapshot } from '../../m_moteur/api/m_cycles/m_snapshots.mjs';
+import { m_cycleIdOf, m_periodContaining } from '../../m_moteur/api/m_cycles/m_periods.mjs';
+import { m_capLevel } from '../../m_moteur/api/m_services/m_caps.mjs';
+import { m_aggregateUnits, m_deriveParentState } from '../../m_moteur/api/m_services/m_hierarchy.mjs';
+import { m_simulateTrajectory } from '../../m_moteur/api/m_services/m_simulator.mjs';
+import { m_aggregateSignals, m_prioritizedPath } from '../../m_moteur/api/m_services/m_signals.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const moduleAtelier = {
   id: 'atelier',
@@ -57,7 +57,7 @@ const moduleAtelier = {
   },
   M_EXT_sql: [
     {
-      bus: 'M_EXT_0_mouvements',
+      bus: 'M_EXT_0_movements',
       tablesRequises: ['SY_tickets'],
       sql: `SELECT t.user_id, t.id, t.user_id AS conteneur_id, NULL::text AS element_type, NULL::text AS element_id,
                    'charge'::text AS sens, (t.heures * t."tauxCents")::bigint AS montant,
@@ -72,7 +72,7 @@ const moduleAtelier = {
             FROM "SY_tickets" t`,
     },
     {
-      bus: 'M_EXT_0_evenements',
+      bus: 'M_EXT_0_events',
       tablesRequises: ['SY_tickets'],
       sql: `SELECT t.user_id, t.id, 'ticket'::text AS sorte, t."datePrevue" AS date_evt, t.objet AS libelle,
                    t.statut, t.user_id AS conteneur_id, NULL::text AS element_id,
@@ -80,7 +80,7 @@ const moduleAtelier = {
             FROM "SY_tickets" t WHERE t."datePrevue" IS NOT NULL`,
     },
   ],
-  M_EXT_G_ObjetInterdit: {
+  M_EXT_G_ForbiddenObject: {
     kind: 'ticket',
     mode: 'create',
     verifier: (_tx, donnees) => {
@@ -101,13 +101,13 @@ const moduleAtelier = {
   setup(socle) {
     const { om } = socle;
     return {
-      creerClient: (input) => om.M_EXT_L_muter('atelier.creerClient', { userId: null }, input, {
+      creerClient: (input) => om.M_EXT_L_mutate('atelier.creerClient', { userId: null }, input, {
         kind: 'client',
         mode: 'create',
         fields: { nom: input.nom },
         options: { anonymous: true },
       }),
-      creerTicket: (ctx, input) => om.M_EXT_L_muter('atelier.creerTicket', ctx, input, {
+      creerTicket: (ctx, input) => om.M_EXT_L_mutate('atelier.creerTicket', ctx, input, {
         kind: 'ticket',
         mode: 'create',
         fields: {
@@ -121,7 +121,7 @@ const moduleAtelier = {
       }),
       facturation: (ctx) => [...socle.lecture(socle.stateOf(ctx), 'facturation').toutes().values()],
       figerFacture: (ctx, input) => om.command('atelier.figerFacture', ctx, input, (tx) => {
-        M_EXT_L_figer(tx, {
+        M_EXT_L_freeze(tx, {
           id: input.id,
           scope: 'facture_mensuelle',
           entityId: input.periode,
@@ -178,7 +178,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
     let socle = null;
     try {
       const formuleCout = 'heures * tauxCents';
-      const inst = await m_installerAutonome(url.href, {
+      const inst = await m_installStandalone(url.href, {
         modules: [moduleAtelier],
         formules: [{
           cle: 'atelier.cout',
@@ -190,7 +190,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
           entrees: ['heures', 'tauxCents'],
         }],
         sqlScripts: [`
-          CALL "M_PROC_declarer_traitement"(
+          CALL "M_PROC_declare_treatment"(
             'FUNC_SY_facturation',
             'p_user text, p_jour date',
             'TABLE(id text, objet text, statut text, "totalCents" bigint)',
@@ -201,7 +201,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
                ORDER BY t.ord $$,
             'atelier.sql'
           );
-          CALL "M_PROC_declarer_procedure"('SY', 'facturation', 1, 'atelier.sql', 'facturation');
+          CALL "M_PROC_declare_procedure"('SY', 'facturation', 1, 'atelier.sql', 'facturation');
         `],
       });
       assert.ok(inst.tables >= 2);
@@ -214,7 +214,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
       assert.equal(checkTables.rowCount, 0, 'zéro table métier RJS Forecast dans le moteur nu');
 
       // Démarrer le moteur nu + serveur HTTP
-      socle = await m_creerMoteur({ pgUrl: url.href, modules: [moduleAtelier] });
+      socle = await m_createEngine({ pgUrl: url.href, modules: [moduleAtelier] });
       const handler = createHttpHandler(socle, { authMode: 'local' });
 
       // 1. Créer un client via HTTP (auto-tenant `selfOwned: true`)
@@ -263,7 +263,7 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
       assert.ok(Number(v.ver) >= 1, 'trigger M_versions O(1) incrémenté automatiquement');
 
       await socle.store.engine.pool.query(
-        `CALL "M_PROC_figer_instantane"('snap_fact_001', $1, 'facture_mensuelle', '2026-12', '{"totalCents":19500}'::jsonb, '[{"kind":"ticket","item_key":"t1","payload":{"totalCents":19500}}]'::jsonb)`,
+        `CALL "M_PROC_freeze_snapshot"('snap_fact_001', $1, 'facture_mensuelle', '2026-12', '{"totalCents":19500}'::jsonb, '[{"kind":"ticket","item_key":"t1","payload":{"totalCents":19500}}]'::jsonb)`,
         [clientId],
       );
       const { rows: [snap] } = await socle.store.engine.pool.query(
@@ -271,15 +271,15 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
       );
       assert.equal(snap.payload.totalCents, 19500);
 
-      // 5. Vérifier M6 à nu : M_EXT_1_flux + M_VIEW_calendrier + M_FUNC_occurrences
+      // 5. Vérifier M6 à nu : M_EXT_1_flows + M_VIEW_calendar + M_FUNC_occurrences
       const { rows: fluxM6 } = await socle.store.engine.pool.query(
-        `SELECT id, sorte, libelle, montant_prevu FROM "M_EXT_1_flux"($1, '2026-12-01', '2026-12-31', '2026-12-10')`,
+        `SELECT id, sorte, libelle, montant_prevu FROM "M_EXT_1_flows"($1, '2026-12-01', '2026-12-31', '2026-12-10')`,
         [clientId],
       );
       assert.equal(fluxM6.length, 1);
       assert.equal(Number(fluxM6[0].montant_prevu), 19500);
       const { rows: calM6 } = await socle.store.engine.pool.query(
-        `SELECT sorte, libelle FROM "M_VIEW_calendrier" WHERE user_id = $1`,
+        `SELECT sorte, libelle FROM "M_VIEW_calendar" WHERE user_id = $1`,
         [clientId],
       );
       assert.equal(calM6.length, 1);
@@ -289,61 +289,61 @@ describe('S05 · Moteur M_ 100 % autonome (zéro module ni table RJS Forecast)',
       );
       assert.equal(occs.length, 4);
 
-      // 6. Vérifier M8 à nu : règles génériques + traducteur M_EXT_T_enveloppe
-      assert.equal(m_enveloppeEnRegime({ amountCents: 10000, allocationDate: '2026-12-01' }), true);
-      assert.equal(m_enveloppeEnRegime({ amountCents: null, allocationDate: '2026-12-01' }), false);
-      const trad = M_EXT_T_enveloppe({ statutAttenteFinanceur: 'awaiting-atelier', modeRestant: 'left', modeConsomme: 'used' });
+      // 6. Vérifier M8 à nu : règles génériques + traducteur M_EXT_T_envelope
+      assert.equal(m_envelopeInForce({ amountCents: 10000, allocationDate: '2026-12-01' }), true);
+      assert.equal(m_envelopeInForce({ amountCents: null, allocationDate: '2026-12-01' }), false);
+      const trad = M_EXT_T_envelope({ statutAttenteFinanceur: 'awaiting-atelier', modeRestant: 'left', modeConsomme: 'used' });
       assert.equal(trad.versProduitStatutDemande('awaiting-funder'), 'awaiting-atelier');
       assert.equal(trad.versMoteurStatutDemande('awaiting-atelier'), 'awaiting-funder');
       assert.equal(trad.versMoteurMode('used'), 'spent');
       assert.equal(trad.versProduitMode('remaining'), 'left');
 
-      // 7. Vérifier M7 à nu : levier ACID M_EXT_L_figer + relecture mémoire/SQL + horloge périodes
+      // 7. Vérifier M7 à nu : levier ACID M_EXT_L_freeze + relecture mémoire/SQL + horloge périodes
       await socle.modules.atelier.figerFacture({ userId: clientId }, { id: 'snap_acid_001', periode: '2026-11', totalCents: 12300 });
       await socle.store.within(clientId, () => {
         const st = socle.stateOf({ userId: clientId });
-        assert.equal(m_lireInstantane(st, 'facture_mensuelle', '2026-11')?.payload?.totalCents, 12300);
-        assert.equal(m_lignesInstantane(st, 'facture_mensuelle', '2026-11', 'ligne')[0]?.payload?.totalCents, 12300);
+        assert.equal(m_readSnapshot(st, 'facture_mensuelle', '2026-11')?.payload?.totalCents, 12300);
+        assert.equal(m_snapshotRows(st, 'facture_mensuelle', '2026-11', 'ligne')[0]?.payload?.totalCents, 12300);
       });
       const { rows: snapItemsSql } = await socle.store.engine.pool.query(
-        `SELECT item_key, payload FROM "M_FUNC_instantane_lignes"($1, 'facture_mensuelle', '2026-11', 'ligne')`,
+        `SELECT item_key, payload FROM "M_FUNC_snapshot_rows"($1, 'facture_mensuelle', '2026-11', 'ligne')`,
         [clientId],
       );
       assert.equal(snapItemsSql.length, 1);
       assert.equal(snapItemsSql[0].payload.totalCents, 12300);
-      const pNov = m_periodeContenant('2026-11-15', 1);
-      assert.equal(m_idCycleDe(pNov, pNov.index), 'NOV26_00001');
+      const pNov = m_periodContaining('2026-11-15', 1);
+      assert.equal(m_cycleIdOf(pNov, pNov.index), 'NOV26_00001');
       const { rows: [pSql] } = await socle.store.engine.pool.query(
-        `SELECT "M_FUNC_id_cycle"("M_FUNC_periode_rang"('2026-11-15', 1), "M_FUNC_periode_rang"('2026-11-15', 1)) AS id`,
+        `SELECT "M_FUNC_cycle_id"("M_FUNC_period_rank"('2026-11-15', 1), "M_FUNC_period_rank"('2026-11-15', 1)) AS id`,
       );
       assert.equal(pSql.id, 'NOV26_00001');
 
       // 8. Vérifier M9 à nu : primitives SQL (flux signé, écart, jauge, tendance) + jauges JS
-      assert.equal(m_niveauPlafond(10000, 9500), 'near');
-      assert.equal(m_niveauPlafond(10000, 12000), 'over');
+      assert.equal(m_capLevel(10000, 9500), 'near');
+      assert.equal(m_capLevel(10000, 12000), 'over');
       const { rows: [m9Sql] } = await socle.store.engine.pool.query(`
-        SELECT "M_FUNC_flux_signe"('charge', 4500) AS signe,
-               "M_FUNC_ecart_prevu_realise"(true, 4500, 4000) AS ecart,
-               "M_FUNC_jauge_niveau"(10000, 9500) AS jauge,
-               "M_FUNC_tendance_glissante"(1200, 900) AS tendance
+        SELECT "M_FUNC_signed_flow"('charge', 4500) AS signe,
+               "M_FUNC_planned_actual_gap"(true, 4500, 4000) AS ecart,
+               "M_FUNC_gauge_level"(10000, 9500) AS jauge,
+               "M_FUNC_rolling_trend"(1200, 900) AS tendance
       `);
       assert.deepEqual(m9Sql, { signe: '-4500', ecart: '500', jauge: 'near', tendance: 'hausse' });
 
       // 9. Vérifier M10 à nu : hiérarchie parent<-enfants, simulateur composé, agrégateur de signaux/parcours
-      assert.equal(m_deriverEtatParent(['done', 'doing'], {
+      assert.equal(m_deriveParentState(['done', 'doing'], {
         enCours: 'doing', bloque: 'blocked', aFaire: 'todo', estTermine: (s) => s === 'done',
         raffinementsPartiels: { active: 'toFinish' },
       }), 'toFinish');
-      assert.equal(m_agregerUnites([{ plannedHours: 2.5, spentHours: 1.5 }]).prevuConnu, 2.5);
-      const sim = m_simulerTrajectoire({
+      assert.equal(m_aggregateUnits([{ plannedHours: 2.5, spentHours: 1.5 }]).prevuConnu, 2.5);
+      const sim = m_simulateTrajectory({
         startCents: 100000, startYear: 2026, horizonYears: 2, ratePct: 5, inflationPct: 2,
         contributionCents: 1000, perYear: 12,
         goals: [{ id: 'g1', label: 'Machine', type: 'achat', date: '2027-06-01', targetTodayCents: 50000 }],
       });
       assert.equal(sim.status, 'estimate');
       assert.equal(sim.goals[0].status, 'funded');
-      assert.equal(m_agregerSignaux([{ health: 'alert' }, { health: 'alert' }]).key, 'orage');
-      assert.equal(m_parcoursPriorise([{ cle: 'a', etat: 'a-jour' }, { cle: 'b', etat: 'a-faire' }], ['b', 'a'], 'a').prochaine, 'b');
+      assert.equal(m_aggregateSignals([{ health: 'alert' }, { health: 'alert' }]).key, 'orage');
+      assert.equal(m_prioritizedPath([{ cle: 'a', etat: 'a-jour' }, { cle: 'b', etat: 'a-faire' }], ['b', 'a'], 'a').prochaine, 'b');
 
       await handler.close();
     } finally {

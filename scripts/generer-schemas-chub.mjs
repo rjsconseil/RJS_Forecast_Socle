@@ -9,13 +9,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 import { lireChampsChub } from '../api/src/produit/chub-champs.mjs';
-import { CHUB_CONTEXTE_CLES_AUTORISEES, CHUB_PROTOCOL_VERSION } from '../api/src/moteur/m_services/m_chub_bus.mjs';
+import { CHUB_CONTEXTE_CLES_AUTORISEES, CHUB_PROTOCOL_VERSION } from '../m_moteur/api/m_services/m_chub_bus.mjs';
 import {
   CHUB_JSON_SCHEMA_DIALECT,
   CHUB_OPENAPI_VERSION,
   construireBundleSchemas,
   construireOpenApiChub,
-} from '../api/src/moteur/m_services/m_chub_schemas.mjs';
+} from '../m_moteur/api/m_services/m_chub_schemas.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT_SCHEMAS = join(ROOT, 'api/generated/chub-schemas.json');

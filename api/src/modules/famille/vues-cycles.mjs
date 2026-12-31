@@ -1,7 +1,7 @@
 // Les cycles du foyer une fois vécus : la clôture guidée, le bilan de chaque cycle et de chaque année, les photos et leur
 // comparaison. Un cycle clos se lit dans la photo de sa clôture ; les autres, dans les lignes que la base vient de calculer.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { calcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { calcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { estDansGroupe } from '../../../../shared/produit/etats.mjs';
 import { exigerDetail } from './vues-suivi.mjs';
 import { cloturesActives } from './parametres.mjs';

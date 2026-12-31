@@ -18,10 +18,10 @@ const RULES = {
 };
 const NODE_GLOBALS = /Cannot find name '(process|Buffer)'/;
 /** Les moteurs suivent deux règles de plus : aucune propriété inconnue, aucun argument d'un autre type. */
-const MOTEURS = ['api/src/moteur/', 'f_moteur/'];
+const MOTEURS = ['m_moteur/api/', 'f_moteur/'];
 const SOCLE_TYPE_RULES = ['TS2339', 'TS2345'];
 const SOCLE_TYPE_CEILING = 0;
-const allFiles = ['api/src', 'shared', 'f_moteur'].flatMap((dossier) => files(join(root, dossier)));
+const allFiles = ['api/src', 'shared', 'm_moteur/api', 'm_moteur/shared', 'f_moteur'].flatMap((dossier) => files(join(root, dossier)));
 let output = '';
 try {
   execFileSync(join(root, 'web/node_modules/.bin/tsc'), ['--allowJs', '--checkJs', '--noEmit', '--noUnusedLocals', '--target', 'es2022',
@@ -36,11 +36,11 @@ const found = lines.filter((line) => Object.keys(RULES).some((code) => line.incl
 const socleTypeErrors = lines.filter((line) => MOTEURS.some((dossier) => line.startsWith(dossier)) && SOCLE_TYPE_RULES.some((code) => line.includes(`error ${code}:`)));
 const count = allFiles.length;
 if (found.length) {
-  console.error(`✗ ${found.length} écart(s) dans ${count} fichiers de l'API, de shared et de f_moteur :\n- ${found.join('\n- ')}`);
+  console.error(`✗ ${found.length} écart(s) dans ${count} fichiers de l'API, de shared, de m_moteur et de f_moteur :\n- ${found.join('\n- ')}`);
   process.exit(1);
 }
 if (socleTypeErrors.length > SOCLE_TYPE_CEILING) {
   console.error(`✗ Régression de typage dans les moteurs (${socleTypeErrors.length} > plafond ${SOCLE_TYPE_CEILING}) :\n- ${socleTypeErrors.slice(0, 10).join('\n- ')}`);
   process.exit(1);
 }
-console.log(`✓ API + shared + f_moteur : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée (moteurs TS2339/TS2345 : ${socleTypeErrors.length}/${SOCLE_TYPE_CEILING}).`);
+console.log(`✓ API + shared + m_moteur + f_moteur : ${count} fichiers, aucun nom inconnu, aucune importation ni variable inutilisée (moteurs TS2339/TS2345 : ${socleTypeErrors.length}/${SOCLE_TYPE_CEILING}).`);

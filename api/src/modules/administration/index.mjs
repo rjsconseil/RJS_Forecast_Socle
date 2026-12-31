@@ -1,33 +1,33 @@
 // Administration (transverse) : paramètres effectifs, formules des chiffres présentés,
 // journal des écritures et supervision des erreurs. Les invariants ne sont jamais des paramètres.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { scan as scanEcrans } from '../../moteur/m_services/m_introspection/m_controle_ecrans.mjs';
-import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../moteur/m_validation.mjs';
-import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../moteur/m_reglages/m_metriques.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { scan as scanEcrans } from '../../../../m_moteur/api/m_services/m_introspection/m_screen_control.mjs';
+import { FORMULA_FUNCTIONS, parseFormula, referencesOf } from '../../../../m_moteur/api/m_validation.mjs';
+import { METRIC_LABEL_PREFIX, METRIC_PARAM_PREFIX } from '../../../../m_moteur/api/m_settings/m_metrics.mjs';
 import '../../../../shared/produit/etats.mjs';
 import '../../../../shared/produit/diagnostics.mjs';
 import '../../../../shared/produit/listes.mjs';
 import '../../produit/calculs/index.mjs';
 import '../../produit/champs.mjs';
-import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../moteur/m_reglages/m_champs.mjs';
-import { registreDesSaisies } from '../../moteur/m_reglages/m_champs_saisis.mjs';
-import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../moteur/m_reglages/m_champs_figes.mjs';
-import { expectedRevisionOf, text } from '../../moteur/m_validation.mjs';
-import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../moteur/m_reglages/m_calculs.mjs';
-import { apparenceOf, choixDApparence, registerApparence } from '../../moteur/m_reglages/m_apparence.mjs';
-import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '../../moteur/m_reglages/m_chub.mjs';
+import { CHAMP_LABEL_PREFIX, CHAMPS } from '../../../../m_moteur/api/m_settings/m_fields.mjs';
+import { registreDesSaisies } from '../../../../m_moteur/api/m_settings/m_input_fields.mjs';
+import { champFigeDe, champsFigesDe, patchDeCorrection, vueDuChampFige } from '../../../../m_moteur/api/m_settings/m_frozen_fields.mjs';
+import { expectedRevisionOf, text } from '../../../../m_moteur/api/m_validation.mjs';
+import { CALCUL_LABEL_PREFIX, CALCUL_PARAM_PREFIX, CALCUL_SOURCE_PREFIX, calculsDeclares, estCalculServeur, exempleDe, formulesDuSite, registerCalculsServeur, reinitialiserCalculs, sourceEnVigueur, sourcesPossibles, synchroniserCalculs } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
+import { apparenceOf, choixDApparence, registerApparence } from '../../../../m_moteur/api/m_settings/m_appearance.mjs';
+import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '../../../../m_moteur/api/m_settings/m_chub.mjs';
 import { CHUB_CATALOGUE, CHUB_EXPOSITIONS } from '../../produit/chub-catalogue.mjs';
 import { lireChampsChub } from '../../produit/chub-champs.mjs';
 import { FORMULAIRES } from '../../produit/champs-obligatoires.mjs';
 import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
-import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../moteur/m_reglages/m_formats.mjs';
-import { champsObligatoiresEnVigueur, champsObligatoiresOf, registerChampsObligatoires } from '../../moteur/m_reglages/m_champs_obligatoires.mjs';
-import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../moteur/m_reglages/m_seuils.mjs';
-import { registerVocabulaire, vocabulaireOf } from '../../moteur/m_reglages/m_vocabulaire.mjs';
-import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesOf, contenuDuSite, contenusDesInterfaces, interfaceCourante, paquetDeTextes } from '../../moteur/m_services/m_texte/m_index.mjs';
-import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../moteur/m_reglages/m_listes_systeme.mjs';
-import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../moteur/m_reglages/m_droits.mjs';
-import { etatDesNuits } from '../../moteur/m_services/m_nuit.mjs';
+import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../../../m_moteur/api/m_settings/m_formats.mjs';
+import { champsObligatoiresEnVigueur, champsObligatoiresOf, registerChampsObligatoires } from '../../../../m_moteur/api/m_settings/m_required_fields.mjs';
+import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
+import { registerVocabulaire, vocabulaireOf } from '../../../../m_moteur/api/m_settings/m_vocabulary.mjs';
+import { declarerNoms, registerRjsfTexte, registerTextes, reinitialiserRjsfTexte, rjsfTexteOf, synchroniserRjsfTexte, textesOf, contenuDuSite, contenusDesInterfaces, interfaceCourante, paquetDeTextes } from '../../../../m_moteur/api/m_services/m_text/m_index.mjs';
+import { listesSystemeOf, registerListesSysteme, reinitialiserListes, synchroniserListes } from '../../../../m_moteur/api/m_settings/m_system_lists.mjs';
+import { droitsEffectifs, TOUTES_LES_FAMILLES, familleDuParametre, NIVEAUX_REGLAGES, validerDroits } from '../../../../m_moteur/api/m_settings/m_rights.mjs';
+import { etatDesNuits } from '../../../../m_moteur/api/m_services/m_night.mjs';
 import { authorOf, createSnapshot, exportSettings, importSettings, restoreSnapshot, settingsJournal, snapshotList, staleAutoSnapshotIds } from './reglages.mjs';
 import { createIntrospection } from './introspection.mjs';
 import { createPageModule } from './page-module.mjs';
@@ -304,7 +304,7 @@ export default {
         cible.parameters.definition(key);
         const by = authorOf(socle.stateOf, ctx);
         // U6 : si une sélection SQL directe existe dans M_interfaces sans surcharge du paramètre, forcer l'écriture
-        // isDefault=true pour réinitialiser atomiquement M_interfaces.actif via M_PROC_activer_interface(NULL) et tracer le geste.
+        // isDefault=true pour réinitialiser atomiquement M_interfaces.actif via M_PROC_activate_interface(NULL) et tracer le geste.
         let forceWrite = false;
         if (cible === socle && key === CHUB_INTERFACE_PARAM) {
           const live = await socle.store.readChubInterfaces().catch(() => null);

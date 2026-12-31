@@ -20,7 +20,7 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 /** Les bornes chiffrées écrites en dur dans les sources du serveur. */
 export function releveSeuils() {
   const out = [];
-  for (const file of walk(path.join(root, 'api/src')).filter((f) => f.endsWith('.mjs'))) {
+  for (const file of ['api/src', 'm_moteur'].flatMap((d) => walk(path.join(root, d))).filter((f) => f.endsWith('.mjs'))) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const src = fs.readFileSync(file, 'utf8');
     const lignes = src.split('\n');

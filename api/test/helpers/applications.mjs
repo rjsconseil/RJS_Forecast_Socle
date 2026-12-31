@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { CHUB_CATALOGUE } from '../../src/produit/chub-catalogue.mjs';
-import { FICHES, lirePiece } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, lirePiece } from '../../../m_moteur/shared/m_registrations.mjs';
 
 export const APPLICATIONS = FICHES.map((f) => f.id);
 /** Les applications N3 montées sur le moteur principal (schéma `public`). */

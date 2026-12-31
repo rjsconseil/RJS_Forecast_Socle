@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Budget partagé (middlewares Budget et Patrimoine) : le cycle d'un budget tenu à plusieurs, ses
 // postes, les comptes entre membres et l'épargne partagée. La base les applique par leur nom (`@formule`, `@somme`).
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { montantSeul } from './formes.mjs';
 
 const F = 'Budget partagé';

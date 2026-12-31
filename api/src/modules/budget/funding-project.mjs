@@ -1,9 +1,9 @@
 // Commandes de niveau projet du financement — middleware Budget (niveau 2) : dépassements demandés au budget de
 // vie (demande, décision, facturation) et abandon ou reprise d'un projet.
 // Source de vérité unique `FN_*` (`FN_envelopes`, `FN_envelope_overruns`, `FN_envelope_requests`, `FN_envelope_returns`).
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { today } from '../../moteur/m_horloge.mjs';
-import { expectedRevisionOf, money, oneOf, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { expectedRevisionOf, money, oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { isActiveReturn, isOverrunApproved, isOverrunPending, isRequestAwaitingLife } from '../financement/api.mjs';
 import { taskAllocatedShareCentsOf } from '../core/api.mjs';
 import { PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
@@ -140,10 +140,10 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
     return { ...(r?.replayed !== undefined ? { replayed: r.replayed } : {}), budgetIds: r?.budgetIds ?? [...touched], billedIds: r?.billed ?? [] };
   }
 
-  /** Abandon d'un projet de la vie (voir `abandonPlan`) : une seule écriture atomique via M_EXT_L_muter. */
+  /** Abandon d'un projet de la vie (voir `abandonPlan`) : une seule écriture atomique via M_EXT_L_mutate. */
   async function abandonProject(ctx, budgetId, input = {}) {
     let preview = null;
-    await om.M_EXT_L_muter('abandonProject', ctx, input, {
+    await om.M_EXT_L_mutate('abandonProject', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true }),
       expectedRevision: true,
@@ -198,9 +198,9 @@ export function createProjectCommands(socle, { lifeBudgetOf, standardOf, taskOf,
     return { budgetId, abandonment: preview };
   }
 
-  /** Reprise d'un projet abandonné via M_EXT_L_muter. */
+  /** Reprise d'un projet abandonné via M_EXT_L_mutate. */
   async function resumeProject(ctx, budgetId, input = {}) {
-    await om.M_EXT_L_muter('resumeProject', ctx, input, {
+    await om.M_EXT_L_mutate('resumeProject', ctx, input, {
       kind: 'budget',
       target: (tx) => standardOf(tx.draft, tx.userId, budgetId, { allowAbandoned: true }),
       expectedRevision: true,

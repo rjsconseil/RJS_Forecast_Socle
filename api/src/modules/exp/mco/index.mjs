@@ -1,8 +1,8 @@
 // Sous-module EP_MCO_ : État MCO SQL, Synchronisation nuit.json, Sauvegardes 3-2-1, Rituels & Rotations de secrets.
 // Sécurité : aucune valeur de secret n'est jamais acceptée ni stockée dans EP_MCO_secret_rotations.
-import { fail } from '../../../moteur/m_erreurs.mjs';
-import { today } from '../../../moteur/m_horloge.mjs';
-import { text } from '../../../moteur/m_validation.mjs';
+import { fail } from '../../../../../m_moteur/api/m_errors.mjs';
+import { today } from '../../../../../m_moteur/api/m_clock.mjs';
+import { text } from '../../../../../m_moteur/api/m_validation.mjs';
 import { lireNuitsLocales, prochaineEcheanceRituel, prochaineRotationSecret } from '../utilitaires.mjs';
 
 const texteOptionnel = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
@@ -122,7 +122,7 @@ export function ep_mco_creerServiceMco({ om, stateOf, lecture, exige }) {
 
     acquitterRituel(ctx, id, input = {}) {
       exige(ctx);
-      return om.M_EXT_L_muter('exp.mco.rituel.acquitter', ctx, input, {
+      return om.M_EXT_L_mutate('exp.mco.rituel.acquitter', ctx, input, {
         kind: 'ep_mco_ritual',
         mode: 'update',
         id,

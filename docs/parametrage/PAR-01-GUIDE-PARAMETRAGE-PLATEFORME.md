@@ -50,7 +50,7 @@ La porte d'entrée unique **`/forecast`** lit la table statique `M_interfaces` (
 | `7` | `forge` | `specifique` | **Forge Forecast** | Atelier de création et d'industrialisation d'applications N3 (Jambe 2) |
 
 - **Depuis l'interface** : ouvrir `/admin/interfaces` et activer l'interface voulue par son numéro (`2..7`).
-- **Directement en base (exploitation)** : `CALL "M_PROC_activer_interface"(2);` (bascule atomique garantissant une seule ligne active).
+- **Directement en base (exploitation)** : `CALL "M_PROC_activate_interface"(2);` (bascule atomique garantissant une seule ligne active).
 
 ---
 
@@ -60,7 +60,7 @@ Toutes les évolutions métier avancées sont **inactives par défaut** afin de 
 
 | Évolution | Clé de paramètre | Page d'administration | Défaut | Effet une fois activée | Parcours MPV conditionnel |
 | :-: | --- | --- | :-: | --- | --- |
-| **A · Actifs patrimoniaux** | `patrimoine.actifsActifs` | `/admin/Patrimoine` | `false` | Active `PT_assets` / `PT_asset_valuations`, les 3 modes d'acquisition (patrimoine seul, budget seul, mixte), la valorisation signée par type (`M_FUNC_valeur_actif`) et la séparation Liquidités / Actifs / Total. | Panneau interactif **Liquidités et actifs** dans *Patrimoine* (ajouter, réévaluer, modifier, céder). |
+| **A · Actifs patrimoniaux** | `patrimoine.actifsActifs` | `/admin/Patrimoine` | `false` | Active `PT_assets` / `PT_asset_valuations`, les 3 modes d'acquisition (patrimoine seul, budget seul, mixte), la valorisation signée par type (`M_FUNC_asset_value`) et la séparation Liquidités / Actifs / Total. | Panneau interactif **Liquidités et actifs** dans *Patrimoine* (ajouter, réévaluer, modifier, céder). |
 | **A · Mode investissement** | `financement.modeInvestissementActif` | `/admin/Financement` | `false` | Autorise `projectKind = 'investment'` sur les projets de la vie (enveloppe d'investissement distincte de la consommation). | Disponible sur les commandes projet `CHUB.PROJETS.CREER`. |
 | **A · Méthode & taux actifs** | `patrimoine.methodeValorisationActifs` + `patrimoine.tauxActif.<type>` (7 types) | `/admin/Patrimoine` | `'compound'` · `+2 %` immo, `+4 %` placement, `+1 %` valeur, `0 %` autre, `−10 %` équipement, `−15 %` véhicule, `−25 %` informatique | Définit la courbe d'appréciation/dépréciation par défaut de chaque type d'actif (surchargeable actif par actif). | Affiché dans le sélecteur de type d'actif de *Patrimoine*. |
 | **B · Réservation prévisionnelle** | `financement.reserverEnveloppeSurPrevu` | `/admin/Financement` | `false` | Intègre le reste non dépensé d'une enveloppe dans le solde prévu du cycle dès sa réservation, avec déduction automatique des règlements (zéro double comptage). | Automatique dans les chiffres de *Mon quotidien* et *Directives*. |
@@ -82,7 +82,7 @@ En complément de A, B et C, `/admin/Financement` règle finement le comportemen
 
 ## 4. Paramétrer les calculs et formules (`/reglages/calculs` · `M4`)
 
-- **Catalogue administré** : les métriques (`bpm.*`, `famille.*`, etc.) sont évaluées côté PostgreSQL par `@formule(...)` (`M_traitements`).
+- **Catalogue administré** : les métriques (`bpm.*`, `famille.*`, etc.) sont évaluées côté PostgreSQL par `@formule(...)` (`M_treatments`).
 - **Opérateurs et fonctions admis** : `+`, `-`, `*`, `/`, parenthèses, comparaisons, `si(cond, alors, sinon)`, `siInconnu(x, repli)`, `min(...)`, `max(...)`, `abs(x)`, `arrondi(x, n)`.
 - **Règle d'or `null ≠ 0`** : une donnée inconnue (`null`) se propage dans les calculs et ne se transforme jamais silencieusement en `0` ; seul `siInconnu(...)` explicite un repli.
 - **Aperçu avant enregistrement** : l'éditeur appelle `CHUB.ADMIN.METRIQUES.APERCU.SIMULER` sur le profil actif pour comparer l'ancienne et la nouvelle valeur avant toute écriture.

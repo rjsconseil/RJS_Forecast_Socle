@@ -2,7 +2,7 @@
 // chiffres calculés par la base) ne doit ni faire échouer l'autre, ni mélanger deux états du même profil.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { camille, makeSocle, operation } from './helpers.mjs';
 

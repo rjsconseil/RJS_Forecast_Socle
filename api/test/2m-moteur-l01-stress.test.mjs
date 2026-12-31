@@ -21,7 +21,7 @@ import { _2m_controlSources } from '../../2m_moteur/2m_control.mjs';
 import { _2m_query } from '../../2m_moteur/api/2m_storage/2m_database.mjs';
 import { _2m_createNames, _2m_pgIdent, _2m_pgText } from '../../2m_moteur/base-de-donnees/2m_names.mjs';
 import { _2m_resolveLocale } from '../../2m_moteur/shared/2m_assembly.mjs';
-import { adresseDesEssais } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { CONTROLE_MOTEUR_2IAM } from '../../scripts/controle-moteur-2iam.mjs';
 
 const RACINE = resolve(import.meta.dirname, '../..');

@@ -19,7 +19,7 @@
 //   P9 Week-end à Lyon        700   m5-m6  dépassement (50) autorisé en m6 : en rouge jusqu'à la fin du cycle
 //   P10 Noël en famille     1 200   m6     part en dépassement autorisée (60), règlement en dépassement refusé (90)
 
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 
 const pad = (n) => String(n).padStart(2, '0');

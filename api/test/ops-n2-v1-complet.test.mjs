@@ -4,7 +4,7 @@
 //   2. FP-01.A01 : Export Flash Comité de Pilotage 100 % SQL (`json`, `markdown`, `csv`) ;
 //   3. FP-02.A01 : Dates `startDate` explicites + replanification Gantt SQL ;
 //   4. FP-02.A02 : Suivi Charge & Budget temps SQL (`FUNC_PRG_projets_charge`, burnRatioPct, overloaded) ;
-//   5. FP-02.A06 : Journal d'audit chronologique par projet SQL (`FUNC_PRG_projet_audit` sur `M_objet_meta`) ;
+//   5. FP-02.A06 : Journal d'audit chronologique par projet SQL (`FUNC_PRG_projet_audit` sur `M_object_meta`) ;
 //   6. FP-04.A01 : Double cotation Risque Brut vs Risque Résiduel SQL (`FUNC_PRG_risques_analyse`) ;
 //   7. FP-05.A01 + A03 : Comparateur options ADR A/B/C + remplacement atomique `supersededById` + SQLSTATE 23514 ;
 //   8. FP-03.A01 + FP-07.A03 : Pièces jointes SHA-256 confinées (ajout, vérification empreinte, refus .sh, suppression) ;
@@ -25,14 +25,14 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
 import { filtrerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
 import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 test('Couche N2 Jambe 2 — Couverture complète des 14 manquants V1 Indispensables (+ 3 finitions) sur PG 17', async () => {
   const base = await ouvrirBaseEssai();
@@ -152,7 +152,7 @@ test('Couche N2 Jambe 2 — Couverture complète des 14 manquants V1 Indispensab
     assert.equal(charge.body.items[0].overloaded, true);
 
     // -----------------------------------------------------------------------
-    // 2. FP-02.A06 : Journal d'audit chronologique par projet SQL (`M_objet_meta`)
+    // 2. FP-02.A06 : Journal d'audit chronologique par projet SQL (`M_object_meta`)
     // -----------------------------------------------------------------------
     const audit = await call('CHUB.OPS.GOUVERNANCE.PROJETS.AUDIT.LIRE', { id: prj.id, limite: '20' });
     assert.equal(audit.status, 200);

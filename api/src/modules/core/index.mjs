@@ -1,11 +1,11 @@
 import { coreLectures } from './lectures.mjs';
-import { tous } from '../../moteur/m_stockage/m_index_memoire.mjs';
+import { tous } from '../../../../m_moteur/api/m_storage/m_memory_index.mjs';
 // Noyau transverse (niveau 1) : projets et tâches, états dérivés, complétude et temps.
 // Le noyau ignore les niveaux supérieurs : ils l'enrichissent par extensions
 // (`coreProjectContext` pour l'enrichissement et les parcours, `taskContext` pour la qualification).
 import { CALENDAR_NOYAU } from './calendar-default.mjs';
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { date, dateOrder, hours, oneOf, pick, text } from '../../moteur/m_validation.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { date, dateOrder, hours, oneOf, pick, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { PRIORITIES, TASK_STATUSES, TASK_STATUS_LABEL, projectView } from './rules.mjs';
 
 /** Statut d'une tâche créée sans en préciser un. */
@@ -71,7 +71,7 @@ export default {
   },
   M_EXT_sql: [
     {
-      bus: 'M_EXT_0_evenements',
+      bus: 'M_EXT_0_events',
       tablesRequises: ['MP_tasks'],
       sql: `SELECT t.user_id, t.id, 'task'::text AS sorte, t."dueDate" AS date_evt, t.title AS libelle,
                    t.status AS statut, NULL::text AS conteneur_id, t.id AS element_id, NULL::bigint AS montant
@@ -200,13 +200,13 @@ export default {
     // ---------- commandes ----------
 
     /**
-     * Mutation d'une tâche via le levier unifié `M_EXT_L_muter` ; `apply` renvoie false si rien ne change.
+     * Mutation d'une tâche via le levier unifié `M_EXT_L_mutate` ; `apply` renvoie false si rien ne change.
      * Les niveaux supérieurs interviennent dans la même écriture atomique par gardes `M_EXT_G_*` (ex. refus de
      * déplacement d'une tâche financée) et hooks `M_EXT_H_*` (ex. retour financé à la complétion).
      */
     async function mutateTask(action, ctx, id, input, apply) {
       let before = null;
-      const r = await om.M_EXT_L_muter(action, ctx, input, {
+      const r = await om.M_EXT_L_mutate(action, ctx, input, {
         kind: 'task',
         mode: 'update',
         id,
@@ -247,7 +247,7 @@ export default {
       },
 
       async updateCoreProject(ctx, id, input) {
-        await om.M_EXT_L_muter('updateCoreProject', ctx, input, {
+        await om.M_EXT_L_mutate('updateCoreProject', ctx, input, {
           kind: 'coreProject',
           mode: 'update',
           id,
@@ -260,7 +260,7 @@ export default {
 
       async createTask(ctx, input) {
         // Les parcours guident le site ; ils n'interdisent jamais le stockage (contrat J1 §8).
-        const r = await om.M_EXT_L_muter('createTask', ctx, input, {
+        const r = await om.M_EXT_L_mutate('createTask', ctx, input, {
           kind: 'task',
           mode: 'create',
           fields: (tx) => nouvelleTache(tx, input),

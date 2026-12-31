@@ -7,7 +7,7 @@
 //     `mon-projet-de-vie`, `famille`, `financer`, et futures applications).
 // Vérifié mécaniquement à 100 % par `scripts/controle-chub.mjs` et `api/test/chub-bus.test.mjs`.
 
-import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, chargerPiece } from '../../../m_moteur/shared/m_registrations.mjs';
 import { DEMANDES_MIDDLEWARES_EXPLOITATION_N2 } from '../modules/exploitation/index.mjs';
 
 const d = (demande, domaine, acteur, methode, route, exposition, options = {}) => Object.freeze({

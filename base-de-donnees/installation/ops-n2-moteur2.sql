@@ -2,7 +2,7 @@
 -- MOTEUR #2 ("Program" + "Operations") — Objets SQL complets des middlewares N2 transverses & métier
 -- (`ops-savoir`, `ops-gouvernance`, `ops-tickets`, `ops-mco`).
 --
--- Lectures nommées (M_lectures, invalidation O(1)) :
+-- Lectures nommées (M_readings, invalidation O(1)) :
 --   1. `FUNC_PRG_projets_gantt`     (`prgProjetsGantt`,   PRG #8)  : Gantt avec `startDate` explicite + détection cycles SQL ;
 --   2. `FUNC_PRG_projets_charge`    (`prgProjetsCharge`,  PRG #9)  : Charge & budget temps/coût prévu vs consommé par projet ;
 --   3. `FUNC_PRG_risques_analyse`   (`prgRisquesAnalyse`, PRG #10) : Double cotation Risque Brut vs Risque Résiduel + réduction ;
@@ -14,7 +14,7 @@
 --   7. `FUNC_EP_SAV_kb_rechercher`            : Recherche plein texte français (`tsvector` GIN + `ts_rank_cd` + `ts_headline`) ;
 --   8. `FUNC_EP_SAV_kb_suggerer`              : Suggestions automatiques d'articles KB sur titre/symptôme ;
 --   9. `FUNC_EP_SAV_recherche_globale`        : Recherche fédérée `Cmd+K` sur 7 tables des 2 schémas ;
---  10. `FUNC_PRG_projet_audit`             : Journal d'audit chronologique par projet (`M_objet_meta` + `M_journal`) ;
+--  10. `FUNC_PRG_projet_audit`             : Journal d'audit chronologique par projet (`M_object_meta` + `M_journal`) ;
 --  11. `FUNC_EP_TCK_incidents_unifies`: Vue unifiée bidirectionnelle `EP_TCK_tickets` (`TCK-*`) ↔ `EP_INC_tickets` (`INC-*`).
 -- ===================================================================================================================
 
@@ -159,7 +159,7 @@ RETURNS TABLE (
   FROM dates d
   ORDER BY d.start_d, d.project_code, d.code
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'projets_gantt', 8, 'ops-n2-moteur2.sql', 'prgProjetsGantt');
+CALL "M_PROC_declare_procedure"('PRG', 'projets_gantt', 8, 'ops-n2-moteur2.sql', 'prgProjetsGantt');
 
 -- 3. Suivi Charge & Budget (heures prévues vs consommées + budget centimes) 100 % SQL (`ops-gouvernance`, FP-02.A02).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_projets_charge"(profil text, jour date)
@@ -229,7 +229,7 @@ RETURNS TABLE (
   FROM eff e
   ORDER BY e.code, e.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'projets_charge', 9, 'ops-n2-moteur2.sql', 'prgProjetsCharge');
+CALL "M_PROC_declare_procedure"('PRG', 'projets_charge', 9, 'ops-n2-moteur2.sql', 'prgProjetsCharge');
 
 -- 4. Analyse Risque Brut vs Risque Résiduel par programme 100 % SQL (`ops-gouvernance`, FP-04.A01).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_risques_analyse"(profil text, jour date)
@@ -280,7 +280,7 @@ RETURNS TABLE (
   GROUP BY b.prog_id
   ORDER BY b.prog_id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'risques_analyse', 10, 'ops-n2-moteur2.sql', 'prgRisquesAnalyse');
+CALL "M_PROC_declare_procedure"('PRG', 'risques_analyse', 10, 'ops-n2-moteur2.sql', 'prgRisquesAnalyse');
 
 -- 5. Synthèse Flash Comité de Pilotage 100 % SQL (`ops-gouvernance`, FP-01.A01).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_comite_synthese"(profil text, jour date)
@@ -366,7 +366,7 @@ RETURNS TABLE (
   FROM agg a
   ORDER BY a.code, a.id
 $$;
-CALL "M_PROC_declarer_procedure"('PRG', 'comite_synthese', 11, 'ops-n2-moteur2.sql', 'prgComiteSynthese');
+CALL "M_PROC_declare_procedure"('PRG', 'comite_synthese', 11, 'ops-n2-moteur2.sql', 'prgComiteSynthese');
 
 -- 6. Indicateurs SLA P1–P4, MTTA (firstResponseAt), MTTR et télémétrie `RJSF-OPS-EVENT` 100 % SQL (`ops-tickets`).
 CREATE OR REPLACE FUNCTION "FUNC_EP_TCK_sla"(profil text, jour date)
@@ -493,7 +493,7 @@ RETURNS TABLE (
   ) u
   ORDER BY u.ordre
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'TCK_sla', 9, 'ops-n2-moteur2.sql', 'epTckSla');
+CALL "M_PROC_declare_procedure"('EP', 'TCK_sla', 9, 'ops-n2-moteur2.sql', 'epTckSla');
 
 -- 7. Santé live par outil du Portail (`PortalCardContract`, `ops-savoir`, FP-09.A02).
 CREATE OR REPLACE FUNCTION "FUNC_EP_OUT_sante_live"(profil text, jour date)
@@ -593,7 +593,7 @@ RETURNS TABLE (
   FROM agg a
   ORDER BY a.code
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'OUT_sante_live', 10, 'ops-n2-moteur2.sql', 'epOutSanteLive');
+CALL "M_PROC_declare_procedure"('EP', 'OUT_sante_live', 10, 'ops-n2-moteur2.sql', 'epOutSanteLive');
 
 -- 8. Recherche plein texte française sur la Base de Connaissance avec surlignage `ts_headline` (`ops-savoir`, FP-08.A01).
 CREATE OR REPLACE FUNCTION "FUNC_EP_SAV_kb_rechercher"(
@@ -883,7 +883,7 @@ RETURNS TABLE (
   LIMIT (SELECT lim FROM params)
 $$;
 
--- 11. Journal d'audit chronologique par projet (`M_objet_meta` + `M_journal`, `ops-gouvernance`, FP-02.A06).
+-- 11. Journal d'audit chronologique par projet (`M_object_meta` + `M_journal`, `ops-gouvernance`, FP-02.A06).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_projet_audit"(
   profil text,
   projet_id text,
@@ -947,7 +947,7 @@ RETURNS TABLE (
       coalesce(m.provenance ->> 'at', '')::text AS at_txt,
       1::integer AS rev
     FROM objets o
-    JOIN "M_objet_meta" m
+    JOIN "M_object_meta" m
       ON m.table_name = o.tname
      AND m.object_id = o.id
      AND m.user_id = profil
@@ -965,7 +965,7 @@ RETURNS TABLE (
       coalesce(m."lastChange" ->> 'at', '')::text AS at_txt,
       o.rev
     FROM objets o
-    JOIN "M_objet_meta" m
+    JOIN "M_object_meta" m
       ON m.table_name = o.tname
      AND m.object_id = o.id
      AND m.user_id = profil
@@ -1633,7 +1633,7 @@ RETURNS TABLE (
     END,
     c."toolCode"
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'OUT_pivot_360', 11, 'ops-n2-moteur2.sql', 'epOutPivot');
+CALL "M_PROC_declare_procedure"('EP', 'OUT_pivot_360', 11, 'ops-n2-moteur2.sql', 'epOutPivot');
 
 -- 15. Consolidation d'avancement, conformité, SLO & provenance (`simule` vs `reel`) par famille d'outils (+ ligne globale `id = 'global'`).
 CREATE OR REPLACE FUNCTION "FUNC_EP_OUT_avancement_familles"(profil text, jour date)
@@ -1820,7 +1820,7 @@ RETURNS TABLE (
   ) u
   ORDER BY u."familyOrder"
 $$;
-CALL "M_PROC_declarer_procedure"('EP', 'OUT_avancement_familles', 12, 'ops-n2-moteur2.sql', 'epOutAvancementFamilles');
+CALL "M_PROC_declare_procedure"('EP', 'OUT_avancement_familles', 12, 'ops-n2-moteur2.sql', 'epOutAvancementFamilles');
 
 -- 16. Matrice croisée détaillée multi-N2 pour un outil donné (`ops-gouvernance`, `ops-tickets`, `ops-mco`, `ops-savoir`).
 CREATE OR REPLACE FUNCTION "FUNC_EP_OUT_matrice_croisee_n2"(

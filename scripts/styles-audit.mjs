@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const code = [...walk(path.join(root, 'web/src/app')).filter((f) => /\.(ts|html)$/.test(f) && !f.endsWith('.spec.ts')), path.join(root, 'web/src/index.html'),
-  ...walk(path.join(root, 'api/src')).filter((f) => f.endsWith('.mjs'))].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  ...['api/src', 'm_moteur'].flatMap((d) => walk(path.join(root, d))).filter((f) => f.endsWith('.mjs'))].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 // Classes posées par les bibliothèques ou construites à l'exécution (préfixe + valeur) : jamais comptées mortes.
 const LIBRARY = /^(cdk-|ng-|mat-)/;
 // Une classe vit si le code la nomme telle quelle (mot entier) ou la construit à partir d'un préfixe

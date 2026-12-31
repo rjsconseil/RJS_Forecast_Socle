@@ -1,8 +1,8 @@
 // Demandes, service et routes additifs V2 pour la famille « 3_Supervision » (OUT-SUP-01, OUT-SUP-02, OUT-SUP-03).
 // Zéro calcul métier en JavaScript : les agrégats SLO proviennent de PROC_EP_SUP_slo (lecture 'epSupSlo')
 // et la chronologie 30 jours repose uniquement sur des dates calendaires pures et .some()/.every().
-import { today } from '../../moteur/m_horloge.mjs';
-import { oneOf, text } from '../../moteur/m_validation.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
 import { EP_EXP_STATUTS } from './etats.mjs';
 import { dateDansJours } from './utilitaires.mjs';
 

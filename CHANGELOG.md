@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Le moteur du site en anglais, rangé dans `m_moteur/` — 30 décembre 2026
+
+- **Un seul dossier** : `api/src/moteur/`, `shared/moteur/` et `base-de-donnees/moteur/` deviennent `m_moteur/api/`, `m_moteur/shared/` et `m_moteur/base-de-donnees/`, comme `f_moteur/`.
+- **Noms en anglais** : tout nom préfixé `M_` ou `m_` (tables, fonctions, procédures, branchements, fichiers, fonctions JavaScript). Correspondance complète : [MOTEUR-NOMS-ANGLAIS.md](docs/socle/MOTEUR-NOMS-ANGLAIS.md). Les tables `REG_*` et `SY_creation_requests` gardent leur nom.
+- **Mise à niveau** : `npm run base:renommer-moteur`, site arrêté, renomme sur place sans recopier les données (sauvegarde avant, ou `--sans-sauvegarde` pour ne garder que l'ancienne structure, tout ou rien, comparaison avec une base neuve ; 31 s pour 1,5 million de profils d'essai). `npm run base:mettre-a-jour` reprend aussi une base aux anciens noms, dans tous ses schémas ; `npm run base:verifier` lit encore une base pas encore mise à niveau. Essais : `api/test/moteur-noms-anglais.test.mjs`, `api/test/moteur-renommage-sur-place.test.mjs`.
+- **Aucun calcul, aucune donnée, aucune réponse du site ne change.**
+
 ## Socle — Plusieurs CHUB, et une jambe 2 qui ne dépend d'aucun — 30 décembre 2026
 
 - **Autant de CHUB qu'on veut** : une liste `chubs` dans la topologie. Chacun a son lot d'applications, ses services, son moteur du site et sa propre copie du moteur de Financement, dans son schéma ou sa base. Sans autre CHUB déclaré, rien ne change.
@@ -460,7 +467,6 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Lancement commun des essais et de la couverture, nettoyage limité au pool courant et fermeture des connexions après un échec.
 - Reprise par lots sans conversion des grands entiers en nombres JavaScript. Une table imprévue contenant des données interrompt la migration.
 - Certification du paquet installé en environnement isolé, contrôle de l’attestation et refus des audits incomplets.
-
 
 ## Socle — Lot S3a : `PARAM_procedures`, `PARAM_familles_entrees` et cadre unique d'exécution — 20 décembre 2026
 

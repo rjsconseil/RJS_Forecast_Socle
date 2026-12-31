@@ -13,7 +13,7 @@ cp deploy/site.env.example deploy/.env.prod
 #   SOCLE_METRICS_TOKEN=$(openssl rand -hex 24)
 
 docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d --build
-docker compose -f deploy/docker-compose.prod.yml exec api node base-de-donnees/moteur/m_installer.mjs
+docker compose -f deploy/docker-compose.prod.yml exec api node m_moteur/base-de-donnees/m_installer.mjs
 node scripts/deploy-check.mjs https://forecast.votre-domaine.fr
 ```
 

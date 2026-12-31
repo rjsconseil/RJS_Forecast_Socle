@@ -29,6 +29,7 @@
     "base:installer:financement": "node base-de-donnees/scripts/base.mjs installer-financement",
     "base:verifier:jambe2": "node base-de-donnees/scripts/base.mjs verifier-jambe2",
     "base:mettre-a-jour": "node base-de-donnees/scripts/base.mjs mettre-a-jour",
+    "base:renommer-moteur": "node base-de-donnees/scripts/base.mjs renommer-moteur",
     "base:sauvegarder": "node base-de-donnees/scripts/base.mjs sauvegarder",
     "base:copier": "node base-de-donnees/scripts/base.mjs copier",
     "base:eprouver": "node base-de-donnees/scripts/base.mjs eprouver",

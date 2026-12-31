@@ -2,7 +2,7 @@
 // zéro secret en clair, zéro contrôle de type JS interdit (`m_validation.mjs` uniquement).
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { booleen, nombreOuNull, nombreSaisi } from '../../moteur/m_validation.mjs';
+import { booleen, nombreOuNull, nombreSaisi } from '../../../../m_moteur/api/m_validation.mjs';
 import { SONDES_SYNTHETIQUES_IDS } from '../../../../scripts/exploitation/rjs-probe-uptime.mjs';
 
 const RACINE = resolve(import.meta.dirname, '../../../..');

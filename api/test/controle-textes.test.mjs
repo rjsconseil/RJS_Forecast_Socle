@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plafond, plafondCoupures, releveCoupures, releveTextes, textesDuGabarit, verifier } from '../../scripts/controle-textes.mjs';
-import { TEXTES_DE_TOUT_LE_SITE as TEXTES_ORIGINE } from '../src/moteur/m_services/m_texte/m_index.mjs';
+import { TEXTES_DE_TOUT_LE_SITE as TEXTES_ORIGINE } from '../../m_moteur/api/m_services/m_text/m_index.mjs';
 import fs from 'node:fs';
 import { CATALOGUE_DIAGNOSTICS } from '../../shared/produit/diagnostics.mjs';
 

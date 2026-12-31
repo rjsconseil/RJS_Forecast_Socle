@@ -1,6 +1,6 @@
 // Calculs du serveur — famille Financement (zone FN_) : enveloppes, parts ventilées, dépassements,
 // budget et consommation des sous-éléments, abandon et imputation par cycle ou hors cycle.
-import { declarerAgregat, declarerCalcul } from '../../moteur/m_reglages/m_calculs.mjs';
+import { declarerAgregat, declarerCalcul } from '../../../../m_moteur/api/m_settings/m_calculations.mjs';
 import { DEPASSEMENT, DEPENSE_FINANCEE, REGLEMENT_DE_PROJET, REGLE_PAR_CYCLE, montantSeul } from './formes.mjs';
 
 const F = 'Financement';

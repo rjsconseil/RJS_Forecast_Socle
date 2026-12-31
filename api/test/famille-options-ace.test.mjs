@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { creerFoyer, servirSite } from './famille-support.mjs';
-import { today } from '../src/moteur/m_horloge.mjs';
+import { today } from '../../m_moteur/api/m_clock.mjs';
 
 const activerParametre = async (site, userId, moduleId, key, value) => {
   const mod = await site.client.demande('CHUB.ADMIN.MODULE.LIRE', { userId, entree: { moduleId } });

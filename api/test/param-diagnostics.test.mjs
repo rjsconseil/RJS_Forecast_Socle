@@ -10,7 +10,7 @@ import {
   regleDeDiagnostic,
   reglesDuDomaine,
 } from '../../shared/produit/diagnostics.mjs';
-import { SITUATIONS, situationsDeclarees, TEXTES_ORIGINE, texteDuSite } from '../src/moteur/m_services/m_texte/m_index.mjs';
+import { SITUATIONS, situationsDeclarees, TEXTES_ORIGINE, texteDuSite } from '../../m_moteur/api/m_services/m_text/m_index.mjs';
 import { weatherRule } from '../src/modules/mon-projet-de-vie/meteo.mjs';
 import { camille, key, makeSocle, makeUser, operation, sqlEssai, TODAY } from './helpers.mjs';
 
@@ -37,7 +37,7 @@ test('PARAM_diagnostics · table PostgreSQL alignée avec shared/diagnostics.mjs
   }
 
   // Chaque reglage référencé existe dans le registre des paramètres ; chaque formule existe dans PARAM_formules.
-  const formulesDb = new Set((await sqlEssai(pgUrl, 'SELECT DISTINCT cle FROM \"M_formules\"')).map((r) => r.cle));
+  const formulesDb = new Set((await sqlEssai(pgUrl, 'SELECT DISTINCT cle FROM \"M_formulas\"')).map((r) => r.cle));
   for (const r of rows) {
     if (r.reglage) assert.ok(socle.parameters.defs.has(r.reglage), `${r.cle} : reglage inconnu « ${r.reglage} »`);
     if (r.formule) assert.ok(formulesDb.has(r.formule), `${r.cle} : formule inconnue « ${r.formule} »`);

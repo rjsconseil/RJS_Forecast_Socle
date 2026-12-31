@@ -7,7 +7,7 @@ import test from 'node:test';
 import pg from 'pg';
 import { installerMoteurExploitation, schemasExploitationDe } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
-import { adresseDesEssais, ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
+import { adresseDesEssais, ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { chubStores, installChub, reloadChubs } from '../../base-de-donnees/scripts/chubs.mjs';
 import { demarrerDispatcheurBiChub } from '../../scripts/dispatcheur-bi-chub.mjs';
 import { startChub } from '../../scripts/serveur-chub.mjs';

@@ -5,6 +5,9 @@
 //                  puis échange les deux bases : la neuve prend le nom de l'ancienne, l'ancienne est gardée sous le nom
 //                  « <nom>_avant_<AAAAMMJJ_HHMM> ». Le site doit être arrêté (aucune autre connexion). --sans-bascule :
 //                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve ») ;
+//   renommer-moteur  mise à niveau SUR PLACE d'une base aux anciens noms français du moteur : sauvegarde, puis renomme les objets
+//                  en une transaction, sans recopier de données (base de plusieurs Go), et compare à une base modèle avant de
+//                  valider. Au premier écart, rien n'est changé. Le site doit être arrêté ;
 //   sauvegarder    sauvegarde (.dump + empreinte) dans base-de-donnees/sauvegardes/ (hors Git), puis copie hors du poste ;
 //   copier         copie hors du poste les sauvegardes qui n'y sont pas encore (SOCLE_SAUVEGARDE_EXTERNE) ;
 //                  --dossier <chemin> : celles d'un autre dossier, rangées à part dans le sous-dossier « anciennes » ;
@@ -17,17 +20,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adresseDuSite, memeBase } from '../moteur/m_base_essai.mjs';
-import { installer } from '../moteur/m_installer.mjs';
-import { nettoyerCache, preparer } from '../moteur/m_preparer.mjs';
+import { adresseDuSite, memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
+import { m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
+import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { installerMoteurExploitation, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { installerMoteur2iam, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
 import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
-import { CLE_VERSION, versionInstallation } from '../moteur/m_version.mjs';
+import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, sauvegarder } from './sauvegarde.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 import { chubStores, installChub, reloadChubs } from './chubs.mjs';
+import { renameEngine, schemasToRename, structure } from '../installation/rename-engine.mjs';
 import { verifier } from './verifier.mjs';
 
 const SITE_ENV = fileURLToPath(new URL('../../api/data/site.env', import.meta.url));
@@ -57,14 +62,51 @@ async function sauvegarderEtCopier(url, etiquette) {
   return { ...sauvegarde, copieExterne };
 }
 
+/** Le site doit être arrêté : personne d'autre ne doit écrire, ni être connecté. */
+async function exigerSiteArrete(url) {
+  const autres = await avecClient(url, async (c) => (await c.query(
+    'SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()')).rows[0].n);
+  if (autres) throw new Error(`${autres} autre(s) connexion(s) à « ${nomDeBase(url)} » : arrête le site avant la mise à jour.`);
+}
+
+async function renommerMoteur(url) {
+  const nom = nomDeBase(url);
+  const modele = `${nom}_modele`;
+  const maintenance = avecBase(url, 'postgres');
+  await exigerSiteArrete(url);
+  const schemas = await avecClient(url, schemasToRename);
+  if (!schemas.length) return { base: nom, renamed: false, message: 'Aucun ancien nom du moteur dans cette base.' };
+  // --sans-sauvegarde : pour une base trop grosse pour le disque, seule l'ancienne structure est gardée, sans aucune donnée.
+  const sauvegarde = args.includes('--sans-sauvegarde')
+    ? await sauvegarder(url, 'structure-avant-renommage', { structureSeule: true })
+    : await sauvegarderEtCopier(url, 'avant-renommage');
+  console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
+  await avecClient(maintenance, async (c) => {
+    if ((await c.query('SELECT 1 FROM pg_database WHERE datname = $1', [modele])).rowCount) throw new Error(`La base « ${modele} » existe déjà : la supprimer ou la renommer d'abord.`);
+    await c.query(`CREATE DATABASE ${qi(modele)} TEMPLATE template0`);
+  });
+  let bilan;
+  try {
+    // La base modèle est vide : elle donne la structure attendue, puis disparaît.
+    await installer(avecBase(url, modele));
+    for (const store of chubStores(chargerTopologie(), { principalUrl: adresse() })) {
+      if (schemas.includes(store.chub.schema)) await installChub({ ...store, database: avecBase(url, modele), url: m_urlWithSchema(avecBase(url, modele), store.chub.schema) });
+    }
+    const attendue = await avecClient(avecBase(url, modele), structure);
+    bilan = await avecClient(url, (c) => renameEngine(c, attendue));
+  } finally {
+    await avecClient(maintenance, (c) => c.query(`DROP DATABASE IF EXISTS ${qi(modele)}`));
+  }
+  const controle = await verifier(url);
+  if (!controle.aJour) process.exitCode = 1;
+  return { base: nom, ...bilan, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne, controle };
+}
+
 async function mettreAJour(url) {
   const nom = nomDeBase(url);
   const neuve = `${nom}_neuve`;
   const maintenance = avecBase(url, 'postgres');
-  // Le site doit être arrêté : personne d'autre ne doit écrire pendant la copie, ni être connecté à l'échange.
-  const autres = await avecClient(url, async (c) => (await c.query(
-    'SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()')).rows[0].n);
-  if (autres) throw new Error(`${autres} autre(s) connexion(s) à « ${nom} » : arrête le site avant la mise à jour.`);
+  await exigerSiteArrete(url);
   const sauvegarde = await sauvegarderEtCopier(url, 'avant-mise-a-jour');
   console.log(`Sauvegarde : ${sauvegarde.fichier} (${sauvegarde.octets} octets)`);
   await avecClient(maintenance, async (c) => {
@@ -160,6 +202,7 @@ try {
     });
     if (!resultat.aJour) process.exitCode = 1;
   }
+  else if (commande === 'renommer-moteur') resultat = await renommerMoteur(url);
   else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
   else if (commande === 'sauvegarder') resultat = await sauvegarderEtCopier(url);
   else if (commande === 'copier') {
@@ -175,7 +218,7 @@ try {
   } else if (commande === 'nettoyer') {
     resultat = await nettoyerCache(url, { retentionJours: option('retention-jours') ?? 30 });
   } else {
-    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
+    console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30]  (option --url <adresse>)');
     process.exit(2);
   }
   console.log(`Base : ${masquer(url)}`);

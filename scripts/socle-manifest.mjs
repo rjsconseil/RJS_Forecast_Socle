@@ -7,18 +7,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSocle } from '../api/src/moteur/m_index.mjs';
+import { createSocle } from '../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../api/src/modules/index.mjs';
-import { readApplicationData } from '../api/src/moteur/m_services/m_applications.mjs';
+import { readApplicationData } from '../m_moteur/api/m_services/m_applications.mjs';
 import '../api/src/produit/carte.mjs';
-import { carteDesReglages, clesConnues } from '../api/src/moteur/m_services/m_introspection/m_carte_reglages.mjs';
-import { ecransDeSaisie, relevesDesSaisies } from '../api/src/moteur/m_reglages/m_champs_saisis.mjs';
-import { scan as scanEcrans } from '../api/src/moteur/m_services/m_introspection/m_controle_ecrans.mjs';
-import { appelsDesTextes } from '../api/src/moteur/m_services/m_texte/m_sources.mjs';
-import { TEXTES_DE_TOUT_LE_SITE, texteDuSite } from '../api/src/moteur/m_services/m_texte/m_index.mjs';
-import { trousDe } from '../shared/moteur/m_texte.mjs';
-import { SEUIL_PARAMETERS } from '../api/src/moteur/m_reglages/m_seuils.mjs';
-import { DEFAULT_MANIFEST_PATH } from '../api/src/moteur/m_services/m_manifeste.mjs';
+import { carteDesReglages, clesConnues } from '../m_moteur/api/m_services/m_introspection/m_settings_map.mjs';
+import { ecransDeSaisie, relevesDesSaisies } from '../m_moteur/api/m_settings/m_input_fields.mjs';
+import { scan as scanEcrans } from '../m_moteur/api/m_services/m_introspection/m_screen_control.mjs';
+import { appelsDesTextes } from '../m_moteur/api/m_services/m_text/m_sources.mjs';
+import { TEXTES_DE_TOUT_LE_SITE, texteDuSite } from '../m_moteur/api/m_services/m_text/m_index.mjs';
+import { trousDe } from '../m_moteur/shared/m_text.mjs';
+import { SEUIL_PARAMETERS } from '../m_moteur/api/m_settings/m_thresholds.mjs';
+import { DEFAULT_MANIFEST_PATH } from '../m_moteur/api/m_services/m_manifest.mjs';
 
 export async function generateSocleManifest(outPath = DEFAULT_MANIFEST_PATH) {
   const applications = readApplicationData(undefined, { fresh: true });

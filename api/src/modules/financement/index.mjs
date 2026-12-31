@@ -9,10 +9,10 @@
 //   · les comportements d'une enveloppe sont ceux que l'application qui appelle a réglés (`financement.*`, page /admin/Financement) ;
 //   · ce que finance une enveloppe vient des modules qui déclarent `financementTargets`, sa période de `financementPeriod`.
 // Le module garde ce que Forecast attend d'un module : ses natures, ses paramètres, ses lectures, son contrôle FN-01, ses routes.
-import { check } from '../../moteur/m_objets/m_inspecteur.mjs';
-import { m_hoteDuSocle } from '../../moteur/m_objets/m_hote.mjs';
-import { euros as toEuros } from '../../moteur/m_horloge.mjs';
-import { centsTexte, date as jourTexte } from '../../moteur/m_reglages/m_format_chiffres.mjs';
+import { check } from '../../../../m_moteur/api/m_objects/m_inspector.mjs';
+import { m_platformHost } from '../../../../m_moteur/api/m_objects/m_host.mjs';
+import { euros as toEuros } from '../../../../m_moteur/api/m_clock.mjs';
+import { centsTexte, date as jourTexte } from '../../../../m_moteur/api/m_settings/m_number_format.mjs';
 import { f_assemble, f_createEngine, f_spreadPerPeriod } from '../../../../f_moteur/f_shell/f_shell.mjs';
 import { isEnvelopeAbandoned } from './api.mjs';
 import { financementLectures } from './lectures.mjs';
@@ -54,7 +54,7 @@ function ciblesDuSocle(socle) {
  */
 function brancherMoteur(socle) {
   let assemblage = null;
-  const hote = m_hoteDuSocle(socle, {
+  const hote = m_platformHost(socle, {
     lectures: LECTURES_DU_MOTEUR,
     // Un réglage du moteur qui nomme une règle d'enveloppe suit le comportement `financement.<règle>` de l'application qui appelle.
     reglage: (etat, cle) => {

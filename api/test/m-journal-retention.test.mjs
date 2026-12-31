@@ -1,13 +1,13 @@
-// Lot 2B — Archivage / purge maîtrisée de `M_journal` (`M_PROC_archiver_journal`, réglage `moteur.journalRetentionJours`).
+// Lot 2B — Archivage / purge maîtrisée de `M_journal` (`M_PROC_archive_journal`, réglage `moteur.journalRetentionJours`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { archiverJournal } from '../../base-de-donnees/moteur/m_preparer.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { archiverJournal } from '../../m_moteur/base-de-donnees/m_prepare.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 
-test('Lot 2B · M_PROC_archiver_journal : dry_run, purge exacte, 0 = tout garder, refus < 7 et pilotage par réglage', async () => {
+test('Lot 2B · M_PROC_archive_journal : dry_run, purge exacte, 0 = tout garder, refus < 7 et pilotage par réglage', async () => {
   const essai = await ouvrirBaseEssai({ frais: true });
   const client = new pg.Client({ connectionString: essai.url });
   await client.connect();
@@ -24,25 +24,25 @@ test('Lot 2B · M_PROC_archiver_journal : dry_run, purge exacte, 0 = tout garder
     );
 
     // 1. Rétention = 0 : désactivé (aucune suppression).
-    const { rows: [r0] } = await client.query('CALL "M_PROC_archiver_journal"(0, false, NULL)');
+    const { rows: [r0] } = await client.query('CALL "M_PROC_archive_journal"(0, false, NULL)');
     assert.equal(Number(r0.supprimees), 0);
 
     // 2. Rétention invalide (< 7 hors 0) : refusée par PostgreSQL (SQLSTATE 22023).
     for (const invalide of [-5, 1, 6]) {
       await assert.rejects(
-        () => client.query('CALL "M_PROC_archiver_journal"($1::integer, false, NULL)', [invalide]),
+        () => client.query('CALL "M_PROC_archive_journal"($1::integer, false, NULL)', [invalide]),
         (err) => err?.code === '22023',
       );
     }
 
     // 3. Mode dry_run sur 30 jours : compte les 2 anciennes sans rien supprimer.
-    const { rows: [rdry] } = await client.query('CALL "M_PROC_archiver_journal"(30, true, NULL)');
+    const { rows: [rdry] } = await client.query('CALL "M_PROC_archive_journal"(30, true, NULL)');
     assert.equal(Number(rdry.supprimees), 2);
     const { rows: [cAvant] } = await client.query('SELECT count(*)::int AS n FROM "M_journal"');
     assert.equal(cAvant.n, 4);
 
     // 4. Exécution réelle sur 30 jours : supprime exactement les 2 anciennes et conserve les 2 récentes.
-    const { rows: [rReel] } = await client.query('CALL "M_PROC_archiver_journal"(30, false, NULL)');
+    const { rows: [rReel] } = await client.query('CALL "M_PROC_archive_journal"(30, false, NULL)');
     assert.equal(Number(rReel.supprimees), 2);
     const { rows: restantes } = await client.query('SELECT command FROM "M_journal" ORDER BY seq');
     assert.deepEqual(restantes.map((r) => r.command), ['recent.a', 'recent.b']);

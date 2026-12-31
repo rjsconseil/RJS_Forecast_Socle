@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Router, type Params } from '@angular/router';
-import type { SemanticPage, SemanticTarget } from '../../../../shared/moteur/m_cibles.mjs';
+import type { SemanticPage, SemanticTarget } from '../../../../m_moteur/shared/m_targets.mjs';
 import type { ApplicationDeclaration } from './application';
 import { APPLICATIONS } from './applications';
 

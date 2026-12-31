@@ -4,11 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { installer } from '../../base-de-donnees/moteur/m_installer.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { rechargerDepuis } from '../../base-de-donnees/installation/recharger.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
 
 async function avecClient(url, fn) {
   const client = new pg.Client({ connectionString: url });
@@ -198,10 +198,10 @@ test('FN_ F2/F5 · moteur SQL PROC_FN_* (enveloppes, ventilations, abandon, règ
 
       await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       await c.query('CALL "PROC_FN_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
-      const gucFn = (await c.query(`SELECT current_setting('m_entrees.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
+      const gucFn = (await c.query(`SELECT current_setting('m_inputs.PROC_FN_enveloppes', true) AS v`)).rows[0].v;
       assert.match(gucFn ?? '', /\|lot:1\|[0-9a-f]{32}$/, 'mémoïsation O(1) active sur PROC_FN_lot');
       await c.query('CALL "PROC_MP_lot"($1::text, $2::date, $3::text)', ['usr_1', '2026-11-15', 'enregistrer']);
-      const gucMp = (await c.query(`SELECT current_setting('m_entrees.PROC_MP_vie_synthese', true) AS v`)).rows[0].v;
+      const gucMp = (await c.query(`SELECT current_setting('m_inputs.PROC_MP_vie_synthese', true) AS v`)).rows[0].v;
       assert.match(gucMp ?? '', /\|lot:2\|[0-9a-f]{32}$/, 'mémoïsation O(1) active sur PROC_MP_lot');
       await c.query('COMMIT');
       for (const proc of ['PROC_FN_enveloppes', 'PROC_FN_ventilations', 'PROC_FN_abandon', 'PROC_FN_reglements']) {
@@ -258,7 +258,7 @@ test('FN_ F2 · rechargerDepuis migre automatiquement les formules personnalisé
   const socle = await createSocle({ pgUrl: neuve.url, modules: SOCLE_MODULES });
   try {
     await avecClient(neuve.url, async (c) => {
-      const { rows: [r] } = await c.query(`SELECT "M_FUNC_calcul"('financement.plafond', ARRAY['enveloppe','accordes'], ARRAY[100000, 20000]::numeric[])::text AS v`);
+      const { rows: [r] } = await c.query(`SELECT "M_FUNC_calculation"('financement.plafond', ARRAY['enveloppe','accordes'], ARRAY[100000, 20000]::numeric[])::text AS v`);
       assert.equal(Number(r.v), 140000, 'formule personnalisée migrée projets.plafond → financement.plafond active en SQL');
     });
   } finally {

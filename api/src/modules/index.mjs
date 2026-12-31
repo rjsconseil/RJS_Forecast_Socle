@@ -3,7 +3,7 @@
 import navigationModule from './navigation/index.mjs';
 import usersModule from './users/index.mjs';
 import administrationModule from './administration/index.mjs';
-import objectManagementModule from '../moteur/m_objets/m_inspecteur.mjs';
+import objectManagementModule from '../../../m_moteur/api/m_objects/m_inspector.mjs';
 import calendarModule from './calendar/index.mjs';
 import financementModule from './financement/index.mjs';
 import coreModule from './core/index.mjs';
@@ -12,7 +12,7 @@ import budgetModule from './budget/index.mjs';
 import patrimoineModule from './patrimoine/index.mjs';
 import applicationsModule from './applications/index.mjs';
 import { MIDDLEWARES_EXPLOITATION_N2 } from './exploitation/index.mjs';
-import { FICHES, chargerPiece } from '../../../shared/moteur/m_inscriptions.mjs';
+import { FICHES, chargerPiece } from '../../../m_moteur/shared/m_registrations.mjs';
 
 /** Les applications (niveau 3), chacune inscrite par sa fiche `shared/applications/<id>.json`. */
 const fichesAvecModules = await Promise.all(FICHES.map(async (f) => ({ fiche: f, module: await chargerPiece(f.module) })));

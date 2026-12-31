@@ -5,13 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { ouvrirBaseEssai } from '../../base-de-donnees/moteur/m_base_essai.mjs';
-import { createSocle } from '../src/moteur/m_index.mjs';
-import { createHttpHandler } from '../src/moteur/m_services/m_http.mjs';
-import { createChubClient } from '../src/moteur/m_services/m_chub_client.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
-import { m_idCycleDe, m_indexDeCle, m_periodeContenant, m_periodeParCle, m_periodeParIndex } from '../src/moteur/m_cycles/m_periodes.mjs';
+import { m_cycleIdOf, m_keyIndex, m_periodContaining, m_periodByKey, m_periodByIndex } from '../../m_moteur/api/m_cycles/m_periods.mjs';
 
 let seq = 0;
 const rk = (p) => `lot1-${p}-${++seq}`;
@@ -175,7 +175,7 @@ test('Évolution B · Réservation prévisionnelle d’enveloppe : 0 par défaut
 test('Évolution E1 · Cadences de cycle multi-fréquences : équivalence SQL ↔ JS (4 cadences), autorisation par app et gel à la 1re clôture', async (t) => {
   const { socle, demander, reglerApp } = await demarrerSite(t, { today: '2027-05-10' });
 
-  // 1) Équivalence stricte SQL (M_FUNC_periode_*) ↔ JS (m_periodes.mjs) sur les 4 cadences + moyenne trimestrielle.
+  // 1) Équivalence stricte SQL (M_FUNC_period_*) ↔ JS (m_periods.mjs) sur les 4 cadences + moyenne trimestrielle.
   const cas = [
     ['monthly', 1, '2027-01-15'],
     ['monthly', 15, '2027-01-10'],
@@ -185,22 +185,22 @@ test('Évolution E1 · Cadences de cycle multi-fréquences : équivalence SQL �
     ['biweekly', 3, '2027-05-10'],
   ];
   for (const [freq, anchor, ymd] of cas) {
-    const pJs = m_periodeContenant(ymd, anchor, freq);
+    const pJs = m_periodContaining(ymd, anchor, freq);
     const { rows: [r] } = await socle.store.engine.pool.query(
-      `SELECT "M_FUNC_periode_rang"($1::date, $2::int, $3::text) AS rang,
-              to_char("M_FUNC_periode_debut"("M_FUNC_periode_rang"($1::date, $2::int, $3::text), $2::int, $3::text), 'YYYY-MM-DD') AS debut,
-              to_char("M_FUNC_periode_fin"("M_FUNC_periode_rang"($1::date, $2::int, $3::text), $2::int, $3::text), 'YYYY-MM-DD') AS fin,
-              "M_FUNC_periode_cle"("M_FUNC_periode_rang"($1::date, $2::int, $3::text), $2::int, $3::text) AS cle,
-              "M_FUNC_cle_rang"("M_FUNC_periode_cle"("M_FUNC_periode_rang"($1::date, $2::int, $3::text), $2::int, $3::text), $2::int, $3::text) AS retour_rang,
-              "M_FUNC_id_cycle"("M_FUNC_periode_rang"($1::date, $2::int, $3::text), "M_FUNC_periode_rang"($1::date, $2::int, $3::text), $2::int, $3::text) AS id_cycle`,
+      `SELECT "M_FUNC_period_rank"($1::date, $2::int, $3::text) AS rang,
+              to_char("M_FUNC_period_start"("M_FUNC_period_rank"($1::date, $2::int, $3::text), $2::int, $3::text), 'YYYY-MM-DD') AS debut,
+              to_char("M_FUNC_period_end"("M_FUNC_period_rank"($1::date, $2::int, $3::text), $2::int, $3::text), 'YYYY-MM-DD') AS fin,
+              "M_FUNC_period_key"("M_FUNC_period_rank"($1::date, $2::int, $3::text), $2::int, $3::text) AS cle,
+              "M_FUNC_key_rank"("M_FUNC_period_key"("M_FUNC_period_rank"($1::date, $2::int, $3::text), $2::int, $3::text), $2::int, $3::text) AS retour_rang,
+              "M_FUNC_cycle_id"("M_FUNC_period_rank"($1::date, $2::int, $3::text), "M_FUNC_period_rank"($1::date, $2::int, $3::text), $2::int, $3::text) AS id_cycle`,
       [ymd, anchor, freq],
     );
     assert.deepEqual(
       { rang: r.rang, debut: r.debut, fin: r.fin, cle: r.cle, retourRang: r.retour_rang, idCycle: r.id_cycle },
-      { rang: pJs.index, debut: pJs.start, fin: pJs.end, cle: pJs.key, retourRang: m_indexDeCle(pJs.key, anchor, freq), idCycle: m_idCycleDe(pJs, pJs.index) },
+      { rang: pJs.index, debut: pJs.start, fin: pJs.end, cle: pJs.key, retourRang: m_keyIndex(pJs.key, anchor, freq), idCycle: m_cycleIdOf(pJs, pJs.index) },
       `SQL ↔ JS pour ${freq} ancrage ${anchor} au ${ymd}`,
     );
-    assert.deepEqual(m_periodeParCle(pJs.key, anchor, freq), m_periodeParIndex(pJs.index, anchor, freq));
+    assert.deepEqual(m_periodByKey(pJs.key, anchor, freq), m_periodByIndex(pJs.index, anchor, freq));
   }
   const { rows: [moy] } = await socle.store.engine.pool.query(`SELECT "FUNC_MB_moyenne_mensuelle"(30000, 'quarterly') AS m`);
   assert.equal(Number(moy.m), 10000);

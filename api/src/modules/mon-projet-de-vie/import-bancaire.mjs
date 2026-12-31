@@ -1,7 +1,7 @@
 // Orchestration N3 de l'import bancaire CSV / OFX pour « Mon projet de vie ».
 // Zéro calcul métier ni parsing ici : tout le décodage réside dans `produit/import-bancaire.mjs` et chaque écriture
 // passe atomiquement par `budget.buildOperation` dans une commande Object Management idempotente.
-import { fail } from '../../moteur/m_erreurs.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { analyserImportBancaire, enrichirLignesImport } from '../../produit/import-bancaire.mjs';
 import { ETATS } from '../../../../shared/produit/etats.mjs';
 import { compositionOf } from './composition.mjs';

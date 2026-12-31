@@ -2,9 +2,9 @@
 // and, next to it, its own copy of the Financing engine. Leg 2 is never installed here: it belongs to no CHUB.
 import { SOCLE_MODULES } from '../../api/src/modules/index.mjs';
 import { rechargerDepuis } from '../installation/recharger.mjs';
-import { m_urlAvecSchema } from '../moteur/m_autonome.mjs';
-import { memeBase } from '../moteur/m_base_essai.mjs';
-import { installer } from '../moteur/m_installer.mjs';
+import { m_urlWithSchema } from '../../m_moteur/base-de-donnees/m_standalone.mjs';
+import { memeBase } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { avecClient } from './sauvegarde.mjs';
 import { verifier } from './verifier.mjs';
 
@@ -15,7 +15,7 @@ export function chubStores(topology, { env = process.env, principalUrl = env.SOC
   return topology.chubs.filter((c) => !c.principal).map((chub) => {
     const database = chub.pgUrlEnv === 'SOCLE_PG_URL' ? principalUrl : env[chub.pgUrlEnv];
     if (!database) throw new Error(`CHUB « ${chub.id} » : la variable ${chub.pgUrlEnv} (adresse de sa base) manque.`);
-    return { chub, database, url: m_urlAvecSchema(database, chub.schema) };
+    return { chub, database, url: m_urlWithSchema(database, chub.schema) };
   });
 }
 
@@ -35,8 +35,8 @@ export async function reloadChubs(stores, { oldDatabase, newDatabase }) {
   const reports = [];
   for (const { chub, database } of stores) {
     if (!memeBase(database, oldDatabase) || !(await isInstalled(oldDatabase, chub.schema))) continue;
-    const oldUrl = m_urlAvecSchema(oldDatabase, chub.schema);
-    const url = m_urlAvecSchema(newDatabase, chub.schema);
+    const oldUrl = m_urlWithSchema(oldDatabase, chub.schema);
+    const url = m_urlWithSchema(newDatabase, chub.schema);
     await avecClient(newDatabase, (c) => c.query(`CREATE SCHEMA IF NOT EXISTS ${quote(chub.schema)}`));
     const report = await installer(url, { modules: SOCLE_MODULES, ancienneUrl: oldUrl, recharger: (client, plan) => rechargerDepuis(oldUrl, client, plan) });
     const check = await verifier(url);

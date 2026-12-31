@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSocle, makeUser, key, rejects, operation } from './helpers.mjs';
-import { Registry } from '../src/moteur/m_registre.mjs';
+import { Registry } from '../../m_moteur/api/m_registry.mjs';
 import { APPLICATIONS_PRINCIPALES } from './helpers/applications.mjs';
 
 const project = (socle, ctx, title = 'Préparer mon installation', extra = {}) => socle.modules.core.createCoreProject(ctx, { requestKey: key('p'), title, ...extra });

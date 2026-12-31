@@ -1,7 +1,7 @@
 // Lectures BPM — postes (centres de coût) et entrées, détail d'un poste.
-import { fail } from '../../moteur/m_erreurs.mjs';
-import { oneOf } from '../../moteur/m_validation.mjs';
-import { jaugesOf } from '../../moteur/m_reglages/m_seuils.mjs';
+import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+import { oneOf } from '../../../../m_moteur/api/m_validation.mjs';
+import { jaugesOf } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
 import { essentialRefsOf, natureOf } from './natures.mjs';
 import { posteDe, postesDe, totauxDe } from './reads-caps.mjs';
 import { costCenterRefOf, STD } from '../budget/api.mjs';

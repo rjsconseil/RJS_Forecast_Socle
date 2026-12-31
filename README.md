@@ -24,7 +24,7 @@ npm run base:installer              # installe une base vide (schéma, garanties
 npm run base:verifier               # vérifie version, tables, colonnes, garanties, liens, cache
 npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié, échange
 npm run base:preparer               # préchauffe à chaud les 4 lots (CL, FN, MB, MP)
-npm run base:nettoyer               # purge M_lancements (> 30 j) et caches orphelins
+npm run base:nettoyer               # purge M_runs (> 30 j) et caches orphelins
 npm run base:champs                 # régénère docs/FORECAST-CHAMPS.csv (-- --verifier en CI)
 
 # Développement & production locale
@@ -59,7 +59,7 @@ SOCLE_PG_URL_ESSAIS=postgres://rjs:rjs@localhost:5544/socle_test npm test
 | Niveau | Modules (`api/src/modules/`) | Rôle |
 |---|---|---|
 | **Base** | `base-de-donnees/` | Tables par section (`MQ_`/`MP_`/`MB_`/`PT_`/`CL_`), zones techniques (`M_`/`FN_`/`REG_`/`SY_`), applications autonomes (`AA_`), vues, fonctions, procédures à empreinte, garanties `CHECK` et clés étrangères. Décomptes : [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md). |
-| **N0 · Socle** | `users`, `administration`, `object-management` + `api/src/moteur/` | Moteur `M_` (stockage par profil, commandes idempotentes, révisions, journal), CHUB, Réglages et droits, textes RJSF TM, connexion, temps réel. |
+| **N0 · Socle** | `users`, `administration`, `object-management` + `m_moteur/api/` | Moteur `M_` (stockage par profil, commandes idempotentes, révisions, journal), CHUB, Réglages et droits, textes RJSF TM, connexion, temps réel. |
 | **N1 · Noyau** | `core` | Projets (`MP_core_projects`) et tâches (`MP_tasks`), extensible par hooks sans jamais connaître les niveaux supérieurs. |
 | **N2 · Middlewares** | `cycle` *(technique)* · `financement`, `calendar`, `navigation`, `applications` *(transverses)* · `budget`, `patrimoine` *(métier)* | Arithmétique des cycles ; zone Financement transverse (`FN_`, enveloppes/ventilations/dépassements/retours) ; calendrier multi-sources ; navigation ; moteur d’applications témoin ; budgets, opérations, récurrences, plafonds ; patrimoine, capitalisations et objectifs datés. |
 | **N3 · Applicatif** | `mon-projet-de-vie`, `famille`, `financer` | Applications métiers N3 auto-inscrites via `shared/applications/*.json` (projet de vie, budget familial partagé, pilotage financement). |

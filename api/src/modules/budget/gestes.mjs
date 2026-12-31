@@ -9,7 +9,7 @@
 //   garder   dates ouvertes et règles d'un mouvement complet, avant l'écriture ;
 //   suivre   ce qui se contrôle ou se met à jour après l'écriture : rend la suite à appeler avec la ligne écrite.
 // Un geste rend `{ patch, conclure }` : l'appelant écrit `patch` à sa façon, puis appelle `conclure(tx, ligne)`.
-import { today } from '../../moteur/m_horloge.mjs';
+import { today } from '../../../../m_moteur/api/m_clock.mjs';
 import { ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 import { isOccurrence } from './recurrence.mjs';
 

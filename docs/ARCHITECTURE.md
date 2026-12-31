@@ -70,37 +70,37 @@ La plateforme assemble **28 modules** répartis entre la Jambe 1 (**14 modules**
 
 ---
 
-## 2. Socle technique (`api/src/moteur/`) et contrats partagés (`shared/`)
+## 2. Socle technique (`m_moteur/api/`) et contrats partagés (`shared/`)
 
-Le socle technique a été refondu en **`api/src/moteur/`** (enveloppe JS `m_shell` 100 % agnostique produit, préfixe absolu `m_` / `M_`) et la couche produit dans **`api/src/produit/`**.
+Le socle technique a été refondu en **`m_moteur/api/`** (enveloppe JS `m_shell` 100 % agnostique produit, préfixe absolu `m_` / `M_`) et la couche produit dans **`api/src/produit/`**.
 
 ### 2.1 Contrats partagés neutres (`shared/`)
 Aucun import direct `web/ → api/` n'est autorisé ; toute grammaire partagée réside dans `shared/` :
-- `shared/sections.json` — catalogue unique des sections, lu par `api/src/moteur/m_services/m_sections.mjs`, la base et Angular (`web/src/app/platform/sections.ts`).
-- `shared/moteur/m_texte.mjs` (+ `m_texte.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur RJSF Texte Management et dictionnaire standard `TS_*`.
-- `shared/moteur/m_cibles.mjs` (+ `m_cibles.d.mts`) — vocabulaire neutre des cibles sémantiques (`SemanticTarget`) résolues par `web/src/app/platform/target.ts`.
-- `shared/moteur/m_formules.mjs` (+ `m_formules.d.mts`) et `shared/moteur/m_formules_sql.mjs` — parseur/évaluateur pur et pré-compilateur `@formule`.
-- `shared/moteur/m_flux.mjs` (+ `m_flux.d.mts`), `m_etats.mjs`, `m_diagnostics.mjs`, `m_temps.mjs`, `m_listes.mjs`, `m_grammaire.mjs` — primitives et enveloppes CHUB Classe 4.
+- `shared/sections.json` — catalogue unique des sections, lu par `m_moteur/api/m_services/m_sections.mjs`, la base et Angular (`web/src/app/platform/sections.ts`).
+- `m_moteur/shared/m_text.mjs` (+ `m_text.d.mts`) et `shared/rjsf-texte/dictionnaire-du-socle.json` — moteur pur RJSF Texte Management et dictionnaire standard `TS_*`.
+- `m_moteur/shared/m_targets.mjs` (+ `m_targets.d.mts`) — vocabulaire neutre des cibles sémantiques (`SemanticTarget`) résolues par `web/src/app/platform/target.ts`.
+- `m_moteur/shared/m_formulas.mjs` (+ `m_formulas.d.mts`) et `m_moteur/shared/m_formulas_sql.mjs` — parseur/évaluateur pur et pré-compilateur `@formule`.
+- `m_moteur/shared/m_flows.mjs` (+ `m_flows.d.mts`), `m_states.mjs`, `m_diagnostics.mjs`, `m_time.mjs`, `m_lists.mjs`, `m_grammar.mjs` — primitives et enveloppes CHUB Classe 4.
 - `shared/exploitation/topologie-plateforme.mjs` — topologie déclarative V2.0 (4 upstreams, détachement Financement J2, validation & résolution de routage `resoudreJambeRequete`).
 - `shared/moteurs-autonomes/{contrat-pivot,pivot-serveur-http,adaptateur-2iam,adaptateur-financement}.mjs` — contrat pivot HTTP/CHUB commun aux deux moteurs autonomes hors-jambe (`:3430` et `:3440`).
 - `shared/produit/*` — contrats métier/exploitation partagés (`2iam-codec.mjs`, `forge-contrats.mjs`, `contrat-echange-outils.mjs`, `pool-n2-exploitation.mjs`, `protocole-ops-event.mjs`, `protocole-outils.mjs`, `rbac-ops.mjs`).
 - `shared/applications/*.json` — 6 fiches d'applications (`mon-projet-de-vie`, `famille`, `financer`, `programme`, `exp`, `forge`) correspondant aux **6 interfaces** enregistrées dans `M_interfaces` (ids `2..7`).
 - `shared/navigation-preview-csp.json` — empreinte SHA-256 CSP partagée entre `scripts/site-server.mjs` et Angular.
 
-### 2.2 Noyau d'assemblage `m_shell` (`api/src/moteur/`)
-- **Assemblage & garde-fous** : `m_index.mjs`, `m_registre.mjs`, `m_portee.mjs`, `m_principes.mjs`, `m_contexte.mjs`, `m_erreurs.mjs`, `m_validation.mjs`, `m_horloge.mjs`, `m_manifeste_moteur.mjs`.
-- **Object Management (`api/src/moteur/m_objets/`)** : `m_om.mjs` (transactions atomiques idempotentes `om.command`, `requestKey` + SHA-256, audit `UNTRACKED_WRITE`, `om.simulate`), `m_inspecteur.mjs` (contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01`, export debug), `m_hote.mjs`.
-- **Stockage & SGBD (`api/src/moteur/m_stockage/`)** : `m_gestionnaire.mjs` (partitions LRU, brouillons CoW `m_brouillon.mjs`, rejeux), `m_sgbd.mjs`, `m_schemas.mjs`, `m_tables_noms.mjs`, `m_payload.mjs`, `m_ecrans.mjs`, `m_catalogues.mjs`, `m_changements.mjs` (`LISTEN`/`NOTIFY`), `m_index_memoire.mjs`.
-- **Organes métier transverses (`m_cycles/`, `m_enveloppes/`, `m_lectures/`)** : clôtures, périodes ancrées, instantanés figés (`M_snapshots`), enveloppes génériques, lectures nommées SQL.
-- **Réglages (`api/src/moteur/m_reglages/`)** : `m_parametres.mjs`, `m_droits.mjs`, `m_champs_figes.mjs`, `m_chub.mjs` (registre `M_interfaces`), `m_metriques.mjs`, `m_calculs.mjs`, `m_vocabulaire.mjs`, `m_formats.mjs`, `m_seuils.mjs`, `m_listes_systeme.mjs`, `m_services_apps.mjs`.
-- **Services transverses (`api/src/moteur/m_services/`)** : `m_http.mjs`, `m_chub_bus.mjs`, `m_chub_client.mjs`, `m_chub_schemas.mjs`, `m_auth.mjs`, `m_totp.mjs`, `m_manifeste.mjs` (découplage build via `scripts/socle-manifest.mjs`), `m_sections.mjs`, `m_journal_log.mjs`, `m_prometheus.mjs`, `m_applications.mjs`, `m_texte/`.
+### 2.2 Noyau d'assemblage `m_shell` (`m_moteur/api/`)
+- **Assemblage & garde-fous** : `m_index.mjs`, `m_registry.mjs`, `m_scope.mjs`, `m_principles.mjs`, `m_context.mjs`, `m_errors.mjs`, `m_validation.mjs`, `m_clock.mjs`, `m_engine_manifest.mjs`.
+- **Object Management (`m_moteur/api/m_objects/`)** : `m_om.mjs` (transactions atomiques idempotentes `om.command`, `requestKey` + SHA-256, audit `UNTRACKED_WRITE`, `om.simulate`), `m_inspector.mjs` (contrôles `OM-ID-01`, `OM-REF-01`, `OM-REQ-01`, export debug), `m_host.mjs`.
+- **Stockage & SGBD (`m_moteur/api/m_storage/`)** : `m_manager.mjs` (partitions LRU, brouillons CoW `m_draft.mjs`, rejeux), `m_sgbd.mjs`, `m_schemas.mjs`, `m_table_names.mjs`, `m_payload.mjs`, `m_screens.mjs`, `m_catalogs.mjs`, `m_changes.mjs` (`LISTEN`/`NOTIFY`), `m_memory_index.mjs`.
+- **Organes métier transverses (`m_cycles/`, `m_envelopes/`, `m_readings/`)** : clôtures, périodes ancrées, instantanés figés (`M_snapshots`), enveloppes génériques, lectures nommées SQL.
+- **Réglages (`m_moteur/api/m_settings/`)** : `m_parameters.mjs`, `m_rights.mjs`, `m_frozen_fields.mjs`, `m_chub.mjs` (registre `M_interfaces`), `m_metrics.mjs`, `m_calculations.mjs`, `m_vocabulary.mjs`, `m_formats.mjs`, `m_thresholds.mjs`, `m_system_lists.mjs`, `m_app_services.mjs`.
+- **Services transverses (`m_moteur/api/m_services/`)** : `m_http.mjs`, `m_chub_bus.mjs`, `m_chub_client.mjs`, `m_chub_schemas.mjs`, `m_auth.mjs`, `m_totp.mjs`, `m_manifest.mjs` (découplage build via `scripts/socle-manifest.mjs`), `m_sections.mjs`, `m_journal_log.mjs`, `m_prometheus.mjs`, `m_applications.mjs`, `m_text/`.
 - **Couche produit (`api/src/produit/`)** : `chub-catalogue.mjs` (563 demandes), `chub-champs.mjs`, `chub-interfaces.mjs`, `applications.mjs`, `carte.mjs`, `textes/`.
 
 ---
 
 ## 3. Contrat d'un module & Coopération N3 (`M_app_groups`, signatures)
 
-Chaque module déclaré auprès de `api/src/moteur/m_registre.mjs` expose :
+Chaque module déclaré auprès de `m_moteur/api/m_registry.mjs` expose :
 
 ```js
 export default {
@@ -123,7 +123,7 @@ export default {
 
 ## 4. Extensions & Hooks P6
 
-Toutes les extensions sont invoquées via `m_registre.mjs` dans la portée de leur fournisseur (`inScope`, `m_portee.mjs`). Sur la Jambe 1, les 21+ hooks P6 orchestrent les liens sans dépendance ascendante entre `users`, `administration`, `core`, `budget`, `patrimoine`, `financement`, `calendar` et `mon-projet-de-vie` (ex. `compteDuUser`, `userSummary`, `initialUserBundle`, `provisionProjectEnvelope`, `financementTargets`, `lifeAnchor`, `rootHolders`, `operationGuard`, `calendarDefaults`, `calendarSources`). Sur la Jambe 2, les hooks financiers/budgétaires ne sont pas montés ; les middlewares `ops-*` et `dev-*` coopèrent via les contrats du Pool N2 #1 (`EP_OUT_tool_states`, bus `OPS-EVENT`, `M_app_groups`).
+Toutes les extensions sont invoquées via `m_registry.mjs` dans la portée de leur fournisseur (`inScope`, `m_scope.mjs`). Sur la Jambe 1, les 21+ hooks P6 orchestrent les liens sans dépendance ascendante entre `users`, `administration`, `core`, `budget`, `patrimoine`, `financement`, `calendar` et `mon-projet-de-vie` (ex. `compteDuUser`, `userSummary`, `initialUserBundle`, `provisionProjectEnvelope`, `financementTargets`, `lifeAnchor`, `rootHolders`, `operationGuard`, `calendarDefaults`, `calendarSources`). Sur la Jambe 2, les hooks financiers/budgétaires ne sont pas montés ; les middlewares `ops-*` et `dev-*` coopèrent via les contrats du Pool N2 #1 (`EP_OUT_tool_states`, bus `OPS-EVENT`, `M_app_groups`).
 
 ---
 
@@ -140,12 +140,12 @@ Les artefacts de contrat vérifiés en CI (`api/test/contrat/`) recensent :
 
 ## 6. Principes d'architecture (P1–P8) & Garde-fous
 
-Les principes d'architecture sont codés dans `api/src/moteur/m_principes.mjs`, contrôlés à l'exécution par `m_shell` et vérifiés statiquement par la chaîne `scripts/controle-*.mjs` :
-- **P1 · Sens unique** : aucune dépendance ni référence ascendante ; isolation stricte par `m_portee.mjs`.
+Les principes d'architecture sont codés dans `m_moteur/api/m_principles.mjs`, contrôlés à l'exécution par `m_shell` et vérifiés statiquement par la chaîne `scripts/controle-*.mjs` :
+- **P1 · Sens unique** : aucune dépendance ni référence ascendante ; isolation stricte par `m_scope.mjs`.
 - **P2 · Écriture unique** : mutations atomiques via `om.command`, état gelé en profondeur, détection `UNTRACKED_WRITE`.
 - **P3 · Façade publique** : imports inter-modules restreints aux façades publiques `api.mjs` (contrôle AST).
 - **P4 · Lecture déclarée** : lectures externes contrôlées à l'enregistrement et au runtime (`om.for(mod.id)`).
-- **P5 · Données gérées** : gestion partitionnée `m_gestionnaire.mjs` découplée de PostgreSQL 17 (`m_sgbd.mjs`).
+- **P5 · Données gérées** : gestion partitionnée `m_manager.mjs` découplée de PostgreSQL 17 (`m_sgbd.mjs`).
 - **P6 · Middlewares typés** : rôles `metier`, `technique`, `transverse` vérifiés au boot.
 - **P7 · Hermétisme des moteurs** : séparation absolue des préfixes et schémas (`M_` ≠ `F_` ≠ `2M_`), zéro vue cross-schéma vers `"Financement"` ou `"2IAM"` (`externalViewDeps = 0`).
 - **P8 · Porte unique CHUB & Zéro calcul métier Front** : toute interaction passe par `POST /api/chub/demande` (`controle:chub`, `controle:calculs-js`, `controle:textes`, `controle:procedures`).
@@ -154,8 +154,8 @@ Les principes d'architecture sont codés dans `api/src/moteur/m_principes.mjs`, 
 
 ## 7. Architecture Multi-Moteurs PostgreSQL 17 (5 Schémas · 325 Tables)
 
-### 7.1 Couche de gestion (`api/src/moteur/m_stockage/m_gestionnaire.mjs`)
-- Partitionnement par `userId` (`''` pour la partition système), contexte `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`), brouillons CoW (`m_brouillon.mjs`), rejeux sur `PERSISTENCE_CONFLICT` / deadlock `40P01`, journal `M_journal` et synchronisation temps réel `LISTEN`/`NOTIFY` (`m_changements.mjs`).
+### 7.1 Couche de gestion (`m_moteur/api/m_storage/m_manager.mjs`)
+- Partitionnement par `userId` (`''` pour la partition système), contexte `AsyncLocalStorage`, cache LRU borné (`SOCLE_PARTITION_CACHE`), brouillons CoW (`m_draft.mjs`), rejeux sur `PERSISTENCE_CONFLICT` / deadlock `40P01`, journal `M_journal` et synchronisation temps réel `LISTEN`/`NOTIFY` (`m_changes.mjs`).
 - Aucune DDL au runtime : toute installation passe par `base-de-donnees/`.
 
 ### 7.2 Bilan live des 5 schémas PostgreSQL 17 (`rjs_forecast`)
@@ -169,21 +169,21 @@ Les principes d'architecture sont codés dans `api/src/moteur/m_principes.mjs`, 
 | `"2IAM"` | Pivot Autonome `2M_` (Option B `:3430`) | 31 | 14 | 27 | 12 | 51 | **0** (hermétique) |
 | **Total Plateforme** | **4 upstreams actifs** | **325** | **42** | **429** | **199** | **812** | — |
 
-- **Noyau `M_` (`M_*`, `REG_*`, `SY_*`)** : 10 organes agnostiques (`M_store`, `M_tables`, `M_colonnes`, `M_partitions`, `M_journal`, `M_empreintes`, `M_versions`, `M_etats`, `M_transitions`, `M_formules`, `M_traitements`, `M_procedures`, `M_lectures`, `M_interfaces`, `M_snapshots`, `M_app_groups`, `M_app_signatures`, `M_app_module_params`, etc.) et transmission `M_EXT_0_*` / `M_VIEW_*` dans `current_schema()`.
+- **Noyau `M_` (`M_*`, `REG_*`, `SY_*`)** : 10 organes agnostiques (`M_store`, `M_tables`, `M_columns`, `M_partitions`, `M_journal`, `M_fingerprints`, `M_versions`, `M_states`, `M_transitions`, `M_formulas`, `M_treatments`, `M_procedures`, `M_readings`, `M_interfaces`, `M_snapshots`, `M_app_groups`, `M_app_signatures`, `M_app_module_params`, etc.) et transmission `M_EXT_0_*` / `M_VIEW_*` dans `current_schema()`.
 - **Schéma `"Operations"`** : 37 tables normées aux 12 trigrammes **`EP_<TRIG>_*`** (35 tables OM + 2 séquences `EP_FID_seq_n2`, `EP_FID_seq_n3` ; `94` identifiants live dans `EP_FID_ids`, **0 table `EXP_*`**).
 - **Schéma `"Financement"` (`f_moteur/`, 67 fichiers)** : 31 tables `F_*`, 8 vues (`F_EXT_0_*`, `F_VIEW_integrity` = 0 anomalie), 32 fonctions, 13 procédures ; alimenté en Option 3A par les boîtes d'entrée de `"public"` (`PROC_FN_sync_*`, `FUNC_FN_trig_sync_*`), entièrement détaché de la Jambe 2 (`npm run base:detacher-financement-jambe2`).
 - **Schéma `"2IAM"` (`2m_moteur/`, 73 fichiers)** : 31 tables `2M_*` (**retrait définitif de la Bassine / `2M_modes_stockes`**), 14 vues (`2M_EXT_0_*` à `2M_EXT_6_audit_coherence`, `2M_VIEW_integrite` = 0 anomalie), 27 fonctions, 12 procédures ; héberge en live 2 projets (`forecast-bpm` 115 séq., `forecast-forge` 94 séq. = **209 séquences**, 23 écrans, 124 sections 3D).
 
 ### 7.3 Installation & Bases d'essai (`base-de-donnees/`)
-- **Installateurs dédiés** : `base-de-donnees/moteur/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`, `npm run base:detacher-financement-jambe2`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`).
-- **Bases d'essai jetables** : `base-de-donnees/moteur/m_base_essai.mjs` ouvre un schéma jetable `essai_<hasard>` dans `SOCLE_PG_URL_ESSAIS` et refuse toujours la base du site.
+- **Installateurs dédiés** : `m_moteur/base-de-donnees/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`, `npm run base:detacher-financement-jambe2`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`).
+- **Bases d'essai jetables** : `m_moteur/base-de-donnees/m_test_database.mjs` ouvre un schéma jetable `essai_<hasard>` dans `SOCLE_PG_URL_ESSAIS` et refuse toujours la base du site.
 
 ---
 
 ## 8. Couche HTTP, Dispatcheur Bi-CHUB, SSE & Déploiement
 
 - **Serveurs HTTP/CHUB** :
-  - `api/src/moteur/m_services/m_http.mjs` + `api/src/moteur/m_services/m_chub_bus.mjs` — bus CHUB `POST /api/chub/demande`, SSE `GET /api/chub/flux`, authentification HMAC-SHA256 + `scrypt` + TOTP (`m_auth.mjs`, `m_totp.mjs`), throttling `M_limites`, métriques Prometheus (`m_prometheus.mjs`), logs JSON (`m_journal_log.mjs`).
+  - `m_moteur/api/m_services/m_http.mjs` + `m_moteur/api/m_services/m_chub_bus.mjs` — bus CHUB `POST /api/chub/demande`, SSE `GET /api/chub/flux`, authentification HMAC-SHA256 + `scrypt` + TOTP (`m_auth.mjs`, `m_totp.mjs`), throttling `M_limits`, métriques Prometheus (`m_prometheus.mjs`), logs JSON (`m_journal_log.mjs`).
   - `shared/moteurs-autonomes/pivot-serveur-http.mjs` — serveur HTTP CHUB canonique des moteurs autonomes `:3430` et `:3440` (même enveloppe CHUB, SSO HMAC partagé, zéro secret).
 - **Aiguillage & Orchestration** :
   - `scripts/dispatcheur-bi-chub.mjs` (`:3400`) : route en priorité 0 vers les moteurs autonomes (`:3430` 2IAM, `:3440` Financement), puis vers Jambe 2 (`:3420`, en-tête `x-rjs-jambe` ou 8 préfixes `CHUB.{OPS,PRG,EXP,MNT,MCO,SUP,DEV,2IAM}.*` / 4 routes `/api/{programme,exp,ops,forge}`), et par défaut vers Jambe 1 (`:3410`). Expose `/api/topologie` et `/healthz` consolidé `4/4`.

@@ -28,10 +28,10 @@ WHERE c.user_id=:profil ORDER BY c."periodStart" DESC;
 
 -- Liens cassés sur tout le modèle : un identifiant renseigné qui ne désigne aucun objet du profil.
 -- Une référence facultative vide n'est pas une anomalie : elle n'apparaît pas ici.
-SELECT collection,champ,id,cible FROM "M_VIEW_orphelins" WHERE user_id=:profil ORDER BY collection,champ,id;
+SELECT collection,champ,id,cible FROM "M_VIEW_orphans" WHERE user_id=:profil ORDER BY collection,champ,id;
 
 -- Garanties de la base : validee = false signale des lignes anciennes hors règle (voir la règle à côté).
-SELECT "table",garantie,validee,regle FROM "M_VIEW_garanties" ORDER BY validee,"table",garantie;
+SELECT "table",garantie,validee,regle FROM "M_VIEW_guarantees" ORDER BY validee,"table",garantie;
 
 -- Catalogue des procédures de calcul pilotées par M_procedures et matrice de dépendances O(1).
 SELECT nom,section,ordre,"tablesLues","formulesLues","tablesVersionnees",fichier
