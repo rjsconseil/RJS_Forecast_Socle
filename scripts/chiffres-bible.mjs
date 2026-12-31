@@ -61,6 +61,8 @@ function identifiantsMExt() {
       const chemin = join(dossier, e.name);
       if (e.isDirectory()) { if (e.name !== 'node_modules') lire(chemin); continue; }
       if (!/\.(mjs|sql)$/.test(e.name)) continue;
+      // La table des anciens noms français n'est pas un branchement de plus.
+      if (chemin.endsWith('installation/engine-names.mjs')) continue;
       for (const [nom] of readFileSync(chemin, 'utf8').matchAll(/\bM_EXT_(?:[012]|[CGHTL])_[A-Za-z][A-Za-z_]*/g)) trouves.add(nom);
     }
   };
