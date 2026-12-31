@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
@@ -330,7 +330,7 @@ function parseSloEntier(raw: string, fallback: number): number {
     </rjs-suite-drawer>
   `,
 })
-export class ExpDisponibilitePage implements OnInit {
+export class ExpDisponibilitePage {
   protected readonly store = inject(ExpStore);
   protected readonly inputValue = inputValue;
 
@@ -405,8 +405,12 @@ export class ExpDisponibilitePage implements OnInit {
     ];
   });
 
-  ngOnInit(): void {
-    void this.store.chargerSloParc();
+  constructor() {
+    // Le parc est relu à chaque changement d'instance.
+    effect(() => {
+      this.store.instanceId();
+      untracked(() => void this.store.chargerSloParc());
+    });
   }
 
   protected toneSlo(etat: string): SuiteTone {
@@ -434,12 +438,7 @@ export class ExpDisponibilitePage implements OnInit {
   }
 
   protected async lancerSondes(): Promise<void> {
-    const inst = this.store.instanceCourante();
-    const origin = typeof window !== 'undefined' && /^https?:\/\//.test(window.location?.origin ?? '')
-      ? window.location.origin
-      : undefined;
-    const baseUrl = inst?.isLocal && origin ? origin : (inst?.baseUrl || origin);
-    const ok = await this.store.executerSondes(baseUrl ? { baseUrl } : { mode: 'simule' });
+    const ok = await this.store.executerSondes();
     if (ok) void this.store.chargerSloParc();
   }
 

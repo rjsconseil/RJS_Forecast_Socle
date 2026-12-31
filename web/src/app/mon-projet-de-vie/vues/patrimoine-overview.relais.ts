@@ -42,10 +42,12 @@ export class BpmPatrimoineOverviewRelais {
                 standardRates: Object.values(patrimoine.detailActifs.standardRates ?? {}).map(r => ({
                   type: r.type, label: r.label, annualRatePct: r.annualRatePct,
                 })),
-                assets: patrimoine.detailActifs.assets.filter(a => a.status === 'active').map(a =>
-                  champsVisibles(a, 'label', 'assetType', 'assetTypeLabel', 'effectiveAnnualRatePct',
+                assets: patrimoine.detailActifs.assets.filter(a => a.status === 'active').map(a => ({
+                  repere: a.id,
+                  ...champsVisibles(a, 'label', 'assetType', 'assetTypeLabel', 'effectiveAnnualRatePct',
                     'annualRatePct', 'valuationMethod', 'effectiveValuationMethod', 'residualValueCents',
-                    'currentValueCents', 'valueDeltaCents', 'acquisitionDate', 'fundingMode')),
+                    'currentValueCents', 'valueDeltaCents', 'acquisitionDate', 'fundingMode'),
+                })),
               }
             : null,
         },
@@ -87,14 +89,20 @@ export class BpmPatrimoineOverviewRelais {
     }
   }
 
+  /** Une saisie renvoyée après un échec garde sa clé : le serveur ne crée jamais l'actif deux fois. */
+  private creation: { saisie: string; requestKey: string } | null = null;
+
   createAsset(draft: CreateAssetDraft) {
+    const saisie = JSON.stringify(draft);
+    if (this.creation?.saisie !== saisie) this.creation = { saisie, requestKey: newRequestKey('asset') };
+    const { requestKey } = this.creation;
     const contributions = draft.fundingMode === 'patrimoine'
       ? { patrimoineContribution: draft.acquisitionValue, budgetContribution: 0 }
       : draft.fundingMode === 'budget'
         ? { patrimoineContribution: 0, budgetContribution: draft.acquisitionValue }
         : { patrimoineContribution: draft.patrimoineContribution, budgetContribution: draft.budgetContribution };
-    return this.runAssetAction(() => this.api.createAsset({
-      requestKey: newRequestKey('asset'),
+    return this.runAssetAction(async () => { await this.api.createAsset({
+      requestKey,
       label: draft.label,
       assetType: draft.assetType,
       acquisitionDate: draft.acquisitionDate,
@@ -103,11 +111,11 @@ export class BpmPatrimoineOverviewRelais {
       ...(draft.annualRatePct != null ? { annualRatePct: draft.annualRatePct } : {}),
       ...(draft.valuationMethod ? { valuationMethod: draft.valuationMethod } : {}),
       ...(draft.residualValue ? { residualValue: draft.residualValue } : {}),
-    }), 'libelle.patrimoine.actifs.cree');
+    }); this.creation = null; }, 'libelle.patrimoine.actifs.cree');
   }
 
   updateAsset(draft: UpdateAssetDraft) {
-    const target = this.activeAssets[draft.index];
+    const target = this.activeAssets.find((a) => a.id === draft.repere);
     if (!target) return Promise.resolve();
     return this.runAssetAction(() => this.api.updateAsset(target.id, {
       expectedRevision: target.revision,
@@ -120,7 +128,7 @@ export class BpmPatrimoineOverviewRelais {
   }
 
   revalueAsset(draft: RevalueAssetDraft) {
-    const target = this.activeAssets[draft.index];
+    const target = this.activeAssets.find((a) => a.id === draft.repere);
     if (!target) return Promise.resolve();
     return this.runAssetAction(() => this.api.revalueAsset(target.id, {
       expectedRevision: target.revision,
@@ -131,7 +139,7 @@ export class BpmPatrimoineOverviewRelais {
   }
 
   disposeAsset(draft: DisposeAssetDraft) {
-    const target = this.activeAssets[draft.index];
+    const target = this.activeAssets.find((a) => a.id === draft.repere);
     if (!target) return Promise.resolve();
     return this.runAssetAction(() => this.api.disposeAsset(target.id, {
       expectedRevision: target.revision,

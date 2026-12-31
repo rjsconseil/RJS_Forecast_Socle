@@ -327,7 +327,18 @@ export default {
       },
 
       /** Journal des réglages : chaque valeur prise par chaque paramètre, la plus récente d'abord. */
-      settingsJournal: (ctx, { limit, offset } = {}) => settingsJournal(parameters, socle.stateOf(ctx), { limit, offset, familles: famillesVisibles(ctx), nomDeLApplication: (id) => socle.servicesApps.application(id)?.libelle ?? id }),
+      settingsJournal: (ctx, { limit, offset } = {}) => {
+        const parsedLimit = limit === undefined || limit === null || limit === '' ? 200 : Number(limit);
+        const boundedLimit = Number.isNaN(parsedLimit) ? 200 : Math.min(5000, Math.max(1, Math.trunc(parsedLimit)));
+        const parsedOffset = Number(offset);
+        const boundedOffset = Number.isFinite(parsedOffset) ? Math.max(0, Math.trunc(parsedOffset)) : 0;
+        return settingsJournal(parameters, socle.stateOf(ctx), {
+          limit: boundedLimit,
+          offset: boundedOffset,
+          familles: famillesVisibles(ctx),
+          nomDeLApplication: (id) => socle.servicesApps.application(id)?.libelle ?? id,
+        });
+      },
 
       /** Mes droits sur les réglages (le site s'en sert pour proposer les pages et passer en lecture seule). */
       mesDroits: (ctx) => ({ familles: TOUTES_LES_FAMILLES, niveaux: NIVEAUX_REGLAGES, droits: droitsDe(ctx) }),
@@ -625,7 +636,14 @@ export default {
       ['GET', '/api/reglages/mes-droits', ({ ctx }) => s.mesDroits(ctx)],
       ['GET', '/api/admin/reglages/droits', () => s.droitsDesComptes()],
       ['PUT', '/api/admin/reglages/droits/:userId', ({ ctx, params, body }) => s.setDroits(ctx, params.userId, body)],
-      ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => s.settingsJournal(ctx, { limit: Math.min(Number(query.get('limit')) || 200, 5000), offset: Math.max(Number(query.get('offset')) || 0, 0) })],
+      ['GET', '/api/admin/reglages/journal', ({ ctx, query }) => {
+        const rawLimit = query.get('limit');
+        const parsedLimit = rawLimit === null || rawLimit === '' ? 200 : Number(rawLimit);
+        const limit = Number.isNaN(parsedLimit) ? 200 : Math.min(5000, Math.max(1, Math.trunc(parsedLimit)));
+        const parsedOffset = Number(query.get('offset'));
+        const offset = Number.isFinite(parsedOffset) ? Math.max(0, Math.trunc(parsedOffset)) : 0;
+        return s.settingsJournal(ctx, { limit, offset });
+      }],
       ['GET', '/api/admin/reglages/export', ({ ctx }) => s.exportSettings(ctx)],
       ['POST', '/api/admin/reglages/import', ({ ctx, body }) => s.importSettings(ctx, body)],
       ['GET', '/api/admin/reglages/points', ({ ctx }) => s.settingsSnapshots(ctx)],

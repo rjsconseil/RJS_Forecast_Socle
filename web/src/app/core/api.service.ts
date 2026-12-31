@@ -1,7 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { throwError } from 'rxjs';
+import { ChubFileHorsLigneService } from '../chub/chub-file-hors-ligne.service';
 import { ChubClient, CHUB_DEMANDE_URL, estUrlChub, separerEntreeContexte } from '../chub/chub-client.service';
+import { ChubContextService } from '../chub/chub-context.service';
 import { estDemandeLectureUtilisateur } from '../chub/chub-contrats.gen';
 import { ApiError, newRequestKey, toApiError } from './api-error';
 import {
@@ -49,28 +51,42 @@ const USER_KEY = 'rjs.activeUserId';
 /** Contexte de recette : user de test actif (préférence locale, la vérité reste côté API). */
 @Injectable({ providedIn: 'root' })
 export class RecetteContext {
-  readonly userId = signal<string | null>(readStored());
+  private readonly chub = inject(ChubContextService);
+  private lastChub = this.chub.chubId();
+  readonly userId = signal<string | null>(this.readStored());
   /** Connecté = un user choisi ; sans user, le site ne propose que « Démarrer un projet ». */
   readonly connected = computed(() => this.userId() !== null);
 
+  constructor() {
+    inject(ChubFileHorsLigneService).suivreProfil(this.userId);
+    effect(() => {
+      const currentChub = this.chub.chubId();
+      if (currentChub === this.lastChub) return;
+      this.lastChub = currentChub;
+      untracked(() => this.userId.set(this.readStored()));
+    });
+  }
+
   /** `remember: false` pour un choix par défaut : seul un choix fait par la personne est mémorisé. */
   select(id: string | null, { remember = true } = {}) {
+    this.lastChub = this.chub.chubId();
     this.userId.set(id);
     if (!remember) return;
     try {
-      if (id) localStorage.setItem(USER_KEY, id);
-      else localStorage.removeItem(USER_KEY);
+      const key = this.chub.storageKey(USER_KEY);
+      if (id) localStorage.setItem(key, id);
+      else localStorage.removeItem(key);
     } catch {
       /* stockage indisponible : le choix reste en mémoire */
     }
   }
-}
 
-function readStored(): string | null {
-  try {
-    return localStorage.getItem(USER_KEY);
-  } catch {
-    return null;
+  private readStored(): string | null {
+    try {
+      return localStorage.getItem(this.chub.storageKey(USER_KEY));
+    } catch {
+      return null;
+    }
   }
 }
 

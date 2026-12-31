@@ -86,7 +86,7 @@ export class FamilleCadre {
       const charger = this.donnees()['familleEcran'] as FamilleEcran | undefined;
       let actif = true;
       nettoyer(() => { actif = false; });
-      void charger?.().then((type) => { if (actif) this.ecran.set(type); });
+      void charger?.().then((type) => { if (actif) this.ecran.set(type); }, () => { if (actif) { this.ecran.set(null); this.gestes.annoncer(texteDuSite('libelle.site.app.page-non-chargee'), true); } });
     });
     // Sur un écran étroit, la bande des onglets défile : l'onglet de la page ouverte reste visible.
     afterRenderEffect(() => {

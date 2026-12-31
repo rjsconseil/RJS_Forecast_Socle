@@ -25,7 +25,7 @@ import { FamilleTacheReperes } from './famille-tache-reperes';
     <famille-tache-quand [tache]="t" />
     @if (axe() !== 'personne' || !t.responsableId) { <famille-tache-qui [tache]="t" [projet]="projet()" [actif]="actif()" [toujours]="axe() === 'personne'" /> }
     @if (cibles().length) {
-      <select class="fam-deplacer" [name]="'statut-' + t.id" [attr.aria-label]="'libelle.famille.statuts.deplacer' | texte: { titre: t.titre }" (change)="gestes.avancerJalon(t, $any($event.target).value)">
+      <select class="fam-deplacer" [name]="'statut-' + t.id" [attr.aria-label]="'libelle.famille.statuts.deplacer' | texte: { titre: t.titre }" (change)="gestes.avancerJalon(t, $any($event.target).value); $any($event.target).selectedIndex = 0">
         <option [value]="t.statut" selected>{{ t.statut | familleCode: 'familleStatutJalon' }}</option>
         @for (s of cibles(); track s) { <option [value]="s">{{ s | familleCode: 'familleStatutJalon' }}</option> }
       </select>

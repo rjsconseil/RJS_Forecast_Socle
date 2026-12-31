@@ -37,7 +37,7 @@ export class FamilleCloturePage {
   private readonly mouvementsGestes = inject(GestesMouvements);
   protected readonly droits = inject(FamilleFoyer).droits;
   private readonly ctx = inject(TamponContextePage);
-  protected readonly jour = jourLocal();
+  protected get jour(): string { return jourLocal(); }
   protected readonly bilans = familleUrl('bilans');
   protected readonly mouvements = familleUrl('mouvements');
   protected readonly recapitulatif = familleUrl('recapitulatif');

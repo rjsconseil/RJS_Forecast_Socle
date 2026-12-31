@@ -38,13 +38,13 @@ import type { TicketDetailData, TicketRow } from '../tampon/programme.types';
         <select toolbarFilters class="prg-select" [value]="filtreStatut()" (change)="filtreStatut.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (opt of statutsTicket; track opt) {
-            <option [value]="opt">{{ opt }}</option>
+            <option [value]="opt" [selected]="opt === filtreStatut()">{{ opt }}</option>
           }
         </select>
         <select toolbarFilters class="prg-select" [value]="filtreSeverite()" (change)="filtreSeverite.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (opt of severitesTicket; track opt) {
-            <option [value]="opt">{{ opt }}</option>
+            <option [value]="opt" [selected]="opt === filtreSeverite()">{{ opt }}</option>
           }
         </select>
         <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
@@ -192,7 +192,7 @@ import type { TicketDetailData, TicketRow } from '../tampon/programme.types';
           <label class="prg-field-label" for="new-tck-sev">{{ 'libelle.programme.col.severite' | texte }}</label>
           <select id="new-tck-sev" class="prg-select" [value]="newSev()" (change)="newSev.set(inputValue($event))">
             @for (opt of severitesTicket; track opt) {
-              <option [value]="opt">{{ opt }}</option>
+              <option [value]="opt" [selected]="opt === newSev()">{{ opt }}</option>
             }
           </select>
         </div>
@@ -326,10 +326,13 @@ export class ProgrammeTicketsPage implements OnInit {
     return map[status] ?? [];
   }
 
-  protected async ouvrirDetail(id: string): Promise<void> {
+  protected async ouvrirDetail(id: string, garderSaisie = false): Promise<void> {
     const det = await this.store.lireDetailTicket(id);
     if (det) {
+      const memeTicket = this.detail()?.ticket.id === det.ticket.id;
       this.detail.set(det);
+      // Un commentaire relit le ticket : la cause et la résolution en cours de saisie restent.
+      if (garderSaisie && memeTicket) return;
       this.draftRootCause.set(det.ticket.rootCause ?? '');
       this.draftResolution.set(det.ticket.resolution ?? '');
     }
@@ -347,7 +350,7 @@ export class ProgrammeTicketsPage implements OnInit {
     const ok = await this.store.commenterTicket(id, this.commentaire().trim());
     if (ok) {
       this.commentaire.set('');
-      await this.ouvrirDetail(id);
+      await this.ouvrirDetail(id, true);
     }
   }
 

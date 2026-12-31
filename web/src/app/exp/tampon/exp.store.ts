@@ -140,7 +140,10 @@ export class ExpStore {
     this.erreur.set(null);
     this.chargement.set(true);
     try {
-      const data = await this.acces.lireSynthese(this.selectedInstanceId());
+      const demandee = this.selectedInstanceId();
+      const data = await this.acces.lireSynthese(demandee);
+      // Une autre instance a été choisie pendant la lecture : sa propre réponse arrive.
+      if (demandee !== this.selectedInstanceId()) return;
       this.syntheseData.set(data);
       this.instances.set(data.instances);
       if (!this.selectedInstanceId() && data.instanceId) {
@@ -182,6 +185,7 @@ export class ExpStore {
         this.acces.listerDeploiements(iid),
         this.acces.listerControles(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.manifestes.set(m.items);
       this.deploiements.set(d.items);
       this.controles.set(c.items);
@@ -199,6 +203,7 @@ export class ExpStore {
         this.acces.listerRituels(iid),
         this.acces.listerSecrets(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.etatMco.set(etat);
       this.sauvegardes.set(bkp.items);
       this.rituels.set(rits.items);
@@ -215,6 +220,7 @@ export class ExpStore {
         this.acces.listerRunbooks(),
         this.acces.listerTickets(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.runbooks.set(rbs.items);
       this.incidents.set(tcks.items);
       this.incStats.set(tcks.stats);
@@ -231,6 +237,7 @@ export class ExpStore {
         this.acces.listerSnapshots(iid),
         this.acces.listerAlertes(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.catalogueMetriques.set(cat.items);
       this.snapshots.set(snaps.items);
       this.alertes.set(als.items);
@@ -247,6 +254,7 @@ export class ExpStore {
         this.acces.lireSlo(iid),
         this.acces.listerSondes(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.sloData.set(slo);
       this.sondes.set(probes.items);
       this.dernierLotSondes.set(probes.dernierLot);
@@ -263,6 +271,7 @@ export class ExpStore {
         this.acces.listerBancs(iid),
         this.acces.lireSqlSante(iid),
       ]);
+      if (iid !== this.instanceId()) return;
       this.baselines.set(bls.items);
       this.bancs.set(bcs.items);
       this.sqlSante.set(sql);
@@ -379,6 +388,7 @@ export class ExpStore {
         this.acces.lireCatalogueDistrib({ instanceId: iid }),
         this.acces.lireMatriceFlotteDistrib(),
       ]);
+      if (iid !== this.instanceId()) return;
       this.paquets.set(cat.items);
       this.installationsDistrib.set(cat.installations);
       this.compatChecks.set(cat.compatChecks);
@@ -474,9 +484,13 @@ export class ExpStore {
     return res;
   }
 
-  async executerSondes(options: { baseUrl?: string; mode?: 'reel' | 'simule' } = {}): Promise<boolean> {
+  async executerSondes(options: { baseUrl?: string } = {}): Promise<boolean> {
+    // De vraies sondes, toujours : une série simulée gonflerait la disponibilité mesurée.
+    const inst = this.instanceCourante();
+    const origin = typeof window !== 'undefined' && /^https?:\/\//.test(window.location?.origin ?? '') ? window.location.origin : undefined;
+    const baseUrl = options.baseUrl ?? (inst?.isLocal && origin ? origin : (inst?.baseUrl || origin));
     const res = await this.executer(() =>
-      this.acces.executerSondes({ instanceId: this.instanceId(), ...options }),
+      this.acces.executerSondes({ instanceId: this.instanceId(), ...(baseUrl ? { baseUrl } : {}) }),
     );
     if (res) await this.chargerDisponibilite();
     return Boolean(res);
@@ -552,7 +566,9 @@ export class ExpStore {
 
   async chargerSloParc(): Promise<void> {
     try {
-      const data = await this.acces.lireSloParc(this.instanceId());
+      const iid = this.instanceId();
+      const data = await this.acces.lireSloParc(iid);
+      if (iid !== this.instanceId()) return;
       this.sloParc.set(data);
     } catch (e) {
       this.erreur.set(traduireErreurTampon(e).messageUtilisateur);

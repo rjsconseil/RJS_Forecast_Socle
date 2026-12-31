@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgrammeCadrePage } from './cadre/programme-cadre.page';
 import { ProgrammeAcces } from './tampon/programme.acces';
@@ -391,7 +392,7 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
         provideRouter([]),
         ProgrammeStore,
         { provide: ProgrammeAcces, useValue: acces },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'pjt_1' }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'pjt_1' }) }, paramMap: of(convertToParamMap({ id: 'pjt_1' })) } },
       ],
     });
     const f = TestBed.createComponent(ProgrammeProjetDetailPage);
@@ -547,9 +548,15 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     const dlvTitle = root.querySelector('#dlv-title') as HTMLInputElement;
     dlvTitle.value = 'Livrable test'; dlvTitle.dispatchEvent(new Event('input'));
     f.detectChanges();
+    // Le projet du livrable est choisi, jamais supposé.
+    expect((root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).disabled).toBe(true);
+    const dlvProjet = root.querySelector('#dlv-project') as HTMLSelectElement;
+    const projetChoisi = dlvProjet.options[1].value;
+    dlvProjet.value = projetChoisi; dlvProjet.dispatchEvent(new Event('change'));
+    f.detectChanges();
     (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
     await f.whenStable();
-    expect(acces.creerLivrable).toHaveBeenCalled();
+    expect(acces.creerLivrable).toHaveBeenCalledWith(expect.objectContaining({ projectId: projetChoisi }));
 
     tabs[1].click(); // projets + création vague
     f.detectChanges();
@@ -652,6 +659,9 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     URL.revokeObjectURL = vi.fn();
     try {
       const tbBtns = rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
+      const champ = rootK.querySelector<HTMLInputElement>('rjs-suite-toolbar input')!;
+      champ.value = 'sauvegardes'; champ.dispatchEvent(new Event('input'));
+      fKb.detectChanges();
       tbBtns[0].click(); // recherche SQL
       tbBtns[1].click(); // export JSON
       await fKb.whenStable();
@@ -679,6 +689,14 @@ describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet 
     (rootE.querySelector('.prg-btn-ok') as HTMLButtonElement).click();
     (rootE.querySelector('.prg-btn-danger') as HTMLButtonElement).click();
     const btnReel = rootE.querySelector('tbody .prg-btn-primary') as HTMLButtonElement;
+    // Les actions précédentes finies, le bouton est de nouveau actif.
+    await fExp.whenStable();
+    fExp.detectChanges();
+    btnReel.click();
+    fExp.detectChanges();
+    // Une vraie commande se confirme : le premier clic ne lance rien et la nomme.
+    expect(acces.executerTacheMcoReelle).not.toHaveBeenCalled();
+    expect(btnReel.textContent).toContain('npm run');
     btnReel.click();
     // Pause tâche MCO (dernier bouton de la cellule actions)
     const rowBtns = [...rootE.querySelectorAll<HTMLButtonElement>('tbody tr:first-child .prg-actions button')];

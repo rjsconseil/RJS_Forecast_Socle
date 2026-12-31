@@ -233,7 +233,7 @@ export default () => ({
     s.boite('hmet', 10, 240, 272, 44, '`budget`, `patrimoine`, `cycle`, `calendar`', '`navigation`, `applications` · 27 lectures SQL', { ton: 'g', taille: 'mini' });
     s.boite('hfin', 292, 240, 142, 44, '`F_` détaché J2', 'Exclu (`filtrerModules`)', { ton: 'f', plein: true, taille: 'mini' });
 
-    s.boite('n1', 0, 306, 444, 40, 'Niveau N1 · Noyau standard `core` greffé (`MP_projects`, `MP_tasks` sur `"Program"`)', '100 % standard · réutilisé tel quel sur la Jambe 2', { ton: 'n', taille: 'mini' });
+    s.boite('n1', 0, 306, 444, 40, 'Niveau N1 · Noyau standard `core` greffé (`MP_core_projects`, `MP_tasks`)', 'Schéma `"Program"` · 100 % standard · réutilisé tel quel sur la Jambe 2', { ton: 'n', taille: 'mini' });
     s.boite('n0', 0, 356, 444, 48, 'Niveau N0 · Socle transverse greffé (`users` SSO paresseux, `administration`, `object-management`)', 'Identité Moteur #1 (0 secret copié) · `REG_*` · Guichet OM · Triggers `M_transitions`', { ton: 'p', taille: 'mini' });
 
     s.fleche('a0', 'm1', { par: 'b h', ton: 'v' });

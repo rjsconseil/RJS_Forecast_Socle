@@ -78,13 +78,13 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
         <select toolbarFilters class="prg-select" [value]="filtreVague()" (change)="filtreVague.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (w of vagues(); track w.id) {
-            <option [value]="w.id">{{ w.code }} — {{ w.title }}</option>
+            <option [value]="w.id" [selected]="w.id === filtreVague()">{{ w.code }} — {{ w.title }}</option>
           }
         </select>
         <select toolbarFilters class="prg-select" [value]="filtreStatut()" (change)="filtreStatut.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (st of statutsProjet; track st) {
-            <option [value]="st">{{ st }}</option>
+            <option [value]="st" [selected]="st === filtreStatut()">{{ st }}</option>
           }
         </select>
       </rjs-suite-toolbar>
@@ -153,7 +153,7 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
                   tabindex="0"
                   role="button"
                   (click)="ouvrirFiche(p.id)"
-                  (keydown.enter)="ouvrirFiche(p.id)"
+                  (keydown.enter)="$event.target === $event.currentTarget && ouvrirFiche(p.id)"
                 >
                   <div class="prg-panel-head">
                     <span class="prg-code">{{ p.code }}</span>
@@ -250,7 +250,7 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
             <label class="prg-field-label" for="p-wave">{{ 'libelle.programme.champ.vague' | texte }}</label>
             <select id="p-wave" class="prg-select" [value]="formStreamId()" (change)="formStreamId.set(inputValue($event))">
               @for (w of vagues(); track w.id) {
-                <option [value]="w.id">{{ w.code }} — {{ w.title }}</option>
+                <option [value]="w.id" [selected]="w.id === formStreamId()">{{ w.code }} — {{ w.title }}</option>
               }
             </select>
           </div>
@@ -266,7 +266,7 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
             <label class="prg-field-label" for="p-prio">{{ 'libelle.programme.col.severite' | texte }}</label>
             <select id="p-prio" class="prg-select" [value]="formPrio()" (change)="formPrio.set(inputValue($event))">
               @for (opt of prioritesProjet; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt" [selected]="opt === formPrio()">{{ opt }}</option>
               }
             </select>
           </div>
@@ -283,7 +283,7 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
             <label class="prg-field-label" for="w-nat">{{ 'libelle.programme.champ.nature' | texte }}</label>
             <select id="w-nat" class="prg-select" [value]="formNature()" (change)="formNature.set(inputValue($event))">
               @for (n of naturesVague; track n) {
-                <option [value]="n">{{ n }}</option>
+                <option [value]="n" [selected]="n === formNature()">{{ n }}</option>
               }
             </select>
           </div>

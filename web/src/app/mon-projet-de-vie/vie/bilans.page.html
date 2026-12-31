@@ -44,7 +44,7 @@
               <div>
                 <p class="bl-kick"><span class="bl-chip" [attr.data-status]="b.status">{{ ctrl.statusLabel[b.status] }}</span> {{ b.period.start | shortDate }} → {{ b.period.end | shortDate }}</p>
                 <h2 id="bl-detail-title">{{ 'libelle.cycles.bilans.v2.titre' | texte: { cycle: b.period.label } }}</h2>
-                <p class="bl-muted">{{ sourceHint[b.source] | texte }}@if (b.closedAt) { {{ 'libelle.cycles.bilans.v2.clos-le' | texte: { date: b.closedAt.slice(0, 10) } }} }</p>
+                <p class="bl-muted">{{ sourceHint[b.source] | texte }}@if (b.closedAt) { {{ 'libelle.cycles.bilans.v2.clos-le' | texte: { date: jourLocal(b.closedAt) } }} }</p>
               </div>
               <a class="btn btn-secondary small" routerLink="/tableau-de-bord" [queryParams]="{ period: b.period.key }">{{ 'libelle.cycles.bilans.ouvrir-la-periode' | texte }}</a>
             </header>

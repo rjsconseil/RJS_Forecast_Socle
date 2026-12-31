@@ -36,7 +36,8 @@ const VALID_PAGES = new Set<string>(SEMANTIC_PAGES);
 export function semanticTargetFromSubPath(subPath: string): SemanticTarget | null {
   const clean = subPath.replace(/^\/+|\/+$/g, '');
   if (!clean) return null;
-  const parts = clean.split('/').map((s) => decodeURIComponent(s));
+  // Le routeur a déjà décodé l'adresse : un « % » restant fait partie du nom.
+  const parts = clean.split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
   if (parts.length === 1 && VALID_PAGES.has(parts[0])) {
     return { kind: 'page', page: parts[0] as SemanticPage };
   }

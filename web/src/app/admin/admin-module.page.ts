@@ -70,6 +70,7 @@ export class AdminModulePage {
       this.page.set(page);
       this.titre.setTitle(`${page.module.label} — Administration — RJS Forecast`);
     } catch (e) {
+      if (nom !== this.module()) return;
       this.page.set(null);
       this.echec.set(toApiError(e).message);
     }

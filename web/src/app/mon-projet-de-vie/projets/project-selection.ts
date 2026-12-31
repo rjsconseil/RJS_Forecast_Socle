@@ -3,8 +3,7 @@
 import { computed, type Signal } from '@angular/core';
 import { etatRequeteUrl, type BpmProjectDetail, type BpmTaskCard } from '../tampon';
 import { filterProjectTasks, groupProjectTasksByColumn, isProjectTaskLate, projectTaskProgressPct } from './project-view.helpers';
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { localToday } from '../../calendar/calendar-dates';
 
 /** À construire dans un contexte d'injection (champ d'un composant) : `etatRequeteUrl` lit la route. */
 export class ProjectSelection {
@@ -14,7 +13,7 @@ export class ProjectSelection {
 
   constructor(private readonly data: Signal<BpmProjectDetail | null>) {}
 
-  private readonly day = computed(() => this.data()?.context.calculationDate ?? today());
+  private readonly day = computed(() => this.data()?.context.calculationDate ?? localToday());
   readonly visible = computed(() => filterProjectTasks(this.data()?.tasks ?? [], this.query(), this.attention(), this.day()));
   readonly byColumn = computed(() => groupProjectTasksByColumn(this.visible()));
   readonly doneCount = computed(() => (this.data()?.tasks ?? []).filter((t) => t.task.status === 'done').length);

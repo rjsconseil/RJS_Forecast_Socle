@@ -240,7 +240,7 @@
                   <tbody>
                     @for (e of journal(); track $index) {
                       <tr>
-                        <td class="nowrap"><time [attr.datetime]="e.at">{{ e.at }}</time></td>
+                        <td class="nowrap"><time [attr.datetime]="e.at">{{ dateHeure(e.at) }}</time></td>
                         <td><code>{{ e.command }}</code></td>
                         <td><strong>{{ userLabel(e.userId) }}</strong><small><code>{{ e.userId ?? '—' }}</code></small></td>
                         <td><code>{{ e.requestKey ?? '—' }}</code></td>
@@ -276,7 +276,7 @@
                   <tbody>
                     @for (e of errors(); track $index) {
                       <tr>
-                        <td class="nowrap"><time [attr.datetime]="e.at">{{ e.at }}</time></td>
+                        <td class="nowrap"><time [attr.datetime]="e.at">{{ dateHeure(e.at) }}</time></td>
                         <td><code>{{ e.command }}</code></td>
                         <td><strong>{{ userLabel(e.userId) }}</strong><small><code>{{ e.userId ?? '—' }}</code></small></td>
                         <td><span class="result r-failed">{{ e.code }}</span></td>

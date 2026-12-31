@@ -45,8 +45,8 @@ const FORM_STYLES = `
             <div><dt>{{ 'libelle.bpm.funding-dialogs.deja-regle' | texte }}</dt><dd>{{ b.paidCents | cents }}</dd></div>
           </dl>
           <div class="fd-modes" role="radiogroup" [attr.aria-label]="'libelle.bpm.funding-dialogs.facon-de-modifier-lenveloppe' | texte">
-            <label><input type="radio" name="mode" value="total" [checked]="mode() === 'total'" (change)="mode.set('total')" /> {{ 'libelle.bpm.funding-dialogs.fixer-le-montant-total' | texte }}</label>
-            <label><input type="radio" name="mode" value="add" [checked]="mode() === 'add'" (change)="mode.set('add')" /> {{ 'libelle.bpm.funding-dialogs.ajouter-des-moyens' | texte }}</label>
+            <label><input type="radio" name="mode" value="total" [checked]="mode() === 'total'" (change)="choisirMode('total')" /> {{ 'libelle.bpm.funding-dialogs.fixer-le-montant-total' | texte }}</label>
+            <label><input type="radio" name="mode" value="add" [checked]="mode() === 'add'" (change)="choisirMode('add')" /> {{ 'libelle.bpm.funding-dialogs.ajouter-des-moyens' | texte }}</label>
           </div>
         }
         <label class="fd-field">{{ mode() === 'add' ? 'Montant à ajouter (€)' : 'Montant de l’enveloppe (€)' }}
@@ -89,7 +89,14 @@ export class BpmEnvelopeDialog implements OnInit {
   ngOnInit() {
     const b = this.budget();
     this.source.set(b.fundingSource ?? 'cycle');
-    this.amount.set(b.allocationCents === null ? '' : String(b.allocationCents / 100).replace('.', ','));
+    this.choisirMode('total');
+  }
+
+  /** Un ajout part d'un champ vide ; le total repart du montant actuel. */
+  protected choisirMode(mode: 'total' | 'add') {
+    const { allocationCents } = this.budget();
+    this.mode.set(mode);
+    this.amount.set(mode === 'add' || allocationCents === null ? '' : String(allocationCents / 100).replace('.', ','));
   }
 
   private readonly parsed = computed(() => parseAmount(this.amount()));

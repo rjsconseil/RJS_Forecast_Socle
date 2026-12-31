@@ -23,11 +23,13 @@ CREATE INDEX "M_relations_target" ON "M_relations" (target_table);
 CREATE TABLE "M_journal" (seq bigserial PRIMARY KEY, at text, command text, user_id text, outcome text,
   ${q(NULL_FIELDS)} text[] NOT NULL DEFAULT '{}');
 CREATE INDEX "M_journal_user" ON "M_journal" (user_id, seq);
+CREATE INDEX "M_journal_at" ON "M_journal" (at);
 CREATE TABLE "M_limits" (id bigserial PRIMARY KEY, key text NOT NULL, at bigint NOT NULL);
 CREATE INDEX "M_limits_key" ON "M_limits" (key, at);
 CREATE INDEX "M_limits_at" ON "M_limits" (at);
 CREATE TABLE "M_partitions" (user_id text PRIMARY KEY, revision bigint NOT NULL, updated_at text,
-  journal_from bigint NOT NULL DEFAULT 0, ord bigserial);
+  journal_from bigint NOT NULL DEFAULT 0, ord bigserial)
+  WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
 CREATE TABLE "M_columns" (table_name text NOT NULL, field_key text NOT NULL, column_name text NOT NULL,
   column_type text NOT NULL, stockage text NOT NULL DEFAULT 'colonne', PRIMARY KEY (table_name, field_key));
 CREATE TABLE "M_object_meta" (
@@ -38,7 +40,7 @@ CREATE TABLE "M_object_meta" (
   "lastChange" jsonb,
   null_fields text[] NOT NULL DEFAULT '{}',
   PRIMARY KEY (table_name, object_id)
-);
+) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_threshold = 50);
 CREATE INDEX "M_object_meta_user" ON "M_object_meta" (user_id, table_name);
 CREATE TABLE "M_details" (
   table_name text NOT NULL REFERENCES "M_tables"(table_name),

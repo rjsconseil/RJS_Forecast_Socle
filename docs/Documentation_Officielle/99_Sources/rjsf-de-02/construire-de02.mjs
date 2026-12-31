@@ -1,10 +1,10 @@
-// Construit le document maître RJSF-DE-01 (Plateforme Forecast — Dossier d'architecture & Suite d'Exploitation).
-// Réutilise en lecture seule les moteurs typographiques, CSS et géométriques de la Documentation Officielle
-// (zéro modification dans docs/Documentation_Officielle/), vérifie les renvois croisés contre les plan.json officiels,
-// contrôle 0 défaut géométrique dans Chrome et produit le PDF à la racine de docs/Documentation_Exploitation/.
+// Construit le document maître RJSF-DE-02 (Jambe 2 Autonome — Architecture & Raccrochage JSON).
+// Réutilise en lecture seule les moteurs typographiques, CSS et géométriques de la Documentation Officielle,
+// vérifie les renvois croisés contre les plan.json officiels,
+// contrôle 0 défaut géométrique dans Chrome et produit le PDF dans docs/Documentation_Officielle/02_Architecture/3_Plateforme_Forecast_Exploitation/.
 //
 // Usage :
-//   node docs/Documentation_Exploitation/sources/rjsf-de-01/construire-de01.mjs [--sans-pdf] [--html dossier]
+//   node docs/Documentation_Officielle/99_Sources/rjsf-de-02/construire-de02.mjs [--sans-pdf] [--html dossier]
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

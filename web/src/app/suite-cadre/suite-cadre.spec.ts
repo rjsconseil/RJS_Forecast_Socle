@@ -106,6 +106,17 @@ describe('Cadre 1 (suite-cadre) · composants génériques MPV réutilisables', 
     expect(segs[2].getAttribute('data-status')).toBe('fail');
   });
 
+  it('SuiteMarkdownViewComponent lit un titre ou une citation suivis d’une tabulation ou d’une espace insécable, sans se figer', () => {
+    TestBed.configureTestingModule({ imports: [SuiteMarkdownViewComponent] });
+    const fixture = TestBed.createComponent(SuiteMarkdownViewComponent);
+    fixture.componentRef.setInput('content', '##\u00a0Étapes\n###\tDétail\n>\u00a0Citation\nFin');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.suite-md-h2')?.textContent).toContain('Étapes');
+    expect(root.querySelector('.suite-md-h3')?.textContent).toContain('Détail');
+    expect(root.querySelector('.suite-md-quote')?.textContent).toContain('Citation');
+  });
+
   it('SuiteMarkdownViewComponent rend titres, listes, citations et blocs code sans innerHTML', () => {
     TestBed.configureTestingModule({ imports: [SuiteMarkdownViewComponent] });
     const fixture = TestBed.createComponent(SuiteMarkdownViewComponent);
@@ -351,6 +362,11 @@ describe('Cadre 1 (suite-cadre) · composants génériques MPV réutilisables', 
     (fixture.nativeElement.querySelector('.suite-ops-btn-primary') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(emitted.length).toBe(1);
+    // Le tiroir et la saisie restent tant que l'application n'a pas confirmé l'envoi.
+    expect((fixture.nativeElement.querySelector('#ops-ev-title') as HTMLInputElement).value).toBe('Bug détecté');
+    fixture.componentInstance.fermer();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#ops-ev-title')).toBeNull();
   });
 
   it('SuiteGanttViewComponent projette les barres, signale les cycles SQL et émet la sélection projet', () => {
@@ -371,6 +387,8 @@ describe('Cadre 1 (suite-cadre) · composants génériques MPV réutilisables', 
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Cycle SQL détecté');
+    // Dernier jour compris : une tâche seule occupe toute la fenêtre.
+    expect((fixture.nativeElement.querySelector('.suite-gantt-bar') as HTMLElement).style.width).toBe('100%');
     (fixture.nativeElement.querySelector('.suite-gantt-label') as HTMLButtonElement).click();
     expect(picked).toEqual(['pjt_1']);
   });

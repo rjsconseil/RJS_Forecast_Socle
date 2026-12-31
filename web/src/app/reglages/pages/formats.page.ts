@@ -56,9 +56,9 @@ export function chiffresDesListesSysteme(r: ListesSystemeResponse | null) {
           <div class="astra-kpi"><span>{{ 'libelle.astra.formats.pourcentages' | texte }}</span><strong>{{ k.pourcentage }}</strong><small>{{ 'libelle.astra.formats.un-taux-de-20-53' | texte }}</small></div>
         </div>
         <div class="astra-kpi-group">
-          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-standard' | texte }}</span><strong>{{ etat() ? l.standard : '—' }}</strong><small>{{ 'libelle.astra.formats.dentree' | texte: { entrees: l.entrees, depenses: l.depenses } }}</small></div>
-          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-personnalises' | texte }}</span><strong>{{ etat() ? l.personnels : '—' }}</strong><small>{{ 'libelle.astra.formats.ajoutes-par-le-profil' | texte }}</small></div>
-          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.indispensables' | texte }}</span><strong>{{ etat() ? l.indispensables : '—' }}</strong><small>{{ 'libelle.astra.formats.se-loger-se-nourrir' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-standard' | texte }}</span><strong>{{ etat()?.postes ? l.standard : '—' }}</strong><small>{{ 'libelle.astra.formats.dentree' | texte: { entrees: l.entrees, depenses: l.depenses } }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.postes-personnalises' | texte }}</span><strong>{{ etat()?.personnels ? l.personnels : '—' }}</strong><small>{{ 'libelle.astra.formats.ajoutes-par-le-profil' | texte }}</small></div>
+          <div class="astra-kpi"><span>{{ 'libelle.astra.formats.indispensables' | texte }}</span><strong>{{ etat()?.indispensables ? l.indispensables : '—' }}</strong><small>{{ 'libelle.astra.formats.se-loger-se-nourrir' | texte }}</small></div>
           <div class="astra-kpi"><span>{{ 'libelle.astra.formats.listes-systeme' | texte }}</span><strong>{{ systeme() ? s.total : '—' }}</strong><small>{{ 'libelle.astra.formats.valeurs' | texte: { nombre: s.valeurs } }} {{ 'libelle.astra.formats.reglee-s' | texte: { nombre: s.regles } }}</small></div>
         </div>
       </section>

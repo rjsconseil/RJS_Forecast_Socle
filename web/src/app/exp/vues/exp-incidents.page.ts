@@ -1,3 +1,4 @@
+import { copierTexte } from '../../shared/copier';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -633,14 +634,7 @@ export class ExpIncidentsPage {
   }
 
   protected async copierPostmortem(md: string): Promise<void> {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(md);
-      }
-      this.postmortemCopie.set(true);
-    } catch {
-      this.postmortemCopie.set(false);
-    }
+    this.postmortemCopie.set(await copierTexte(md));
   }
 
   protected telechargerPostmortem(code: string, md: string): void {

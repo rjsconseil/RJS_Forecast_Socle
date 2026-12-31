@@ -376,14 +376,15 @@ export default {
 
   routes(socle) {
     const s = socle.modules.core;
-    const LOTS_NOYAU = { lotsApres: ['projects', 'tasks'] };
+    const LOTS_NOYAU = { lotsApres: ['projects', 'tasks'], lotsAvant: [] };
+    const LOTS_TACHE = { lotsApres: ['tasks'], lotsAvant: [] };
     return [
       ['GET', '/api/projects', ({ ctx }) => s.listProjects(ctx)],
       ['POST', '/api/projects', ({ ctx, body }) => s.createCoreProject(ctx, body), LOTS_NOYAU],
       ['GET', '/api/projects/:id', ({ ctx, params }) => s.readProjectDetail(ctx, params.id)],
       ['PUT', '/api/projects/:id', ({ ctx, params, body }) => s.updateCoreProject(ctx, params.id, body), LOTS_NOYAU],
       ['GET', '/api/tasks', ({ ctx }) => s.listTasks(ctx)],
-      ['POST', '/api/tasks', ({ ctx, body }) => s.createTask(ctx, body), LOTS_NOYAU],
+      ['POST', '/api/tasks', ({ ctx, body }) => s.createTask(ctx, body), LOTS_TACHE],
       ['GET', '/api/tasks/:id', ({ ctx, params }) => s.readTask(ctx, params.id)],
       ['PUT', '/api/tasks/:id', ({ ctx, params, body }) => s.updateTask(ctx, params.id, body), LOTS_NOYAU],
       ['POST', '/api/tasks/:id/status', ({ ctx, params, body }) => s.changeTaskStatus(ctx, params.id, body), LOTS_NOYAU],

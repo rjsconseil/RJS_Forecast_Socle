@@ -1,3 +1,4 @@
+import { toApiError } from '../core/api-error';
 import { APPLICATIONS, defaultApplicationHome, defaultApplicationId } from '../platform/applications';
 import { generateNavigation, acceptsNavigationChild } from './navigation-generator';
 import { NavigationLivePreview } from './navigation-live-preview';
@@ -542,7 +543,7 @@ export class NavigationSettingsPage {
       );
     } catch (error: unknown) {
       this.message.set(
-        (error as { error?: { code?: string } } | null)?.error?.code === 'STALE_VERSION'
+        toApiError(error).isConflict
           ? 'Les réglages ont changé ailleurs. Rechargez la page pour relire leur dernière version avant de modifier.'
           : 'Enregistrement impossible. Vérifiez les limites indiquées et les couleurs (#RRGGBB). Vos modifications sont conservées.',
       );

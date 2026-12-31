@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TextePipe } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
@@ -88,6 +89,7 @@ import { ForgeStore } from '../tampon/forge.store';
 export class ForgeLogsPage implements OnInit {
   protected readonly store = inject(ForgeStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly backendActionId = signal('');
   protected readonly triggerUiId = signal('');
@@ -95,11 +97,13 @@ export class ForgeLogsPage implements OnInit {
   protected readonly val = inputValue;
 
   ngOnInit(): void {
-    const qp = this.route.snapshot.queryParamMap;
-    this.backendActionId.set(qp.get('backendActionId') ?? '');
-    this.triggerUiId.set(qp.get('triggerUiId') ?? '');
-    this.runId.set(qp.get('runId') ?? '');
-    void this.rechercher();
+    // La page reste ouverte quand un autre lien change le filtre dans l'adresse.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qp) => {
+      this.backendActionId.set(qp.get('backendActionId') ?? '');
+      this.triggerUiId.set(qp.get('triggerUiId') ?? '');
+      this.runId.set(qp.get('runId') ?? '');
+      void this.rechercher();
+    });
   }
 
   async rechercher(): Promise<void> {

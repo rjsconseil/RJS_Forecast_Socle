@@ -90,6 +90,8 @@ describe('Réglages › droits par famille', () => {
     expect([...root.querySelectorAll('.astra-tabs a:not(.astra-tab-step)')].map((a) => a.textContent?.trim())).toEqual(['Vue d’ensemble', 'Écriture ▾', 'Vocabulaire', 'Textes des pages', 'Contrôle', 'RJSF TM ▾', 'RJSF TM', 'Sources du contenu', 'Textes et zones', 'Dictionnaire et termes', 'Contenus des interfaces', 'Génération de texte', 'Débug']);
     expect(root.querySelector('.astra-reglages-lecture-note')?.textContent).toContain('Lecture seule');
     expect((root.querySelector('.astra-screen fieldset') as HTMLFieldSetElement).disabled).toBe(true);
+    // La colonne d'outils (recherche, filtres, export) reste utilisable.
+    expect(root.querySelector('.astra-rail fieldset:disabled')).toBeNull();
   });
 
   it('une page qu’on peut régler reste modifiable', async () => {

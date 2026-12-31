@@ -96,7 +96,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
             (change)="store.selectionnerProgramme(inputValue($event))"
           >
             @for (p of c.programmes; track p.id) {
-              <option [value]="p.id">{{ p.code }}</option>
+              <option [value]="p.id" [selected]="p.id === (store.programId() ?? '')">{{ p.code }}</option>
             }
           </select>
         }
@@ -111,6 +111,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
         {{ 'libelle.programme.cmdk.bouton' | texte }}
       </button>
       <rjs-suite-ops-report-button
+        #signalement
         shellActions
         [buttonLabel]="'libelle.programme.ops.signaler' | texte"
         [drawerTitle]="'libelle.programme.ops.titre-tiroir' | texte"
@@ -125,7 +126,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
         [closeLabel]="'libelle.commun.fermer' | texte"
         defaultComponent="pilotage-programme"
         [busy]="store.actionEnCours()"
-        (submitted)="soumettreEvenementOps($event)"
+        (submitted)="soumettreEvenementOps($event, signalement)"
       />
       <button
         shellActions
@@ -199,7 +200,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
               <label class="prg-field-label" for="qc-prj-wave">{{ 'libelle.programme.champ.vague' | texte }}</label>
               <select id="qc-prj-wave" class="prg-select" [value]="qcStreamId()" (change)="qcStreamId.set(inputValue($event))">
                 @for (w of vagues(); track w.id) {
-                  <option [value]="w.id">{{ w.code }} — {{ w.title }}</option>
+                  <option [value]="w.id" [selected]="w.id === qcStreamId()">{{ w.code }} — {{ w.title }}</option>
                 }
               </select>
             </div>
@@ -215,7 +216,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
               <label class="prg-field-label" for="qc-prj-prio">{{ 'libelle.programme.col.severite' | texte }}</label>
               <select id="qc-prj-prio" class="prg-select" [value]="qcPrio()" (change)="qcPrio.set(inputValue($event))">
                 @for (p of prioritesProjet; track p) {
-                  <option [value]="p">{{ p }}</option>
+                  <option [value]="p" [selected]="p === qcPrio()">{{ p }}</option>
                 }
               </select>
             </div>
@@ -225,7 +226,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
               <label class="prg-field-label" for="qc-tsk-prj">{{ 'libelle.programme.champ.projet' | texte }}</label>
               <select id="qc-tsk-prj" class="prg-select" [value]="qcProjectId()" (change)="qcProjectId.set(inputValue($event))">
                 @for (p of store.projets(); track p.id) {
-                  <option [value]="p.id">{{ p.code }} — {{ p.title }}</option>
+                  <option [value]="p.id" [selected]="p.id === qcProjectId()">{{ p.code }} — {{ p.title }}</option>
                 }
               </select>
             </div>
@@ -258,7 +259,7 @@ const RUBRIQUES: readonly RubriqueInfo[] = [
               <select id="qc-rsk-prj" class="prg-select" [value]="qcProjectId()" (change)="qcProjectId.set(inputValue($event))">
                 <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
                 @for (p of store.projets(); track p.id) {
-                  <option [value]="p.id">{{ p.code }} — {{ p.title }}</option>
+                  <option [value]="p.id" [selected]="p.id === qcProjectId()">{{ p.code }} — {{ p.title }}</option>
                 }
               </select>
             </div>
@@ -660,7 +661,7 @@ export class ProgrammeCadrePage implements OnInit {
     if (item.route) void this.router.navigateByUrl(item.route);
   }
 
-  protected async soumettreEvenementOps(draft: SuiteOpsEventDraft): Promise<void> {
+  protected async soumettreEvenementOps(draft: SuiteOpsEventDraft, bouton?: SuiteOpsReportButtonComponent): Promise<void> {
     const res = await this.store.emettreEvenementOps({
       sourceOutil: 'pilotage-programme',
       famille: 'pilotage',
@@ -675,6 +676,7 @@ export class ProgrammeCadrePage implements OnInit {
       contexte: { route: this.currentUrl() },
     });
     if (res) {
+      bouton?.fermer();
       this.store.notifier({
         text: texteDuSite(res.deduplique ? 'libelle.programme.ops.emis-dedup' : 'libelle.programme.ops.emis-nouveau', { code: res.ticket.code }),
         link: '/programme/tickets',

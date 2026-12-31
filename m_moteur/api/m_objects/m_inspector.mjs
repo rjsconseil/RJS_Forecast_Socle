@@ -232,7 +232,8 @@ export class Inspector {
       return toCsv(dbg.relations.map((r) => ({ ...r, ...stamp })), ['sourceId', 'sourceKind', 'relation', 'targetId', 'targetKind', 'userId', 'derived', ...stampCols]);
     }
     for (const m of this.registry.modules.values()) {
-      const def = m.debug?.csv?.[file];
+      if (!m.debug?.csv || !Object.hasOwn(m.debug.csv, file)) continue;
+      const def = m.debug.csv[file];
       if (def) return toCsv((dbg.views[def.view] ?? []).map((r) => ({ ...r, ...stamp })), [...def.columns, ...stampCols]);
     }
     return null;
@@ -275,8 +276,8 @@ function labelOf(o) {
 export function toCsv(rows, columns) {
   const cell = (v) => {
     if (v === null || v === undefined) return '';
-    let s = Array.isArray(v) ? v.join('|') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s)) s = `'${s}`;
+    let s = Array.isArray(v) ? v.join('|') : typeof v === 'object' ? (JSON.stringify(v) ?? '') : String(v);
+    if (typeof v !== 'number' && typeof v !== 'boolean' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s)) s = `'${s}`;
     return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [columns.join(','), ...rows.map((r) => columns.map((c) => cell(r[c])).join(','))].join('\n') + '\n';

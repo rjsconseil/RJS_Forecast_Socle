@@ -6,7 +6,8 @@ import { INDISPENSABLES_PARAMETER, POSTES_PARAMETER, PosteStandard } from '../ed
 export interface EtatDesListes {
   postes: EffectiveParameter | null;
   indispensables: EffectiveParameter | null;
-  personnels: CostCenter[];
+  /** null : les postes du profil n'ont pas pu être lus. */
+  personnels: CostCenter[] | null;
 }
 
 /** Chiffres de la bande d'en-tête des listes du site. */
@@ -17,7 +18,7 @@ export function chiffresDesListes(e: EtatDesListes | null) {
     standard: postes.length,
     entrees: postes.filter((p) => p.direction === 'income').length,
     depenses: postes.filter((p) => p.direction !== 'income').length,
-    personnels: e?.personnels.length ?? 0,
+    personnels: e?.personnels?.length ?? 0,
     indispensables: indispensables.length,
     regles: [e?.postes, e?.indispensables].filter((p) => p?.origin === 'administration').length,
   };
@@ -28,7 +29,7 @@ export async function lireListes(api: Api): Promise<EtatDesListes> {
   const [postes, indispensables, centres] = await Promise.all([
     api.adminParameter(POSTES_PARAMETER).catch(() => null),
     api.adminParameter(INDISPENSABLES_PARAMETER).catch(() => null),
-    api.budgetCostCenters().catch(() => [] as CostCenter[]),
+    api.budgetCostCenters().catch(() => null),
   ]);
-  return { postes, indispensables, personnels: centres.filter((c) => !c.standard) };
+  return { postes, indispensables, personnels: centres?.filter((c) => !c.standard) ?? null };
 }

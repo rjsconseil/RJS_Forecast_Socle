@@ -55,7 +55,7 @@
               [attr.data-urgency]="page.urgency(t.task.dueDate, t.task.status === 'done')"
               cdkDrag
               [cdkDragData]="t"
-              [cdkDragDisabled]="page.busy()"
+              [cdkDragDisabled]="page.busy() || !!b.abandoned"
               [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
               (cdkDragStarted)="page.commands.dragStarted()"
               (cdkDragEnded)="page.commands.dragEnded()"

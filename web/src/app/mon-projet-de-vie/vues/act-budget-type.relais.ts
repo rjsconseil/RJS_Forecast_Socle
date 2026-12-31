@@ -189,7 +189,10 @@ export class BpmActBudgetTypeRelais {
     }]);
   }
 
-  isLeaving(r: BudgetTypeRowDraft): boolean { return !!r.endDate; }
+  /** Dernière échéance d'avant, pour chaque ligne retirée depuis cette page : « Annuler la suppression » la remet. */
+  private readonly avantRetrait = signal<ReadonlyMap<string, string | null>>(new Map());
+  /** Retirée ici, ou déjà terminée. Une dernière échéance à venir, choisie à la saisie, n'est pas un retrait. */
+  isLeaving = (r: BudgetTypeRowDraft): boolean => !!r.endDate && (this.avantRetrait().has(r.id) || r.endDate < localToday());
   notStartedRow = (r: BudgetTypeRowDraft) => this.notStarted(r);
   private notStarted(r: BudgetTypeRowDraft): boolean { return r.firstDate >= localToday(); }
 
@@ -225,6 +228,7 @@ export class BpmActBudgetTypeRelais {
     const removeIn = this.removeWindow(r);
     const end = async (endDate: string) => {
       const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate, ...(removeIn ? { removeIn } : {}) });
+      this.avantRetrait.update((m) => new Map(m).set(r.id, r.endDate));
       this.patch(r.id, { endDate: recurrence.endDate, revision: recurrence.revision, error: null });
     };
     await this.retrait.lancer(r.id, async () => {
@@ -248,7 +252,8 @@ export class BpmActBudgetTypeRelais {
 
   async keepLine(r: BudgetTypeRowDraft): Promise<void> {
     await this.retrait.lancer(r.id, async () => {
-      const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate: null });
+      const { recurrence } = await this.bpm.updateRecurrence(r.id, { expectedRevision: r.revision, endDate: this.avantRetrait().get(r.id) ?? null });
+      this.avantRetrait.update((m) => new Map([...m].filter(([id]) => id !== r.id)));
       this.patch(r.id, { endDate: recurrence.endDate, revision: recurrence.revision, error: null });
       this.message.set(texteDuSite('libelle.bpm.act-budget-type.libelle-reste-dans-le-budget-recurrent', { libelle: r.orig.label }));
       this.refresh.bump();

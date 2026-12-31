@@ -37,7 +37,15 @@ export class BpmObjectifRelais {
   readonly profile = creerLectureTampon(() => 0, () => this.api.setupProfile());
   readonly life = creerLectureTampon(this.ctx.period, period => this.api.lifeManagement(period));
   private readonly saved = computed(() => draftOf(this.profile.data()));
-  readonly draft = linkedSignal(() => this.saved());
+  /** Une relecture ne remplace que les champs que la personne n'a pas touchés. */
+  readonly draft = linkedSignal<ObjectifDraft, ObjectifDraft>({
+    source: () => this.saved(),
+    computation: (lu, avant) => {
+      if (!avant) return lu;
+      const touches = Object.entries(avant.value).filter(([champ, valeur]) => valeur !== avant.source[champ as keyof ObjectifDraft]);
+      return { ...lu, ...Object.fromEntries(touches) };
+    },
+  });
   readonly dirty = computed(() => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()));
   private readonly ecriture = creerEcriture('', (e) => e.messageUtilisateur);
   readonly busy = this.ecriture.enCours;

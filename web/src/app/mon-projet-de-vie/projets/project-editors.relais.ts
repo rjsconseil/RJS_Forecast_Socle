@@ -58,6 +58,8 @@ export class BpmProjectEditorRelais {
     return this.draft;
   }
 
+  private ecrite: { id: string; revision: number } | null = null;
+
   clearDraft(): void {
     this.draft?.clear();
   }
@@ -87,8 +89,15 @@ export class BpmProjectEditorRelais {
         dueDate: form.dueDate || null,
       };
       const key = form.requestKey || this.requestKey;
+      const modifier = async (projet: CoreProject) => {
+        // Le projet est écrit avant son financement : si celui-ci est refusé, le nouvel essai repart de la version déjà écrite.
+        const ecrite = this.ecrite?.id === projet.id ? Math.max(this.ecrite.revision, projet.revision) : projet.revision;
+        const { project } = await this.api.updateProject(projet.id, { ...input, expectedRevision: ecrite });
+        this.ecrite = { id: project.id, revision: project.revision };
+        return project.id;
+      };
       const projectId = p
-        ? (await this.api.updateProject(p.id, { ...input, expectedRevision: p.revision })).project.id
+        ? await modifier(p)
         : (await this.bpm.createProject({ ...input, amount, fundingSource: form.fundingSource, hourlyRate: rate, taskCostMode: form.taskCostMode, essential: form.essential, requestKey: key })).coreProjectId;
       const rateCents = rate === null ? null : Math.round(rate * 100);
       const essentialChanged = form.essential !== (b?.essential === true);

@@ -95,7 +95,7 @@ export function createVuesProjets(socle, droits, acces, vues, financement) {
       quorum: s.quorum, secret: s.secret, consultatif: s.consultatif, relanceLe: s.relanceLe, closLe: s.closLe, conclusion: s.conclusion, auteurId: s.auteurId, auteur: nomDe(etat, s.auteurId), cache,
       votants: calcul.votants, ontVote: calcul.ontVote, quorumAtteint: calcul.quorumAtteint, joursRestants: calcul.joursRestants, delaiPasse: calcul.delaiPasse,
       sansVote: calcul.sansVote.map((id) => ({ id, nom: nomDe(etat, id) })), gagnantId: cache ? null : calcul.gagnantId, exAequo: cache ? false : calcul.exAequo,
-      monBulletin: votes.filter((v) => v.membreId === membre.id).map((v) => ({ optionId: v.optionId, valeur: v.valeur })), options,
+      monBulletin: votes.filter((v) => v.membreId === membre.id && estDansGroupe('FB_options', 'statut', om.get(etat, 'option', v.optionId)?.statut, 'en_lice')).map((v) => ({ optionId: v.optionId, valeur: v.valeur })), options,
       resultat: estDansGroupe('FB_sujets', 'statut', s.statut, 'clos') ? resultatDe(vue, s, calcul.coutRetenuCents) : null,
     };
   }

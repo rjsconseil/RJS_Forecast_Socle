@@ -1,5 +1,6 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { ChubClient, CHUB_DEMANDE_URL, SILENT_WRITE, estUrlChub, type ChubFluxEvenement } from '../chub/chub-client.service';
 import { RecetteContext } from './api.service';
@@ -42,7 +43,13 @@ export class DataChanges {
   /** Surchargeable en test pour observer le déclenchement sans recharger jsdom. */
   onNewBuild: (buildId: string) => void = (buildId) => { reloadForNewBuild(buildId); };
 
+  /** Une saisie est en cours sur la page : un rechargement la perdrait. */
+  private saisieEnCours = false;
+  /** Nouveau build annoncé pendant une saisie : le rechargement attend le prochain changement de page. */
+  private buildEnAttente: string | null = null;
+
   constructor() {
+    this.surveillerLaSaisie();
     const context = inject(RecetteContext, { optional: true });
     if (context && this.chub) {
       effect(() => this.listen(context.userId()));
@@ -73,13 +80,38 @@ export class DataChanges {
       if (this.knownBuildId !== null && buildId !== this.knownBuildId) {
         this.staleBuild.set(true);
         this.knownBuildId = buildId;
-        this.onNewBuild(buildId);
+        if (this.saisieEnCours) this.buildEnAttente = buildId;
+        else this.onNewBuild(buildId);
         return;
       }
       this.knownBuildId = buildId;
     }
     if (this.knownRevision !== null && revision !== this.knownRevision) this.bumpRemote('flux:reprise');
     this.knownRevision = revision;
+  }
+
+  /** Note toute saisie (hors recherche) ; elle prend fin quand on change de page. */
+  private surveillerLaSaisie() {
+    if (typeof document === 'undefined') return;
+    const noter = (e: Event) => {
+      if ((e.target as HTMLInputElement | null)?.type !== 'search') this.saisieEnCours = true;
+    };
+    document.addEventListener('input', noter, true);
+    const router = inject(Router, { optional: true });
+    const chemin = (url: string) => url.split(/[?#]/)[0];
+    let page = chemin(router?.url ?? '');
+    const suivi = router?.events?.subscribe((e) => {
+      if (!(e instanceof NavigationEnd) || chemin(e.urlAfterRedirects) === page) return;
+      page = chemin(e.urlAfterRedirects);
+      this.saisieEnCours = false;
+      const build = this.buildEnAttente;
+      this.buildEnAttente = null;
+      if (build) this.onNewBuild(build);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('input', noter, true);
+      suivi?.unsubscribe();
+    });
   }
 
   private listen(userId: string | null) {

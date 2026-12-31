@@ -122,7 +122,7 @@ const loadedPages = new Map<PageReglagesSlug, Type<unknown>>();
         </fieldset>
       </div>
       <aside #toolsRail id="astra-workspace-tools" class="astra-rail" tabindex="-1" [attr.aria-label]="'libelle.astra.reglages-cadre.outils-de-la-page-et-liens-utiles' | texte">
-        @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture" [disabled]="lectureSeule()"><legend class="astra-visually-hidden">{{ 'libelle.astra.reglages-cadre.outils-de-la-page' | texte }}</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
+        @if (cadre.rail(); as rail) { <fieldset class="astra-reglages-lecture"><legend class="astra-visually-hidden">{{ 'libelle.astra.reglages-cadre.outils-de-la-page' | texte }}</legend><ng-container *ngTemplateOutlet="rail" /></fieldset> }
         <nav class="astra-mod" data-mod="go" [attr.aria-label]="'libelle.astra.reglages-cadre.aller-vers' | texte">
           <h2 class="astra-rail-title">{{ 'libelle.astra.reglages-cadre.aller-vers' | texte }}</h2>
           <ul class="astra-rail-links">
@@ -151,6 +151,7 @@ export class ReglagesPage {
   protected readonly screenComponent = signal<Type<unknown> | null>(null);
 
   constructor() {
+    effect(() => this.cadre.lectureSeule.set(this.lectureSeule()));
     let ticket = 0;
     effect(() => {
       const slug = this.page().slug;

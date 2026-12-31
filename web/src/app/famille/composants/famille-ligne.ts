@@ -31,7 +31,7 @@ export class FamilleLigne {
   protected readonly actions = inject(GestesMouvements);
   private readonly foyer = inject(FamilleFoyer);
   protected readonly registre = familleUrl('mouvements');
-  protected readonly aujourdhui = jourLocal();
+  protected get aujourdhui(): string { return jourLocal(); }
   protected readonly signe = computed(() => SIGNES[this.m().nature] ?? 'cycle');
   protected readonly fait = computed(() => this.m().etat === 'regle');
   protected readonly revenu = computed(() => this.m().nature === 'recette');

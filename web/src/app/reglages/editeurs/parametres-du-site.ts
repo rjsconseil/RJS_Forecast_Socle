@@ -497,12 +497,14 @@ export class ParametresDuSiteSettings implements OnInit {
       if (key.startsWith('seuil.') || key.startsWith('couleur.') || key.startsWith('borne.') || key.startsWith('defaut.')) await this.seuils.load();
       // L'interface active CHUB s'applique immédiatement à la porte d'entrée neutre `/forecast`.
       if (key.startsWith('chub.')) await this.chub.load();
+      await this.load(key).catch(() => undefined);
       this.saved.emit();
     } catch (e) {
+      // Un refus laisse la saisie à l'écran ; seules les valeurs enregistrées sont relues.
+      await this.load('').catch(() => undefined);
       this.info.set(null);
       this.error.set(toApiError(e).message);
     } finally {
-      await this.load(key).catch(() => undefined);
       this.busy.set(false);
     }
   }

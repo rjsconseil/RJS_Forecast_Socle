@@ -112,13 +112,17 @@ export class CycleTest {
       void this.load();
     });
   }
+  private demande = 0;
   async load() {
+    const demande = ++this.demande;
     try {
       const params = { anchorDay: String(this.anchorDay()), date: this.date(), amount: String(this.amount() || 0) };
-      this.data.set(await this.chub.lire<CycleProbe>('CHUB.CYCLE.MW.LIRE', params));
+      const lu = await this.chub.lire<CycleProbe>('CHUB.CYCLE.MW.LIRE', params);
+      if (demande !== this.demande) return;
+      this.data.set(lu);
       this.error.set(null);
     } catch (e) {
-      this.error.set(toApiError(e).message || 'Lecture impossible.');
+      if (demande === this.demande) this.error.set(toApiError(e).message || 'Lecture impossible.');
     }
   }
 }

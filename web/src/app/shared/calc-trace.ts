@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthSession } from '../core/auth-session';
 import { FigureEvaluation, FigureInput, FigureSource, MetricParameterRef } from '../core/models';
 import { dateHeure, EurosPipe, FigureValuePipe, ShortDatePipe, shortId } from '../core/format';
 import { TextePipe } from '../core/textes';
@@ -204,7 +205,7 @@ const NODE_CSS = `
           }
           <p class="ct-prov small">
             <span>{{ prov() }}</span>
-            <a [routerLink]="['/admin/calculs', metricKey()]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a>
+            @if (administrateur()) { <a [routerLink]="['/admin/calculs', metricKey()]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a> }
           </p>
           @if (n.inputs?.length) {
             <ul class="ct-tree">
@@ -250,6 +251,8 @@ const NODE_CSS = `
   `,
 })
 export class CalcInputNode {
+  /** La formule se règle dans l'administration : son lien n'est montré qu'à elle. */
+  protected readonly administrateur = inject(AuthSession).administrateur;
   readonly node = input.required<FigureInput>();
   readonly depth = input(0);
   readonly compact = input(false);
@@ -334,9 +337,11 @@ export class CalcInputNode {
         </dd>
       </div>
     </dl>
-    <p class="ct-edit">
-      <a class="ct-edit-link" [routerLink]="['/admin/calculs', f.key]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a>
-    </p>
+    @if (administrateur()) {
+      <p class="ct-edit">
+        <a class="ct-edit-link" [routerLink]="['/admin/calculs', f.key]">{{ 'libelle.site.calc-trace.voir-modifier-la-formule' | texte }}</a>
+      </p>
+    }
 
     <section class="ct-inputs" [attr.aria-label]="'libelle.site.calc-trace.entrees-du-calcul' | texte">
       <h3 class="ct-h">{{ 'libelle.site.calc-trace.entrees-du-calcul' | texte }}</h3>
@@ -354,6 +359,8 @@ export class CalcInputNode {
   styles: [SHARED_CSS, TRACE_CSS],
 })
 export class CalcTrace {
+  /** La formule se règle dans l'administration : son lien n'est montré qu'à elle. */
+  protected readonly administrateur = inject(AuthSession).administrateur;
   readonly figure = input.required<FigureEvaluation>();
   readonly compact = input(false);
 

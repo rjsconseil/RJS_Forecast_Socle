@@ -77,12 +77,13 @@ export function pathColumns(j: ClosingJourney | null, open: ClosingPoint[], clos
   if (!j?.period) return [];
   return j.criteria.map((c) => {
     const urgentHere = open.filter((p) => p.group === c.key && isUrgent(p)).length;
+    const lateHere = open.filter((p) => p.group === c.key && p.status === 'late').length;
     const tone: AlertTone = c.state === 'done' ? 'ok' : c.state === 'none' ? 'neutral' : c.state === 'later' ? 'n1' : closing ? 'n4' : !urgentHere ? 'n1' : urgentHere > 2 ? 'n3' : 'n2';
     return {
       label: STEP_LABEL[c.key],
       value: c.state === 'none' ? '—' : `${c.done} / ${c.total}`,
       tone,
-      sub: c.state === 'none' ? texteDuSite('libelle.cycles.synthese.sans-objet') : urgentHere ? `${urgentHere} en retard` : c.state === 'done' ? 'fait' : c.state === 'later' ? 'à venir' : 'en cours',
+      sub: c.state === 'none' ? texteDuSite('libelle.cycles.synthese.sans-objet') : lateHere ? `${lateHere} en retard` : c.state === 'done' ? 'fait' : c.state === 'later' ? 'à venir' : 'en cours',
     };
   });
 }

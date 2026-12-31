@@ -1,8 +1,7 @@
 // Libellés et tons de la fiche projet : fonctions pures, sans état de page.
 import type { BpmTaskCard, ProjectChargeLine } from '../tampon';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { localToday } from '../../calendar/calendar-dates';
 
 export function timeTone(t: BpmTaskCard) {
   const p = t.budget?.timeConsumptionPercent;
@@ -29,5 +28,6 @@ export function chargeState(c: ProjectChargeLine) {
 }
 
 export function defaultDate(c: ProjectChargeLine) {
-  return c.plannedDate <= today() ? c.plannedDate : today();
+  const today = localToday();
+  return c.plannedDate <= today ? c.plannedDate : today;
 }

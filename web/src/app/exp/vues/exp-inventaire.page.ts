@@ -134,7 +134,7 @@ const OPTIONS_STATUT: readonly { value: ExpInstanceStatus; key: string }[] = [
           (change)="filtreEnv.set(inputValue($event))"
         >
           @for (opt of optionsEnv; track opt.value) {
-            <option [value]="opt.value">{{ opt.key | texte }}</option>
+            <option [value]="opt.value" [selected]="opt.value === filtreEnv()">{{ opt.key | texte }}</option>
           }
         </select>
 

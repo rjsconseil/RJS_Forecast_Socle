@@ -40,8 +40,12 @@ function classerFamilleErreur(code: string, statutHttp: number | null): {
   if (code === 'VALIDATION' || code === 'PAYLOAD_TOO_LARGE' || code === 'UNSUPPORTED_MEDIA_TYPE') {
     return { famille: 'validation', conserverBrouillon: true, actionSuggeree: 'corriger' };
   }
-  if (code === 'AUTH_REQUIRED' || code === 'AUTH_INVALID' || code === 'CONTEXT_REQUIRED' || code === 'FORBIDDEN' || statutHttp === 401 || statutHttp === 403) {
+  if (code === 'AUTH_REQUIRED' || code === 'AUTH_INVALID' || code === 'CONTEXT_REQUIRED' || statutHttp === 401) {
     return { famille: 'authentification', conserverBrouillon: true, actionSuggeree: 'reconnecter' };
+  }
+  // Connecté, mais sans ce droit : se reconnecter n'y changerait rien.
+  if (code === 'FORBIDDEN' || (statutHttp === 403 && code.startsWith('HTTP_'))) {
+    return { famille: 'autorisation_metier', conserverBrouillon: true, actionSuggeree: 'aucune' };
   }
   if (code === 'NOT_FOUND' || code === 'INCOMPATIBLE_REFERENCE' || statutHttp === 404) {
     return { famille: 'introuvable', conserverBrouillon: false, actionSuggeree: 'recharger' };

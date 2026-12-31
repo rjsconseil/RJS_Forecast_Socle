@@ -167,14 +167,14 @@
         <h3>{{ 'libelle.projets.suivi.depenses-et-gains-de-la-tache-nombre' | texte: { nombre: page.taskWindow.charges(t.task.id).length } }}</h3>
         <button type="button"
           class="btn btn-secondary"
-          [disabled]="page.busy()"
+          [disabled]="page.busy() || !!b.abandoned"
           (click)="page.addExpense(t.task.id)"
         >
           {{ 'libelle.projets.suivi.ajouter-une-depense' | texte }}
         </button>
           <button type="button"
             class="btn btn-secondary"
-            [disabled]="page.busy()"
+            [disabled]="page.busy() || !!b.abandoned"
             (click)="page.windows.openExpense(t.task.id, 'income')"
             [title]="'libelle.projets.suivi.saisir-un-gain-ou-un-remboursement-depui' | texte"
           >

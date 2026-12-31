@@ -95,10 +95,12 @@ export function m_occurrenceDates({ first, last = null, cadence, position = 'occ
   if (position === 'occurrence' && (borne < first || borne < from)) return [];
   const out = [];
   const dateOf = (n) => (position === 'veilleSuivante' ? m_addDays(m_nthDate(first, cadence, n + 1), -1) : m_nthDate(first, cadence, n));
+  // La limite porte sur le nombre de dates lues, pas sur le rang : une série ancienne reste lue en entier.
+  let lues = 0;
   for (let n = m_startRank(first, cadence, from), d = dateOf(n); d <= borne; d = dateOf(++n)) {
     if (last && m_nthDate(first, cadence, n) > last) break;
     if (d >= from) out.push(d);
-    if (n > maxIter) break;
+    if (++lues > maxIter) break;
   }
   return out;
 }

@@ -19021,6 +19021,16 @@
       "texte": "Déclenché"
     },
     {
+      "cle": "libelle.financer.detail.confirmer-cloture",
+      "famille": "Libellés : autres écrans",
+      "texte": "Confirmer la clôture définitive"
+    },
+    {
+      "cle": "libelle.financer.aucun-resultat",
+      "famille": "Libellés : autres écrans",
+      "texte": "Aucune enveloppe ne correspond à cette recherche."
+    },
+    {
       "cle": "libelle.site.app.file-hors-ligne",
       "famille": "Libellés : autres écrans",
       "texte": "{nombre} {accord:nombre|écriture en attente de synchronisation|écritures en attente de synchronisation}."
@@ -19029,6 +19039,16 @@
       "cle": "libelle.site.app.synchroniser-file",
       "famille": "Libellés : autres écrans",
       "texte": "Synchroniser maintenant"
+    },
+    {
+      "cle": "libelle.site.app.saisie-gardee-hors-ligne",
+      "famille": "Libellés : autres écrans",
+      "texte": "Pas de réseau : la saisie est gardée et partira au retour de la connexion. Ne la refaites pas."
+    },
+    {
+      "cle": "libelle.site.app.page-non-chargee",
+      "famille": "Libellés : autres écrans",
+      "texte": "Cette page n’a pas pu être chargée. Rechargez le site."
     },
     {
       "cle": "libelle.site.home.acces-direct-exploitation",

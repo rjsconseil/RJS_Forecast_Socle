@@ -46,7 +46,7 @@
                   {{ (ctrl.loading() ? 'libelle.commun.chargement' : ctrl.data()?.candidates?.length ? 'libelle.projets.commun.choisir-un-projet' : 'libelle.projets.commun.aucun-projet-a-budgeter') | texte }}
                 </option>
                 @for (c of ctrl.data()?.candidates ?? []; track c.projectId) {
-                  <option [value]="c.projectId">
+                  <option [value]="c.projectId" [selected]="c.projectId === ctrl.candidate()">
                     {{ 'libelle.projets.commun.projet-et-taches' | texte: { titre: c.title, nombre: c.taskCount } }}
                   </option>
                 }
@@ -90,6 +90,11 @@
               <bpm-overrun-request [overrun]="o" [busy]="ctrl.busy()" (decide)="ctrl.decide(o, $event)" />
             }
             @if (!d.life.pendingRequests.length) { <p>{{ 'libelle.projets.liste.aucune-autorisation-en-attente' | texte }}</p> }
+            @if (d.life.billable.length) {
+              <button type="button" class="btn btn-primary" [disabled]="ctrl.busy()" (click)="ctrl.bill()">
+                {{ 'libelle.projets.fiche.facturer-les-depassements-autorises' | texte }}{{ d.life.billableCents | cents }})
+              </button>
+            }
           }
           <div class="bpm-actions">
             <button

@@ -439,10 +439,11 @@ export class ObjectManager {
             tx.requestKey = key;
             const { requestKey, _fault, ...payload } = input;
             fingerprint = fingerprintOf({ command: action, userId: tx.userId, payload });
-            const existing = draft.creationRequests[key] ?? stored;
+            const inDraft = draft.creationRequests[key];
+            const existing = inDraft ?? stored;
             if (existing) {
               if (existing.command === action && existing.fingerprint === fingerprint) {
-                return { unchanged: true, value: { ...existing.result, replayed: true } };
+                return { unchanged: true, value: { ...existing.result, replayed: true }, refreshContext: !inDraft };
               }
               fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: existing.command });
             }
@@ -451,16 +452,8 @@ export class ObjectManager {
           const result = runSync(fn, tx);
           if (tx.unchanged) return { unchanged: true, value: { ...result, written: false } };
           if (creation) {
-            // Purge paresseuse des reçus d'idempotence expirés (TTL par défaut 30 j) pour borner la partition.
-            const ttlDays = Number(process.env.SOCLE_RECEIPT_TTL_DAYS ?? 30);
-            if (ttlDays > 0) {
-              const cutoff = Date.parse(tx.now) - ttlDays * 24 * 3600 * 1000;
-              const existingReqs = baseOf(draft)?.creationRequests ?? {};
-              for (const [rk, rec] of Object.entries(existingReqs)) {
-                const ts = Date.parse(rec?.completedAt ?? '');
-                if (Number.isFinite(ts) && ts < cutoff) delete draft.creationRequests[rk];
-              }
-            }
+            // Les vieux reçus sont effacés par la base seule (`M_PROC_clean_cache`) : les effacer aussi d'ici, d'après une
+            // copie en mémoire, viserait des lignes déjà parties et bloquerait toute création de ce compte.
             draft.creationRequests[key] = {
               requestKey: tx.requestKey,
               command: action,
@@ -496,6 +489,8 @@ export class ObjectManager {
         const after = await this.store.receipt(key);
         if (after) {
           if (after.command === action && after.fingerprint === expectedFp) {
+            const targetPart = partition !== undefined ? partition : (anonymous ? null : ctx?.userId ?? null);
+            if (targetPart) await this.store.refreshContext?.(targetPart);
             return { ...after.result, replayed: true };
           }
           fail('IDEMPOTENCY_CONFLICT', 'Cette clé de demande a déjà servi pour un autre contenu.', { requestKey: key, command: after.command });

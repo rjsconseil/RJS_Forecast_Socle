@@ -105,6 +105,8 @@ export class ProgrammeStore {
     try {
       const target = programId !== undefined ? programId : this.selectedProgramId();
       const data = await this.acces.cockpit(target);
+      // Un autre programme a été choisi pendant la lecture : sa propre réponse arrive.
+      if (target !== this.selectedProgramId() && this.selectedProgramId() !== null) return;
       this.cockpit.set(data);
       if (data.programId) this.selectedProgramId.set(data.programId);
       if (data.cheminCritique) this.cheminCritique.set(data.cheminCritique);
@@ -487,15 +489,20 @@ export class ProgrammeStore {
     }
   }
 
+  private derniereRecherche = '';
+
   async rechercherGlobal(q: string): Promise<void> {
     const clean = q.trim();
     if (!clean) {
+      this.derniereRecherche = '';
       this.rechercheGlobaleResultats.set([]);
       return;
     }
     this.rechercheGlobaleEnCours.set(true);
     try {
+      this.derniereRecherche = clean;
       const res = await this.acces.rechercherGlobal(clean);
+      if (this.derniereRecherche !== clean) return;
       this.rechercheGlobaleResultats.set(res.items);
     } catch (e) {
       this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
@@ -543,7 +550,7 @@ export class ProgrammeStore {
     const res = await this.executer(() => this.acces.creerEnveloppeProjet(id, input));
     if (!res) return null;
     await this.chargerGouvernance();
-    return this.acces.budgetProjet(id);
+    return this.executer(() => this.acces.budgetProjet(id));
   }
 
   async escaladerRisque(id: string, input?: { severity?: 'P1' | 'P2' | 'P3' | 'P4'; note?: string }): Promise<{ ticket: TicketRow; deduplique: boolean } | null> {

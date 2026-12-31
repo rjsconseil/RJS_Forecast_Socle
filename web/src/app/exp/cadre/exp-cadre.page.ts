@@ -455,7 +455,7 @@ export class ExpCadrePage implements OnInit {
       return;
     }
     if (kind === 'probes') {
-      const ok = await this.store.executerSondes({ mode: 'simule' });
+      const ok = await this.store.executerSondes();
       if (ok) {
         this.store.notifier({
           text: texteDuSite('libelle.exp.v2.cadre.toast-sondes'),

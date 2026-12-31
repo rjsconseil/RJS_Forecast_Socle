@@ -39,4 +39,8 @@
       }
     </div>
   </rjs-modal>
+} @else if (relais.vue().messageErreur; as message) {
+  <rjs-modal [open]="true" [headed]="true" [title]="message" (closed)="fermer()">
+    <div class="fam-page fam-fenetre">@if (!$any(relais.vue()).reservee) { <button type="button" class="btn btn-secondary" (click)="relais.rafraichir()">{{ 'libelle.commun.reessayer' | texte }}</button> }</div>
+  </rjs-modal>
 }

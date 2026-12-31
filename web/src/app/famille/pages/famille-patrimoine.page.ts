@@ -77,7 +77,7 @@ export class FamillePatrimoinePage {
   protected readonly relais = relaisPatrimoine();
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
-  protected readonly jour = jourLocal();
+  protected get jour(): string { return jourLocal(); }
   protected readonly cloture = familleUrl('cloture');
   protected readonly inviter = invitationAClore;
   protected readonly priorite = prioriteDuPatrimoine;

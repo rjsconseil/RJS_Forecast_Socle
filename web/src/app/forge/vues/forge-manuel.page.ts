@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TextePipe } from '../../core/textes';
 import { Rjs2iamDirective, SuiteBadgeComponent } from '../../suite-cadre';
 import { ForgeStore } from '../tampon/forge.store';
@@ -39,9 +39,9 @@ import { ForgeStore } from '../tampon/forge.store';
               rjs2iamTarget="3"
               rjs2iamBackend="74"
               [rjs2iamResult]="store.statutDe('24')"
-              (click)="store.appliquerMajCodeIds()"
+              (click)="majCodeIds()"
             >
-              {{ 'libelle.forge.btn.maj-code-ids' | texte }}
+              {{ (aConfirmer() ? 'libelle.forge.btn.maj-code-ids-confirmer' : 'libelle.forge.btn.maj-code-ids') | texte }}
             </button>
             <button
               type="button"
@@ -116,4 +116,15 @@ import { ForgeStore } from '../tampon/forge.store';
 })
 export class ForgeManuelPage {
   protected readonly store = inject(ForgeStore);
+  /** La mise à jour réécrit des fichiers du code : le premier clic demande confirmation. */
+  protected readonly aConfirmer = signal(false);
+
+  protected majCodeIds(): void {
+    if (!this.aConfirmer()) {
+      this.aConfirmer.set(true);
+      return;
+    }
+    this.aConfirmer.set(false);
+    void this.store.appliquerMajCodeIds();
+  }
 }

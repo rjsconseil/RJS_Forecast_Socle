@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { CentsPipe } from '../../core/format';
 import { TextePipe } from '../../core/textes';
 import { familleUrl } from '../famille-parcours';
-import { FamilleCodePipe, FamilleFoyer, GestesProjets, sourcesDuProjet, type ProjetVue } from '../tampon';
+import { FamilleCodePipe, FamilleFoyer, GestesProjets, moisDuCycle, sourcesDuProjet, type ProjetVue } from '../tampon';
 import { FamilleMouvements } from './famille-mouvements';
 import { FamilleProjetDepassements } from './famille-projet-depassements';
 import { FamilleProjetArgent } from './famille-projet-argent';
@@ -25,6 +25,7 @@ export class FamilleProjetFinances {
   readonly depense = output<string>();
   protected readonly gestes = inject(GestesProjets);
   protected readonly droits = inject(FamilleFoyer).droits;
+  protected readonly mois = moisDuCycle;
   protected readonly registre = familleUrl('mouvements');
   /** Au-delà, la suite se lit dans les mouvements, avec leurs filtres. */
   protected readonly MONTRES = 12;

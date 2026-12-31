@@ -1,3 +1,4 @@
+import { dateHeure } from '../core/format';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CalendarSettingsEditorComponent } from '../calendar/calendar-settings-editor.component';
 import { JsonPipe } from '@angular/common';
@@ -24,6 +25,7 @@ const OBJECT_ID = /^[a-z]{2,4}_[0-9a-f]{8}-/;
   templateUrl: './admin.html',
 })
 export class AdminPage implements OnInit {
+  protected readonly dateHeure = dateHeure;
   protected readonly inputValue = inputValue;
   protected readonly inputChecked = inputChecked;
   protected readonly adresseDuModule = adresseDuModule;
@@ -121,20 +123,20 @@ export class AdminPage implements OnInit {
 
   async load() {
     this.error.set(null);
-    try {
-      const [modules, parameters, journal, errors] = await Promise.all([
-        this.api.adminModules(),
-        this.api.adminParameters(),
-        this.api.journal(200),
-        this.api.recentErrors(),
-      ]);
-      this.modules.set(modules);
-      this.parameters.set(parameters);
-      this.journal.set(journal);
-      this.errors.set(errors);
-    } catch (err) {
-      this.error.set(toApiError(err).message);
-    }
+    // Chaque lecture s'affiche seule : une panne du journal ne cache pas les paramètres.
+    const lire = async <T>(lecture: Promise<T>, poser: (v: T) => void) => {
+      try {
+        poser(await lecture);
+      } catch (err) {
+        this.error.set(toApiError(err).message);
+      }
+    };
+    await Promise.all([
+      lire(this.api.adminModules(), (v) => this.modules.set(v)),
+      lire(this.api.adminParameters(), (v) => this.parameters.set(v)),
+      lire(this.api.journal(200), (v) => this.journal.set(v)),
+      lire(this.api.recentErrors(), (v) => this.errors.set(v)),
+    ]);
   }
 
   async reloadParameters() {
@@ -247,7 +249,7 @@ export class AdminPage implements OnInit {
       this.replace(res.parameter);
       this.savedNote.set(`${p.label} enregistré, révision ${res.parameter.revision}.`);
       this.editKey.set(null);
-      this.journal.set(await this.api.journal(200));
+      await this.relireJournal();
     } catch (err) {
       this.editError.set(toApiError(err));
     } finally {
@@ -263,12 +265,18 @@ export class AdminPage implements OnInit {
       const res = await this.api.resetParameter(p.key, p.revision);
       this.replace(res.parameter);
       this.savedNote.set(`${p.label} rétabli à sa valeur livrée.`);
-      this.journal.set(await this.api.journal(200));
+      await this.relireJournal();
     } catch (err) {
       this.resetError.set({ key: p.key, error: toApiError(err) });
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** L'écriture est faite : un journal illisible ensuite n'en fait pas un échec. */
+  private async relireJournal() {
+    const journal = await this.api.journal(200).catch(() => null);
+    if (journal) this.journal.set(journal);
   }
 
   private replace(fresh: EffectiveParameter) {

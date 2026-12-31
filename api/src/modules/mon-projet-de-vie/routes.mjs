@@ -20,29 +20,34 @@ export function bpmRoutes(socle) {
       return { ...r, capAlerts: [] };
     }
   };
-  const LOTS_ALERTES_PLAFOND = { lotsApres: ['periodes', 'echeances', 'postings', 'fnEnveloppes'] };
+  const LOTS_ALERTES_PLAFOND = { lotsApres: ['periodes', 'echeances', 'postings', 'fnEnveloppes'], lotsAvant: [] };
   const LOTS_SANS_RELECTURE = { lotsApres: [] };
   const LOTS_APERCU_CYCLE = { lotsApres: ['periodes'] };
-  const LOTS_ACTIFS = { lotsApres: ['assets'] };
-  const LOTS_TACHE = { lotsApres: ['tasks'] };
+  const LOTS_OUVERTURE_CYCLE = { lotsApres: ['periodes'], lotsAvant: [] };
+  const LOTS_ACTIFS = { lotsApres: ['assets'], lotsAvant: [] };
+  const LOTS_TACHE = { lotsApres: ['tasks'], lotsAvant: [] };
   const LOTS_FACTURATION_DEPASSEMENTS = { lotsApres: ['periodes', 'fnEnveloppes', 'fnVentilations', 'overruns', 'sommesPeriodes', 'echeances'] };
-  const LOTS_PROJET_DETAIL = {
-    lotsApres: [
-      'periodes', 'vieSynthese', 'vieFinancement', 'projects', 'tasks',
-      'fnEnveloppes', 'fnVentilations', 'fnAbandon', 'operations', 'postings',
-      'overruns', 'echeances', 'sommesPeriodes', 'running',
-    ],
-  };
+  // Lots strictement lus par `projectDetail(ctx, coreProjectId)` pour un projet standard (`b !== null`) :
+  // `vieSynthese`, `vieFinancement`, `postings`, `overruns` et `running` ne sont lus que sur le projet de vie ou le registre.
+  const LOTS_APRES_PROJET_DETAIL = [
+    'periodes', 'projects', 'tasks',
+    'fnEnveloppes', 'fnVentilations', 'fnAbandon', 'operations',
+    'echeances', 'sommesPeriodes',
+  ];
+  const LOTS_PROJET_DETAIL = { lotsApres: LOTS_APRES_PROJET_DETAIL, lotsAvant: [] };
+  const LOTS_PROJET_DETAIL_AVEC_ENVELOPPE = { lotsApres: LOTS_APRES_PROJET_DETAIL, lotsAvant: ['fnEnveloppes', 'fnVentilations'] };
+  const LOTS_PROJET_DETAIL_ABANDON = { lotsApres: LOTS_APRES_PROJET_DETAIL, lotsAvant: ['fnEnveloppes', 'fnVentilations', 'fnAbandon'] };
   const LOTS_DASHBOARD = {
     lotsApres: [
-      'periodes', 'vieSynthese', 'vieFinancement', 'postes', 'postesTotaux',
+      'periodes', 'vieSynthese', 'vieFinancement', 'overruns', 'postes', 'postesTotaux',
       'projects', 'fnEnveloppes', 'fnVentilations', 'operations', 'postings',
       'monthly', 'echeances', 'sommesPeriodes', 'running',
     ],
   };
+  // `vieSynthese` et `vieFinancement` : la clôture fige aussi les chiffres des projets de la vie (enveloppes, parts, réglé).
   const LOTS_CLOTURE = {
     lotsApres: [
-      'periodes', 'cloture', 'cloturePoints', 'clotureImpacts',
+      'periodes', 'vieSynthese', 'vieFinancement', 'overruns', 'cloture', 'cloturePoints', 'clotureImpacts',
       'bilans', 'bilansProjets', 'bilansPostes', 'bilansTotaux', 'bilansRegistre', 'allocations',
       'postes', 'postesTotaux', 'fnEnveloppes', 'fnVentilations',
       'operations', 'postings', 'monthly', 'echeances', 'sommesPeriodes', 'running',
@@ -52,7 +57,7 @@ export function bpmRoutes(socle) {
     // Horloge commune des sections : période, phase et verrou du cycle.
     ['GET', '/api/mon-projet-de-vie/cycle/clock', ({ ctx }) => s.cycleClock(ctx)],
     // Ouverture des cycles que le temps a ouverts : chacun reçoit son ID_CYCLE (sans effet si tout est enregistré).
-    ['POST', '/api/mon-projet-de-vie/cycle/open', ({ ctx, body }) => s.openCycles(ctx, body ?? {}), LOTS_APERCU_CYCLE],
+    ['POST', '/api/mon-projet-de-vie/cycle/open', ({ ctx, body }) => s.openCycles(ctx, body ?? {}), LOTS_OUVERTURE_CYCLE],
     ['GET', '/api/mon-projet-de-vie/dashboard', ({ ctx, query }) => s.dashboard(ctx, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/mon-projet-de-vie/figures/:key', ({ ctx, params, query }) => s.figure(ctx, params.key, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/mon-projet-de-vie/summary', ({ ctx, query }) => s.reads.summary(ctx, { periodKey: query.get('period') || undefined })],
@@ -123,15 +128,15 @@ export function bpmRoutes(socle) {
     ['GET', '/api/mon-projet-de-vie/tasks', ({ ctx }) => s.projects.tasksOverview(ctx)],
     ['POST', '/api/mon-projet-de-vie/tasks', ({ ctx, body }) => s.projects.createTask(ctx, body), LOTS_TACHE],
     ['POST', '/api/mon-projet-de-vie/project-budgets/:id/requests/:taskId', ({ ctx, params, body }) => s.projects.requestTaskBudget(ctx, params.id, params.taskId, body), LOTS_SANS_RELECTURE],
-    ['POST', '/api/mon-projet-de-vie/task-budget-requests/:id/decision', ({ ctx, params, body }) => s.projects.decideTaskBudget(ctx, params.id, body), LOTS_PROJET_DETAIL],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/allocation', ({ ctx, params, body }) => s.projects.allocate(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/task-budget-requests/:id/decision', ({ ctx, params, body }) => s.projects.decideTaskBudget(ctx, params.id, body), LOTS_PROJET_DETAIL_AVEC_ENVELOPPE],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/allocation', ({ ctx, params, body }) => s.projects.allocate(ctx, params.id, body), LOTS_PROJET_DETAIL_AVEC_ENVELOPPE],
     ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/task-cost', ({ ctx, params, body }) => s.projects.setTaskCost(ctx, params.id, body), LOTS_PROJET_DETAIL],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId', ({ ctx, params, body }) => s.projects.setTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release', ({ ctx, params, body }) => s.projects.releaseTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId', ({ ctx, params, body }) => s.projects.setTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL_AVEC_ENVELOPPE],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release', ({ ctx, params, body }) => s.projects.releaseTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL_AVEC_ENVELOPPE],
     ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/returns/:taskId', ({ ctx, params, body }) => s.projects.setTaskReturn(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
     ['POST', '/api/mon-projet-de-vie/project-budgets/:id/overruns', ({ ctx, params, body }) => s.projects.requestOverrun(ctx, params.id, body), LOTS_PROJET_DETAIL],
     // Abandonner un projet de la vie rend son enveloppe non consommée au budget de vie ; le reprendre le rouvre.
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/abandon', ({ ctx, params, body }) => s.projects.abandonProject(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/abandon', ({ ctx, params, body }) => s.projects.abandonProject(ctx, params.id, body), LOTS_PROJET_DETAIL_ABANDON],
     ['POST', '/api/mon-projet-de-vie/project-budgets/:id/resume', ({ ctx, params, body }) => s.projects.resumeProject(ctx, params.id, body), LOTS_PROJET_DETAIL],
     ['POST', '/api/mon-projet-de-vie/overruns/bill', ({ ctx, body }) => s.projects.billOverruns(ctx, body), LOTS_FACTURATION_DEPASSEMENTS],
     ['POST', '/api/mon-projet-de-vie/overruns/:id/decision', ({ ctx, params, body }) => s.projects.decideOverrun(ctx, params.id, body), LOTS_PROJET_DETAIL],

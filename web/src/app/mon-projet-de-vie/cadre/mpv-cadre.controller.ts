@@ -1,6 +1,7 @@
 import { afterNextRender, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, untracked, viewChild, type Type, Directive } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { toApiError } from '../../core/api-error';
 import { DataChanges } from '../../core/data-changes';
 import { texteDuSite } from '../../core/textes';
 import { MpvAcces, TamponContextePage, TamponRafraichissement, creerLectureTampon } from '../contrats/connexion';
@@ -154,7 +155,7 @@ export abstract class MpvCadreController {
 
   constructor() {
     const load = this.route.snapshot.data['mpvScreen'] as () => Promise<Type<unknown>>;
-    void load().then(type => this.screen.set(type));
+    void load().then(type => this.screen.set(type), (err: unknown) => this.actions.notify({ text: toApiError(err).message }));
     // Le nom de la fiche projet, publié par l'écran à son adresse d'origine, vaut aussi pour l'adresse de l'interface.
     effect(() => {
       const id = this.ctx.params().get('id'), name = this.objectName();
@@ -162,7 +163,7 @@ export abstract class MpvCadreController {
     });
     // Les types d'objectif ne sont lus qu'à la première création d'un objectif daté.
     effect(() => {
-      if (this.actions.creating()?.kind === 'goal' && !untracked(this.goalTypes)) void this.api.setupProfile().then(p => this.goalTypes.set(p.goalTypes));
+      if (this.actions.creating()?.kind === 'goal' && !untracked(this.goalTypes)) void this.api.setupProfile().then(p => this.goalTypes.set(p.goalTypes), (err: unknown) => this.actions.notify({ text: toApiError(err).message }));
     });
     // Raccourci PWA mobile (`?action=depense` ou `?action=revenu`) : ouvre directement la fenêtre de saisie.
     effect(() => {

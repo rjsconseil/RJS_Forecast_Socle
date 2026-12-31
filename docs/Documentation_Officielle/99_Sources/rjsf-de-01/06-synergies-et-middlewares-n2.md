@@ -12,7 +12,7 @@ Sur le Moteur `#2` (`"Program"` + `"Operations"`), toute la fondation basse est 
 
 - **Strate `S1`–`S2` (`M_ #2` + `m_shell` + `F_` unique)** : le paquet standard `@rjs/moteur-site` `3.0.0` sans aucune fourche, plus le branchement symétrique `j2::` sur l’unique Moteur de Financement `F_`.
 - **Niveau `N0` (Socle transverse greffé)** : `users` (projection SSO paresseuse sans secrets depuis Moteur `#1`), `administration` (paramètres `REG_*`, `/admin/<Module>`, profils `M_app_module_params`), `object-management` (`om.command`, révisions optimistes, idempotence, `M_journal`).
-- **Niveau `N1` (Noyau générique greffé)** : `core` (projets `MP_projects` et tâches `MP_tasks` hiérarchiques neutres, prêts à l’emploi sur `"Program"`).
+- **Niveau `N1` (Noyau générique greffé)** : `core` (projets `MP_core_projects` et tâches `MP_tasks` hiérarchiques neutres, prêts à l’emploi sur `"Program"`).
 
 {{figure: architecture-n0-n3-exploitation | Empilement architectural N0 à N3 de la Jambe 2 (double socle N2). :: Sous N2, N0 et N1 sont 100 % standards. Au niveau N2, les 4 familles de maintenance N3 consomment librement les 7 middlewares N2 historiques déjà greffés (avec accès symétrique à l’unique F_) et les 6 middlewares ops-* N2 isolés sous règle P6.}}
 

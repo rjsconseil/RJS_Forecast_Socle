@@ -4,6 +4,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ChubContextService } from '../chub/chub-context.service';
 import { RecetteContext } from '../core/api.service';
 import { PageObjectLabels } from './plan-context';
 import { Journey } from './journey';
@@ -174,5 +175,27 @@ describe('coordination des pages BPM', () => {
     await settle();
     expect(router.url).toBe('/mon-projet-de-vie/projets/prj_1');
     expect(nav.current()?.label).toBe('Vacances en Bretagne');
+  });
+  it('cloisonne le parcours par CHUB (clé historique sur principal, préfixée sur un CHUB secondaire)', async () => {
+    const chub = TestBed.inject(ChubContextService);
+    const ctx = TestBed.inject(RecetteContext);
+    await harness.navigateByUrl('/mon-projet-de-vie/projets', Page);
+    await harness.navigateByUrl('/mon-projet-de-vie', Page);
+    expect(sessionStorage.getItem('rjs-journey:user-A')).toContain('/mon-projet-de-vie/projets');
+
+    // Bascule sur sandbox avec le même identifiant d'utilisateur : parcours vide et clé distincte.
+    chub.setChubId('sandbox');
+    ctx.select('user-A');
+    TestBed.tick();
+    expect(nav.visits()).toEqual([]);
+    await harness.navigateByUrl('/socle/budget', Page);
+    expect(sessionStorage.getItem('chub:sandbox:rjs-journey:user-A')).toContain('/socle/budget');
+    expect(sessionStorage.getItem('rjs-journey:user-A')).not.toContain('/socle/budget');
+
+    // Retour sur principal : le parcours d'origine est intact.
+    chub.setChubId('principal');
+    ctx.select('user-A');
+    TestBed.tick();
+    expect(nav.visits().map((v) => v.url)).toEqual(['/mon-projet-de-vie/projets', '/mon-projet-de-vie']);
   });
 });

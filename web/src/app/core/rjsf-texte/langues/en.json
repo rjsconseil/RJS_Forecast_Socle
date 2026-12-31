@@ -135,5 +135,17 @@
   "libelle.mpv.import.badge-doublon": "Duplicate",
   "libelle.mpv.import.badge-doublon-probable": "Possible duplicate (±{jours}d)",
   "libelle.mpv.import.source-auto": "Suggested",
-  "libelle.mpv.import.succes": "{crees} operation(s) imported ({doublons} duplicate(s) skipped)."
+  "libelle.mpv.import.succes": "{crees} operation(s) imported ({doublons} duplicate(s) skipped).",
+  "libelle.site.app.saisie-gardee-hors-ligne": "No network: your entry is kept and will be sent when the connection returns. Do not enter it again.",
+  "libelle.site.app.page-non-chargee": "This page could not be loaded. Reload the site.",
+  "libelle.financer.detail.confirmer-cloture": "Confirm permanent closure",
+  "libelle.financer.aucun-resultat": "No envelope matches this search.",
+  "libelle.programme.exp.confirmer-reel": "Confirm: run “{commande}”",
+  "libelle.programme.gouv.preuve-type": "Type of evidence",
+  "libelle.programme.gouv.preuve-resultat": "Test result",
+  "libelle.programme.gouv.livrable-projet": "Deliverable’s project",
+  "libelle.programme.gouv.choisir-projet": "Choose a project",
+  "libelle.exp.v2.mnt.import-paquet-absent": "No catalogue package matches application “{app}”: import the package first.",
+  "libelle.exp.v2.sup.import-json-invalide": "The pasted JSON cannot be read: the benchmark was not imported.",
+  "libelle.forge.btn.maj-code-ids-confirmer": "Confirm: rewrite the files"
 }

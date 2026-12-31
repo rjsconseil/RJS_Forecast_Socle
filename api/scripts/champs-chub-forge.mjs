@@ -1,5 +1,5 @@
 // Photo des champs CHUB (npm run contrat) : exerce l'intégralité des 24 demandes `CHUB.DEV.*`
-// et des 13 demandes `CHUB.2IAM.*` de Forge Forecast V1 & `ops-2iam` (y compris les 6 demandes Moteur 2IAM v2.0) sur un répertoire temporaire isolé.
+// et des 14 demandes `CHUB.2IAM.*` de Forge Forecast V1 & `ops-2iam` (y compris les 6 demandes Moteur 2IAM v2.0) sur un répertoire temporaire isolé.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,7 @@ export async function scenarioForge({ parler, cookie, requestKey }) {
   process.env.SOCLE_FORGE_ESSAIS = '1';
   try {
     // --- 1. `ops-2iam` : Manuel JSON RAM, Pool IDs RAM & validation registre ---
+    await dire('GET', '/api/ops/2iam/chubs');
     await dire('GET', '/api/ops/2iam/manuels');
     await dire('GET', '/api/ops/2iam/manuel?appCode=forge');
     await dire('GET', '/api/ops/2iam/ids-pool?cle=registre-global');

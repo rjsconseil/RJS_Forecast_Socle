@@ -27,8 +27,8 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
               </thead>
               <tbody>
                 @for (r of rowsOf(dir); track r.id) {
-                  <tr [class.is-leaving]="!!r.endDate">
-                    <th scope="row">{{ r.orig.label }}@if (r.endDate) { <span class="chip warn">{{ 'libelle.bpm.act-budget-type.retiree' | texte }}</span> }</th>
+                  <tr [class.is-leaving]="retiree()(r)">
+                    <th scope="row">{{ r.orig.label }}@if (retiree()(r)) { <span class="chip warn">{{ 'libelle.bpm.act-budget-type.retiree' | texte }}</span> }</th>
                     <td>{{ cadenceLabel[r.orig.cadence] }}</td>
                     <td class="num">{{ r.orig.amountCents | cents }}</td>
                     <td class="num"><strong [bpmAmount]="r.averageCents" [bpmFlow]="r.direction">{{ r.averageCents | cents }}</strong></td>
@@ -49,6 +49,7 @@ import { CADENCE_LABEL, type BudgetTypeRowDraft } from './act-budget-type.relais
 export class BpmActBudgetTypeRead {
   readonly directions = input.required<Direction[]>();
   readonly rows = input.required<BudgetTypeRowDraft[]>();
+  readonly retiree = input.required<(r: BudgetTypeRowDraft) => boolean>();
   protected readonly cadenceLabel = CADENCE_LABEL;
   protected rowsOf = (d: Direction) => this.rows().filter((r) => r.direction === d);
 }

@@ -48,7 +48,7 @@ function moduleScope(socle, mod) {
     // (comptes, administration, diagnostic). Les modules métier restent dans le contexte courant.
     ...(mod.level === 0 && {
       viewOf: (userId) => socle.store.viewOf(userId),
-      within: (userId, fn) => socle.store.within(userId, fn),
+      within: (userId, fn, opts) => socle.store.within(userId, fn, opts),
       withinSystem: (fn) => socle.store.withinSystem(fn),
       directory: () => socle.store.directory(),
       allOf: (collection) => socle.store.allOf(collection),

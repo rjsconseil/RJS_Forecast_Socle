@@ -11,7 +11,7 @@ Dans la **livraison nue**, la Jambe 1 fournit les **11 modules `N0`–`N2` stand
 | `N0` | Socle transverse | `users` | Comptes, auth `scrypt`, 2FA TOTP, sessions HMAC (SSO unique de toute la plateforme). |
 | `N0` | Socle transverse | `administration` | Paramètres `REG_*`, `/admin/<Module>`, interfaces, signatures, groupes et état nuit. |
 | `N0` | Socle transverse | `object-management` | Guichet unique d’écriture, reçus d’idempotence, audit `M_journal` et inspecteur. |
-| `N1` | Noyau générique | `core` | Projets (`MP_projects`) et tâches (`MP_tasks`) neutres, sans logique financière. |
+| `N1` | Noyau générique | `core` | Projets (`MP_core_projects`) et tâches (`MP_tasks`) neutres, sans logique financière. |
 | `N2` | Middleware | `cycle`, `calendar`, `navigation` | Cadences & clôtures (`CL_*`), calendrier transverse et navigation dynamique. |
 | `N2` | Relais moteur `F_` | `financement` | Relais N2 mince vers l’**unique** Moteur de Financement `F_` (schéma `"Financement"`, sans préfixe). |
 | `N2` | Middleware métier | `budget`, `patrimoine`, `applications` | Budget (`MB_*`, `MQ_*`), patrimoine/actifs (`PT_*`) et 5 espaces autonomes `AA_*`. |
@@ -28,7 +28,7 @@ La Jambe 2 tourne **exclusivement sur le Moteur `#2`** (`:3420`). Elle embarque 
 | Niveau | Rôle / Famille | Module (`id` / nom) | Tables / Schéma | Statut V2.0 |
 |---|---|---|---|---|
 | `N0` | Greffé *(SSO)* | `users`, `administration`, `object-management` | `"Program"` + SSO paresseux `public` | **Live PG 17** (`filtrerModulesJambe2`) |
-| `N1` | Greffé | `core` | `"Program"` (`MP_projects`, `MP_tasks`) | **Live PG 17** |
+| `N1` | Greffé | `core` | `"Program"` (`MP_core_projects`, `MP_tasks`) | **Live PG 17** |
 | `N2` | **Détaché de J2** *(Option 3A)* | `financement`, `budget`, `patrimoine` | Exclus par `MODULES_EXCLUS_JAMBE2_FINANCEMENT` (`filtrerModulesJambe2`) | **Pivot Autonome `:3440`** (rattaché Jambe 1) |
 | `N2` | Greffé *(Socle hors Financement)* | `cycle`, `calendar`, `navigation`, `applications` | `"Program"` (`CL_*`, `MQ_*`, `AA_*`) | **Live PG 17** (`8` N0–N2 totaux sur J2) |
 | `N2` | **Transverse Pivot (Pool #1)** | `ops-etats-outils` | `"Operations"` (`EP_OUT_tool_states`, `_capabilities`, `_history`) | **Live PG 17** (`47/47` tests PASS) |

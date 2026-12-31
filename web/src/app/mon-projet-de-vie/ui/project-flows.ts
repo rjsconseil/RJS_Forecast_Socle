@@ -1,6 +1,6 @@
 import { BpmAmount } from './amount';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { BpmRouterLink } from './bpm-router-link';
 import { CentsPipe, shortDate, SignedCentsPipe, ShortDatePipe } from '../../core/format';
 import type { RegisterLine } from '../tampon';
@@ -29,7 +29,7 @@ import { BpmProjectFlowsRelais } from './project-flows.relais';
         <dl class="flow-totals"><div><dt>{{ 'libelle.projets.flux.depenses-validees' | texte }}</dt><dd [bpmAmount]="d.totals.paidCents" bpmFlow="charge">{{ d.totals.paidCents | cents }}</dd></div><div><dt>{{ 'libelle.projets.flux.gains-et-remboursements' | texte }}</dt><dd [bpmAmount]="d.totals.receivedCents" bpmFlow="income">{{ d.totals.receivedCents | cents }}</dd></div><div [class.negative]="d.totals.netCents < 0"><dt>{{ source() === 'patrimoine' ? 'Effet net sur le stock' : source() === 'cycle' ? 'Effet net sur le résultat' : 'Effet net des flux' }}</dt><dd [bpmAmount]="d.totals.netCents">{{ d.totals.netCents | signedCents }}</dd></div></dl>
         @if (source() === 'all') { <div class="flow-destinations"><a routerLink="/projet-de-vie/cloture">{{ 'libelle.projets.flux.cycles' | texte }} <span [bpmAmount]="d.bySource.cycle.netCents">{{ d.bySource.cycle.netCents | signedCents }}</span></a><a routerLink="/vision" fragment="wealth-project-flows">{{ 'libelle.projets.flux.patrimoine' | texte }} <span [bpmAmount]="d.bySource.patrimoine.netCents">{{ d.bySource.patrimoine.netCents | signedCents }}</span></a></div> }
         @if (d.projects.length > 1 && !projectId()) {
-          <label class="flow-filter">{{ 'libelle.projets.flux.projet-a-examiner' | texte }} <select [value]="selectedProject()" (change)="selectedProject.set(inputValue($event))"><option value="">{{ 'libelle.projets.flux.tous-les-projets' | texte }}</option>@for (p of d.projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }</select><small>{{ 'libelle.projets.flux.les-trois-chiffres-ci-dessus-portent-sur' | texte }}</small></label>
+          <label class="flow-filter">{{ 'libelle.projets.flux.projet-a-examiner' | texte }} <select [value]="selectedProject()" (change)="selectedProject.set(inputValue($event))"><option value="">{{ 'libelle.projets.flux.tous-les-projets' | texte }}</option>@for (p of d.projects; track p.id) { <option [value]="p.id" [selected]="p.id === selectedProject()">{{ p.name }}</option> }</select><small>{{ 'libelle.projets.flux.les-trois-chiffres-ci-dessus-portent-sur' | texte }}</small></label>
         }
         <div class="flow-origins">
           @for (p of visibleProjects(); track p.id) {
@@ -63,7 +63,8 @@ export class BpmProjectFlowsPanel {
   private readonly relais = inject(BpmProjectFlowsRelais);
   protected readonly report = this.relais.creerLecture(() => ({ source: this.source(), period: this.period(), projectId: this.projectId() }));
   protected readonly title = computed(() => this.source() === 'cycle' ? texteDuSite('libelle.projets.flux.ce-que-les-projets-imputent-a') : this.source() === 'patrimoine' ? texteDuSite('libelle.projets.flux.ce-que-les-projets-prelevent-et') : texteDuSite('libelle.projets.flux.ou-passent-les-depenses-et-les'));
-  protected readonly selectedProject = signal('');
+  /** Le filtre ne vaut que pour la période et la source lues : le projet choisi peut manquer ailleurs. */
+  protected readonly selectedProject = linkedSignal({ source: () => `${this.source()}|${this.period() ?? ''}`, computation: () => '' });
   protected readonly lineId = signal<string | null>(null);
   protected readonly visibleProjects = computed(() => this.report.data()?.projects.filter(p => !this.selectedProject() || p.id === this.selectedProject()) ?? []);
   protected readonly traces = computed(() => [...new Map([...(this.report.data()?.announcementTrace ?? []), ...(this.report.data()?.paymentTrace ?? [])].map(l => [l.id, l])).values()]);

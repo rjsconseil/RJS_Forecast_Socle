@@ -90,10 +90,10 @@ La mise à niveau **v2.0** (`socle/v2-outils-mpv`, Thread `T2C`) ferme la boucle
 
 ## 5. Preuves vérifiées en v2.0
 
-- **Composants & hooks** : `web/src/app/exp/vues/exp-performances.page.ts`, `api/src/moteur/m_sgbd.mjs` (`callReadOnlyFunction`, `pgHealthStats`, `pgActivitySearch`).
+- **Composants & hooks** : `web/src/app/exp/vues/exp-performances.page.ts`, `m_moteur/api/m_storage/m_sgbd.mjs` (`callReadOnlyFunction`, `pgHealthStats`, `pgActivitySearch`).
 - **Tests** : `api/test/exp-p3-performances.test.mjs`, Vitest `exp.spec.ts`, E2E Chromium `--exp`, `npm run build:budgets`.
 
-> **Clés Pivots `PF-*` (section)** : `exp-performances.page.ts` (`PF-J2A-0734`) ; `api/src/moteur/m_sgbd.mjs` (`PF-J2M-0058`) — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
+> **Clés Pivots `PF-*` (section)** : `exp-performances.page.ts` (`PF-J2A-0734`) ; `m_moteur/api/m_storage/m_sgbd.mjs` (`PF-J2M-0058`) — Onglet(s) : `04b_J2_Apps_N3_Exp_Forge`, `04e_J2_Moteur2_Prg_Ops`.
 
 ---
 
@@ -122,4 +122,4 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous assure la réconciliation exacte
 | `PF-J2A-0610` | `CHUB.EXP.PERF.SQL_SANTE.LIRE` | `04b_J2_Apps_N3_Exp_Forge` |
 | `PF-J2A-0609` | `CHUB.EXP.PERF.SIMULER_CAPACITE` | `04b_J2_Apps_N3_Exp_Forge` |
 | `PF-J2A-0734` | `exp-performances.page.ts` | `04b_J2_Apps_N3_Exp_Forge` |
-| `PF-J2M-0058` | `api/src/moteur/m_sgbd.mjs` | `04e_J2_Moteur2_Prg_Ops` |
+| `PF-J2M-0058` | `m_moteur/api/m_storage/m_sgbd.mjs` | `04e_J2_Moteur2_Prg_Ops` |

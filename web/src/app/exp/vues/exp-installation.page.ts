@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { copierTexte } from '../../shared/copier';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputChecked, inputValue } from '../../shared/dom-events';
 import {
@@ -676,12 +677,19 @@ export class ExpInstallationPage {
   );
 
   constructor() {
-    const premier = this.store.manifestes()[0];
-    if (premier) {
-      this.manifesteActifId.set(premier.id);
-      this.yamlVersion.set(premier.versionLabel);
-      this.yamlContent.set(premier.yamlContent);
-    }
+    // Le manifeste ouvert suit l'instance choisie ; une saisie en cours sur la même instance n'est pas remplacée.
+    let instanceDuManifeste: string | null = null;
+    effect(() => {
+      const instanceId = this.store.instanceId();
+      const premier = this.store.manifestes().find((m) => m.instanceId === instanceId);
+      if (!premier || instanceDuManifeste === instanceId) return;
+      instanceDuManifeste = instanceId;
+      untracked(() => {
+        this.manifesteActifId.set(premier.id);
+        this.yamlVersion.set(premier.versionLabel);
+        this.yamlContent.set(premier.yamlContent);
+      });
+    });
   }
 
   protected asInstallMode(val: string): ExpInstallMode {
@@ -719,8 +727,8 @@ export class ExpInstallationPage {
     this.tiroirCli.set(true);
   }
 
-  protected copierCommande(cmd: string): void {
-    void navigator.clipboard?.writeText(cmd);
+  protected async copierCommande(cmd: string): Promise<void> {
+    if (!(await copierTexte(cmd))) return;
     this.store.notifier({ text: texteDuSite('libelle.exp.v2.mnt.cli-copie') });
   }
 

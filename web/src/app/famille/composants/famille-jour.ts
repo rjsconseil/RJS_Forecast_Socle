@@ -23,7 +23,7 @@ export class FamilleJour {
   protected readonly mouvements = inject(GestesMouvements);
   protected readonly projets = inject(GestesProjets);
   private readonly attentes = inject(FamilleAccueil).relais;
-  protected readonly aujourdhui = jourLocal();
+  protected get aujourdhui(): string { return jourLocal(); }
   protected readonly titre = computed(() => dateEnClair(this.jour(), 'complete', { majuscule: true }));
   protected readonly jourMois = (jour: string): string => dateEnClair(jour, 'jourMois');
   /** Ce que la personne peut faire d'un événement : le régler, le cocher, ou répondre au vote qui l'attend. */

@@ -223,7 +223,8 @@
     "libelle.quotidien.indicateurs.pourquoi",
     "libelle.quotidien.indicateurs.recu",
     "libelle.quotidien.vues.aucun-projet",
-    "libelle.quotidien.vues.enveloppes-des-projets"
+    "libelle.quotidien.vues.enveloppes-des-projets",
+    "libelle.site.app.page-non-chargee"
    ]
   },
   {
@@ -327,7 +328,9 @@
     "financement"
    ],
    "cles": [
+    "libelle.financer.aucun-resultat",
     "libelle.financer.detail.cloturer",
+    "libelle.financer.detail.confirmer-cloture",
     "libelle.financer.detail.declencher-retour",
     "libelle.financer.detail.facturer",
     "libelle.financer.detail.liberer",

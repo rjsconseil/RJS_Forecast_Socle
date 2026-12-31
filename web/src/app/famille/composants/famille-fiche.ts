@@ -26,7 +26,7 @@ export class FamilleFiche {
   private readonly ctx = inject(TamponContextePage);
   protected readonly quand = dateHeure;
   protected readonly url = familleUrl;
-  protected readonly aujourdhui = jourLocal();
+  protected get aujourdhui(): string { return jourLocal(); }
   protected readonly qui = QUI;
   /** Un parent agit sur tout, chacun sur ses dépenses privées ; un cycle clos ne change plus. */
   protected readonly peut = computed(() => { const f = this.relais.vue().donnees; return !!f && !f.clos && (this.foyer.droits().gerer || f.mouvement.prive); });

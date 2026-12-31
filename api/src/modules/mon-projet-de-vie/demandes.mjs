@@ -124,6 +124,7 @@ export default [
                 amount: { type: 'number', minimum: 0.01 },
                 costCenterRef: { type: ['string', 'null'] },
                 fitId: { type: ['string', 'null'] },
+                malgreDoublon: { type: 'boolean' },
               },
             },
           },

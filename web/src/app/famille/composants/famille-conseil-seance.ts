@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { FamilleConseil, FamillePortraits, FamilleVoix, type TempsVu } from '../tampon';
 import { FamilleConseilComptes } from './famille-conseil-comptes';
@@ -38,12 +38,14 @@ export class FamilleConseilSeance {
 
   constructor() {
     // Une nouvelle question : on la montre du début, et un lecteur d'écran la lit.
+    const question = computed(() => this.temps().id);
     effect(() => {
-      if (!this.temps().id) return;
-      this.voix.taire();
-      const titre = this.question().nativeElement;
-      titre.focus({ preventScroll: true });
-      this.element.nativeElement.scrollIntoView?.({ block: 'start' });
+      if (!question()) return;
+      untracked(() => {
+        this.voix.taire();
+        this.question().nativeElement.focus({ preventScroll: true });
+        this.element.nativeElement.scrollIntoView?.({ block: 'start' });
+      });
     });
     inject(DestroyRef).onDestroy(() => { this.voix.taire(); if (this.estAgrandi()) void document.exitFullscreen(); });
   }

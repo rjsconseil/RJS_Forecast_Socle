@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CalendarSettingsEditorComponent } from '../calendar/calendar-settings-editor.component';
@@ -178,8 +178,9 @@ export class ReglageGuideComponent {
   readonly retablir = output<void>();
   readonly relire = output<void>();
 
-  /** La saisie repart de la valeur en vigueur chaque fois que le réglage est relu. */
-  protected readonly saisie = linkedSignal(() => enSaisie(this.reglage()));
+  /** La saisie repart de la valeur en vigueur quand ce réglage change ; une simple relecture de la page la laisse en place. */
+  private readonly version = computed(() => { const r = this.reglage(); return JSON.stringify([r.key, r.revision, r.value]); });
+  protected readonly saisie = linkedSignal({ source: this.version, computation: () => untracked(() => enSaisie(this.reglage())) });
   protected readonly note = signal('');
   private readonly lue = computed(() => lireSaisie(this.reglage(), this.saisie()));
   protected readonly probleme = computed(() => { const l = this.lue(); return 'erreur' in l ? l.erreur : null; });

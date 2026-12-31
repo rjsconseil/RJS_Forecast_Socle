@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CentsPipe } from '../core/format';
 import { TextePipe } from '../core/textes';
@@ -24,7 +24,7 @@ import { FinancerRelais } from './financer.relais';
         [kicker]="'libelle.financer.surtitre' | texte"
         [lead]="'libelle.financer.intro' | texte"
       >
-        <button heroActions type="button" class="app-hero-action" (click)="lire()">{{ 'libelle.commun.relire' | texte }}</button>
+        <button heroActions type="button" class="app-hero-action" (click)="relais.relire()">{{ 'libelle.commun.relire' | texte }}</button>
       </rjs-app-hero>
 
       @if (erreur()) {
@@ -162,7 +162,7 @@ import { FinancerRelais } from './financer.relais';
               </table>
             </div>
           } @else {
-            <p>{{ 'libelle.financer.aucune-enveloppe' | texte }}</p>
+            <p>{{ (enveloppes()?.length ? 'libelle.financer.aucun-resultat' : 'libelle.financer.aucune-enveloppe') | texte }}</p>
           }
         }
       </section>
@@ -184,7 +184,7 @@ import { FinancerRelais } from './financer.relais';
               }
               @if (d.envelope.status !== 'closed') {
                 <button type="button" class="btn btn-secondary" data-enveloppe-action="cloturer" [disabled]="actionEnCours() === 'cloturer'" (click)="cloturerEnveloppe()">
-                  {{ 'libelle.financer.detail.cloturer' | texte }}
+                  {{ (aConfirmer() === d.envelope.id ? 'libelle.financer.detail.confirmer-cloture' : 'libelle.financer.detail.cloturer') | texte }}
                 </button>
               }
               <button type="button" class="btn btn-secondary" data-simuler-abandon (click)="simulerAbandon(d.envelope.id)">
@@ -208,7 +208,7 @@ import { FinancerRelais } from './financer.relais';
               <dl class="fin-chiffres">
                 <div><dt>{{ 'libelle.financer.detail.libere' | texte }}</dt><dd>{{ a.abandonPreview.releasedCents | cents }}</dd></div>
                 <div><dt>{{ 'libelle.financer.detail.conserve' | texte }}</dt><dd>{{ a.abandonPreview.allocationAfterCents | cents }}</dd></div>
-                <div><dt>{{ 'libelle.financer.detail.depassements-impactes' | texte }}</dt><dd>{{ a.abandonPreview.cancelledOverrunCount }}</dd></div>
+                <div><dt>{{ 'libelle.financer.detail.depassements-impactes' | texte }}</dt><dd>{{ a.abandonPreview.cancelledOverrunCount + a.abandonPreview.refusedPendingOverrunCount }}</dd></div>
               </dl>
             </article>
           }
@@ -351,6 +351,7 @@ export class FinancerPage implements OnInit {
   }
 
   protected ouvrirDetail(id: string): Promise<void> {
+    this.aConfirmer.set(null);
     return this.relais.ouvrirDetail(id);
   }
 
@@ -382,7 +383,12 @@ export class FinancerPage implements OnInit {
     return this.relais.reprendreEnveloppe();
   }
 
+  protected readonly aConfirmer = signal<string | null>(null);
   protected cloturerEnveloppe(): Promise<void> {
+    // Une enveloppe clôturée ne se rouvre pas : le premier clic demande confirmation.
+    const id = this.relais.detail()?.envelope.id ?? null;
+    if (this.aConfirmer() !== id) { this.aConfirmer.set(id); return Promise.resolve(); }
+    this.aConfirmer.set(null);
     return this.relais.cloturerEnveloppe();
   }
 }

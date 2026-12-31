@@ -4,6 +4,7 @@ import { TextePipe } from '../../core/textes';
 import { FamilleTextePipe, etatDuPlafond, relaisDuPoste, type Cycle, type Poste } from '../tampon';
 import { FamilleImagePoste } from './famille-image-poste';
 import { FamilleJauge } from './famille-jauge';
+import { FamilleLecture } from './famille-lecture';
 import { FamilleMouvements } from './famille-mouvements';
 import { FamilleVisage } from './famille-visage';
 
@@ -11,7 +12,7 @@ import { FamilleVisage } from './famille-visage';
 @Component({
   selector: 'famille-poste-carte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, CentsPipe, SignedCentsPipe, FamilleTextePipe, FamilleImagePoste, FamilleJauge, FamilleMouvements, FamilleVisage],
+  imports: [TextePipe, CentsPipe, SignedCentsPipe, FamilleTextePipe, FamilleImagePoste, FamilleJauge, FamilleLecture, FamilleMouvements, FamilleVisage],
   host: { class: 'fam-poste', role: 'listitem', '[class.is-ouvert]': 'ouvert()', '[attr.data-ton]': 'etat().ton' },
   templateUrl: './famille-poste-carte.html',
 })

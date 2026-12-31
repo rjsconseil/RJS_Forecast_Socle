@@ -18,10 +18,13 @@ export function f_createIntake({ assembly, names, database, registry: { fail, ch
   }
 
   /** Une ligne versée : ses colonnes sont celles de la prise, sauf le profil, que donne le contexte. */
-  function checkRow(into, columns, row) {
+  function checkRow(into, columns, row, field = 'rows') {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) {
+      fail('VALIDATION', 'intake.rows', { field, into });
+    }
     const known = new Set(columns.map(([name]) => name));
     for (const column of Object.keys(row)) if (!known.has(column)) fail('VALIDATION', 'intake.column', { into, column });
-    const missing = columns.find(([name, , initial]) => initial === undefined && row[name] === undefined);
+    const missing = columns.find(([name, , initial]) => initial === undefined && (!Object.hasOwn(row, name) || row[name] === undefined));
     if (missing) fail('VALIDATION', 'intake.missing', { into, column: missing[0] });
   }
 
@@ -32,8 +35,8 @@ export function f_createIntake({ assembly, names, database, registry: { fail, ch
     const columns = buses[table.bus].columns.filter(([name]) => name !== 'user_id');
     const key = table.key.filter((name) => name !== 'user_id');
     const gone = remove.map((value) => (key.length === 1 && typeof value !== 'object' ? { [key[0]]: value } : value));
-    for (const row of rows) checkRow(into, columns, row);
-    for (const row of gone) checkRow(into, columns.filter(([name]) => key.includes(name)).map(([name, type]) => [name, type]), row);
+    for (const row of rows) checkRow(into, columns, row, 'rows');
+    for (const row of gone) checkRow(into, columns.filter(([name]) => key.includes(name)).map(([name, type]) => [name, type]), row, 'remove');
     return { into, table, rows, gone, replace: Boolean(replace), key };
   }
 

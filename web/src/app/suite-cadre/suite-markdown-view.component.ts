@@ -1,3 +1,4 @@
+import { copierTexte } from '../shared/copier';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 interface InlineToken {
@@ -51,19 +52,19 @@ function parseBlocks(source: string): MarkdownBlock[] {
       blocks.push({ kind: 'code', lang, content: body.join('\n') });
       continue;
     }
-    if (trimmed.startsWith('### ')) {
-      blocks.push({ kind: 'heading', level: 3, text: trimmed.slice(4).trim() });
+    if (/^###\s+/.test(trimmed)) {
+      blocks.push({ kind: 'heading', level: 3, text: trimmed.slice(3).trim() });
       i += 1;
       continue;
     }
-    if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+    if (/^##?\s+/.test(trimmed)) {
       blocks.push({ kind: 'heading', level: 2, text: trimmed.replace(/^#+\s+/, '').trim() });
       i += 1;
       continue;
     }
-    if (trimmed.startsWith('> ')) {
+    if (/^>\s+/.test(trimmed)) {
       const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith('> ')) {
+      while (i < lines.length && /^>\s+/.test(lines[i].trim())) {
         quoteLines.push(lines[i].trim().slice(2));
         i += 1;
       }
@@ -90,7 +91,12 @@ function parseBlocks(source: string): MarkdownBlock[] {
       para.push(lines[i].trim());
       i += 1;
     }
-    if (para.length) blocks.push({ kind: 'paragraph', tokens: tokenizeInline(para.join(' ')) });
+    // Garde-fou : une ligne qu'aucune règle ne reconnaît est écrite telle quelle, la lecture avance toujours.
+    if (!para.length) {
+      para.push(trimmed);
+      i += 1;
+    }
+    blocks.push({ kind: 'paragraph', tokens: tokenizeInline(para.join(' ')) });
   }
   return blocks;
 }
@@ -288,13 +294,6 @@ export class SuiteMarkdownViewComponent {
   protected readonly copiedIdx = signal<number | null>(null);
 
   protected async copier(index: number, texte: string): Promise<void> {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(texte);
-      }
-      this.copiedIdx.set(index);
-    } catch {
-      this.copiedIdx.set(null);
-    }
+    this.copiedIdx.set((await copierTexte(texte)) ? index : null);
   }
 }

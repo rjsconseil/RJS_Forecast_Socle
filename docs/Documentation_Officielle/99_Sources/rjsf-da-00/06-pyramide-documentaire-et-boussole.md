@@ -18,7 +18,7 @@ Depuis la **V2.0**, l’intégralité du corpus vivant réside dans **`docs/Docu
 | Cartographie maître (53 PDF, versions, dates, empreintes SHA-256) | **`00_CARTOGRAPHIE-DOCUMENTATION-OFFICIELLE.xlsx`** | Racine (`/`) |
 | Stratégie de bascule V2 → V3 (nommage, paliers, mapping `PF-*` ↔ `2IAM`) | **`RJSF-ST-00`** à **`RJSF-ST-03`** (`4` PDF) | Racine (`/`) |
 | Présenter la plateforme globale (Bi-CHUB 4/4, Pivots `:3430`/`:3440`, Cellules) | **`RJSF-DA-00`** (`v1.2`, *ce Chapeau*) | `02_Architecture/` |
-| Référence interne des moteurs `M_` et `F_` + Guide Développeur `app:creer` | **`RJSF-MR-01`**, **`RJSF-MR-02`**, **`RJSF-MD-01`** (`v1.1` scellés) | `02_Architecture/1_Socle_et_Moteurs/` |
+| Référence interne des moteurs `M_` et `F_` + Guide Développeur `app:creer` | **`RJSF-MR-01`** (`v1.2`), **`RJSF-MR-02`** (`v1.2`), **`RJSF-MD-01`** (`v1.1`) scellés | `02_Architecture/1_Socle_et_Moteurs/` |
 | Architecture détaillée de la **Jambe 1** (Forecast nue + démos) | **`RJSF-DA-01`** (`v1.1` scellé, *Bible J1*) | `02_Architecture/2_Plateforme_Forecast/` |
 | Architecture détaillée de la **Jambe 2** (Exploitation, 14 N2, Forge, 2IAM) | **`RJSF-DA-02`** (`v1.2`, *Bible J2*) | `02_Architecture/3_Plateforme_Forecast_Exploitation/` |
 | Spécifications Jambe 2 : Exploitation (`DE-01`), Autonomie JSON (`DE-02`), Pivot (`DE-03`) | **`RJSF-DE-01`**, **`RJSF-DE-02`**, **`RJSF-DE-03`** | `02_Architecture/3_Plateforme_Forecast_Exploitation/` |

@@ -7,6 +7,8 @@ import { ApiError, RecetteContext, toApiError } from '../../core/api.service';
 import { DataChanges } from '../../core/data-changes';
 
 const REMOTE_REFRESH_DEBOUNCE_MS = 250;
+/** Attente la plus longue quand les changements se suivent sans pause. */
+const REMOTE_REFRESH_MAX_MS = 2000;
 
 /** Version partagée des lectures : incrémentée après chaque écriture locale ou changement distant reçu par le flux SSE CHUB. */
 @Injectable({ providedIn: 'root' })
@@ -14,6 +16,7 @@ export class TamponRafraichissement {
   readonly version = signal(0);
   private readonly changes = inject(DataChanges, { optional: true });
   private pendingRemote = false;
+  private premiereDemande: number | null = null;
   private remoteTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -43,10 +46,13 @@ export class TamponRafraichissement {
       return;
     }
     if (this.remoteTimer !== null) clearTimeout(this.remoteTimer);
+    this.premiereDemande ??= Date.now();
+    const reste = Math.max(0, this.premiereDemande + REMOTE_REFRESH_MAX_MS - Date.now());
     this.remoteTimer = setTimeout(() => {
       this.remoteTimer = null;
+      this.premiereDemande = null;
       this.bump();
-    }, REMOTE_REFRESH_DEBOUNCE_MS);
+    }, Math.min(REMOTE_REFRESH_DEBOUNCE_MS, reste));
   }
 
   bump() {

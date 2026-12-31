@@ -4,8 +4,8 @@ import { CarteDesReglages, RjsfTexte, TexteDeLInterface } from '../../core/model
 import { composerEnVigueur } from '../../core/rjsf-texte';
 
 /**
- * Les données de RJSF TM (GET /api/reglages/rjsf-texte), lues une fois pour la page et ses sous-pages, et relues après
- * un réglage du moteur.
+ * Les données de RJSF TM (GET /api/reglages/rjsf-texte), relues à chaque ouverture d'une de ses pages (une seule
+ * lecture à la fois) et après un réglage du moteur. Les dernières données lues restent affichées pendant la relecture.
  */
 @Injectable({ providedIn: 'root' })
 export class RjsfTexteDonnees {
@@ -15,7 +15,7 @@ export class RjsfTexteDonnees {
   private lecture: Promise<void> | null = null;
 
   charger(): Promise<void> {
-    this.lecture ??= this.relire();
+    this.lecture ??= this.relire().finally(() => { this.lecture = null; });
     return this.lecture;
   }
 
@@ -24,7 +24,6 @@ export class RjsfTexteDonnees {
       this.donnees.set(await this.api.rjsfTexte());
       this.erreur.set(null);
     } catch (e) {
-      this.lecture = null;
       this.erreur.set('RJSF Texte Management n’a pas pu être lu : ' + toApiError(e).message);
     }
   }

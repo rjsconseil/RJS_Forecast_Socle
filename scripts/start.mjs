@@ -8,6 +8,7 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig } from '../api/src/config.mjs';
+import { resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,11 +54,43 @@ const listens = (port, host) =>
 const portFree = async (port) => (await listens(port)) && (await listens(port, '127.0.0.1'));
 
 const portsRequis = [webPort];
+const authRequired = envEffectif.SOCLE_AUTH === 'required';
 const chubsActifs = topo.chubs.filter((c) => c.active);
+const secretsParChub = new Map();
 for (const chub of chubsActifs) {
   for (let i = 0; i < chub.replicas; i += 1) portsRequis.push(chub.port + i);
   if (chub.financing.servicePort) portsRequis.push(chub.financing.servicePort);
   if (!chub.principal && !envEffectif[chub.pgUrlEnv]) stop(`Le CHUB « ${chub.id} » attend l’adresse de sa base dans ${chub.pgUrlEnv} (api/data/site.env).`);
+  try {
+    secretsParChub.set(chub.id, resolveChubSessionSecrets(chub, { env: envEffectif, shared: authRequired }));
+  } catch (err) {
+    stop(err instanceof Error ? err.message : String(err));
+  }
+}
+const varsSecretsChubs = new Set(topo.chubs.map((c) => c.sessionSecretEnv).filter(Boolean));
+const chubPrincipal = topo.chubs.find((c) => c.principal);
+
+function envPourChub(chub, extra = {}) {
+  const childEnv = { ...envEffectif, ...extra };
+  for (const envName of varsSecretsChubs) {
+    delete childEnv[envName];
+    delete childEnv[`${envName}_PREVIOUS`];
+  }
+  delete childEnv.SOCLE_AUTH_SECRET;
+  delete childEnv.SOCLE_AUTH_SECRET_PREVIOUS;
+  const resolved = secretsParChub.get(chub.id) ?? resolveChubSessionSecrets(chub, { env: envEffectif, shared: authRequired });
+  if (resolved?.sessionSecret) {
+    childEnv.SOCLE_AUTH_SECRET = resolved.sessionSecret;
+    childEnv.SOCLE_CHUB_SECRET_RESOLVED = chub.id;
+  } else {
+    delete childEnv.SOCLE_CHUB_SECRET_RESOLVED;
+  }
+  if (resolved?.previousSessionSecret) {
+    childEnv.SOCLE_AUTH_SECRET_PREVIOUS = resolved.previousSessionSecret;
+  } else if (envEffectif.SOCLE_AUTH_SECRET_PREVIOUS) {
+    childEnv.SOCLE_AUTH_SECRET_PREVIOUS = '';
+  }
+  return childEnv;
 }
 if (topo.jambe2.actif) portsRequis.push(topo.jambe2.port);
 if (topo.moteursAutonomes?.['2iam']?.actif) portsRequis.push(topo.moteursAutonomes['2iam'].port);
@@ -113,18 +146,21 @@ const watchJ2 = production ? [] : ['--watch-path=' + join(root, 'api', 'src', 'm
 
 if (topo.jambe1.actif) {
   run('chub-j1', process.execPath, [join(root, 'scripts', 'serveur-jambe1.mjs')], {
-    env: { ...envEffectif, J1_API_PORT: String(topo.jambe1.port), SOCLE_JAMBE1_LIVRAISON: topo.jambe1.modeLivraison },
+    env: envPourChub(chubPrincipal, { J1_API_PORT: String(topo.jambe1.port), SOCLE_JAMBE1_LIVRAISON: topo.jambe1.modeLivraison }),
   });
 }
 for (const chub of chubsActifs) {
   // Le CHUB principal a déjà sa première instance ci-dessus ; les autres instances partagent sa base et sa charge.
   for (let n = chub.principal ? 2 : 1; n <= chub.replicas; n += 1) {
-    run(chub.replicas > 1 ? `chub-${chub.id}#${n}` : `chub-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-chub.mjs'), `--chub=${chub.id}`, `--replica=${n}`], { independant: true });
+    run(chub.replicas > 1 ? `chub-${chub.id}#${n}` : `chub-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-chub.mjs'), `--chub=${chub.id}`, `--replica=${n}`], {
+      independant: true,
+      env: envPourChub(chub),
+    });
   }
   if (chub.financing.servicePort) {
     run(`financement-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-financement.mjs')], {
       independant: true,
-      env: { ...envEffectif, SOCLE_CHUB_SERVI: chub.id, MFIN_API_PORT: String(chub.financing.servicePort), SOCLE_SCHEMA_FINANCEMENT: chub.financing.schema, SOCLE_PG_URL_FINANCEMENT: envEffectif[chub.pgUrlEnv] },
+      env: envPourChub(chub, { SOCLE_CHUB_SERVI: chub.id, MFIN_API_PORT: String(chub.financing.servicePort), SOCLE_SCHEMA_FINANCEMENT: chub.financing.schema, SOCLE_PG_URL_FINANCEMENT: envEffectif[chub.pgUrlEnv] }),
     });
   }
 }
@@ -148,10 +184,10 @@ if (topo.moteursAutonomes?.['2iam']?.actif) {
 if (topo.moteursAutonomes?.financement?.actif) {
   const mf = topo.moteursAutonomes.financement;
   run('moteur-financement', process.execPath, [join(root, 'scripts', 'serveur-financement.mjs')], {
-    env: {
-      ...envEffectif,
+    env: envPourChub(chubPrincipal, {
+      SOCLE_CHUB_SERVI: chubPrincipal.id,
       MFIN_API_PORT: String(mf.port),
-    },
+    }),
   });
 }
 

@@ -1,3 +1,4 @@
+import { copierTexte } from '../../shared/copier';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PercentPipe } from '../../core/format';
@@ -565,7 +566,7 @@ export class ExpPerformancesPage implements OnInit {
   protected readonly tiroirImport = signal(false);
   protected readonly impKind = signal<ExpBenchKind>('volumetrie_10k');
   protected readonly impSha = signal('');
-  protected readonly impVal = signal('920');
+  protected readonly impVal = signal('');
   protected readonly impJson = signal('');
   protected readonly impNotes = signal('');
 
@@ -655,9 +656,7 @@ export class ExpPerformancesPage implements OnInit {
 
   protected async copierCampagnesJson(): Promise<void> {
     const payload = JSON.stringify(this.store.bancs(), null, 2);
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(payload).catch(() => undefined);
-    }
+    if (!(await copierTexte(payload))) return;
     this.store.notifier({
       text: texteDuSite('libelle.exp.v2.sup.copier-json-ok'),
     });
@@ -712,9 +711,11 @@ export class ExpPerformancesPage implements OnInit {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') metrics = parsed as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('objet attendu');
+        metrics = parsed as Record<string, unknown>;
       } catch {
-        metrics = {};
+        this.store.notifier({ text: texteDuSite('libelle.exp.v2.sup.import-json-invalide') });
+        return;
       }
     }
     const measuredVal = parseNumeriqueOptionnel(this.impVal());

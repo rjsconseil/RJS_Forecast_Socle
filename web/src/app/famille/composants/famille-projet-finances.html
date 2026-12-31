@@ -34,7 +34,7 @@
         <div><dt>{{ 'libelle.famille.etalement.par-cycle' | texte }}</dt><dd>{{ et.parPeriodeCents | cents }}</dd></div>
         <div><dt>{{ 'libelle.famille.etalement.provisionne' | texte }}</dt><dd>{{ et.provisionneCents | cents }}</dd></div>
         <div><dt>{{ 'libelle.famille.etalement.epargne-affectee' | texte }}</dt><dd>{{ et.epargneAffecteeCents | cents }}</dd></div>
-        @if (et.debut) { <div><dt>{{ 'libelle.famille.etalement.debut' | texte }}</dt><dd>{{ et.debut }}</dd></div> }
+        @if (et.debut) { <div><dt>{{ 'libelle.famille.etalement.debut' | texte }}</dt><dd>{{ mois(et.debut) }}</dd></div> }
       </dl>
     </famille-section>
   }

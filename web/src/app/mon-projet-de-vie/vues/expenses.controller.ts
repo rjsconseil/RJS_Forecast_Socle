@@ -1,4 +1,4 @@
-import { computed, Injectable, inject, linkedSignal, signal } from '@angular/core';
+import { computed, DestroyRef, Injectable, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { injectPageWorkspace } from '../../plan/page-workspace';
@@ -56,7 +56,7 @@ export class BpmExpensesController {
     this.ctx.setQuery({ dateBasis: value === 'realized' ? value : null, status: null });
   }
 
-  /** Sens : absent = charges (défaut), `income`, `all`. */
+  /** Sens : absent = tout (défaut), `income`, `charge`. */
   direction = computed<'charge' | 'income' | 'all'>(() => {
     const d = this.ctx.query().get('direction');
     return d === 'income' || d === 'charge' ? d : 'all';
@@ -257,6 +257,10 @@ export class BpmExpensesController {
 
   search = linkedSignal(() => this.ctx.q('q')());
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  constructor() {
+    // Page quittée : la recherche en attente ne doit plus toucher l'adresse.
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  }
   onSearch(value: string) {
     this.search.set(value);
     clearTimeout(this.searchTimer);

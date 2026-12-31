@@ -40,7 +40,7 @@ export class FamilleProjetProgramme {
   protected readonly peut = computed(() => { const d = this.vue(); return d.actif && (this.droits().gerer || (d.participe && this.droits().contribuer)); });
   protected readonly periodes = computed(() => programmeDuProjet(this.vue(), this.aReserver()));
   protected readonly cles = computed(() => this.periodes().map((p) => p.cle));
-  protected readonly aujourdhui = jourLocal();
+  protected get aujourdhui(): string { return jourLocal(); }
   protected readonly equipe = computed(() => ({ lots: this.vue().lots, participantIds: this.vue().projet.participantIds }));
   protected readonly jour = (j: string) => dateEnClair(j, 'complete', { majuscule: true });
   constructor() { this.replis.basculer('passe'); }

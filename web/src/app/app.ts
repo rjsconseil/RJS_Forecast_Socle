@@ -45,6 +45,7 @@ import { ReperesDesTextes } from './core/reperes-des-textes';
 import { ApparenceService, appareilEnModeSombre, styleApplique, StyleDInterface, STYLES_D_INTERFACE } from './core/apparence';
 import { ChubInterfaceService } from './core/chub-interface';
 import { ChubClient } from './chub/chub-client.service';
+import { ChubContextService } from './chub/chub-context.service';
 import { dateEnClair } from './core/format';
 import { TextePipe } from './core/textes';
 import { PwaService } from './core/pwa';
@@ -79,6 +80,7 @@ export class App implements OnInit {
   protected readonly onLoginPage = computed(() => this.url().startsWith(LOGIN_PATH));
   protected error = signal<string | null>(null);
   private readonly chub = inject(ChubInterfaceService);
+  private readonly chubContext = inject(ChubContextService);
   private readonly chubClient = inject(ChubClient);
   protected readonly mutationsEnAttente = this.chubClient.mutationsEnAttente;
   protected synchroniserHorsLigne(): void {
@@ -113,7 +115,7 @@ export class App implements OnInit {
   // Les réglages restent une zone autonome. Seul le menu reprend l'interface de cet onglet.
   private readonly previousInterface = signal(this.readMenuInterface());
   private readMenuInterface() {
-    try { return settingsMenuApplication(sessionStorage.getItem('rjs.menu.interface')); }
+    try { return settingsMenuApplication(sessionStorage.getItem(this.chubContext.storageKey('rjs.menu.interface'))); }
     catch { return settingsMenuApplication(); }
   }
   protected readonly menuInterface = computed(() =>
@@ -245,11 +247,20 @@ export class App implements OnInit {
   protected readonly appliedStyle = computed(() => styleApplique(this.visualStyle(), this.appareilSombre()));
 
   constructor() {
+    let lastMenuChub = this.chubContext.chubId();
     effect(() => {
+      const chubId = this.chubContext.chubId();
       const app = this.application();
-      if (app?.presentation !== 'forecast') return;
+      if (app?.presentation !== 'forecast') {
+        if (chubId !== lastMenuChub) {
+          lastMenuChub = chubId;
+          untracked(() => this.previousInterface.set(this.readMenuInterface()));
+        }
+        return;
+      }
+      lastMenuChub = chubId;
       this.previousInterface.set(app);
-      try { sessionStorage.setItem('rjs.menu.interface', app.id); }
+      try { sessionStorage.setItem(this.chubContext.storageKey('rjs.menu.interface'), app.id); }
       catch { /* Sans stockage, le menu reste disponible pendant la navigation. */ }
     });
     // Droits sur les réglages : relus quand la session ou le profil change (mode local : le profil choisi sur le poste).
@@ -257,6 +268,8 @@ export class App implements OnInit {
       this.auth.status();
       this.ctx.userId();
       void untracked(() => this.droitsReglages.charger(true));
+      // Lus trop tôt ou refusés avant la connexion, les libellés et l'ordre du menu se relisent ici.
+      if (untracked(() => !this.navigationSystem.ready() && !!this.navigationSystem.error())) void this.navigationSystem.reload();
     });
     // Style de l'interface et page d'accueil : relus quand session/profil change (déjà chargés par SiteBootstrapService au boot).
     let apparenceInitial = true;
