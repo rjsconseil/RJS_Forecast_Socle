@@ -10,7 +10,7 @@ Au-dessus de l'enveloppe moteur `m_shell` (niveau `N-1`), le back-office assembl
 | Niveau | Rôle | Modules inscrits |
 |---|---|---|
 | **N0 · Socle transverse** | Identité, administration, réglages et inspection d'objets | `users`, `administration`, `object-management` |
-| **N1 · Noyau métier générique** | Projets et tâches neutres, sans logique financière | `core` (`MP_projects`, `MP_tasks`) |
+| **N1 · Noyau métier générique** | Projets et tâches neutres, sans logique financière | `core` (`MP_core_projects`, `MP_tasks`) |
 | **N2 · Middlewares métier & transverses** | Services spécialisés exposés aux applications | `cycle`, `calendar`, `navigation`, `financement` (relais `F_`), `budget`, `patrimoine`, `applications` (`AA_*`) |
 | **N3 · Applications souveraines** | Parcours applicatifs complets inscrits par fiche JSON | `mon-projet-de-vie`, `famille`, `financer` |
 

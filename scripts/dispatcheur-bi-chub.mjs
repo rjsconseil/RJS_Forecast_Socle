@@ -26,22 +26,100 @@ function parseOrigin(urlStr) {
   };
 }
 
+const DEFAULT_BODY_LIMIT = 1024 * 1024;
+const MIN_DRAIN_CAP = 16 * 1024 * 1024;
+
+function resoudreLimiteCorps(explicit = null) {
+  if (explicit !== null && explicit !== undefined) {
+    const n = Number(explicit);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  const envVal = Number(process.env.SOCLE_BODY_LIMIT);
+  if (Number.isFinite(envVal) && envVal > 0) return Math.floor(envVal);
+  return DEFAULT_BODY_LIMIT;
+}
+
 /** Lit le corps d'une requête JSON jusqu'à `maxBytes` afin d'extraire la clé `"demande"` sans altérer le payload. */
-function lireCorps(req, maxBytes = 2 * 1024 * 1024) {
+function lireCorps(req, maxBytes = resoudreLimiteCorps()) {
   return new Promise((res, rej) => {
     const chunks = [];
+    let settled = false;
     let total = 0;
-    req.on('data', (c) => {
+    let drained = 0;
+    const drainCap = Math.max(maxBytes * 4, MIN_DRAIN_CAP);
+
+    const cleanup = () => {
+      req.off('data', onData);
+      req.off('end', onEnd);
+      req.off('error', onError);
+      req.off('close', onClose);
+    };
+
+    const failTooLarge = () => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      // Draine le flux sans bufferiser pour permettre au client de recevoir la réponse HTTP 413 sans ECONNRESET,
+      // tout en bornant le drainage contre un flux abusif illimité.
+      const onDrainData = (c) => {
+        drained += c.length;
+        if (drained > drainCap) {
+          req.off('data', onDrainData);
+          req.destroy();
+        }
+      };
+      const onDrainEnd = () => { req.off('data', onDrainData); };
+      req.on('error', () => {});
+      req.on('data', onDrainData);
+      req.once('end', onDrainEnd);
+      req.once('close', onDrainEnd);
+      req.resume();
+      rej(Object.assign(new Error('BODY_TOO_LARGE'), { status: 413 }));
+    };
+
+    const onData = (c) => {
       total += c.length;
       if (total > maxBytes) {
-        req.destroy();
-        rej(Object.assign(new Error('BODY_TOO_LARGE'), { status: 413 }));
+        failTooLarge();
         return;
       }
       chunks.push(c);
-    });
-    req.on('end', () => res(Buffer.concat(chunks)));
-    req.on('error', rej);
+    };
+
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      res(Buffer.concat(chunks));
+    };
+
+    const onError = (err) => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      rej(err);
+    };
+
+    const onClose = () => {
+      if (settled || req.complete) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      rej(Object.assign(new Error('REQUEST_ABORTED'), { status: 400 }));
+    };
+
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      failTooLarge();
+      return;
+    }
+
+    req.on('data', onData);
+    req.on('end', onEnd);
+    req.on('error', onError);
+    req.on('close', onClose);
   });
 }
 
@@ -184,6 +262,7 @@ async function sonderChub(chub, cibles, agent = undefined) {
 export function createBiChubRouter(topologie, {
   proxyTimeoutMs = Number(process.env.SOCLE_PROXY_TIMEOUT_MS) || 30000,
   jambe1ReplicasUrls = null,
+  bodyLimit = null,
 } = {}) {
   // Un CHUB, une pile : ses répliques, et son moteur de Financement autonome s'il en déclare un.
   const chubs = chubsOf(topologie);
@@ -342,7 +421,7 @@ export function createBiChubRouter(topologie, {
     // Porte d'un CHUB : `/api/c/<id>/enter?to=/…` y installe ce navigateur, puis ouvre la page demandée.
     if (choix.explicit && pathname === '/api/enter' && (req.method === 'GET' || req.method === 'HEAD')) {
       const porte = doorResponse(url, chub, { secure: process.env.SOCLE_COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https' });
-      res.writeHead(302, { location: porte.location, 'set-cookie': porte.cookie, 'cache-control': 'no-store' });
+      res.writeHead(302, { location: porte.location, 'set-cookie': porte.cookies, 'cache-control': 'no-store' });
       res.end();
       return;
     }
@@ -366,13 +445,15 @@ export function createBiChubRouter(topologie, {
       pathname === '/api/chub/demande' ||
       pathname === '/api/chub/telecharger' ||
       pathname === '/api/j1/chub/demande' ||
-      pathname === '/api/j2/chub/demande'
+      pathname === '/api/j2/chub/demande' ||
+      pathname === '/api/j1/chub/telecharger' ||
+      pathname === '/api/j2/chub/telecharger'
     );
     let bodyBuf = null;
     let demande = null;
     if (estEnveloppeChub) {
       try {
-        bodyBuf = await lireCorps(req);
+        bodyBuf = await lireCorps(req, resoudreLimiteCorps(bodyLimit));
         demande = extraireDemandeJson(bodyBuf);
       } catch (err) {
         const status = err?.status === 413 ? 413 : 400;
@@ -518,10 +599,11 @@ export async function demarrerDispatcheurBiChub({
   topologie = null,
   port = null,
   host = null,
+  bodyLimit = null,
   silencieux = false,
 } = {}) {
   const topo = topologie || chargerTopologie();
-  const router = createBiChubRouter(topo);
+  const router = createBiChubRouter(topo, { bodyLimit });
   const portEffectif = port ?? topo.facade.portDevDispatcheur ?? 3400;
   const hostEffectif = host || topo.facade.host || '127.0.0.1';
 

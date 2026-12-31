@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig, SITE_CONFIG } from '../api/src/config.mjs';
 import { memeBase } from '../m_moteur/base-de-donnees/m_test_database.mjs';
+import { resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { createIdentityResponder, sqlIdentitySource } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 
@@ -20,6 +21,9 @@ export async function demarrerServeurJambe1({
   modeLivraison = null,
   chub = null,
   modules: modulesDuChub = null,
+  sessionSecret = null,
+  previousSessionSecret = undefined,
+  env = process.env,
   silencieux = false,
 } = {}) {
   const topo = chargerTopologie();
@@ -55,12 +59,24 @@ export async function demarrerServeurJambe1({
     versionPlateforme: topo.versionPlateforme,
   };
 
+  const resolvedSecrets = sessionSecret !== null
+    ? { sessionSecret, previousSessionSecret: previousSessionSecret ?? null }
+    : resolveChubSessionSecrets(chubServi, { env, shared: authMode === 'required' });
+  const effectiveSecret = resolvedSecrets.sessionSecret;
+  const effectivePrevSecret = previousSessionSecret !== undefined ? previousSessionSecret : resolvedSecrets.previousSessionSecret;
+
   // Aucun moteur secondaire monté ici : le Moteur #2 tourne dans son propre processus CHUB #2.
-  const handler = createHttpHandler(socle, { authMode, moteurs: {} });
+  const handler = createHttpHandler(socle, {
+    authMode,
+    moteurs: {},
+    sessionSecret: effectiveSecret,
+    previousSessionSecret: effectivePrevSecret,
+  });
   // Ce CHUB répond de ses comptes à la Jambe 2 (annuaire signé) sur la voie rapide `#fastPool` (anti Head-of-Line Blocking).
   const respondIdentity = createIdentityResponder({
     chub: chubServi,
-    secret: process.env.SOCLE_AUTH_SECRET || null,
+    secret: effectiveSecret,
+    previousSecret: effectivePrevSecret,
     source: sqlIdentitySource({ chub: chubServi, pool: socle.store.engine.fastPool, schema: schemaEffectif }),
   });
   const server = createServer(async (req, res) => {

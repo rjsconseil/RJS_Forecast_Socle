@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Router, type Params } from '@angular/router';
 import type { SemanticPage, SemanticTarget } from '../../../../m_moteur/shared/m_targets.mjs';
+import { ChubContextService } from '../chub/chub-context.service';
 import type { ApplicationDeclaration } from './application';
 import { APPLICATIONS } from './applications';
 
@@ -58,6 +59,7 @@ export function parseFallbackLink(fallbackLink: string | null | undefined): Reso
 @Injectable({ providedIn: 'root' })
 export class TargetNavigation {
   private readonly router = inject(Router);
+  private readonly chub = inject(ChubContextService);
 
   activeApplicationId(url = this.router.url): string | null {
     const clean = url.split(/[?#]/)[0];
@@ -68,7 +70,7 @@ export class TargetNavigation {
     // Depuis une section partagée (/reglages/*, /projects/*), suivre l'interface active mémorisée par le menu (REV-06).
     if (typeof sessionStorage !== 'undefined') {
       try {
-        const stored = sessionStorage.getItem('rjs.menu.interface');
+        const stored = sessionStorage.getItem(this.chub.storageKey('rjs.menu.interface'));
         if (stored && APPLICATIONS.some((a) => a.id === stored)) return stored;
       } catch { /* sessionStorage indisponible */ }
     }

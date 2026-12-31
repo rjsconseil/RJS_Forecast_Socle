@@ -19,14 +19,14 @@
 `OUT-MNT-03` rassemble tous les outils de **maintenance bas niveau de la base PostgreSQL 17, des deux moteurs isolés (`M_` et `F_`), des paramètres des modules N0–N3 et de la conformité du socle**.
 
 Contrairement aux outils d'exploitation de la suite `/exploitation`, cet outil agit au niveau transverse de toute la plateforme sur les **4 schémas PostgreSQL** simultanément (`public`, `"Financement"`, `"Program"`, `"Operations"`) :
-- **Cycle de vie PostgreSQL 17** : installation propre, sauvegarde binaire `pg_dump` horodatée + empreinte SHA-256 + copie externe optionnelle (`SOCLE_SAUVEGARDE_EXTERNE`), mise à jour atomique via base tampon + échange sans perte, préchauffage des caches de procédures SQL (`M_empreintes`), purge des anciens `M_lancements`, épreuve de restauration complète sur base jetable (`base:eprouver`) et vérification d'intégrité complète des 4 schémas (`base:verifier`).
+- **Cycle de vie PostgreSQL 17** : installation propre, sauvegarde binaire `pg_dump` horodatée + empreinte SHA-256 + copie externe optionnelle (`SOCLE_SAUVEGARDE_EXTERNE`), mise à jour atomique via base tampon + échange sans perte, préchauffage des caches de procédures SQL (`M_fingerprints`), purge des anciens `M_runs`, épreuve de restauration complète sur base jetable (`base:eprouver`) et vérification d'intégrité complète des 4 schémas (`base:verifier`).
 - **Empaquetage autonome des moteurs** : génération et vérification des 3 paquets autonomes `@rjs/moteur-site`, `@rjs/moteur-financement` et `@rjs/forecast-chub-sdk` sans aucune dépendance croisée entre `M_` et `F_`.
 - **Gouvernance & Sécurité logicielle** : génération et audit du SBOM CycloneDX 1.5 (`sbom:generer -- --verifier`) et vérification de l'intégrité du corpus sanctuaire `docs/Documentation_Officielle/` (`docs:officielle:verifier`).
 - **Administration Web (`/admin` et `/reglages`)** : consultation et modification à chaud des paramètres de modularité de chaque module N0–N3 (y compris multi-moteurs `programme` et `exp`), gestion des signatures d'applications N3 (`M_app_signatures`, `M_app_module_params`), journal des écritures et gestion complète des textes RJSF TM / droits / formats.
 
 ---
 
-> **Clés Pivots `PF-*` (section)** : `M_empreintes` (`PF-J1M-0587` · `PF-J2M-0643`) ; `M_lancements` (`PF-J1M-0597` · `PF-J2M-0653`) ; `programme` (`PF-CHC-0015`) ; `exp` (`PF-CHC-0010`) ; `M_app_signatures` (`PF-J1M-0577` · `PF-J2M-0634`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `02c_CHUB_Catalogue_Client`.
+> **Clés Pivots `PF-*` (section)** : `M_fingerprints` (`PF-J1M-0587` · `PF-J2M-0643`) ; `M_runs` (`PF-J1M-0597` · `PF-J2M-0653`) ; `programme` (`PF-CHC-0015`) ; `exp` (`PF-CHC-0010`) ; `M_app_signatures` (`PF-J1M-0577` · `PF-J2M-0634`) ; `M_app_module_params` (`PF-J1M-0576` · `PF-J2M-0633`) — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`, `02c_CHUB_Catalogue_Client`.
 
 ## 2. Commandes CLI PostgreSQL 17 et Socle
 
@@ -34,10 +34,10 @@ Contrairement aux outils d'exploitation de la suite `/exploitation`, cet outil a
 |---|---|---|---|
 | `base:installer` | `base-de-donnees/scripts/base.mjs` | 4 schémas (`public`, `Financement`, `Program`, `Operations`) | Installe tables, triggers `M_versions` & `M_transitions`, procédures SQL et données de référence |
 | `base:sauvegarder` | `base-de-donnees/scripts/base.mjs` | Base complète `rjs_forecast` | Produit `.dump` + SHA-256 ; alerte si `SOCLE_SAUVEGARDE_EXTERNE` absente |
-| `base:mettre-a-jour` | `base-de-donnees/scripts/base.mjs` | 4 schémas | Sauvegarde préalable obligatoire, reconstruction propre sur base cible, rechargement intégral `m_rechargerDepuis` |
-| `base:verifier` | `base-de-donnees/scripts/base.mjs` | 4 schémas | Contrôle `M_VIEW_garanties`, `M_VIEW_orphelins`, bloc Financement `F_` et bloc Moteur #2 (`Program` + `Operations`) : exige `0` anomalie |
-| `base:preparer` | `base-de-donnees/scripts/base.mjs` | Profils actifs | Préchauffe tous les lots de procédures SQL (`M_empreintes`) pour garantir les temps de réponse < 10 ms |
-| `base:nettoyer` | `base-de-donnees/scripts/base.mjs` | `M_lancements` | Purge maîtrisée de l'historique technique ancien sans toucher aux données métier |
+| `base:mettre-a-jour` | `base-de-donnees/scripts/base.mjs` | 4 schémas | Sauvegarde préalable obligatoire, reconstruction propre sur base cible, rechargement intégral `m_reloadFrom` |
+| `base:verifier` | `base-de-donnees/scripts/base.mjs` | 4 schémas | Contrôle `M_VIEW_guarantees`, `M_VIEW_orphans`, bloc Financement `F_` et bloc Moteur #2 (`Program` + `Operations`) : exige `0` anomalie |
+| `base:preparer` | `base-de-donnees/scripts/base.mjs` | Profils actifs | Préchauffe tous les lots de procédures SQL (`M_fingerprints`) pour garantir les temps de réponse < 10 ms |
+| `base:nettoyer` | `base-de-donnees/scripts/base.mjs` | `M_runs` | Purge maîtrisée de l'historique technique ancien sans toucher aux données métier |
 | `base:eprouver` | `base-de-donnees/scripts/base.mjs` | Sauvegarde → base jetable | Restaure le dernier dump sur une base temporaire et rejoue `base:verifier` pour prouver RPO/RTO |
 | `base:copier` | `base-de-donnees/scripts/base.mjs` | Clonage base | Duplication propre d'une base pour tests ou qualification |
 | `moteurs:empaqueter` | `scripts/empaqueter-moteurs.mjs` | `M_`, `F_`, SDK CHUB | Vérifie 0 fuite d'import externe et 0 mutualisation `M_` ↔ `F_` |
@@ -46,7 +46,7 @@ Contrairement aux outils d'exploitation de la suite `/exploitation`, cet outil a
 
 ---
 
-> **Clés Pivots `PF-*` (section)** : `base-de-donnees/scripts/base.mjs` (`PF-J1M-0508` · `PF-J2M-0565`) ; `M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_transitions` (`PF-J1M-0612` · `PF-J2M-0668`) ; `m_rechargerDepuis` (`PF-J1M-0292` · `PF-J2M-0303`) ; `M_VIEW_garanties` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphelins` (`PF-J1M-0460` · `PF-J2M-0471`) ; `M_empreintes` (`PF-J1M-0587` · `PF-J2M-0643`) ; `M_lancements` (`PF-J1M-0597` · `PF-J2M-0653`) ; *+3 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
+> **Clés Pivots `PF-*` (section)** : `base-de-donnees/scripts/base.mjs` (`PF-J1M-0508` · `PF-J2M-0565`) ; `M_versions` (`PF-J1M-0613` · `PF-J2M-0669`) ; `M_transitions` (`PF-J1M-0612` · `PF-J2M-0668`) ; `m_reloadFrom` (`PF-J1M-0292` · `PF-J2M-0303`) ; `M_VIEW_guarantees` (`PF-J1M-0459` · `PF-J2M-0470`) ; `M_VIEW_orphans` (`PF-J1M-0460` · `PF-J2M-0471`) ; `M_fingerprints` (`PF-J1M-0587` · `PF-J2M-0643`) ; `M_runs` (`PF-J1M-0597` · `PF-J2M-0653`) ; *+3 autre(s) clé(s) en récapitulatif* — Onglet(s) : `03e_J1_Moteur1_public`, `04e_J2_Moteur2_Prg_Ops`.
 
 ## 3. Interfaces Web d’administration (`/admin` et `/reglages`)
 
@@ -107,10 +107,10 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous assure la réconciliation exacte
 | `PF-IFS-0001..PF-IFS-1410` | **Interface · Socle Front (Core, Platform, RJSF…** | `01c_IFACE_Socle_Front` |
 | `PF-CHC-0001..PF-CHC-0099` | **CHUB · Catalogue des Demandes, Interfaces M_i…** | `02c_CHUB_Catalogue_Client` |
 | `PF-J1A-0001..PF-J1A-2309` | **Jambe 1 · Applications N3 de Démonstration (G…** | `03b_J1_Apps_N3_Demo` |
-| `PF-J1M-0587` | `M_empreintes` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0643` | `M_empreintes` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0597` | `M_lancements` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0653` | `M_lancements` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0587` | `M_fingerprints` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0643` | `M_fingerprints` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0597` | `M_runs` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0653` | `M_runs` | `03e_J1_Moteur1_public` |
 | `PF-CHC-0015` | `programme` | `02c_CHUB_Catalogue_Client` |
 | `PF-CHC-0010` | `exp` | `02c_CHUB_Catalogue_Client` |
 | `PF-J1M-0577` | `M_app_signatures` | `03e_J1_Moteur1_public` |
@@ -123,12 +123,12 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous assure la réconciliation exacte
 | `PF-J2M-0669` | `M_versions` | `03e_J1_Moteur1_public` |
 | `PF-J1M-0612` | `M_transitions` | `03e_J1_Moteur1_public` |
 | `PF-J2M-0668` | `M_transitions` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0292` | `m_rechargerDepuis` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0303` | `m_rechargerDepuis` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0459` | `M_VIEW_garanties` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0470` | `M_VIEW_garanties` | `03e_J1_Moteur1_public` |
-| `PF-J1M-0460` | `M_VIEW_orphelins` | `03e_J1_Moteur1_public` |
-| `PF-J2M-0471` | `M_VIEW_orphelins` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0292` | `m_reloadFrom` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0303` | `m_reloadFrom` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0459` | `M_VIEW_guarantees` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0470` | `M_VIEW_guarantees` | `03e_J1_Moteur1_public` |
+| `PF-J1M-0460` | `M_VIEW_orphans` | `03e_J1_Moteur1_public` |
+| `PF-J2M-0471` | `M_VIEW_orphans` | `03e_J1_Moteur1_public` |
 | `PF-GOU-0173` | `scripts/empaqueter-moteurs.mjs` | `05_Gouvernance_CI_Liv` |
 | `PF-GOU-0247` | `scripts/generer-sbom.mjs` | `05_Gouvernance_CI_Liv` |
 | `PF-GOU-0226` | `scripts/verifier-docs-officielles.m…` | `05_Gouvernance_CI_Liv` |

@@ -639,6 +639,7 @@ DROP TRIGGER IF EXISTS "TRIG_AFT_FN_recompile_reg_formules" ON ${host}."REG_para
 DROP TRIGGER IF EXISTS "TRIG_AFT_FN_sync_formulas_reg" ON ${host}."REG_parameters";
 CREATE TRIGGER "TRIG_AFT_FN_sync_formulas_reg" AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${host}."REG_parameters"
   FOR EACH STATEMENT EXECUTE FUNCTION ${host}."FUNC_FN_trig_sync_formulas"();` : ''}
+DROP FUNCTION IF EXISTS ${host}."FUNC_FN_trig_recompile_moteur"();
 
 -- 3. Miroirs synchrones des objets enveloppes/décisions/retours (${host} → ${fsch})
 CREATE OR REPLACE FUNCTION ${host}."FUNC_FN_trig_miroir_enveloppes"() RETURNS trigger LANGUAGE plpgsql AS $fn$

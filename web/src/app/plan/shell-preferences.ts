@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { ChubContextService } from '../chub/chub-context.service';
 import { RecetteContext } from '../core/api.service';
 import { locate } from './site-plan';
 
@@ -30,13 +31,15 @@ const validPins = (value: unknown): PinnedPage[] =>
 @Injectable({ providedIn: 'root' })
 export class PinnedPages {
   private readonly user = inject(RecetteContext).userId;
+  private readonly chub = inject(ChubContextService);
   private readonly items = signal<PinnedPage[]>(this.read());
   readonly pins = this.items.asReadonly();
 
   constructor() {
-    // Changer d'utilisateur change de liste, comme le parcours.
+    // Changer d'utilisateur ou de CHUB change de liste, comme le parcours.
     effect(() => {
       this.user();
+      this.chub.chubId();
       untracked(() => this.items.set(this.read()));
     });
   }
@@ -64,7 +67,7 @@ export class PinnedPages {
   }
 
   private key() {
-    return `rjs-pins:${this.user() ?? 'anonymous'}`;
+    return this.chub.storageKey(`rjs-pins:${this.user() ?? 'anonymous'}`);
   }
   private read(): PinnedPage[] {
     try {

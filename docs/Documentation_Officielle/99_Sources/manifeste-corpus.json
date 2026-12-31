@@ -11,9 +11,9 @@
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-01_Moteur-du-site_Manuel-de-reference.pdf",
       "pages": 128,
       "figures": 50,
-      "taillePdf": 5812228,
-      "empreinteSources": "3b195435a349b56acdbe256a16c89da0a7dfb2aa4324a586f40d2a7527d2783f",
-      "empreintePdf": "59fbafd580b9f29116a1460218ccb8ed7c391ad85f44c7a227e0ee09faa69c97"
+      "taillePdf": 5808090,
+      "empreinteSources": "150a0fd25ba4b9fdbd9ea34ad32f098c7ad895bc5c65963a881303933a90a773",
+      "empreintePdf": "311a6ac0c6dfd44abc419b54eb30e4c6e9cf9b82144ddc5cb3dcc2a263e08a6a"
     },
     {
       "cle": "2-moteur-de-financement",
@@ -25,9 +25,9 @@
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MR-02_Moteur-de-Financement_Manuel-de-reference.pdf",
       "pages": 119,
       "figures": 47,
-      "taillePdf": 4725447,
-      "empreinteSources": "52e7dfe7b97f28ee772b14752357a4f4ec3b6b8723d8e0ec7dbe569e442b7376",
-      "empreintePdf": "9a23440064a73a8571a9a4ab1ad91ef7db7207e2c79cc3f9f9a47b30b8f77446"
+      "taillePdf": 4722394,
+      "empreinteSources": "84d8182abdb1346f637f5836b7186409b0d59a3aa25b8d10558543dc8403a568",
+      "empreintePdf": "53c96feda6c2c97d56ea7e3c1c89c2bfc1c5ef33b48da7949b473d10c72b85f8"
     },
     {
       "cle": "3-architecture-plateforme",
@@ -39,9 +39,9 @@
       "pdf": "02_Architecture/2_Plateforme_Forecast/RJSF-DA-01_Plateforme-Forecast_Dossier-architecture.pdf",
       "pages": 47,
       "figures": 7,
-      "taillePdf": 2506792,
-      "empreinteSources": "01b055428d81bdb054808a62716ef8287fad1cf1eed1167741bc8bf6de734c52",
-      "empreintePdf": "24a9cf4a27c64c246403eda853d5f4eb0520ae596d375a8e61db8c12c2734d61"
+      "taillePdf": 2507840,
+      "empreinteSources": "db89ffbbdc5f87245243ecae2330b6541fc7ec14cdb08f8affe8101b9ecfcd9c",
+      "empreintePdf": "4889b85c7a63ecb9496eacc9974a7351c3776564e1500e6b49ea2c848a32a25c"
     },
     {
       "cle": "4-guide-developpeur-parametreur",
@@ -53,9 +53,9 @@
       "pdf": "02_Architecture/1_Socle_et_Moteurs/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf",
       "pages": 40,
       "figures": 5,
-      "taillePdf": 1979297,
-      "empreinteSources": "f2cb1900b1bb9ba105474d494a54bfa70b56c8eb6deb6f43a519a84e2e44cd43",
-      "empreintePdf": "8c07b2be7289c543447d74c21dc8968f0f7e689055d5424b3d1095eae05b52ba"
+      "taillePdf": 1979026,
+      "empreinteSources": "ae6d5162ef8876913aa6dd713157e90a48f7f08cdf2a5c9db76583f9a28eff82",
+      "empreintePdf": "d48e7a949d7e7ca64574ff7811c0db9e6dfc9311ec9596ba23428bf9f3a74fbc"
     }
   ]
 }

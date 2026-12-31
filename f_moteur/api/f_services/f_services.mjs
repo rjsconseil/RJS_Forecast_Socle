@@ -30,10 +30,16 @@ export function f_mount({ registry, storage, objects }, { assembly, parts }) {
   const routes = () => (collected ??= Object.freeze(collectRoutes()));
 
   /** Valeurs des paramètres d'un chemin, ou `null` s'il ne correspond pas. */
-  function match(route, segments) {
+  function match(route, segments, path) {
     const expected = f_segments(route.path);
     if (expected.length !== segments.length || !expected.every((part, i) => part.startsWith(':') || part === segments[i])) return null;
-    return segments.filter((_, i) => expected[i].startsWith(':')).map(decodeURIComponent);
+    return segments.filter((_, i) => expected[i].startsWith(':')).map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        fail('VALIDATION', 'field.choice', { field: 'path', path });
+      }
+    });
   }
 
   /**
@@ -44,7 +50,7 @@ export function f_mount({ registry, storage, objects }, { assembly, parts }) {
   async function handle(ctx, { method, path, query = {}, body = {} }) {
     const segments = f_segments(path);
     for (const route of routes()) {
-      const values = route.method === method ? match(route, segments) : null;
+      const values = route.method === method ? match(route, segments, path) : null;
       if (values) return route.run(ctx, ...values, method === 'GET' ? query : body);
     }
     return fail('NOT_FOUND', 'route.unknown', { method, path });

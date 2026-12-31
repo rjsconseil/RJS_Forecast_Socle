@@ -41,7 +41,7 @@ En Version 2.0 (`main` @ `0a33e29e` PR `#355` + Vague 2 `socle/v2-outils-mpv`), 
 |---|---|---|---|---|---|
 | **`OUT-MNT-01`** | **Installation, Déploiement & Configuration** | `/exploitation`, `/exploitation/installation` (Fiche Instance, Diff YAML LCS, Assistant CLI M1–M6, réception brouillon `OUT-SUP-03`) | `EXP_C_instances`, `EXP_C_manifests`, `EXP_I_deployments`, `EXP_I_checks` + `PROC_EXP_C_synthese` | `12` (`INITIALISER`, `CORE.*`, `INSTALL.*`) | `1_Maintenance/OUT-MNT-01_Installation-Deploiement-et-Configuration/` |
 | **`OUT-MNT-02`** | **Catalogue & Distribution Applications N3** | `/exploitation/catalogue-n3` (Matrice croisée Phase 01, import `manifeste-app.json`, simu désinstall 2 temps) | `EXP_D_packages`, `EXP_D_releases`, `EXP_D_installations`, `EXP_D_compat_checks` + `2 PROC_EXP_D_*` | `8` (`DISTRIB.*`) | `1_Maintenance/OUT-MNT-02_Catalogue-et-Distribution-Applications-N3/` |
-| **`OUT-MNT-03`** | **Administration Base, Moteurs & Socle** | `/admin`, `/reglages`, bloc Topologie 4 schémas dans `/exploitation`, `base:*` (8), `moteurs:empaqueter`, `sbom:generer` | 4 schémas PG 17, `M_VIEW_garanties`, `M_app_module_params`, `M_app_groups` | `ADMIN.*`, `REGLAGES.*`, `CORE.TOPOLOGIE.LIRE` | `1_Maintenance/OUT-MNT-03_Administration-Base-Moteurs-et-Socle/` |
+| **`OUT-MNT-03`** | **Administration Base, Moteurs & Socle** | `/admin`, `/reglages`, bloc Topologie 4 schémas dans `/exploitation`, `base:*` (8), `moteurs:empaqueter`, `sbom:generer` | 4 schémas PG 17, `M_VIEW_guarantees`, `M_app_module_params`, `M_app_groups` | `ADMIN.*`, `REGLAGES.*`, `CORE.TOPOLOGIE.LIRE` | `1_Maintenance/OUT-MNT-03_Administration-Base-Moteurs-et-Socle/` |
 
 ### 2.2 Classement 2 — `2_MCO/` (Maintien en Condition Opérationnelle)
 
@@ -144,7 +144,7 @@ Chaque clé pivot `PF-<CODE>-<NUM4>` ci-dessous assure la réconciliation exacte
 | `PF-J2M-0687` | `EXP_D_releases` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0685` | `EXP_D_installations` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0684` | `EXP_D_compat_checks` | `04e_J2_Moteur2_Prg_Ops` |
-| `PF-J2M-0470` | `M_VIEW_garanties` | `04e_J2_Moteur2_Prg_Ops` |
+| `PF-J2M-0470` | `M_VIEW_guarantees` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0633` | `M_app_module_params` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2M-0632` | `M_app_groups` | `04e_J2_Moteur2_Prg_Ops` |
 | `PF-J2S-1035` | `nuit.mjs` | `04d_J2_m_shell` |

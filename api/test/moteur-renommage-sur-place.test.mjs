@@ -62,7 +62,7 @@ test('Renommage sur place : données et formules réglées gardées, structure d
     assert.deepEqual(await schemasToRename(c), ['Program', 'public']);
     await c.query('DROP TABLE public."ZZ_inconnue"');
 
-    // Un reste connu d'une ancienne version est laissé en place et signalé, sans bloquer.
+    // Un reste connu d'une ancienne version sans déclencheur dépendant est supprimé proprement et signalé.
     await c.query(`CREATE FUNCTION public."FUNC_FN_trig_recompile_moteur"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$`);
 
     // Un moteur de Financement installé dans une autre version est remis à niveau dans la même opération, données gardées.
@@ -72,7 +72,12 @@ test('Renommage sur place : données et formules réglées gardées, structure d
     const report = await renameEngine(c, reference);
     assert.deepEqual(report.financing.map(({ schema, previous }) => [schema, previous]), [['Financement', '1.0.0+ancienne']]);
     assert.equal(Object.values((await c.query(`SELECT count(*)::int FROM "Financement"."F_envelopes" WHERE id = 'env_essai'`)).rows[0])[0], 1);
-    assert.deepEqual(report.leftovers, ['fonction public.FUNC_FN_trig_recompile_moteur()']);
+    assert.deepEqual(report.droppedLeftovers, ['fonction public.FUNC_FN_trig_recompile_moteur()']);
+    assert.deepEqual(report.leftovers, []);
+    assert.equal(
+      Object.values((await c.query(`SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'FUNC_FN_trig_recompile_moteur'`)).rows[0])[0],
+      0,
+    );
     assert.equal(report.renamed, true);
     assert.ok(report.customFormulas.length > 0 && report.customFormulas.every((key) => key.startsWith('fonction public.FUNC_')), report.customFormulas.join());
     assert.deepEqual(await schemasToRename(c), []);

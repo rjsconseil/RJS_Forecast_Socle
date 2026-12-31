@@ -167,7 +167,7 @@
     {
      "num": "5.4",
      "titre": "Un miroir pour se vérifier",
-     "page": 29
+     "page": 28
     },
     {
      "num": "5.5",
@@ -223,7 +223,7 @@
     {
      "num": "7.2",
      "titre": "Une formule porte sa preuve",
-     "page": 35
+     "page": 34
     },
     {
      "num": "7.3",
@@ -233,7 +233,7 @@
     {
      "num": "7.4",
      "titre": "Un résultat inconnu reste inconnu",
-     "page": 36
+     "page": 35
     },
     {
      "num": "7.5",
@@ -243,7 +243,7 @@
     {
      "num": "7.6",
      "titre": "Quand une formule change",
-     "page": 37
+     "page": 36
     }
    ]
   },
@@ -2199,7 +2199,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    }
   ],
   "F_formulas": [
@@ -2225,7 +2225,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    },
    {
     "num": "26.3",
@@ -2411,7 +2411,7 @@
    },
    {
     "num": "5.4",
-    "page": 29
+    "page": 28
    },
    {
     "num": "22",
@@ -2743,7 +2743,7 @@
    },
    {
     "num": "7.6",
-    "page": 37
+    "page": 36
    },
    {
     "num": "26",
@@ -2815,7 +2815,7 @@
    },
    {
     "num": "5.4",
-    "page": 29
+    "page": 28
    },
    {
     "num": "22",

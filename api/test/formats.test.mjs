@@ -106,3 +106,32 @@ test('formats : un montant arrondi à zéro s’écrit sans signe', async () => 
   assert.equal(euros(-1234.5), '-1 234,50 €');
   assert.equal(nombre(-0.01, 2, 2), '-0,01');
 });
+
+test('formats par profil : validation croisée des séparateurs (y compris remise à null) et restauration avec inversion', async () => {
+  const { camille } = await import('./helpers.mjs');
+  const { socle } = await makeSocle();
+  const admin = socle.modules.administration;
+  const { ctx } = await camille(socle);
+  const prefRev = (k) => admin.preferences(ctx).preferences.find((p) => p.key === k).revision;
+  const siteRev = (k) => admin.formats(ctx).parameters.find((p) => p.key === k).revision;
+
+  // Profil fixe decimal='.' → milliers='point' doit être refusé sur la valeur effective du profil.
+  await admin.setPreference(ctx, 'format.separateur.decimal', { value: '.', expectedRevision: prefRev('format.separateur.decimal') });
+  await rejects(admin.setPreference(ctx, 'format.separateur.milliers', { value: 'point', expectedRevision: prefRev('format.separateur.milliers') }), 'VALIDATION');
+  const momentPointDecimal = admin.journalDesPreferences(ctx).entries[0].at;
+
+  // Inversion manuelle vers decimal=',' + milliers='point', puis restauration multi-passes vers momentPointDecimal.
+  await admin.setPreference(ctx, 'format.separateur.decimal', { value: ',', expectedRevision: prefRev('format.separateur.decimal') });
+  await admin.setPreference(ctx, 'format.separateur.milliers', { value: 'point', expectedRevision: prefRev('format.separateur.milliers') });
+  const r = await admin.restaurerPreferences(ctx, { at: momentPointDecimal });
+  assert.deepEqual([...r.restored].sort(), ['format.separateur.decimal', 'format.separateur.milliers']);
+  assert.equal(admin.formatsDuProfil(ctx).formats.separateurDecimal, '.');
+  assert.equal(admin.formatsDuProfil(ctx).formats.separateurMilliers, 'espace');
+
+  // Remise à null : si le site passe à decimal='.' et que le profil a decimal=',' + milliers='point',
+  // remettre decimal à null (hériter '.' du site) doit être refusé car collision avec milliers='point' du profil.
+  await admin.setParameter('format.separateur.decimal', { value: '.', expectedRevision: siteRev('format.separateur.decimal') }, ctx);
+  await admin.setPreference(ctx, 'format.separateur.decimal', { value: ',', expectedRevision: prefRev('format.separateur.decimal') });
+  await admin.setPreference(ctx, 'format.separateur.milliers', { value: 'point', expectedRevision: prefRev('format.separateur.milliers') });
+  await rejects(admin.setPreference(ctx, 'format.separateur.decimal', { value: null, expectedRevision: prefRev('format.separateur.decimal') }), 'VALIDATION');
+});

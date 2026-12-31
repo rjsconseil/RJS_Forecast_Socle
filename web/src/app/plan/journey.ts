@@ -12,6 +12,7 @@ import { ChangeDetectionStrategy, Component,
   untracked, } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChubContextService } from '../chub/chub-context.service';
 import { RecetteContext } from '../core/api.service';
 import { PageObjectLabels } from './plan-context';
 import { locate } from './site-plan';
@@ -68,8 +69,10 @@ export class Journey {
   private router = inject(Router);
   private location = inject(Location);
   private user = inject(RecetteContext).userId;
+  private chub = inject(ChubContextService);
   private objectLabels = inject(PageObjectLabels);
   private owner = this.user();
+  private ownerChub = this.chub.chubId();
   private trail = signal<JourneyTrail>(this.restore());
   private pending: PendingMove | null = null;
   /** L'entrée courante du navigateur est bien l'étape sous le curseur. */
@@ -147,9 +150,11 @@ export class Journey {
     });
     effect(() => {
       const user = this.user();
+      const chubId = this.chub.chubId();
       untracked(() => {
-        if (user === this.owner) return;
+        if (user === this.owner && chubId === this.ownerChub) return;
         this.owner = user;
+        this.ownerChub = chubId;
         this.anchored = false;
         this.trail.set(this.restore());
         this.persist();
@@ -249,7 +254,7 @@ export class Journey {
   }
 
   private key() {
-    return `rjs-journey:${this.owner ?? 'anonymous'}`;
+    return this.chub.storageKey(`rjs-journey:${this.owner ?? 'anonymous'}`);
   }
   private restore(): JourneyTrail {
     try {
@@ -276,6 +281,7 @@ export class Journey {
     return emptyTrail();
   }
   private persist() {
+    if (this.chub.chubId() !== this.ownerChub) return;
     try {
       sessionStorage.setItem(this.key(), JSON.stringify(this.trail()));
     } catch {

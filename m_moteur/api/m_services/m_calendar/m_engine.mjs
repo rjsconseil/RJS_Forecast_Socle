@@ -13,7 +13,7 @@ import {
   m_occurrenceDates as repeatDates,
 } from '../../../shared/m_time.mjs';
 import { formatsOf } from './m_config_validation.mjs';
-import { date, euros, nombre } from '../../m_settings/m_number_format.mjs';
+import { date, euros, nombre, pourcentage } from '../../m_settings/m_number_format.mjs';
 export * from './m_constants.mjs';
 export { pad, iso, utc, parts, dayNumber, addDays, daysInMonth, nthDate, alignToDay, startRank, repeatDates };
 export * from './m_config_validation.mjs';
@@ -112,14 +112,20 @@ function formatValue(v, format, sign) {
       return isCalendarDate(v) ? DATE.format(new Date(v + 'T12:00:00Z')) : String(v);
     case 'heures':
       return typeof v === 'number' ? `${NUMBER.format(v)} h` : String(v);
-    case 'montant':
-      return Number.isInteger(v) ? (v < 0 ? '−' : '') + MONEY.format(Math.abs(v) / 100) : String(v);
-    case 'montantSigne':
-      return Number.isInteger(v) ? `${sign < 0 ? '−' : '+'}${MONEY.format(Math.abs(v) / 100)}` : String(v);
+    case 'montant': {
+      if (!Number.isInteger(v)) return String(v);
+      const text = MONEY.format(Math.abs(v) / 100);
+      return v < 0 && /[1-9]/.test(text) ? `−${text}` : text;
+    }
+    case 'montantSigne': {
+      if (!Number.isInteger(v)) return String(v);
+      const text = MONEY.format(Math.abs(v) / 100);
+      return /[1-9]/.test(text) ? `${sign < 0 ? '−' : '+'}${text}` : text;
+    }
     case 'nombre':
       return typeof v === 'number' ? NUMBER.format(v) : String(v);
     case 'pourcentage':
-      return typeof v === 'number' ? `${NUMBER.format(v)} %` : String(v);
+      return typeof v === 'number' ? pourcentage(v) : String(v);
     default:
       return String(v);
   }

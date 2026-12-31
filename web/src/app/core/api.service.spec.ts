@@ -1,6 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ChubContextService } from '../chub/chub-context.service';
 import { expectChub, flushChub } from '../chub/chub-testing';
 import { Api, RecetteContext, newRequestKey, toApiError } from './api.service';
 
@@ -67,5 +68,37 @@ describe('Api & helpers', () => {
     const pTasks = api.tasks();
     flushChub(expectChub(http, 'CHUB.NOYAU.TACHES.LISTER'), []);
     expect(await pTasks).toEqual([]);
+  });
+
+  it('cloisonne rjs.activeUserId dans localStorage par CHUB tout en conservant la clé historique sur principal', () => {
+    const chub = TestBed.inject(ChubContextService);
+
+    // Sur principal : clé historique non préfixée.
+    ctx.select('usr_principal');
+    expect(localStorage.getItem('rjs.activeUserId')).toBe('usr_principal');
+    expect(localStorage.getItem('chub:sandbox:rjs.activeUserId')).toBeNull();
+
+    // Bascule vers sandbox : le userId de principal ne fuit pas vers sandbox.
+    chub.setChubId('sandbox');
+    TestBed.tick();
+    expect(ctx.userId()).toBeNull();
+    expect(ctx.connected()).toBe(false);
+
+    ctx.select('usr_sandbox');
+    expect(localStorage.getItem('chub:sandbox:rjs.activeUserId')).toBe('usr_sandbox');
+    expect(localStorage.getItem('rjs.activeUserId')).toBe('usr_principal');
+
+    // Retour sur principal : retrouve usr_principal sans toucher sandbox.
+    chub.setChubId('principal');
+    TestBed.tick();
+    expect(ctx.userId()).toBe('usr_principal');
+    expect(localStorage.getItem('chub:sandbox:rjs.activeUserId')).toBe('usr_sandbox');
+
+    // Choix non mémorisé (mode connexion exigée) juste après bascule CHUB : jamais écrasé par l'effet.
+    chub.setChubId('retail');
+    ctx.select('usr_retail_session', { remember: false });
+    TestBed.tick();
+    expect(ctx.userId()).toBe('usr_retail_session');
+    expect(localStorage.getItem('chub:retail:rjs.activeUserId')).toBeNull();
   });
 });

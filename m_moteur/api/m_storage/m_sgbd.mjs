@@ -257,6 +257,7 @@ export class SgbdEngine {
       `);
       let topQueries = [];
       if (summary?.hasStatStatements) {
+        await client.query('SAVEPOINT sp_pgss');
         try {
           const { rows } = await client.query(`
             SELECT
@@ -268,8 +269,11 @@ export class SgbdEngine {
             ORDER BY mean_exec_time DESC
             LIMIT 10
           `);
+          await client.query('RELEASE SAVEPOINT sp_pgss');
           topQueries = rows;
         } catch {
+          await client.query('ROLLBACK TO SAVEPOINT sp_pgss');
+          await client.query('RELEASE SAVEPOINT sp_pgss');
           topQueries = [];
         }
       }

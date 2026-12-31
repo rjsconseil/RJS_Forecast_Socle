@@ -120,7 +120,7 @@ export function parseFormula(src) {
     if (t.t === 'id') {
       take();
       if (peek()?.v === '(') {
-        const def = FUNCTIONS[t.v];
+        const def = Object.hasOwn(FUNCTIONS, t.v) ? FUNCTIONS[t.v] : null;
         if (!def) throw new FormulaSyntaxError(`Fonction inconnue : ${t.v}. Fonctions admises : ${FORMULA_FUNCTIONS.join(', ')}.`);
         take('(');
         const args = [];
@@ -194,6 +194,7 @@ export function evaluate(ast, resolve) {
       }
       const args = ast.args.map((a) => evaluate(a, resolve));
       if (args.some((v) => v === null)) return null;
+      if (!Object.hasOwn(FUNCTIONS, ast.name)) return null;
       const r = FUNCTIONS[ast.name].fn(...args);
       return r === null || !Number.isFinite(r) ? null : r;
     }

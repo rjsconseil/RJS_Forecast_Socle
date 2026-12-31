@@ -5,12 +5,17 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig } from '../api/src/config.mjs';
 import { modulesForChub } from './chub-modules.mjs';
+import { resolveChubSessionSecrets } from '../shared/exploitation/chubs.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 import { demarrerServeurJambe1 } from './serveur-jambe1.mjs';
 
 /** @param {{ chub: object, replica?: number } & Record<string, any>} options `chub`: an entry of `topologie.chubs`. */
-export function startChub({ chub, replica = 1, port = chub.port + replica - 1, pgUrl = process.env[chub.pgUrlEnv], ...rest }) {
+export function startChub({ chub, replica = 1, port = chub.port + replica - 1, pgUrl = process.env[chub.pgUrlEnv], sessionSecret = null, previousSessionSecret = undefined, ...rest }) {
   if (!pgUrl) throw new Error(`CHUB « ${chub.id} » : la variable ${chub.pgUrlEnv} (adresse de sa base) manque.`);
+  const authMode = rest.authMode ?? (process.env.SOCLE_AUTH || 'local');
+  const resolved = sessionSecret !== null
+    ? { sessionSecret, previousSessionSecret: previousSessionSecret ?? null }
+    : resolveChubSessionSecrets(chub, { env: rest.env ?? process.env, shared: authMode === 'required' });
   return demarrerServeurJambe1({
     chub,
     pgUrl,
@@ -18,6 +23,8 @@ export function startChub({ chub, replica = 1, port = chub.port + replica - 1, p
     port,
     modeLivraison: chub.delivery,
     modules: modulesForChub(chub),
+    sessionSecret: resolved.sessionSecret,
+    previousSessionSecret: previousSessionSecret !== undefined ? previousSessionSecret : resolved.previousSessionSecret,
     ...rest,
   });
 }
