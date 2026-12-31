@@ -122,10 +122,10 @@ export async function renameEngine(client, reference) {
       report.tables += count.tables;
       report.others += count.others;
     }
-    // Le texte des fonctions : traduit ; celles du moteur prennent le texte du modèle, le reste garde ses formules réglées.
+    // Le texte des fonctions : traduit ; celles du moteur du site et de 2IAM prennent le texte du modèle, le reste garde ses formules réglées.
     for (const [key, object] of await structure(client)) {
       if (object.kind !== 'fonction') continue;
-      const engine = object.name.startsWith('M_') && reference.get(key)?.text;
+      const engine = /^(?:M_|2M_)/.test(object.name) && reference.get(key)?.text;
       const text = engine || translate(object.text);
       if (text === object.text) continue;
       await client.query(text);
