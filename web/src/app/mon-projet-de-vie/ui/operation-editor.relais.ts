@@ -3,6 +3,7 @@ import { texteDuSite } from '../../core/rjsf-texte/textes';
 import { MpvAcces, TamponBrouillons, TamponRafraichissement, newRequestKey } from '../tampon';
 import type { BpmBudgetRef, Cadence, CapPreview, Direction, DraftHandle, EntryInput, EntryPreview, RegisterLine } from '../tampon';
 import { Api, ApiError } from '../../core/api.service';
+import { localToday } from '../../calendar/calendar-dates';
 import { creerEcriture, traduireErreurTampon, type ErreurTraduite } from '../../platform/tampon';
 import { parseAmount } from '../../core/format';
 import { withCapAlerts } from './caps';
@@ -68,6 +69,8 @@ export class BpmOperationEditorRelais {
   private centerKey = newRequestKey('center');
   private revision: number | null = null;
   private recurrenceRevision: number | null = null;
+  /** Refus de la lecture d'ouverture : sans la version de la récurrence, rien ne peut être enregistré. */
+  private lectureRefusee: OperationEditorError | null = null;
   private original: { cadence: Cadence; firstDate: string } | null = null;
 
   private getBudgets!: () => BpmBudgetRef[];
@@ -233,7 +236,7 @@ export class BpmOperationEditorRelais {
     this.label.set(l?.label ?? d.label ?? '');
     this.amount.set(l ? String(l.plannedCents / 100).replace('.', ',') : d.amount ? String(d.amount) : '');
     this.cadence.set(l?.cadence ?? d.cadence ?? 'once');
-    this.date.set(l ? (l.recurrenceId ? (l.firstDate ?? l.plannedDate) : l.plannedDate) : (d.date ?? new Date().toISOString().slice(0, 10)));
+    this.date.set(l ? (l.recurrenceId ? (l.firstDate ?? l.plannedDate) : l.plannedDate) : (d.date ?? localToday()));
     this.endDate.set(l?.endDate ?? '');
     this.note.set(l?.note ?? d.note ?? '');
     this.taskId.set(l?.taskId ?? d.taskId ?? '');
@@ -260,7 +263,8 @@ export class BpmOperationEditorRelais {
         }
       }
     } catch (e) {
-      this.ecriture.signaler(enErreurDEditeur(traduireErreurTampon(e)));
+      this.lectureRefusee = enErreurDEditeur(traduireErreurTampon(e));
+      this.ecriture.signaler(this.lectureRefusee);
     }
     this.draft = this.drafts.fields(
       `entry:${l?.id ?? 'new'}:${l?.revision ?? 0}:${d.budgetId ?? life?.id ?? ''}:${d.taskId ?? ''}:${d.direction ?? 'charge'}:${d.costCenterRef ?? ''}`,
@@ -272,6 +276,10 @@ export class BpmOperationEditorRelais {
 
   async save(fund = false): Promise<string | null> {
     if (this.busy()) return null;
+    if (this.getLine()?.recurrenceId && this.recurrenceRevision === null && this.lectureRefusee) {
+      this.ecriture.signaler(this.lectureRefusee);
+      return null;
+    }
     const authorizedSignature = fund ? this.fundingRefusalSignature() : null;
     if (fund && !this.fundingIssue()) {
       this.fundingRefusalSignature.set(null);

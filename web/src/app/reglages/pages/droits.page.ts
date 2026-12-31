@@ -157,10 +157,11 @@ export class ReglagesDroitsPage implements OnInit {
     void this.lire();
   }
 
-  protected async lire() {
+  /** `enregistre` : le compte qui vient d'être écrit ; les choix en cours des autres restent. */
+  protected async lire(enregistre?: string) {
     try {
       this.donnees.set(await this.api.droitsDesComptes());
-      this.brouillons.set({});
+      this.brouillons.update((b) => (enregistre ? Object.fromEntries(Object.entries(b).filter(([id]) => id !== enregistre)) : {}));
     } catch (e) {
       this.error.set('Les droits n’ont pas pu être lus : ' + toApiError(e).message);
     }
@@ -191,7 +192,7 @@ export class ReglagesDroitsPage implements OnInit {
     this.error.set(null);
     try {
       await this.api.setDroitsReglages(c.userId, b, c.revision);
-      await this.lire();
+      await this.lire(c.userId);
       this.info.set({ userId: c.userId, text: 'Droits enregistrés.' });
       void this.droitsService.charger(true);
     } catch (e) {

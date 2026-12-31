@@ -196,13 +196,17 @@ export class BpmProjectsController {
   });
   readonly terminees = creerColonneTerminee(computed(() => this.byColumn().done), (p) => p.budget?.state === 'deficit');
   private readonly bpmRefresh = inject(TamponRafraichissement);
+  /** Version déjà couverte par la lecture d'ouverture. */
+  private versionLue = this.bpmRefresh.version();
   private readonly lire = creerDerniereLecture();
 
   constructor() {
     // Rechargement temps réel (SSE / TamponRafraichissement) sans double lecture au montage (REV-05).
     effect(() => {
       const v = this.bpmRefresh.version();
-      if (v > 0) void this.load();
+      if (v === this.versionLue) return;
+      this.versionLue = v;
+      void this.load();
     });
   }
 

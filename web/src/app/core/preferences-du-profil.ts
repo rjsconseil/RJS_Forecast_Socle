@@ -167,6 +167,10 @@ export class PreferencesDuProfil implements OnInit {
       this.message.set(value === null ? `« ${p.label} » suit de nouveau la valeur du site.` : `« ${p.label} » est réglé pour votre profil.`);
     } catch (e) {
       this.error.set(toApiError(e).message);
+      // Après un refus, la valeur et la révision en place sont relues : le choix suivant repart d'elles.
+      const avant = this.preferences();
+      this.preferences.set([]); // les listes se redessinent : le choix refusé ne reste pas affiché
+      await this.relire().catch(() => { if (!this.preferences().length) this.preferences.set(avant); });
     } finally {
       this.busy.set(false);
     }

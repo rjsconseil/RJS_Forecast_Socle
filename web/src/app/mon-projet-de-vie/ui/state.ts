@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { texteDuSite } from '../../core/rjsf-texte/textes';
-import { RouterLink } from '@angular/router';
+import { BpmRouterLink } from './bpm-router-link';
 import { TextePipe } from '../../core/textes';
 
 /** Erreur affichable (structurellement compatible avec ApiError sans couplage réseau). */
@@ -23,7 +23,7 @@ export function isCycleRefusal(e: ErreurAffichage | null | undefined): boolean {
  */
 @Component({
   selector: 'bpm-cycle-setup',
-  imports: [TextePipe, RouterLink],
+  imports: [TextePipe, BpmRouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bpm-ui.scss',
   template: `

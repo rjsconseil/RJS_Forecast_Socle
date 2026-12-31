@@ -1,7 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { TimeAggregates } from './models';
 
-const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 let localeFormat: 'fr-FR' | 'en-US' = 'fr-FR';
 
 /** Active la locale de formatage des dates/libellés d'absence (`fr` par défaut, `en` sur choix explicite). */
@@ -16,14 +15,14 @@ export function localeFormatActive(): 'fr-FR' | 'en-US' {
 const inconnu = (): string => (localeFormat === 'en-US' ? 'Unknown' : 'Inconnu');
 
 export function hours(value: number | null | undefined): string {
-  return value === null || value === undefined ? (localeFormat === 'en-US' ? 'Not set' : 'Non renseigné') : `${nf.format(value)} h`;
+  return value === null || value === undefined ? (localeFormat === 'en-US' ? 'Not set' : 'Non renseigné') : `${formatNumber(value, 2, 0)} h`;
 }
 
 /** Prévu agrégé : un total incomplet est présenté comme partiel, jamais comme certain. */
 export function plannedTotal(t: TimeAggregates): string {
   if (t.taskCount === 0) return '—';
   if (t.estimatedTaskCount === 0) return 'Non renseigné';
-  const base = `${nf.format(t.plannedHoursKnown)} h`;
+  const base = `${formatNumber(t.plannedHoursKnown, 2, 0)} h`;
   return t.plannedIsPartial ? `${base} (partiel : ${t.estimatedTaskCount}/${t.taskCount} estimées)` : base;
 }
 

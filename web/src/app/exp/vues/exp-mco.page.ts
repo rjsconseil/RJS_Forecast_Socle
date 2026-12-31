@@ -446,8 +446,8 @@ export class ExpMcoPage {
   protected readonly bkpLocation = signal<ExpBackupLocation>('external_disk');
   protected readonly bkpFileName = signal('');
   protected readonly bkpSha = signal('');
-  protected readonly bkpEncrypted = signal(true);
-  protected readonly bkpVerified = signal(true);
+  protected readonly bkpEncrypted = signal(false);
+  protected readonly bkpVerified = signal(false);
 
   protected readonly tiroirSecret = signal(false);
   protected readonly secCategory = signal<ExpSecretCategory>('SOCLE_AUTH_SECRET');

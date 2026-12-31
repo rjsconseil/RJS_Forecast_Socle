@@ -12,6 +12,7 @@ import {
   type SuiteTimelineItem,
   type SuiteTone,
 } from '../../suite-cadre';
+import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type {
   DeliverableDetailData,
@@ -423,6 +424,22 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="evd-cmd">{{ 'libelle.programme.champ.commande' | texte }}</label>
             <input id="evd-cmd" class="prg-input" [value]="preuveCmd()" (input)="preuveCmd.set(inputValue($event))" />
           </div>
+          <div class="prg-field">
+            <label class="prg-field-label" for="evd-type">{{ 'libelle.programme.gouv.preuve-type' | texte }}</label>
+            <select id="evd-type" class="prg-select" (change)="preuveType.set($any(inputValue($event)))">
+              @for (opt of typesPreuve; track opt) {
+                <option [value]="opt" [selected]="opt === preuveType()">{{ opt }}</option>
+              }
+            </select>
+          </div>
+          <div class="prg-field">
+            <label class="prg-field-label" for="evd-result">{{ 'libelle.programme.gouv.preuve-resultat' | texte }}</label>
+            <select id="evd-result" class="prg-select" (change)="preuveResultat.set($any(inputValue($event)))">
+              @for (opt of resultatsPreuve; track opt) {
+                <option [value]="opt" [selected]="opt === preuveResultat()">{{ opt }}</option>
+              }
+            </select>
+          </div>
           <button type="button" class="prg-btn prg-btn-primary" [disabled]="!preuveResume().trim()" (click)="enregistrerPreuve(det.deliverable.id)">
             {{ 'libelle.programme.gouv.ajouter-preuve' | texte }}
           </button>
@@ -447,7 +464,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="rsk-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
             <select id="rsk-cat" class="prg-select" [value]="formRiskCat()" (change)="formRiskCat.set(inputValue($event))">
               @for (opt of categoriesRisque; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt" [selected]="opt === formRiskCat()">{{ opt }}</option>
               }
             </select>
           </div>
@@ -475,7 +492,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
               <label class="prg-field-label" for="gap-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
               <select id="gap-cat" class="prg-select" [value]="formCat()" (change)="formCat.set(inputValue($event))">
                 @for (opt of categoriesLacune; track opt) {
-                  <option [value]="opt">{{ opt }}</option>
+                  <option [value]="opt" [selected]="opt === formCat()">{{ opt }}</option>
                 }
               </select>
             </div>
@@ -484,7 +501,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="gap-sev">{{ 'libelle.programme.col.severite' | texte }}</label>
             <select id="gap-sev" class="prg-select" [value]="formSev()" (change)="formSev.set(inputValue($event))">
               @for (opt of severitesLacune; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt" [selected]="opt === formSev()">{{ opt }}</option>
               }
             </select>
           </div>
@@ -518,7 +535,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="str-nat">{{ 'libelle.programme.champ.nature' | texte }}</label>
             <select id="str-nat" class="prg-select" [value]="formNature()" (change)="formNature.set(inputValue($event))">
               @for (opt of naturesVague; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt" [selected]="opt === formNature()">{{ opt }}</option>
               }
             </select>
           </div>
@@ -527,7 +544,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="prj-wave">{{ 'libelle.programme.champ.vague' | texte }}</label>
             <select id="prj-wave" class="prg-select" [value]="formStreamId()" (change)="formStreamId.set(inputValue($event))">
               @for (w of vaguesDisponibles(); track w.id) {
-                <option [value]="w.id">{{ w.code }} — {{ w.title }}</option>
+                <option [value]="w.id" [selected]="w.id === formStreamId()">{{ w.code }} — {{ w.title }}</option>
               }
             </select>
           </div>
@@ -543,7 +560,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <label class="prg-field-label" for="prj-prio">{{ 'libelle.programme.col.severite' | texte }}</label>
             <select id="prj-prio" class="prg-select" [value]="formPriorite()" (change)="formPriorite.set(inputValue($event))">
               @for (opt of prioritesProjet; track opt) {
-                <option [value]="opt">{{ opt }}</option>
+                <option [value]="opt" [selected]="opt === formPriorite()">{{ opt }}</option>
               }
             </select>
           </div>
@@ -552,6 +569,15 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
             <input id="prj-ref" class="prg-input" [value]="formSource()" (input)="formSource.set(inputValue($event))" />
           </div>
         } @else {
+          <div class="prg-field">
+            <label class="prg-field-label" for="dlv-project">{{ 'libelle.programme.gouv.livrable-projet' | texte }}</label>
+            <select id="dlv-project" class="prg-select" (change)="formProjectId.set(inputValue($event))">
+              <option value="">{{ 'libelle.programme.gouv.choisir-projet' | texte }}</option>
+              @for (p of store.projets(); track p.id) {
+                <option [value]="p.id" [selected]="p.id === formProjectId()">{{ p.code }} — {{ p.title }}</option>
+              }
+            </select>
+          </div>
           <div class="prg-field">
             <label class="prg-field-label" for="dlv-code">{{ 'libelle.programme.champ.code' | texte }}</label>
             <input id="dlv-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
@@ -570,7 +596,7 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
           </div>
         }
         <div class="prg-actions">
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!formTitre().trim()" (click)="validerCreation()">
+          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!formTitre().trim() || (modeCreation() === 'livrable' && !formProjectId())" (click)="validerCreation()">
             {{ 'libelle.commun.enregistrer' | texte }}
           </button>
           <button type="button" class="prg-btn" (click)="creationOuverte.set(false)">
@@ -601,6 +627,11 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   protected readonly preuveResume = signal('');
   protected readonly preuveCmd = signal('');
+  protected readonly typesPreuve = ['test_terrain', 'pr_ci', 'benchmark', 'game_day', 'audit'] as const;
+  protected readonly resultatsPreuve = ['pass', 'partial', 'fail'] as const;
+  protected readonly preuveType = signal<(typeof this.typesPreuve)[number]>('test_terrain');
+  protected readonly preuveResultat = signal<(typeof this.resultatsPreuve)[number]>('pass');
+  protected readonly formProjectId = signal('');
   protected readonly secCode = signal('');
   protected readonly secTitre = signal('');
   protected readonly secExtension = signal(false);
@@ -716,14 +747,12 @@ export class ProgrammeGouvernancePage implements OnInit {
     const open = (this.store.risquesMatrice()?.items ?? []).filter(
       (r) => r.status !== 'clos' && r.probability === prob && r.impact === imp,
     );
-    const level: 'low' | 'med' | 'high' = prob >= 4 && imp >= 4 ? 'high' : prob >= 3 && imp >= 3 ? 'med' : 'low';
-    return { count: open.length, level };
+    return { count: open.length, level: niveauRisque(prob, imp) };
   }
 
   protected toneRisque(r: RiskRow): SuiteTone {
-    if (r.probability >= 4 && r.impact >= 4) return 'danger';
-    if (r.probability >= 3 && r.impact >= 3) return 'warn';
-    return 'info';
+    const niveau = niveauRisque(r.probability, r.impact);
+    return niveau === 'high' ? 'danger' : niveau === 'med' ? 'warn' : 'info';
   }
 
   protected toneMaturite(stage: string): SuiteTone {
@@ -798,10 +827,10 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   protected async enregistrerPreuve(id: string): Promise<void> {
     const ok = await this.store.ajouterPreuve(id, {
-      evidenceType: 'test_terrain',
+      evidenceType: this.preuveType(),
       summary: this.preuveResume().trim(),
       commandOrRef: this.preuveCmd().trim(),
-      result: 'pass',
+      result: this.preuveResultat(),
     });
     if (ok) {
       this.preuveResume.set('');
@@ -856,6 +885,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     this.formDesc.set('');
     this.formSource.set('');
     this.formPdf.set('');
+    this.formProjectId.set('');
     this.formProb.set(3);
     this.formImpact.set(3);
     this.formStreamId.set(this.vaguesDisponibles()[0]?.id ?? '');
@@ -912,10 +942,9 @@ export class ProgrammeGouvernancePage implements OnInit {
       });
       ok = Boolean(created);
     } else {
-      const firstProj = this.store.projets()[0];
-      if (!firstProj) return;
+      if (!this.formProjectId()) return;
       const created = await this.store.creerLivrable({
-        projectId: firstProj.id,
+        projectId: this.formProjectId(),
         code: this.formCode().trim() || 'RJSF-NEW',
         title: this.formTitre().trim(),
         deliverableType: 'document_pdf',

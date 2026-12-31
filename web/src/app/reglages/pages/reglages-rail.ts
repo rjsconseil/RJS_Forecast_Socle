@@ -4,6 +4,8 @@ import { DestroyRef, effect, inject, Injectable, signal, TemplateRef, type Signa
 @Injectable()
 export class ReglagesCadre {
   readonly rail = signal<TemplateRef<unknown> | null>(null);
+  /** Le compte voit la page sans pouvoir la régler : une page éteint alors les écritures de sa colonne d'outils. */
+  readonly lectureSeule = signal(false);
 }
 
 /** À appeler dans le constructeur d'une page : son modèle `#rail` va dans la colonne d'outils, et en sort avec elle. */

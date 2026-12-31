@@ -13,7 +13,7 @@
       <label toolbarActions class="astra-reglements-nombre">
         <span>{{ 'libelle.projets.reglements.cycles-affiches' | texte }}</span>
         <select [value]="nombre()" (change)="choisir(inputValue($event))">
-          @for (n of nombres; track n) { <option [value]="n">{{ 'libelle.projets.reglements.n-derniers-cycles' | texte: { nombre: n } }}</option> }
+          @for (n of nombres; track n) { <option [value]="n" [selected]="n === nombre()">{{ 'libelle.projets.reglements.n-derniers-cycles' | texte: { nombre: n } }}</option> }
         </select>
       </label>
     </rjs-page-toolbar>

@@ -6,6 +6,7 @@ import { texteDuSite } from '../../../core/textes';
 import { PageResult } from '../../../shared/page-toolbar.component';
 import { MpvAcces, creerEcriture, creerLectureTampon, TamponBrouillons } from '../../contrats/connexion';
 import { BpmPageFocus, BPM_CORE_LINKS } from '../../contrats/cycle-reglages';
+import { localDay } from '../../ui/local-day';
 import { inputValue } from '../../../shared/dom-events';
 
 /**
@@ -18,6 +19,7 @@ import { inputValue } from '../../../shared/dom-events';
 @Directive()
 export abstract class MpvCycleReglagesController implements OnInit {
   protected readonly inputValue = inputValue;
+  protected readonly jourLocal = localDay;
   protected readonly coreLinks = inject(BPM_CORE_LINKS);
   private readonly bpmApi = inject(MpvAcces);
   /** Contexte du bandeau commun (user, périmètre, période, date de calcul), en lecture seule. */
@@ -36,6 +38,8 @@ export abstract class MpvCycleReglagesController implements OnInit {
   protected readonly cycleSaved = signal(false);
   protected readonly cycleError = this.enregistrement.erreur;
   private restoredCycle = false;
+  /** Version sur laquelle la saisie a commencé : c'est elle qui révèle un changement fait ailleurs. */
+  private revisionDeSaisie: number | null = null;
 
   protected readonly multiFrequencies = computed(() => {
     const f = this.dash()?.cycle?.availableFrequencies;
@@ -53,12 +57,13 @@ export abstract class MpvCycleReglagesController implements OnInit {
 
   constructor() {
     inject(TamponBrouillons).connect('mpv-cycle-reglages', () => ({
-      cycle: this.cycleDirty() ? { anchor: this.cAnchor(), start: this.cStart(), frequency: this.cFrequency() } : null,
+      cycle: this.cycleDirty() ? { anchor: this.cAnchor(), start: this.cStart(), frequency: this.cFrequency(), revision: this.revisionDeSaisie } : null,
     }), draft => {
       if (draft.cycle) {
         this.cAnchor.set(draft.cycle.anchor);
         this.cStart.set(draft.cycle.start);
         if (draft.cycle.frequency) this.cFrequency.set(draft.cycle.frequency as CycleFrequency);
+        this.revisionDeSaisie = draft.cycle.revision ?? null;
         this.restoredCycle = true;
       }
     }, inject(DestroyRef));
@@ -117,6 +122,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
   }
 
   private fillCycle(d: BpmDashboard) {
+    this.revisionDeSaisie = d.cycle?.revision ?? null;
     this.cAnchor.set(d.cycle?.anchorDay != null ? String(d.cycle.anchorDay) : '');
     this.cStart.set(d.cycle?.startDate ?? '');
     this.cFrequency.set(d.cycle?.frequency ?? 'monthly');
@@ -149,7 +155,7 @@ export abstract class MpvCycleReglagesController implements OnInit {
     }
     const freqPayload = this.multiFrequencies() ? { frequency: this.cFrequency() } : {};
     await this.enregistrement.lancer(async () => {
-      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, ...freqPayload, expectedRevision: d.cycle!.revision });
+      const next = await this.bpmApi.configureCycle({ anchorDay, startDate: this.cStart() || null, ...freqPayload, expectedRevision: this.revisionDeSaisie ?? d.cycle!.revision });
       this.dash.set(next);
       this.fillCycle(next);
       this.cycleSaved.set(true);

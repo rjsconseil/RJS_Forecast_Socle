@@ -17,7 +17,7 @@
           <select [id]="idPrefix()" required [value]="selectedProfile()" (change)="selectedProfile.set(inputValue($event))">
             <option value="">{{ 'libelle.navigation.profil.choisir-un-profil' | texte }}</option>
             @for (profile of profiles(); track profile.id) {
-              <option [value]="profile.id">{{ profile.label }} · {{ profile.userTypeLabel }}</option>
+              <option [value]="profile.id" [selected]="profile.id === selectedProfile()">{{ profile.label }} · {{ profile.userTypeLabel }}</option>
             }
           </select>
           <button type="submit" class="astra-btn primary" [disabled]="!selectedProfile()">{{ 'libelle.navigation.profil.acceder-a-mon-espace' | texte }} <span data-astra-icon="continuer" aria-hidden="true"></span></button>

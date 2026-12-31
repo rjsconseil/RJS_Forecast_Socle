@@ -518,6 +518,7 @@ export function enrichirLignesImport(brutes, operationsExistantes, {
       doublonProbableOperationId: probable?.id ?? null,
       doublonEcartJours: probable?.ecart ?? null,
       selectionnee: !estDoublon,
+      ...(l.malgreDoublon === true ? { malgreDoublon: true } : {}),
     });
   }
 

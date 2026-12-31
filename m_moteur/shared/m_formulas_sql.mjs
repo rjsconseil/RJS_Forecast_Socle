@@ -20,7 +20,8 @@ const FONCTIONS = {
   arrondiSup: ([x]) => `ceil(${num(x)})`,
   arrondiInf: ([x]) => `floor(${num(x)})`,
   inconnu: () => 'NULL::numeric',
-  puissance: ([x, n]) => `power(${num(x)}, ${n})`,
+  // Une puissance impossible (0 à un exposant négatif, nombre négatif à un exposant non entier) est inconnue, pas une panne.
+  puissance: ([x, n]) => `(CASE WHEN (${num(x)} = 0 AND ${num(n)} < 0) OR (${num(x)} < 0 AND ${num(n)} <> trunc(${num(n)})) THEN NULL ELSE power(${num(x)}, ${num(n)}) END)`,
   pourcentage: ([p, t]) => `(${num(p)} / NULLIF(${num(t)}, 0) * 100)`,
   si: ([c, a, b]) => `(CASE WHEN (${c}) IS NULL THEN NULL WHEN (${c}) <> 0 THEN ${num(a)} ELSE ${num(b)} END)`,
   siInconnu: ([v, d]) => `COALESCE(${num(v)}, ${num(d)})`,

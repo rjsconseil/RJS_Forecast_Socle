@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { toApiError } from '../core/api-error';
 
 const DB_NAME = 'rjs-forecast-chub-offline';
@@ -13,7 +13,12 @@ export interface MutationHorsLigne {
   contexte: Record<string, unknown>;
   enqueuedAt: number;
   tentatives: number;
+  /** Le profil qui a fait la saisie : elle ne repart que sous ce profil. */
+  utilisateur: string | null;
 }
+
+/** Refus passagers : session à rouvrir, délai dépassé, trop de demandes. L'écriture reste en file. */
+const STATUTS_PASSAGERS: ReadonlySet<number> = new Set([401, 408, 425, 429]);
 
 /**
  * File d'attente hors-ligne résiliente pour les mutations CHUB idempotentes (`requestKey`).
@@ -25,13 +30,21 @@ export class ChubFileHorsLigneService {
   private readonly memoire = new Map<string, MutationHorsLigne>();
   private dbPromise: Promise<IDBDatabase | null> | null = null;
 
-  /** Nombre de mutations en attente de synchronisation. */
-  readonly enAttente = signal(0);
+  private readonly file = signal<readonly MutationHorsLigne[]>([]);
+  private profil: () => string | null = () => null;
+  /** Nombre de mutations du profil ouvert en attente de synchronisation. */
+  readonly enAttente = computed(() => { const profil = this.profil(); return this.file().filter((m) => (m.utilisateur ?? null) === profil).length; });
   /** Vrai pendant la synchronisation FIFO vers le serveur CHUB. */
   readonly rejeuEnCours = signal(false);
 
   constructor() {
     void this.rafraichirCompteur();
+  }
+
+  /** Branché par le contexte du site : la file suit le profil ouvert. */
+  suivreProfil(profil: () => string | null): void {
+    this.profil = profil;
+    this.file.update((file) => [...file]);
   }
 
   private ouvrirBase(): Promise<IDBDatabase | null> {
@@ -54,27 +67,30 @@ export class ChubFileHorsLigneService {
   }
 
   async rafraichirCompteur(): Promise<number> {
-    const liste = await this.lister();
-    this.enAttente.set(liste.length);
-    return liste.length;
+    this.file.set(await this.lister());
+    return this.enAttente();
+  }
+
+  /** Les lignes de la base et celles qu'elle n'a pas pu garder, de la plus ancienne à la plus récente. */
+  private dansLOrdre(lignes: readonly MutationHorsLigne[]): MutationHorsLigne[] {
+    return [...new Map([...lignes, ...this.memoire.values()].map((m) => [m.id, m])).values()].sort((a, b) => a.enqueuedAt - b.enqueuedAt);
   }
 
   async lister(): Promise<MutationHorsLigne[]> {
     const db = await this.ouvrirBase();
     if (!db) {
-      return [...this.memoire.values()].sort((a, b) => a.enqueuedAt - b.enqueuedAt);
+      return this.dansLOrdre([]);
     }
     return new Promise<MutationHorsLigne[]>((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const req = tx.objectStore(STORE_NAME).getAll();
         req.onsuccess = () => {
-          const rows = (req.result as MutationHorsLigne[]) ?? [];
-          resolve(rows.sort((a, b) => a.enqueuedAt - b.enqueuedAt));
+          resolve(this.dansLOrdre((req.result as MutationHorsLigne[]) ?? []));
         };
-        req.onerror = () => resolve([...this.memoire.values()].sort((a, b) => a.enqueuedAt - b.enqueuedAt));
+        req.onerror = () => resolve(this.dansLOrdre([]));
       } catch {
-        resolve([...this.memoire.values()].sort((a, b) => a.enqueuedAt - b.enqueuedAt));
+        resolve(this.dansLOrdre([]));
       }
     });
   }
@@ -94,11 +110,12 @@ export class ChubFileHorsLigneService {
       contexte: { ...(item.contexte ?? {}), requestKey },
       enqueuedAt: Date.now(),
       tentatives: 0,
+      utilisateur: this.profil(),
     };
     const db = await this.ouvrirBase();
     if (!db) {
       this.memoire.set(entree.id, entree);
-      this.enAttente.set(this.memoire.size);
+      await this.rafraichirCompteur();
       return entree;
     }
     await new Promise<void>((resolve) => {
@@ -123,7 +140,7 @@ export class ChubFileHorsLigneService {
     this.memoire.delete(id);
     const db = await this.ouvrirBase();
     if (!db) {
-      this.enAttente.set(this.memoire.size);
+      await this.rafraichirCompteur();
       return;
     }
     await new Promise<void>((resolve) => {
@@ -143,7 +160,7 @@ export class ChubFileHorsLigneService {
     this.memoire.clear();
     const db = await this.ouvrirBase();
     if (!db) {
-      this.enAttente.set(0);
+      this.file.set([]);
       return;
     }
     await new Promise<void>((resolve) => {
@@ -156,14 +173,15 @@ export class ChubFileHorsLigneService {
         resolve();
       }
     });
-    this.enAttente.set(0);
+    this.file.set([]);
   }
 
   /**
    * Rejoue les mutations en attente dans l'ordre FIFO.
    * - Succès : retire la mutation de la file.
+   * - Les saisies d'un autre profil restent en file jusqu'à ce qu'il soit rouvert.
    * - Erreur permanente 4xx (validation, conflit) : retire la mutation (inutile de rejouer).
-   * - Erreur réseau / 5xx : interrompt le rejeu en conservant le reste de la file.
+   * - Erreur réseau / 5xx, session fermée, trop de demandes : interrompt le rejeu en conservant le reste de la file.
    */
   async rejouer(
     expediteur: (item: MutationHorsLigne) => Promise<unknown>,
@@ -175,15 +193,18 @@ export class ChubFileHorsLigneService {
     let synchronisees = 0;
     let ecartees = 0;
     try {
-      const file = await this.lister();
+      const profil = this.profil();
+      const file = (await this.lister()).filter((m) => (m.utilisateur ?? null) === profil);
       for (const item of file) {
+        // Le profil a changé pendant l'envoi : la suite attendra son retour.
+        if (this.profil() !== profil) break;
         try {
           await expediteur(item);
           await this.retirer(item.id);
           synchronisees += 1;
         } catch (err) {
           const apiErr = toApiError(err);
-          if (!apiErr.isNetwork && apiErr.status >= 400 && apiErr.status < 500) {
+          if (!apiErr.isNetwork && apiErr.status >= 400 && apiErr.status < 500 && !STATUTS_PASSAGERS.has(apiErr.status)) {
             await this.retirer(item.id);
             ecartees += 1;
           } else {

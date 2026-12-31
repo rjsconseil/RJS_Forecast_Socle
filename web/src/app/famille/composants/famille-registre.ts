@@ -44,7 +44,7 @@ export class FamilleRegistre {
   /** Les groupes ouverts appartiennent à la page, pour que « Tout déplier » agisse sur eux. */
   readonly replis = input.required<Replis>();
   readonly expliquer = output<string>();
-  private readonly aujourdhui = jourLocal();
+  private get aujourdhui(): string { return jourLocal(); }
   protected readonly parJour = computed(() => this.groupes().some((g) => g.axe === 'date'));
   /** Combien de pages de vingt lignes : pour les jours pris ensemble, et pour chaque groupe. Changer de liste revient à la première. */
   protected readonly pages = linkedSignal<string, number>({ source: () => this.groupes().map((g) => g.id).join(), computation: () => 1 });

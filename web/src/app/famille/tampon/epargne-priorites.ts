@@ -17,7 +17,7 @@ const objectifs = (o?: Objectif): Pick<PrioriteDePage, 'lien' | 'requete'> => ({
 /** Un cycle terminé qui attend d'être clos : ce que la clôture ferait à l'épargne. */
 export const prioriteDuCycleAClore = (c: CycleAClore): PrioriteDePage => ({
   ton: 'attente', titre: invitationAClore(c), lien: familleUrl('cloture'), requete: { cycle: c.cle },
-  detail: t(c.soldeRealiseCents < 0 ? 'libelle.famille.priorite.cloture-prend' : 'libelle.famille.priorite.cloture-verse', { montant: c.soldeRealiseCents }),
+  detail: t(c.soldeRealiseCents < 0 ? 'libelle.famille.priorite.cloture-prend' : 'libelle.famille.priorite.cloture-verse', { montant: Math.abs(c.soldeRealiseCents) }),
 });
 
 /** Le prochain objectif à se remplir, avec son mois. */
@@ -75,7 +75,7 @@ export function prioriteDeLaCloture(d: LectureCloture): PrioriteDeLaCloture {
   if (d.cycle.clos && !autre) return { ton: 'succes', titre: t('libelle.famille.priorite.cloture-a-jour'), detail: t('libelle.famille.priorite.cloture-a-jour.detail') };
   if (d.cycle.clos && autre) return { ton: 'attente', titre: t('libelle.famille.priorite.cloture-autre', { mois: moisSeul(autre.cle) }), detail: '', lien: familleUrl('cloture'), requete: { cycle: autre.cle } };
   if (avant) return { ton: 'attente', titre: t('libelle.famille.priorite.cloture-avant', { mois: moisSeul(avant.cle) }), detail: t('libelle.famille.priorite.cloture-avant.detail'), lien: familleUrl('cloture'), requete: { cycle: avant.cle } };
-  if (d.pret) return { ton: 'succes', titre: t('libelle.famille.priorite.cloture-prete', { mois: moisDuCycle(d.cycle.cle) }), detail: t(d.resultatCents < 0 ? 'libelle.famille.priorite.cloture-prend' : 'libelle.famille.priorite.cloture-verse', { montant: d.resultatCents }), geste: 'clore', action: t('libelle.famille.cloture.inviter-pret', { mois }) };
+  if (d.pret) return { ton: 'succes', titre: t('libelle.famille.priorite.cloture-prete', { mois: moisDuCycle(d.cycle.cle) }), detail: t(d.resultatCents < 0 ? 'libelle.famille.priorite.cloture-prend' : 'libelle.famille.priorite.cloture-verse', { montant: Math.abs(d.resultatCents) }), geste: 'clore', action: t('libelle.famille.cloture.inviter-pret', { mois }) };
   const [point] = d.points;
   if (point && (d.cycle.phase === 'passe' || point.retard)) {
     return { ton: 'attente', titre: point.libelle, detail: t('libelle.famille.priorite.cloture-point', { montant: point.montantCents, jour: point.datePrevue, mois }), geste: 'regler', action: t('libelle.famille.action.regler') };

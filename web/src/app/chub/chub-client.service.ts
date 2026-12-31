@@ -1,7 +1,8 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 import { ApiError, newRequestKey, toApiError } from '../core/api-error';
+import { texteDuSite } from '../core/rjsf-texte/textes';
 import { ChubFileHorsLigneService } from './chub-file-hors-ligne.service';
 
 /** Écriture qui ne change pas les données lues (lecture, aperçu, préférences déjà appliquées) : n'avance pas DataChanges. */
@@ -221,6 +222,9 @@ export class ChubClient {
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
     const effetConnu = this.effetsConnus.get(demande);
     const silent = options?.silent ?? (effetConnu === 'lecture' || effetConnu === 'apercu' || estDemandeSansEcriture(demande));
+    // Une lecture partie avant une écriture montrerait l'état d'avant : on ne la partage plus.
+    const oublierLesLectures = () => { if (!silent) this.lecturesEnVol.clear(); };
+    oublierLesLectures();
     const httpOptions = { headers: CHUB_ENTETES, ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}) };
     try {
       const res = await firstValueFrom(
@@ -232,7 +236,7 @@ export class ChubClient {
             ...(cleanContexte ? { contexte: cleanContexte } : {}),
           },
           httpOptions,
-        ),
+        ).pipe(tap(oublierLesLectures)),
       );
       if (res?.effet) this.effetsConnus.set(demande, res.effet);
       if (this.indisponible()) {
@@ -301,6 +305,7 @@ export class ChubClient {
       const eligible = Boolean(ctx?.requestKey) && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
       if (apiErr.isNetwork && eligible) {
         await this.fileHorsLigne.enfiler({ demande, entree, contexte: ctx });
+        throw new ApiError(0, { code: 'NETWORK', action: null, message: texteDuSite('libelle.site.app.saisie-gardee-hors-ligne') });
       }
       throw err;
     });

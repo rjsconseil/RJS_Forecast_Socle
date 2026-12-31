@@ -106,7 +106,7 @@ import type { SuiteOpsEventDraft } from './suite-cadre.types';
             <label class="suite-ops-label" for="ops-ev-cat">{{ categoryLabel() }}</label>
             <select id="ops-ev-cat" class="suite-ops-select" [value]="categorie()" (change)="categorie.set(asCategorie(inputValue($event)))">
               @for (c of categories; track c) {
-                <option [value]="c">{{ c }}</option>
+                <option [value]="c" [selected]="c === categorie()">{{ c }}</option>
               }
             </select>
           </div>
@@ -114,7 +114,7 @@ import type { SuiteOpsEventDraft } from './suite-cadre.types';
             <label class="suite-ops-label" for="ops-ev-sev">{{ severityLabel() }}</label>
             <select id="ops-ev-sev" class="suite-ops-select" [value]="severite()" (change)="severite.set(asSeverite(inputValue($event)))">
               @for (s of severites; track s) {
-                <option [value]="s">{{ s }}</option>
+                <option [value]="s" [selected]="s === severite()">{{ s }}</option>
               }
             </select>
           </div>
@@ -215,6 +215,10 @@ export class SuiteOpsReportButtonComponent {
       description: this.description().trim(),
       cleDeduplication: this.cleDeduplication().trim(),
     });
+  }
+
+  /** L'application le ferme quand l'envoi a réussi : un refus garde la saisie. */
+  fermer(): void {
     this.drawerOpen.set(false);
   }
 }

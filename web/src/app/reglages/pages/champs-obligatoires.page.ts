@@ -10,7 +10,7 @@ import {
 } from '../../core/champs-obligatoires';
 import { TextePipe } from '../../core/textes';
 import { inputChecked, inputValue } from '../../shared/dom-events';
-import { confierRail } from './reglages-rail';
+import { confierRail, ReglagesCadre } from './reglages-rail';
 
 const plie = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -122,7 +122,7 @@ export function choixAvec(choix: ChoixDesChamps, formulaire: string, champ: stri
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
         <p>{{ 'libelle.astra.obligatoires.enregistre-aussitot' | texte }}</p>
-        @if (k.choisis) { <button type="button" class="btn btn-secondary" [disabled]="occupe()" (click)="toutRendreFacultatif()">{{ 'libelle.astra.obligatoires.tout-rendre-facultatif' | texte }}</button> }
+        @if (k.choisis) { <button type="button" class="btn btn-secondary" [disabled]="occupe() || lectureSeule()" (click)="toutRendreFacultatif()">{{ 'libelle.astra.obligatoires.tout-rendre-facultatif' | texte }}</button> }
       </section>
       <section class="astra-mod" data-mod="refine">
         <h2 class="astra-rail-title">{{ 'libelle.astra.calculs.affiner' | texte }}</h2>
@@ -139,6 +139,8 @@ export class ReglagesChampsObligatoiresPage implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
   protected readonly occupe = signal(false);
+  /** Lecture seule : chercher et exporter restent possibles, pas écrire. */
+  protected readonly lectureSeule = inject(ReglagesCadre, { optional: true })?.lectureSeule ?? signal(false);
   protected readonly recherche = signal('');
   protected readonly chiffres = computed(() => chiffresDesObligatoires(this.donnees()));
   protected readonly filtres = computed(() => formulairesFiltres(this.donnees()?.formulaires ?? [], this.recherche()));

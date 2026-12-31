@@ -53,7 +53,7 @@
     <section class="bc-hero" data-bpm-frame="form" data-ui-pattern="panel" aria-labelledby="bc-cycle-title">
       <header class="bc-hero-head">
         <div>
-          <p class="bc-kicker">{{ 'libelle.budget.parametres.cycle-budgetaire-mensuel' | texte }}</p>
+          <p class="bc-kicker">{{ (d.cycle?.frequency ?? 'monthly') === 'monthly' ? ('libelle.budget.parametres.cycle-budgetaire-mensuel' | texte) : frequencyLabel(d.cycle!.frequency!) }}</p>
           <h2 id="bc-cycle-title">{{ (d.cycle?.state === 'active' ? 'libelle.mpv.cloturer.reglages.cycle-actif' : 'libelle.parcours.demarrage.cycle-a-configurer') | texte }}</h2>
           <p class="bc-subtitle">{{ 'libelle.budget.parametres.chaque-periode-commence-le-jour-d-ancrag' | texte }}</p>
         </div>
@@ -104,7 +104,7 @@
                 <span>{{ 'libelle.mpv.cloturer.reglages.cadence' | texte }}</span>
                 <select id="mpv-cycle-frequency" [value]="cFrequency()" (change)="cFrequency.set($any(inputValue($event)))" [disabled]="!!closures().length || cycleSaving()">
                   @for (freq of freqs; track freq) {
-                    <option [value]="freq">{{ frequencyLabel(freq) }}</option>
+                    <option [value]="freq" [selected]="freq === cFrequency()">{{ frequencyLabel(freq) }}</option>
                   }
                 </select>
               </label>
@@ -160,7 +160,7 @@
                     @if (c.calculation.explanation) {
                       <small>= {{ c.calculation.explanation }}</small>
                     }
-                    <small>{{ 'libelle.mpv.cloturer.reglages.formule-revision' | texte: { parametre: c.calculation.parameter.key, revision: c.calculation.parameter.revision ?? '—', origine: c.calculation.parameter.origin, date: c.createdAt.slice(0, 10) } }}</small>
+                    <small>{{ 'libelle.mpv.cloturer.reglages.formule-revision' | texte: { parametre: c.calculation.parameter.key, revision: c.calculation.parameter.revision ?? '—', origine: c.calculation.parameter.origin, date: jourLocal(c.createdAt) } }}</small>
                   </td>
                   <td>
                     <span class="bc-state" data-state="closed">{{ 'libelle.mpv.cloturer.reglages.budget-remis-a' | texte: { montant: c.budgetBalanceAfterCents } }}</span>

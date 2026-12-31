@@ -78,43 +78,57 @@ export class FinancerRelais {
     return regle.choiceLabels?.[cle] ?? cle;
   }
 
+  /** Rang de la fiche demandée : la réponse d'une fiche quittée n'écrase pas celle qu'on regarde. */
+  private demandeDetail = 0;
+
   fermerDetail(): void {
+    this.demandeDetail++;
     this._detail.set(null);
     this._apercuAbandon.set(null);
   }
 
   async lire(): Promise<void> {
     this._erreur.set(null);
-    try {
-      const [moteur, { enveloppes }, regles] = await Promise.all([
-        this.acces.moteur(),
-        this.acces.enveloppes(),
-        this.acces.regles ? this.acces.regles() : Promise.resolve(null),
-      ]);
-      this._moteur.set(moteur);
-      this._enveloppes.set(enveloppes);
-      this._regles.set(regles);
-    } catch (err) {
-      this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
-    }
+    // Chaque lecture compte pour elle-même : une panne de la description du moteur ne cache pas les enveloppes.
+    const [moteur, enveloppes, regles] = await Promise.allSettled([
+      this.acces.moteur(),
+      this.acces.enveloppes(),
+      this.acces.regles ? this.acces.regles() : Promise.resolve(null),
+    ]);
+    if (moteur.status === 'fulfilled') this._moteur.set(moteur.value);
+    if (enveloppes.status === 'fulfilled') this._enveloppes.set(enveloppes.value.enveloppes);
+    if (regles.status === 'fulfilled') this._regles.set(regles.value);
+    const panne = [enveloppes, moteur, regles].find((r) => r.status === 'rejected');
+    if (panne) this._erreur.set(traduireErreurTampon(panne.reason).messageUtilisateur);
+  }
+
+  /** « Relire » : la liste, et la fiche ouverte. */
+  async relire(): Promise<void> {
+    const ouverte = this._detail()?.envelope.id;
+    await this.lire();
+    if (ouverte && this._detail()?.envelope.id === ouverte) await this.ouvrirDetail(ouverte);
   }
 
   async ouvrirDetail(id: string): Promise<void> {
     this._erreur.set(null);
     this._apercuAbandon.set(null);
+    const demande = ++this.demandeDetail;
     try {
-      this._detail.set(await this.acces.enveloppe(id));
+      const detail = await this.acces.enveloppe(id);
+      if (demande === this.demandeDetail) this._detail.set(detail);
     } catch (err) {
-      this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
+      if (demande === this.demandeDetail) this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
     }
   }
 
   async simulerAbandon(id: string): Promise<void> {
     this._erreur.set(null);
+    const demande = this.demandeDetail;
     try {
-      this._apercuAbandon.set(await this.acces.apercuAbandon(id));
+      const apercu = await this.acces.apercuAbandon(id);
+      if (demande === this.demandeDetail) this._apercuAbandon.set(apercu);
     } catch (err) {
-      this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
+      if (demande === this.demandeDetail) this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
     }
   }
 
@@ -128,8 +142,8 @@ export class FinancerRelais {
     this._actionEnCours.set(cleAction);
     try {
       await action();
-      if (enveloppeId) await this.ouvrirDetail(enveloppeId);
       await this.lire();
+      if (enveloppeId && this._detail()?.envelope.id === enveloppeId) await this.ouvrirDetail(enveloppeId);
     } catch (err) {
       this._erreur.set(traduireErreurTampon(err).messageUtilisateur);
     } finally {

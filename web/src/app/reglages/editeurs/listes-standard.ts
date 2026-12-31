@@ -165,7 +165,8 @@ export class ListesStandardSettings implements OnInit {
     void this.load();
   }
 
-  private async load() {
+  /** `garder` : relit ce qui est enregistré sans toucher à la saisie en cours. */
+  private async load(garder = false) {
     try {
       const [postes, indispensables, centres] = await Promise.all([
         this.api.adminParameter(POSTES_PARAMETER),
@@ -175,8 +176,10 @@ export class ListesStandardSettings implements OnInit {
       this.params.set({ [POSTES_PARAMETER]: postes, [INDISPENSABLES_PARAMETER]: indispensables });
       this.savedPostes.set(structuredClone(postes.value as PosteStandard[]));
       this.savedEssentials.set([...(indispensables.value as string[])]);
-      this.postes.set(structuredClone(postes.value as PosteStandard[]));
-      this.essentials.set([...(indispensables.value as string[])]);
+      if (!garder) {
+        this.postes.set(structuredClone(postes.value as PosteStandard[]));
+        this.essentials.set([...(indispensables.value as string[])]);
+      }
       this.personnels.set(centres.filter((c) => !c.standard));
       this.loaded.set(true);
     } catch (e) {
@@ -223,8 +226,8 @@ export class ListesStandardSettings implements OnInit {
       this.info.set('Enregistré pour tout le site.');
       this.saved.emit();
     } catch (e) {
+      await this.load(true).catch(() => undefined);
       this.error.set(toApiError(e).message);
-      await this.load().catch(() => undefined);
     } finally {
       this.busy.set(false);
     }

@@ -33,7 +33,7 @@ export interface Deplacement<T> { objet: T; statut: string }
                   @if (cibles.length) { <span class="grip" cdkDragHandle aria-hidden="true" [title]="'libelle.commun.glisser-pour-changer-de-statut' | texte">⠿</span> }
                   <ng-container [ngTemplateOutlet]="carte()" [ngTemplateOutletContext]="{ $implicit: o }" />
                   @if (cibles.length) {
-                    <select class="fam-deplacer" [name]="'statut-' + o.id" [attr.aria-label]="'libelle.famille.statuts.deplacer' | texte: { titre: o.titre }" (change)="deplace.emit({ objet: o, statut: $any($event.target).value })">
+                    <select class="fam-deplacer" [name]="'statut-' + o.id" [attr.aria-label]="'libelle.famille.statuts.deplacer' | texte: { titre: o.titre }" (change)="deplace.emit({ objet: o, statut: $any($event.target).value }); $any($event.target).selectedIndex = 0">
                       <option [value]="o.statut" selected>{{ 'libelle.calendrier.taches.deplacer-vers' | texte }}</option>
                       @for (s of cibles; track s) { <option [value]="s">{{ s | familleCode: liste() }}</option> }
                     </select>

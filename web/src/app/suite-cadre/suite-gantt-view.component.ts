@@ -211,7 +211,8 @@ export class SuiteGanttViewComponent {
     if (!b) return [];
     return this.items().map((item) => {
       const s = toEpochDay(item.startDate);
-      const e = Math.max(s + 1, toEpochDay(item.endDate));
+      // Le dernier jour est travaillé : la barre va jusqu'à sa fin.
+      const e = Math.max(s, toEpochDay(item.endDate)) + 1;
       const leftPct = Math.max(0, Math.min(95, ((s - b.minD) / b.span) * 100));
       const widthPct = Math.max(4, Math.min(100 - leftPct, ((e - s) / b.span) * 100));
       return { item, leftPct, widthPct };

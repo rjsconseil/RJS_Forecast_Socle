@@ -177,14 +177,18 @@ export class ReglagesCalculsPage implements OnInit {
     return c.parameter?.origin === 'administration' || c.label !== c.defaultLabel;
   }
 
+  /** Numéro de la dernière lecture demandée : une réponse plus ancienne est ignorée. */
+  private lecture = 0;
   protected readonly reload = async () => {
+    const n = ++this.lecture;
     try {
       const d = await this.api.calculsDeBase(this.periodKey());
+      if (n !== this.lecture) return;
       this.data.set(d);
       if (!this.periodKey() && d.period) this.periodKey.set(d.period.key);
       this.error.set(null);
     } catch (e) {
-      this.error.set('Les calculs n’ont pas pu être lus : ' + toApiError(e).message);
+      if (n === this.lecture) this.error.set('Les calculs n’ont pas pu être lus : ' + toApiError(e).message);
     }
   };
 

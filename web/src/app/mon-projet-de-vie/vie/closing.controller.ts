@@ -134,7 +134,8 @@ export class BpmClosingController {
 
   // ---------- dernier passage ----------
   readonly baseline = signal<(ChecksBaseline & { open: string[] }) | null>(null);
-  private baselineRead = false;
+  /** Cycle dont le repère a été lu : un nouveau cycle ne se compare pas au précédent. */
+  private baselineKey: string | null = null;
   private readonly visitKey = computed(() => {
     const key = this.j()?.period?.key;
     return key ? `bpm.closing.visit.${this.ctx.userId() ?? 'anonyme'}.${key}` : null;
@@ -204,9 +205,10 @@ export class BpmClosingController {
     effect(() => {
       const j = this.j();
       if (!j?.period) return;
-      if (!this.baselineRead) {
-        this.baselineRead = true;
-        const key = untracked(this.visitKey);
+      const key = untracked(this.visitKey);
+      if (key !== this.baselineKey) {
+        this.baselineKey = key;
+        untracked(() => this.baseline.set(null));
         try {
           const raw = key ? sessionStorage.getItem(key) : null;
           if (raw) untracked(() => this.baseline.set(JSON.parse(raw)));

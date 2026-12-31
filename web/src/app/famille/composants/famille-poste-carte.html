@@ -24,7 +24,7 @@
       @if (lignes.vue().donnees; as e) {
         <famille-mouvements [mouvements]="e.causes" [gestes]="gestes()" sans="poste" />
         <button type="button" class="fam-lien" (click)="expliquer.emit()">{{ 'libelle.famille.mouvement.comprendre-ce-poste' | texte }}</button>
-      } @else { <p class="fam-note" role="status">{{ 'libelle.commun.chargement' | texte }}</p> }
+      } @else { <famille-lecture [vue]="lignes.vue()" (reprendre)="lignes.rafraichir()" /> }
     </div>
   }
 } @else { <p class="fam-poste-phrase">{{ etat().phrase | texte }}</p> }

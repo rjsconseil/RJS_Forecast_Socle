@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TextePipe } from '../../core/textes';
 import { inputValue } from '../../shared/dom-events';
@@ -258,7 +258,7 @@ interface LigneDraft {
     </section>
   `,
 })
-export class ForgeFormulairePage implements OnInit {
+export class ForgeFormulairePage {
   protected readonly store = inject(ForgeStore);
   private readonly route = inject(ActivatedRoute);
 
@@ -276,12 +276,17 @@ export class ForgeFormulairePage implements OnInit {
 
   protected readonly val = inputValue;
 
-  ngOnInit(): void {
+  constructor() {
     const param = this.route.snapshot.paramMap.get('code');
     this.codeParam.set(param);
-    if (param) {
-      const app = this.store.trouverApplication(param);
-      if (app) {
+    if (!param) return;
+    // Ouverte par son adresse, la page attend la liste des applications ; elle remplit le formulaire une seule fois.
+    const remplissage = effect(() => {
+      this.store.applications();
+      const app = untracked(() => this.store.trouverApplication(param));
+      if (!app) return;
+      remplissage.destroy();
+      untracked(() => {
         this.code.set(app.code);
         this.nom.set(app.nom);
         this.description.set(app.description);
@@ -295,8 +300,8 @@ export class ForgeFormulairePage implements OnInit {
             transverses: [...l.transverses],
           })));
         }
-      }
-    }
+      });
+    });
   }
 
   ajouterLigne(): void {

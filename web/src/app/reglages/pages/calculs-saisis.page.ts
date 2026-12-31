@@ -1,3 +1,4 @@
+import { dateEnClair } from '../../core/format';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, toApiError } from '../../core/api.service';
@@ -141,8 +142,8 @@ export function chiffresDesSaisies(s: ChampsSaisis | null, regles: number) {
                                 <small>{{ 'libelle.astra.calculs-saisis.corrections-passees' | texte }}</small>
                                 <ul class="astra-saisie-corrections">
                                   @for (x of u.corrections; track x.at) {
-                                    @if (f.type === 'money') { <li>{{ 'libelle.astra.calculs-saisis.correction-euros' | texte: { date: x.at.slice(0, 10), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
-                                    @else { <li>{{ 'libelle.astra.calculs-saisis.correction-date' | texte: { date: x.at.slice(0, 10), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
+                                    @if (f.type === 'money') { <li>{{ 'libelle.astra.calculs-saisis.correction-euros' | texte: { date: jour(x.at), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
+                                    @else { <li>{{ 'libelle.astra.calculs-saisis.correction-date' | texte: { date: jour(x.at), ancienne: x.ancienne ?? '', nouvelle: x.nouvelle ?? '', motif: x.motif, par: x.by?.label ?? x.by?.id ?? '' } }}</li> }
                                   }
                                 </ul>
                               }
@@ -190,6 +191,8 @@ export function chiffresDesSaisies(s: ChampsSaisis | null, regles: number) {
 })
 export class ReglagesCalculsSaisisPage implements OnInit {
   protected readonly inputValue = inputValue;
+  /** Jour d'une correction, à l'heure locale et au format du site. */
+  protected readonly jour = (at: string) => dateEnClair(at, 'jourMoisAnnee', { local: true });
   private readonly api = inject(Api);
   private readonly figureLabels = inject(FigureLabels);
   protected readonly saisies = signal<ChampsSaisis | null>(null);

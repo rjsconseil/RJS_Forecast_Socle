@@ -16,7 +16,7 @@ import { FamilleVisage } from './famille-visage';
     @let ton = t.type === 'tache' ? 'attente' : null;
     @if (t.responsableId) { <famille-visage [membre]="t.responsableId" [sinon]="t.responsable" [nom]="true" /> }
     @else if (t.modifiable && actif() && (ton || toujours())) {
-      <select class="fam-deplacer" [attr.data-ton]="ton" [name]="'qui-' + t.id" [attr.aria-label]="'libelle.famille.tache.confier' | texte: { titre: t.titre }" (change)="gestes.confier(t, $any($event.target).value)">
+      <select class="fam-deplacer" [attr.data-ton]="ton" [name]="'qui-' + t.id" [attr.aria-label]="'libelle.famille.tache.confier' | texte: { titre: t.titre }" (change)="gestes.confier(t, $any($event.target).value); $any($event.target).selectedIndex = 0">
         <option value="" selected>{{ 'libelle.famille.tache.qui' | texte }}</option>
         @for (m of equipe(); track m.id) { <option [value]="m.id">{{ m.nom }}</option> }
       </select>

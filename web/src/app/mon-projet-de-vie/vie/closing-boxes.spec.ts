@@ -18,7 +18,9 @@ describe('chiffres clés de la clôture', () => {
   it('étapes : la couleur suit le nombre de points en retard, et vire au rouge en clôture', () => {
     const j = journey({ criteria: [{ key: 'charges', state: 'todo', done: 1, total: 5 }] as ClosingJourney['criteria'] });
     const late = [point('charges', 'late'), point('charges', 'due'), point('charges', 'late'), point('income', 'late')];
-    expect(pathColumns(j, late, false)[0]).toEqual({ label: 'Charges réglées', value: '1 / 5', tone: 'n3', sub: '3 en retard' });
+    expect(pathColumns(j, late, false)[0]).toEqual({ label: 'Charges réglées', value: '1 / 5', tone: 'n3', sub: '2 en retard' });
+    // Un point dû aujourd'hui presse, mais n'est pas en retard.
+    expect(pathColumns(j, [point('charges', 'due')], false)[0]).toMatchObject({ tone: 'n2', sub: 'en cours' });
     expect(pathColumns(j, late.slice(0, 1), false)[0].tone).toBe('n2');
     expect(pathColumns(j, [], false)[0]).toMatchObject({ tone: 'n1', sub: 'en cours' });
     expect(pathColumns(j, [], true)[0].tone).toBe('n4');

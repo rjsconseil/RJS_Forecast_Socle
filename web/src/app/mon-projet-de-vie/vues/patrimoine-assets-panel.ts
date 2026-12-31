@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { CentsPipe, SignedCentsPipe, parseAmount } from '../../core/format';
 import { texteDuSite, TextePipe } from '../../core/textes';
 import { BpmAmount } from '../ui/amount';
@@ -12,6 +12,8 @@ export interface AssetRateOption {
 }
 
 export interface VisibleAssetRow {
+  /** Ce qui désigne l'actif, même si la liste change d'ordre. */
+  repere: string;
   label: string;
   assetType: string;
   assetTypeLabel: string;
@@ -51,7 +53,7 @@ export interface CreateAssetDraft {
 }
 
 export interface UpdateAssetDraft {
-  index: number;
+  repere: string;
   label: string;
   assetType: string;
   annualRatePct: number | null;
@@ -60,14 +62,14 @@ export interface UpdateAssetDraft {
 }
 
 export interface RevalueAssetDraft {
-  index: number;
+  repere: string;
   valuationDate: string;
   value: number;
   note?: string;
 }
 
 export interface DisposeAssetDraft {
-  index: number;
+  repere: string;
   disposalDate: string;
   disposalValue: number;
   note?: string;
@@ -76,6 +78,12 @@ export interface DisposeAssetDraft {
 type AssetActionKind = 'revalue' | 'edit' | 'dispose';
 
 const saisieEuros = (centimes: number) => (centimes ? String(centimes / 100).replace('.', ',') : '');
+
+/** Un taux saisi, avec ou sans « % » : `null` s'il est vide, `NaN` s'il est illisible. */
+const lireTaux = (saisie: string) => {
+  const brut = saisie.replace('%', '').replace(',', '.').trim();
+  return saisie.trim() === '' ? null : brut === '' ? NaN : Number(brut);
+};
 
 /** Panneau conditionnel « Liquidités et actifs » de Patrimoine (Évolution A) : Présentation pure. */
 @Component({
@@ -111,7 +119,7 @@ export class BpmPatrimoineAssetsPanel {
   protected readonly cMethod = signal<'' | 'compound' | 'linear'>('');
   protected readonly cResidual = signal('');
 
-  protected readonly activeRow = signal<{ index: number; kind: AssetActionKind } | null>(null);
+  protected readonly activeRow = signal<{ repere: string; kind: AssetActionKind } | null>(null);
   protected readonly aDate = signal('');
   protected readonly aValue = signal('');
   protected readonly aNote = signal('');
@@ -120,6 +128,11 @@ export class BpmPatrimoineAssetsPanel {
   protected readonly eRate = signal('');
   protected readonly eMethod = signal<'' | 'compound' | 'linear'>('');
   protected readonly eResidual = signal('');
+
+  constructor() {
+    // L'enregistrement réussi ferme la saisie ; un refus la laisse à l'écran, prête à corriger.
+    effect(() => { if (this.notice()) untracked(() => this.closeForms()); });
+  }
 
   protected openAdd() {
     const firstType = this.detail().standardRates[0]?.type ?? 'immobilier';
@@ -144,10 +157,10 @@ export class BpmPatrimoineAssetsPanel {
     this.localError.set(null);
   }
 
-  protected openAction(index: number, kind: AssetActionKind, asset: VisibleAssetRow) {
+  protected openAction(kind: AssetActionKind, asset: VisibleAssetRow) {
     this.adding.set(false);
     this.localError.set(null);
-    this.activeRow.set({ index, kind });
+    this.activeRow.set({ repere: asset.repere, kind });
     if (kind === 'edit') {
       this.eLabel.set(asset.label);
       this.eType.set(asset.assetType);
@@ -181,11 +194,10 @@ export class BpmPatrimoineAssetsPanel {
       patPart = p;
       budPart = b;
     }
-    const rawRate = this.cRate().trim().replace(',', '.');
-    const rate = rawRate === '' ? null : Number(rawRate);
+    const rate = lireTaux(this.cRate());
     const rawRes = this.cResidual().trim();
     const res = rawRes === '' ? 0 : parseAmount(rawRes);
-    if (res === 'invalid' || res === null) {
+    if (res === 'invalid' || res === null || Number.isNaN(rate)) {
       this.localError.set(texteDuSite('libelle.patrimoine.actifs.montant-invalide'));
       return;
     }
@@ -196,35 +208,32 @@ export class BpmPatrimoineAssetsPanel {
       acquisitionValue: amount,
       fundingMode: mode,
       ...(mode === 'mixed' ? { patrimoineContribution: patPart, budgetContribution: budPart } : {}),
-      annualRatePct: rate !== null && Number.isFinite(rate) ? rate : null,
+      annualRatePct: rate,
       valuationMethod: this.cMethod() || null,
       residualValue: res,
     });
-    this.adding.set(false);
   }
 
-  protected submitEdit(index: number) {
+  protected submitEdit(repere: string) {
     this.localError.set(null);
-    const rawRate = this.eRate().trim().replace(',', '.');
-    const rate = rawRate === '' ? null : Number(rawRate);
+    const rate = lireTaux(this.eRate());
     const rawRes = this.eResidual().trim();
     const res = rawRes === '' ? 0 : parseAmount(rawRes);
-    if (res === 'invalid' || res === null) {
+    if (res === 'invalid' || res === null || Number.isNaN(rate)) {
       this.localError.set(texteDuSite('libelle.patrimoine.actifs.montant-invalide'));
       return;
     }
     this.update.emit({
-      index,
+      repere,
       label: this.eLabel().trim(),
       assetType: this.eType(),
-      annualRatePct: rate !== null && Number.isFinite(rate) ? rate : null,
+      annualRatePct: rate,
       valuationMethod: this.eMethod() || null,
       residualValue: res,
     });
-    this.activeRow.set(null);
   }
 
-  protected submitRevalue(index: number) {
+  protected submitRevalue(repere: string) {
     this.localError.set(null);
     const val = parseAmount(this.aValue());
     if (val === null || val === 'invalid' || val < 0) {
@@ -232,15 +241,14 @@ export class BpmPatrimoineAssetsPanel {
       return;
     }
     this.revalue.emit({
-      index,
+      repere,
       valuationDate: this.aDate(),
       value: val,
       ...(this.aNote().trim() ? { note: this.aNote().trim() } : {}),
     });
-    this.activeRow.set(null);
   }
 
-  protected submitDispose(index: number) {
+  protected submitDispose(repere: string) {
     this.localError.set(null);
     const val = parseAmount(this.aValue());
     if (val === null || val === 'invalid' || val < 0) {
@@ -248,11 +256,10 @@ export class BpmPatrimoineAssetsPanel {
       return;
     }
     this.dispose.emit({
-      index,
+      repere,
       disposalDate: this.aDate(),
       disposalValue: val,
       ...(this.aNote().trim() ? { note: this.aNote().trim() } : {}),
     });
-    this.activeRow.set(null);
   }
 }

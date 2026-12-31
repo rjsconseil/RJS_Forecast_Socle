@@ -2,6 +2,7 @@ import { Injectable, Injector, computed, inject, runInInjectionContext, signal }
 import { MpvAcces } from '../tampon';
 import type { RegisterLine } from '../tampon';
 import { creerEcriture } from '../../platform/tampon';
+import { localToday } from '../../calendar/calendar-dates';
 import { Settlement } from './settlement';
 import type { SettleableLine } from './quick-settle';
 
@@ -12,7 +13,6 @@ export type QuickSettleOutcome = 'settled' | 'need-detail' | 'pending';
 export class BpmQuickSettleRelais {
   private readonly bpm = inject(MpvAcces);
   private readonly injector = inject(Injector);
-  private full: RegisterLine | null = null;
   private settlement!: Settlement;
   /** Lecture de la ligne entière avant son règlement ; son refus s'affiche comme celui du règlement. */
   private readonly lecture = creerEcriture<string | null>(null, (e) => e.messageUtilisateur);
@@ -31,12 +31,15 @@ export class BpmQuickSettleRelais {
 
   async settle(line: SettleableLine): Promise<QuickSettleOutcome> {
     if (this.done()) return 'pending';
-    this.full ??= line.kind ? (line as RegisterLine) : await this.lecture.lancer(async () => (await this.bpm.line(line.id)).line);
-    if (!this.full) return 'pending';
-    if (this.full.budgetRole === 'standard' || this.full.projectCharge) {
+    // Relue à chaque geste : le montant ou la date ont pu changer depuis le premier clic.
+    const full = line.kind ? (line as RegisterLine) : await this.lecture.lancer(async () => (await this.bpm.line(line.id)).line);
+    if (!full) return 'pending';
+    if (full.budgetRole === 'standard' || full.projectCharge) {
       return 'need-detail';
     }
-    if (!(await this.settlement.settle(this.full))) return 'pending';
+    // « Aujourd'hui » est le jour du geste, pas celui de l'ouverture de la page.
+    this.settlement.realDate.set(localToday());
+    if (!(await this.settlement.settle(full))) return 'pending';
     this.done.set(true);
     return 'settled';
   }

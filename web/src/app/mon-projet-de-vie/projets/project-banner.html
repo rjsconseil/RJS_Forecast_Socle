@@ -99,7 +99,7 @@
         </form>
       }
       }
-      @if (d.tasks.length) {
+      @if (d.tasks.length && !d.budget.abandoned) {
         <form
           class="life-budget-project"
           (submit)="
@@ -165,7 +165,7 @@
         <a
           class="btn btn-secondary"
           routerLink="/projet-de-vie/projets"
-          [queryParams]="{ filter: 'unfunded' }"
+          [queryParams]="{ attention: 'unfunded' }"
           >{{ 'libelle.projets.fiche.attribuer-les-enveloppes-manquantes' | texte }}</a
         >
       }

@@ -9,7 +9,7 @@ export const JOURNAL_PREMIERE_LECTURE = 300;
 /** Nom du fichier d'export, daté du jour : « reglages-du-site-2026-12-03.json ». */
 export const nomDuFichierExport = (iso: string) => `reglages-du-site-${iso.slice(0, 10)}.json`;
 import { PARAMETRES_DU_SITE } from '../editeurs/parametres-du-site';
-import { confierRail } from './reglages-rail';
+import { confierRail, ReglagesCadre } from './reglages-rail';
 import { dateHeure } from '../../core/format';
 import { accord } from '../../core/rjsf-texte';
 import { TextePipe } from '../../core/textes';
@@ -249,10 +249,10 @@ export function chiffresDeLHistorique(j: SettingsJournal | null, points: Setting
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
-        <button type="button" class="btn btn-secondary" (click)="focusNom()">{{ 'libelle.astra.historique.creer-un-point-maintenant' | texte }}</button>
+        <button type="button" class="btn btn-secondary" [disabled]="lectureSeule()" (click)="focusNom()">{{ 'libelle.astra.historique.creer-un-point-maintenant' | texte }}</button>
         <button type="button" class="btn btn-secondary" data-action="exporter" [disabled]="busy()" (click)="exporter()">{{ 'libelle.astra.historique.exporter-les-reglages' | texte }}</button>
         <label class="btn btn-secondary astra-historique-import" for="historique-import">{{ 'libelle.astra.historique.importer-un-fichier' | texte }}</label>
-        <input id="historique-import" class="visually-hidden" type="file" accept="application/json,.json" (change)="importer($any($event.target))" />
+        <input id="historique-import" class="visually-hidden" type="file" accept="application/json,.json" [disabled]="lectureSeule()" (change)="importer($any($event.target))" />
         <small class="muted">{{ 'libelle.astra.historique.un-fichier-importe-devient-un-point-de-r' | texte }}</small>
       </section>
       <section class="astra-mod" data-mod="refine">
@@ -279,6 +279,8 @@ export class ReglagesHistoriquePage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** Lecture seule : chercher et exporter restent possibles, pas écrire. */
+  protected readonly lectureSeule = inject(ReglagesCadre, { optional: true })?.lectureSeule ?? signal(false);
   protected readonly nomPoint = signal('');
   /** Le point garde aussi les préférences du profil qui le prend. */
   protected readonly avecPreferences = signal(false);

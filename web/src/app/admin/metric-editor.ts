@@ -1,8 +1,9 @@
+import { dateHeure } from '../core/format';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, RecetteContext, toApiError } from '../core/api.service';
-import { FigureEvaluation, FormulaReference, MetricCatalog, MetricDefinitionRow, Period } from '../core/models';
+import { FigureEvaluation, FormulaReference, MetricCatalog, EffectiveParameter, MetricDefinitionRow, Period } from '../core/models';
 import { CalcTrace } from '../shared/calc-trace';
 import { AppHeroComponent, HeroChip } from '../shared/app-hero.component';
 import { functionDoc } from './metrics';
@@ -49,7 +50,7 @@ import { inputValue } from '../shared/dom-events';
                   <div><dt>{{ 'libelle.admin.metric-editor.module' | texte }}</dt><dd>{{ d.module }}</dd></div>
                   <div><dt>{{ 'libelle.commun.origine' | texte }}</dt><dd>{{ d.parameter.origin }} <small>{{ 'libelle.admin.metric-editor.point-revision' | texte: { revision: d.parameter.revision } }}</small></dd></div>
                   @if (d.parameter.updatedAt) {
-                    <div><dt>{{ 'libelle.admin.metric-editor.modifiee-le' | texte }}</dt><dd>{{ d.parameter.updatedAt }}</dd></div>
+                    <div><dt>{{ 'libelle.admin.metric-editor.modifiee-le' | texte }}</dt><dd>{{ dateHeure(d.parameter.updatedAt) }}</dd></div>
                   }
                 </dl>
               </div>
@@ -112,7 +113,7 @@ import { inputValue } from '../shared/dom-events';
                     <select [value]="periodKey()" (change)="periodKey.set(inputValue($event))" [disabled]="!periods().length">
                       <option value="">{{ 'libelle.admin.metric-editor.periode-courante' | texte }}</option>
                       @for (p of periods(); track p.key) {
-                        <option [value]="p.key">{{ p.label }}{{ p.status ? ' (' + statusLabel(p.status) + ')' : '' }}</option>
+                        <option [value]="p.key" [selected]="p.key === periodKey()">{{ p.label }}{{ p.status ? ' (' + statusLabel(p.status) + ')' : '' }}</option>
                       }
                     </select>
                   </label>
@@ -193,6 +194,7 @@ import { inputValue } from '../shared/dom-events';
   `,
 })
 export class MetricEditor {
+  protected readonly dateHeure = dateHeure;
   protected readonly inputValue = inputValue;
   readonly key = input.required<string>();
   private api = inject(Api);
@@ -255,12 +257,13 @@ export class MetricEditor {
     this.saved.set(null);
     try {
       const [def, catalog] = await Promise.all([this.api.metric(key), this.catalog() ? Promise.resolve(this.catalog()!) : this.api.metricCatalog()]);
+      if (key !== this.key()) return;
       this.def.set(def);
       this.catalog.set(catalog);
       this.formula.set(def.formula);
       this.note.set('');
     } catch (err) {
-      this.loadError.set(toApiError(err).message);
+      if (key === this.key()) this.loadError.set(toApiError(err).message);
     }
   }
 
@@ -278,7 +281,9 @@ export class MetricEditor {
 
   async reloadDefinition() {
     try {
-      const def = await this.api.metric(this.key());
+      const key = this.key();
+      const def = await this.api.metric(key);
+      if (key !== this.key()) return;
       this.def.set(def);
       this.formulaError.set(null);
     } catch (err) {
@@ -328,12 +333,13 @@ export class MetricEditor {
 
   async save() {
     const d = this.def();
+    const key = this.key();
     if (!d) return;
     this.formulaError.set(null);
     this.busy.set(true);
     try {
-      const res = await this.api.setParameter('metric.' + this.key(), { value: this.formula().trim(), expectedRevision: d.parameter.revision, note: this.note().trim() || undefined });
-      await this.afterWrite(`Formule enregistrée (révision ${res.parameter.revision}).`);
+      const res = await this.api.setParameter('metric.' + key, { value: this.formula().trim(), expectedRevision: d.parameter.revision, note: this.note().trim() || undefined });
+      await this.afterWrite(key, res.parameter, `Formule enregistrée (révision ${res.parameter.revision}).`);
     } catch (err) {
       this.formulaError.set(toApiError(err));
     } finally {
@@ -343,12 +349,13 @@ export class MetricEditor {
 
   async reset() {
     const d = this.def();
+    const key = this.key();
     if (!d) return;
     this.formulaError.set(null);
     this.busy.set(true);
     try {
-      const res = await this.api.resetParameter('metric.' + this.key(), d.parameter.revision);
-      await this.afterWrite(`Formule par défaut rétablie (révision ${res.parameter.revision}).`);
+      const res = await this.api.resetParameter('metric.' + key, d.parameter.revision);
+      await this.afterWrite(key, res.parameter, `Formule par défaut rétablie (révision ${res.parameter.revision}).`);
     } catch (err) {
       this.formulaError.set(toApiError(err));
     } finally {
@@ -356,13 +363,19 @@ export class MetricEditor {
     }
   }
 
-  private async afterWrite(message: string) {
-    const def = await this.api.metric(this.key());
-    this.def.set(def);
-    this.formula.set(def.formula);
+  /** L'écriture est faite : elle s'annonce d'abord, une relecture en échec ne la présente pas comme refusée. */
+  private async afterWrite(key: string, parameter: EffectiveParameter, message: string) {
+    if (key !== this.key()) return;
+    const formula = String(parameter.value ?? this.formula());
+    this.def.update((d) => (d ? { ...d, formula, parameter: { ...d.parameter, ...parameter } } : d));
+    this.formula.set(formula);
     this.note.set('');
     this.comparison.set(null);
-    this.catalog.set(await this.api.metricCatalog());
     this.saved.set(message);
+    const [def, catalog] = await Promise.all([this.api.metric(key).catch(() => null), this.api.metricCatalog().catch(() => null)]);
+    if (catalog) this.catalog.set(catalog);
+    if (!def || key !== this.key()) return;
+    this.def.set(def);
+    this.formula.set(def.formula);
   }
 }

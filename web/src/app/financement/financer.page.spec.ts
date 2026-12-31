@@ -160,6 +160,12 @@ describe('FinancerPage', () => {
     await fixture.whenStable();
     html.querySelector<HTMLButtonElement>('[data-enveloppe-action="liberer"]')?.click();
     await fixture.whenStable();
+    // Une clôture est définitive : le premier clic demande confirmation, le second clôture.
+    html.querySelector<HTMLButtonElement>('[data-enveloppe-action="cloturer"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(appels).not.toContain('cloturer:env_1:3');
+    expect(html.querySelector('[data-enveloppe-action="cloturer"]')?.textContent).toContain('Confirmer');
     html.querySelector<HTMLButtonElement>('[data-enveloppe-action="cloturer"]')?.click();
     await fixture.whenStable();
     expect(appels).toEqual([

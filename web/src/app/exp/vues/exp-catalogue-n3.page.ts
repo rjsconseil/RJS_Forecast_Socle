@@ -1,3 +1,4 @@
+import { copierTexte } from '../../shared/copier';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { inputChecked, inputValue } from '../../shared/dom-events';
@@ -259,7 +260,7 @@ function categorieValide(val: unknown): ExpPackageCategory {
             (change)="filtreCategorie.set(inputValue($event))"
           >
             @for (opt of optionsCategorie; track opt.value) {
-              <option [value]="opt.value">{{ opt.key | texte }}</option>
+              <option [value]="opt.value" [selected]="opt.value === filtreCategorie()">{{ opt.key | texte }}</option>
             }
           </select>
         </rjs-suite-toolbar>
@@ -360,7 +361,7 @@ function categorieValide(val: unknown): ExpPackageCategory {
               (change)="filtreCategorie.set(inputValue($event))"
             >
               @for (opt of optionsCategorie; track opt.value) {
-                <option [value]="opt.value">{{ opt.key | texte }}</option>
+                <option [value]="opt.value" [selected]="opt.value === filtreCategorie()">{{ opt.key | texte }}</option>
               }
             </select>
           </header>
@@ -1025,8 +1026,8 @@ export class ExpCatalogueN3Page {
     return 'neutral';
   }
 
-  protected copierCommande(cmd: string): void {
-    void navigator.clipboard?.writeText(cmd);
+  protected async copierCommande(cmd: string): Promise<void> {
+    if (!(await copierTexte(cmd))) return;
     this.store.notifier({ text: texteDuSite('libelle.exp.v2.mnt.cli-copie') });
   }
 
@@ -1034,6 +1035,7 @@ export class ExpCatalogueN3Page {
     this.tiroirPaquet.set(false);
     this.tiroirRelease.set(false);
     this.tiroirImportManifeste.set(false);
+    this.store.planDesinstallation.set(null);
     this.tiroirSimDesinstall.set(true);
     await this.store.planifierDesinstallation({ instanceId, packageId });
   }
@@ -1133,8 +1135,13 @@ export class ExpCatalogueN3Page {
   protected appliquerImportVersRelease(): void {
     const imp = this.manifesteImporte();
     if (!imp) return;
-    const existant = this.store.paquets().find((p) => p.appId === imp.appId) ?? this.store.paquets()[0];
-    this.relPackageId.set(existant?.id ?? '');
+    const existant = this.store.paquets().find((p) => p.appId === imp.appId);
+    if (!existant) {
+      // Une version ne se rattache qu'au paquet de la même application.
+      this.store.notifier({ text: texteDuSite('libelle.exp.v2.mnt.import-paquet-absent', { app: imp.appId }) });
+      return;
+    }
+    this.relPackageId.set(existant.id);
     this.relVersion.set(imp.version);
     this.relArchiveName.set(imp.archiveName);
     this.relSha256.set(imp.sha256);

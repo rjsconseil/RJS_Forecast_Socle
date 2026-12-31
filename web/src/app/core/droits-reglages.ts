@@ -69,8 +69,10 @@ export class DroitsReglagesService {
     if (this.droits() && !force) return Promise.resolve(this.droits()!);
     this.pending ??= this.api.mesDroitsReglages()
       .then((r) => r.droits)
+      .then((d) => { this.droits.set(d); return d; })
+      // Une panne n'est pas un refus : rien n'est retenu, la prochaine page relira.
       .catch(() => AUCUN)
-      .then((d) => { this.droits.set(d); this.pending = null; return d; });
+      .finally(() => { this.pending = null; });
     return this.pending;
   }
 }

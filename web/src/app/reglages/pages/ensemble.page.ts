@@ -273,11 +273,11 @@ export class ReglagesEnsemblePage implements OnInit {
     if (!(await this.service.charger())) this.error.set(toApiError(this.service.erreur()).message);
   }
 
-  /** Une nuit manquée, en échec ou avec des anomalies se dit dès l'entrée de Réglages, à l'administration seule. */
+  /** Des sauvegardes coupées exprès ne sont pas une alerte. Une nuit manquée, en échec ou avec des anomalies se dit dès l'entrée de Réglages, à l'administration seule. */
   private async lireLaNuit(): Promise<void> {
     if (this.droits.niveau('etat-du-site') === 'aucun') return;
     const d = await this.api.etatDuSite().catch(() => null);
-    if (d && d.etat !== 'ok' && d.etat !== 'jamais') this.alerte.set(ETATS_LISIBLES[d.etat].conseil);
+    if (d && d.etat !== 'ok' && d.etat !== 'jamais' && d.etat !== 'coupees') this.alerte.set(ETATS_LISIBLES[d.etat].conseil);
   }
 
   protected lienReglages(slug: PageReglagesSlug): string {

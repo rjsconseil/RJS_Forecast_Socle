@@ -90,6 +90,16 @@ describe('Mon projet de vie, Réglages du cycle', () => {
     expect(page.cAnchor()).toBe('1');
   });
 
+  it('garde la version de départ de la saisie quand le cycle a changé ailleurs', async () => {
+    const page = await open();
+    page.cAnchor.set('3');
+    await settle();
+    dashboard = { ...dashboard, cycle: { ...dashboard.cycle, anchorDay: 9, revision: 7 } };
+    await page.load();
+    await page.saveCycle();
+    expect(api['configureCycle']).toHaveBeenCalledWith({ anchorDay: 3, startDate: '2026-11-01', expectedRevision: 4 });
+  });
+
   it('fige le cycle après une clôture et la liste dans l’historique', async () => {
     await open([closure]);
     expect(dom().querySelector<HTMLInputElement>('.bc-controls input')!.disabled).toBe(true);

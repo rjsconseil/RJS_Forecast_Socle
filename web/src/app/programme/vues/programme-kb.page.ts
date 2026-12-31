@@ -24,12 +24,12 @@ import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
       <rjs-suite-toolbar
         [search]="recherche()"
         [searchPlaceholder]="'libelle.programme.kb.recherche' | texte"
-        (searchChange)="recherche.set($event)"
+        (searchChange)="changerRecherche($event)"
       >
         <select toolbarFilters class="prg-select" [value]="filtreCat()" (change)="filtreCat.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (opt of categoriesKb; track opt) {
-            <option [value]="opt">{{ opt }}</option>
+            <option [value]="opt" [selected]="opt === filtreCat()">{{ opt }}</option>
           }
         </select>
         <button toolbarActions type="button" class="prg-btn" (click)="rechercherSql()">
@@ -127,7 +127,7 @@ import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
               <label class="prg-field-label" for="kb-edit-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
               <select id="kb-edit-cat" class="prg-select" [value]="editCat()" (change)="editCat.set(inputValue($event))">
                 @for (opt of categoriesKb; track opt) {
-                  <option [value]="opt">{{ opt }}</option>
+                  <option [value]="opt" [selected]="opt === editCat()">{{ opt }}</option>
                 }
               </select>
             </div>
@@ -177,7 +177,7 @@ import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
           <label class="prg-field-label" for="kb-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
           <select id="kb-cat" class="prg-select" [value]="newCat()" (change)="newCat.set(inputValue($event))">
             @for (opt of categoriesKb; track opt) {
-              <option [value]="opt">{{ opt }}</option>
+              <option [value]="opt" [selected]="opt === newCat()">{{ opt }}</option>
             }
           </select>
         </div>
@@ -216,6 +216,7 @@ export class ProgrammeKbPage implements OnInit {
   protected readonly categoriesKb = ['procedure', 'runbook', 'incident_resolu', 'architecture', 'postmortem'] as const;
 
   protected readonly recherche = signal('');
+  private readonly resultatServeur = signal(false);
   protected readonly filtreCat = signal('');
   protected readonly detail = signal<KbDetailData | null>(null);
   protected readonly editionActive = signal(false);
@@ -234,7 +235,8 @@ export class ProgrammeKbPage implements OnInit {
   protected readonly newTags = signal('');
 
   protected readonly articlesFiltres = computed(() => {
-    const q = this.recherche().trim().toLowerCase();
+    // Un résultat trouvé par la base (formes proches comprises) n'est pas filtré une seconde fois ici.
+    const q = this.resultatServeur() ? '' : this.recherche().trim().toLowerCase();
     const cat = this.filtreCat();
     return this.store.kbArticles().filter(
       (a) => (!cat || a.category === cat)
@@ -247,7 +249,20 @@ export class ProgrammeKbPage implements OnInit {
   }
 
   protected rechercherSql(): void {
+    if (!this.recherche().trim()) {
+      this.resultatServeur.set(false);
+      void this.store.chargerKb();
+      return;
+    }
+    this.resultatServeur.set(true);
     void this.store.rechercherKbSql({ q: this.recherche().trim(), category: this.filtreCat() || undefined });
+  }
+
+  protected changerRecherche(texte: string): void {
+    this.recherche.set(texte);
+    if (!this.resultatServeur()) return;
+    this.resultatServeur.set(false);
+    void this.store.chargerKb();
   }
 
   protected toneStatut(st: string): SuiteTone {

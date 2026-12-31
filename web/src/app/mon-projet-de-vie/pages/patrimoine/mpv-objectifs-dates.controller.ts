@@ -5,6 +5,7 @@ import { texteDuSite } from '../../../core/rjsf-texte/textes';
 import { Router } from '@angular/router';
 import { RecetteContext } from '../../../core/api.service';
 import { shortDate } from '../../../core/format';
+import { localToday } from '../../../calendar/calendar-dates';
 import { MpvAcces, TamponContextePage, TamponRafraichissement, creerEcriture, creerEcritureParLigne, creerLectureTampon, etatRequeteUrl } from '../../contrats/connexion';
 import type { LifeGoal } from '../../contrats/connexion';
 import { BpmPageFocus, BpmPageResult, normalizedSearch, objectiveRows } from '../../contrats/objectifs-dates';
@@ -22,7 +23,6 @@ export abstract class MpvObjectifsDatesController {
   private readonly refresh = inject(TamponRafraichissement);
   private readonly router = inject(Router);
   private readonly user = inject(RecetteContext).userId;
-  protected readonly carry = computed(() => Object.fromEntries(this.ctx.query().keys.map(key => [key, this.ctx.query().get(key)!])));
 
   protected search = etatRequeteUrl('q', '', { replace: true });
   protected typeFilter = etatRequeteUrl('type', 'all', { replace: false });
@@ -159,8 +159,10 @@ export abstract class MpvObjectifsDatesController {
     if (this.postponing() || this.removing()) return;
     const [year, rest] = [Number(goal.date.slice(0, 4)), goal.date.slice(4)];
     // Reporter jusqu'à une date à venir : un objectif très en retard ne reste pas dépassé après le geste.
-    const next = Math.max(year + 1, new Date().getFullYear() + (`${new Date().getFullYear()}${rest}` > new Date().toISOString().slice(0, 10) ? 0 : 1));
-    const date = `${next}${rest}`;
+    const next = Math.max(year + 1, new Date().getFullYear() + (`${new Date().getFullYear()}${rest}` > localToday() ? 0 : 1));
+    // Un 29 février reporté sur une année ordinaire tombe le 28.
+    const bissextile = new Date(Date.UTC(next, 1, 29)).getUTCMonth() === 1;
+    const date = `${next}${rest === '-02-29' && !bissextile ? '-02-28' : rest}`;
     await this.report.lancer(goal.id, async () => {
       await this.bpm.updateGoal(goal.id, { expectedRevision: goal.revision, date });
       this.message.set(texteDuSite('libelle.patrimoine.objectifs.objectif-libelle-reporte-au-date', { libelle: goal.label, date: shortDate(date) }));

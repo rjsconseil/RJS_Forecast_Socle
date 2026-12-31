@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CentsPipe, PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
@@ -11,6 +12,7 @@ import {
   type SuiteKpi,
   type SuiteTone,
 } from '../../suite-cadre';
+import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { ProjectBudgetData, ProjectDetailData, ProjectRow, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
 
@@ -149,17 +151,17 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
                               {{ 'libelle.programme.projets.tache-demarrer' | texte }}
                             </button>
                           }
-                          @if (t.status !== 'termine') {
+                          @if (t.status !== 'termine' && t.status !== 'annule') {
                             <button type="button" class="prg-btn prg-btn-ok" (click)="transitionnerTache(t, 'termine')">
                               {{ 'libelle.programme.projets.tache-terminer' | texte }}
                             </button>
                           }
-                          @if (t.status !== 'bloque' && t.status !== 'termine') {
+                          @if (t.status !== 'bloque' && t.status !== 'termine' && t.status !== 'annule') {
                             <button type="button" class="prg-btn prg-btn-warn" (click)="transitionnerTache(t, 'bloque')">
                               {{ 'libelle.programme.projets.tache-bloquer' | texte }}
                             </button>
                           }
-                          @if (t.status !== 'termine') {
+                          @if (t.status !== 'termine' && t.status !== 'annule') {
                             <button type="button" class="prg-btn prg-btn-danger" (click)="annulerTache(t)">
                               {{ 'libelle.programme.projets.tache-annuler' | texte }}
                             </button>
@@ -370,6 +372,8 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
 })
 export class ProgrammeProjetDetailPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private idOuvert: string | null = null;
   protected readonly inputValue = inputValue;
   protected readonly Number = Number;
   private readonly route = inject(ActivatedRoute);
@@ -402,29 +406,38 @@ export class ProgrammeProjetDetailPage implements OnInit {
   });
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) void this.recharger(id);
+    // La recherche globale peut ouvrir un autre projet sans quitter la page.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {
+      this.idOuvert = p.get('id');
+      this.detail.set(null);
+      this.budget.set(null);
+      this.drawerMode.set(null);
+      this.onglet.set('taches');
+      if (this.idOuvert) void this.recharger(this.idOuvert);
+    });
   }
 
   protected async recharger(id: string): Promise<void> {
     const det = await this.store.lireDetailProjet(id);
-    if (det) this.detail.set(det);
+    if (det && id === this.idOuvert) this.detail.set(det);
   }
 
   protected async ouvrirBudget(): Promise<void> {
     this.onglet.set('budget');
     const id = this.detail()?.project.id;
     if (!id) return;
+    const projetLu = id;
     const data = await this.store.lireBudgetProjet(id);
-    if (data) this.budget.set(data);
+    if (data && this.detail()?.project.id === projetLu) this.budget.set(data);
   }
 
   protected async creerEnveloppe(projectId: string): Promise<void> {
+    const projetLu = projectId;
     const data = await this.store.creerEnveloppeProjet(projectId, {
       amount: this.envAmount(),
       fundingSource: this.envSource(),
     });
-    if (data) this.budget.set(data);
+    if (data && this.detail()?.project.id === projetLu) this.budget.set(data);
   }
 
   protected toneStatut(st: string): SuiteTone {
@@ -442,9 +455,8 @@ export class ProgrammeProjetDetailPage implements OnInit {
   }
 
   protected toneRisque(r: RiskRow): SuiteTone {
-    if (r.probability >= 4 && r.impact >= 4) return 'danger';
-    if (r.probability >= 3 && r.impact >= 3) return 'warn';
-    return 'info';
+    const niveau = niveauRisque(r.probability, r.impact);
+    return niveau === 'high' ? 'danger' : niveau === 'med' ? 'warn' : 'info';
   }
 
   protected async changerStatutProjet(p: ProjectRow, status: ProjectRow['status']): Promise<void> {

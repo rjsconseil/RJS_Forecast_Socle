@@ -29,8 +29,7 @@ import { ProjectReveal } from './project-reveal';
 import { ProjectSelection } from './project-selection';
 import { ProjectTaskCommands } from './project-task-commands';
 import { ProjectWindows } from './project-windows';
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { localToday } from '../../calendar/calendar-dates';
 
 /**
  * Contrôleur headless de la fiche projet BPM (DEC-04) : partagé par l'interface standard (BPM-Astra)
@@ -64,7 +63,7 @@ export class BpmProjectController {
   private readonly lire = creerDerniereLecture();
   columns = COLUMNS;
   cadences = RETURN_CADENCES;
-  readonly today = today();
+  readonly today = localToday();
   data = signal<BpmProjectDetail | null>(null);
   error = signal<string | null>(null);
   readonly writes = new ProjectWriteFlow({ load: () => this.load(), reveal: (id) => this.reveal.control(id), funding: this.funding });
@@ -244,12 +243,16 @@ export class BpmProjectController {
       : null;
   });
   private readonly bpmRefresh = inject(TamponRafraichissement);
+  /** Version déjà couverte par la lecture d'ouverture. */
+  private versionLue = this.bpmRefresh.version();
 
   constructor() {
     // Rechargement temps réel (SSE / TamponRafraichissement) : aligné avec les autres écrans BPM (REV-05).
     effect(() => {
       const v = this.bpmRefresh.version();
-      if (v > 0 && this.projectId) void this.load();
+      if (v === this.versionLue) return;
+      this.versionLue = v;
+      if (this.projectId) void this.load();
     });
     // L'avancement des tâches, au bout droit de la barre d'onglets du cadre (fiche et tâches du projet).
     effect(() => {
@@ -269,6 +272,10 @@ export class BpmProjectController {
       this.writes.flow.set(null);
       this.notice.set(null);
       this.envelope.reset();
+      // Une confirmation d'abandon ou un partage ouverts ne passent pas au projet suivant.
+      this.abandonOpen.set(false);
+      this.abandonReason.set('');
+      this.windows.share.set(null);
       this.taskWindow.sync();
       this.taskFunding.requestKeys.clear();
       this.load();

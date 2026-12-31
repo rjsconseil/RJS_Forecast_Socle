@@ -211,6 +211,11 @@
       "texte": "Mettre à jour le code depuis la base IDs"
     },
     {
+      "cle": "libelle.forge.btn.maj-code-ids-confirmer",
+      "famille": "actions",
+      "texte": "Confirmer : réécrire les fichiers"
+    },
+    {
       "cle": "libelle.forge.btn.verifier-coherence-ids",
       "famille": "actions",
       "texte": "Valider cohérence Base ↔ Code"

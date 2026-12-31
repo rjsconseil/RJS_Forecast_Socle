@@ -47,7 +47,7 @@ export function chiffresDesParametres(params: EffectiveParameter[] | null) {
         <h2 class="astra-rail-title">{{ 'libelle.commun.priorite' | texte }}</h2>
         @if (k.regles) {
           <p><b>{{ 'libelle.astra.parametres.parametre-s-regle-s-ici' | texte: { nombre: k.regles } }}</b> {{ k.reglesLabels.join(', ') }}.</p>
-        } @else {
+        } @else if (params()) {
           <p>{{ 'libelle.astra.parametres.tous-les-parametres-ont-leur-valeur-dori' | texte }}</p>
         }
       </section>
@@ -74,6 +74,8 @@ export class ReglagesParametresPage implements OnInit {
   }
 
   protected async lire() {
-    this.params.set(await this.api.adminParameters().catch(() => []));
+    // Lecture en échec : les chiffres restent ceux d'avant (« — » au départ), jamais un faux zéro.
+    const lus = await this.api.adminParameters().catch(() => null);
+    if (lus) this.params.set(lus);
   }
 }

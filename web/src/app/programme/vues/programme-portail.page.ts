@@ -40,7 +40,7 @@ import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
         <select toolbarFilters class="prg-select" [value]="filtreFamille()" (change)="filtreFamille.set(inputValue($event))">
           <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
           @for (opt of famillesFiltres; track opt) {
-            <option [value]="opt">{{ opt }}</option>
+            <option [value]="opt" [selected]="opt === filtreFamille()">{{ opt }}</option>
           }
         </select>
         <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="store.synchroniserManifesteOutils()">
@@ -190,7 +190,7 @@ import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
           <label class="prg-field-label" for="tol-fam">{{ 'libelle.programme.col.categorie' | texte }}</label>
           <select id="tol-fam" class="prg-select" [value]="newFamily()" (change)="newFamily.set(inputValue($event))">
             @for (opt of famillesFiltres; track opt) {
-              <option [value]="opt">{{ opt }}</option>
+              <option [value]="opt" [selected]="opt === newFamily()">{{ opt }}</option>
             }
           </select>
         </div>

@@ -72,7 +72,8 @@ export function createImportBancaire(socle, kit) {
           reglesCategorisation,
         }).lignes;
 
-      const estEcartee = (l) => (ignorerDoublons && l.estDoublon) || (ignorerDoublonsProbables && l.doublonProbable);
+      // Une ligne reconnue comme déjà vue s'importe quand la personne l'a cochée quand même (deux achats identiques le même jour).
+      const estEcartee = (l) => (ignorerDoublons && l.estDoublon && !l.malgreDoublon) || (ignorerDoublonsProbables && l.doublonProbable);
       const aCreer = preparees.filter((l) => !estEcartee(l));
       const ignores = preparees.filter(estEcartee);
       const operationIds = [];

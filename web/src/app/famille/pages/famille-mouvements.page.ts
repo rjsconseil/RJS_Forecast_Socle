@@ -42,7 +42,7 @@ export class FamilleMouvementsPage {
   protected readonly axes = AXES;
   protected readonly replis = new Replis(false);
   protected readonly ecartes = new Replis(false);
-  private readonly aujourdhui = jourLocal();
+  private get aujourdhui(): string { return jourLocal(); }
   private readonly lu = computed(() => this.relais.vue().donnees);
   protected readonly choix = computed(() => choixDuRegistre(this.ctx.query(), this.foyer.droits().voirBudget));
   protected readonly titre = computed(() => AXES.find((a) => a.cle === this.choix().groupe)!.titre);

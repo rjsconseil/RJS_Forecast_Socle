@@ -60,7 +60,7 @@ export class MpvImportAcces {
   executer(entree: {
     budgetId?: string;
     ignorerDoublons?: boolean;
-    lignes: { date: string; direction: 'charge' | 'income'; label: string; amount: number; costCenterRef: string | null; fitId: string | null }[];
+    lignes: { date: string; direction: 'charge' | 'income'; label: string; amount: number; costCenterRef: string | null; fitId: string | null; malgreDoublon?: boolean }[];
   }): Promise<ResultatImportBancaire> {
     return this.chub.executerDonnees<ResultatImportBancaire>(
       'CHUB.MOUVEMENTS.IMPORT.EXECUTER',

@@ -55,7 +55,7 @@ export class FamilleBilansPage {
   protected readonly gestes = inject(GestesEpargne);
   protected readonly droits = inject(FamilleFoyer).droits;
   private readonly ctx = inject(TamponContextePage);
-  protected readonly jour = jourLocal();
+  protected get jour(): string { return jourLocal(); }
   protected readonly cloture = familleUrl('cloture');
   protected readonly priorite = prioriteDesBilans;
   /** Vrai quand la personne a choisi un cycle : au téléphone, le détail prend alors la place de la liste. */

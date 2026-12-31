@@ -27,7 +27,7 @@ const evenementVu = (e: Evenement): EvenementVue => ({
   genre: GENRE_DU_TYPE[e.type] ?? 'reperes', icone: ICONE_DU_TYPE[e.type] ?? 'calendrier',
 });
 /** Une tâche concerne la personne qui en a la charge, un paiement celle qui le paie ; ce qui n'est à personne concerne tout le monde. */
-const concerne = (e: EvenementVue, membre: string): boolean => (e.genre === 'argent' ? e.payeurId === membre || e.membreId === membre : !e.membreId || e.membreId === membre);
+const concerne = (e: EvenementVue, membre: string): boolean => (e.genre === 'argent' ? e.payeurId === membre || e.membreId === membre || (!e.payeurId && !e.membreId) : !e.membreId || e.membreId === membre);
 
 export interface JourDuCalendrier { jour: string; numero: string; horsMois: boolean; aujourdhui: boolean; choisi: boolean; evenements: EvenementVue[]; total: PeriodeTotalisee | null }
 /** `avant` : un mois antérieur au début du suivi, dont il n'y a rien à dire. */

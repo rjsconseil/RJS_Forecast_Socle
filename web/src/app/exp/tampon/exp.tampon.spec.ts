@@ -245,7 +245,7 @@ describe('Zone Tampon CHUB de Suite Exploitation (ExpAcces + ExpStore)', () => {
     expect(await store.capturerMetriques({ p95Ms: 42 })).not.toBeNull();
     expect(await store.acquitterAlerte('esa_1', 1, 'acknowledged', 'eit_1')).toBe(true);
     expect(await store.exporterConfigMonitoring()).not.toBeNull();
-    expect(await store.executerSondes({ mode: 'simule' })).toBe(true);
+    expect(await store.executerSondes()).toBe(true);
     expect(await store.modifierSlo({ availabilityPctX100: 9950 })).toBe(true);
     expect(await store.modifierBaseline('epb_1', 1, { referenceVal: 903 })).toBe(true);
     expect(await store.importerBanc({ benchKind: 'volumetrie_10k', measuredVal: 920 })).not.toBeNull();

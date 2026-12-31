@@ -1,3 +1,4 @@
+import { localToday } from '../calendar/calendar-dates';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -274,7 +275,7 @@ interface OperationForm {
                     <select [value]="form().costCenterRef" (change)="patch({ costCenterRef: inputValue($event) })">
                       <option value="">{{ 'libelle.site.budget-test.choisir' | texte }}</option>
                       @for (c of centersForDirection(); track c.ref) {
-                        <option [value]="c.ref">{{ c.label }} · {{ c.ref }}</option>
+                        <option [value]="c.ref" [selected]="c.ref === form().costCenterRef">{{ c.label }} · {{ c.ref }}</option>
                       }
                     </select>
                   </label>
@@ -343,7 +344,7 @@ export class BudgetTest {
   protected selected = signal<{ budget: BudgetObject; operations: Operation[] } | null>(null);
   protected loadError = signal<ApiError | null>(null);
 
-  protected form = signal<OperationForm>({ budgetId: '', direction: 'charge', label: '', amount: '', date: new Date().toISOString().slice(0, 10), status: 'planned', costCenterRef: '' });
+  protected form = signal<OperationForm>({ budgetId: '', direction: 'charge', label: '', amount: '', date: localToday(), status: 'planned', costCenterRef: '' });
   protected requestKey = newRequestKey();
   protected busy = signal(false);
   protected createError = signal<ApiError | null>(null);
@@ -391,6 +392,8 @@ export class BudgetTest {
 
   patch(p: Partial<OperationForm>) {
     this.form.update((f) => ({ ...f, ...p }));
+    // Une autre saisie est une autre demande ; la même, renvoyée, garde sa clé.
+    this.requestKey = newRequestKey();
   }
 
   async load() {
@@ -416,9 +419,10 @@ export class BudgetTest {
     if (this.workspace()?.key === 'budget-operations') this.patch({ budgetId: id });
     this.realizeError.set(null);
     try {
-      this.selected.set(await this.api.budget(id));
+      const lu = await this.api.budget(id);
+      if (this.selectedId() === id) this.selected.set(lu);
     } catch (err) {
-      this.loadError.set(toApiError(err));
+      if (this.selectedId() === id) this.loadError.set(toApiError(err));
     }
   }
 

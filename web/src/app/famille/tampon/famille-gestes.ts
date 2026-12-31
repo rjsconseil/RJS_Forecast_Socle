@@ -18,11 +18,17 @@ const ATTENTE_APERCU_MS = 350;
 @Injectable({ providedIn: 'root' })
 export class FamilleGestes {
   private readonly acces = inject(FamilleAcces);
-  private readonly envoi = creerRelaisAction<Envoi, Entree>({
+  private readonly nouvelEnvoi = () => creerRelaisAction<Envoi, Entree>({
     prefixeCle: 'famille',
     revision: ({ revision }) => revision,
     executer: ({ demande, entree, contexte }, technique) => this.acces.executer<Entree>(demande, entree, technique, contexte),
   });
+  /** L'envoi de la fenêtre, et celui des gestes directs : l'un n'interrompt jamais l'autre. */
+  private readonly envoi = this.nouvelEnvoi();
+  private readonly direct = this.nouvelEnvoi();
+  /** Les gestes directs partent l'un après l'autre, dans l'ordre où ils sont faits. */
+  private suite: Promise<unknown> = Promise.resolve();
+  private gestesEnAttente = 0;
 
   readonly ouvert = signal<Geste | null>(null);
   readonly saisie = signal<Saisie>({});
@@ -30,7 +36,7 @@ export class FamilleGestes {
   readonly annonce = signal<AnnonceFamille | null>(null);
   private readonly controle = signal<Record<string, string>>({});
   readonly refusApercu = signal<string | null>(null);
-  readonly enCours = this.envoi.enCours;
+  readonly enCours = computed(() => this.envoi.enCours() || this.direct.enCours());
   readonly erreur = computed(() => this.envoi.messageErreur());
   readonly depassement = computed(() => this.envoi.diagnostic()?.code === 'OVERRUN_AUTHORIZATION_REQUIRED');
   readonly erreursChamps = computed<Readonly<Record<string, string>>>(() => ({ ...this.envoi.erreursChamps(), ...this.controle() }));
@@ -79,13 +85,18 @@ export class FamilleGestes {
    * Un geste sans fenêtre : relance, tâche faite, vote, règlement annulé. Rend `false` si le serveur l'a refusé.
    * Avec `annuler`, l'annonce propose de revenir en arrière ; il reçoit la réponse du geste (dont la nouvelle révision).
    */
-  async faire(demande: DemandeFamille, entree: Entree, revision?: number, message = 'libelle.famille.message.enregistre', annuler?: (resultat: Entree) => void): Promise<boolean> {
-    this.envoi.reinitialiser();
-    const resultat = await this.envoi.soumettre({ demande, entree, revision });
-    const refus = this.envoi.messageErreur();
-    this.annoncer(refus ?? texteDuSite(message), refus !== null, annuler && resultat ? () => annuler(resultat) : undefined);
-    if (refus !== null) this.envoi.reinitialiser();
-    return resultat !== null;
+  faire(demande: DemandeFamille, entree: Entree, revision?: number, message = 'libelle.famille.message.enregistre', annuler?: (resultat: Entree) => void): Promise<boolean> {
+    const partir = async () => {
+      const resultat = await this.direct.soumettre({ demande, entree, revision });
+      const refus = this.direct.messageErreur();
+      // Sans réponse ni refus, le compte a changé entre-temps : il n'y a rien à annoncer.
+      if (resultat || refus !== null) this.annoncer(refus ?? texteDuSite(message), refus !== null, annuler && resultat ? () => annuler(resultat) : undefined);
+      this.direct.reinitialiser();
+      return resultat !== null;
+    };
+    const geste = this.gestesEnAttente++ ? this.suite.then(partir) : partir();
+    this.suite = geste.catch(() => undefined).finally(() => { this.gestesEnAttente--; });
+    return geste;
   }
 
   async telecharger(demande: DemandeFamille, entree: Entree): Promise<void> {

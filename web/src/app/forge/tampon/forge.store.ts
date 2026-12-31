@@ -96,6 +96,7 @@ export class ForgeStore {
     try {
       const data = await this.acces.vueGlobale(options);
       this.vue.set(data);
+      this.derniereConformite.set(null);
       if (data._2iamResult) {
         this.enregistrerStatut2iam(options.triggerUiId ?? data._2iamResult.triggerUiId, data._2iamResult);
       }

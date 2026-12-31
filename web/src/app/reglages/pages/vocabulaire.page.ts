@@ -251,12 +251,15 @@ export class ReglagesVocabulairePage implements OnInit {
     void this.lire();
   }
 
-  protected async lire() {
+  /** `ecrit` : la liste qui vient d'être enregistrée ; la saisie en cours de l'autre reste. */
+  protected async lire(ecrit?: string) {
     try {
       const v = await this.api.vocabulaire();
+      const garderMots = !!ecrit && ecrit !== MOTS_KEY && this.change(MOTS_KEY);
+      const garderVerbes = ecrit === MOTS_KEY && JSON.stringify(this.brouillonVerbes()) !== JSON.stringify(this.vocabulaire()?.verbes);
       this.vocabulaire.set(v);
-      this.mots.set(structuredClone(v.mots));
-      this.brouillonVerbes.set(structuredClone(v.verbes));
+      if (!garderMots) this.mots.set(structuredClone(v.mots));
+      if (!garderVerbes) this.brouillonVerbes.set(structuredClone(v.verbes));
       if (!this.nouvelleFamille()) this.nouvelleFamille.set(v.familles[0] ?? '');
     } catch (e) {
       this.error.set('Le vocabulaire n’a pas pu être lu : ' + toApiError(e).message);
@@ -328,7 +331,7 @@ export class ReglagesVocabulairePage implements OnInit {
       // Un mot renommé change tout de suite les phrases du site qui l'emploient (RJSF Texte Management).
       if (key === MOTS_KEY) await this.textesDuSite.load();
       this.info.set({ key, text: texte });
-      await this.lire();
+      await this.lire(key);
     } catch (e) {
       this.info.set(null);
       this.error.set(toApiError(e).message);

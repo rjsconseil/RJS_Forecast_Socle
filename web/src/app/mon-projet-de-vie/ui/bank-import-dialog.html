@@ -38,6 +38,11 @@
         <p class="bank-import-summary">
           {{ 'libelle.mpv.import.resume' | texte: { format: a.format.toUpperCase(), nouvelles: a.totaux.nouvelles, doublons: a.totaux.doublons, invalides: a.totaux.invalides } }}
         </p>
+        @if (a.erreurs.length) {
+          <ul class="bank-import-error" role="status">
+            @for (e of a.erreurs; track $index) { <li>{{ e.ligne }} : {{ e.message }}</li> }
+          </ul>
+        }
         @if (relais.lignes().length) {
           <div class="bank-import-table-wrap">
             <table class="bank-import-table">
@@ -51,10 +56,10 @@
                 </tr>
               </thead>
               <tbody>
-                @for (l of relais.lignes(); track l.fingerprint) {
+                @for (l of relais.lignes(); track l.numero) {
                   <tr [class.is-duplicate]="l.estDoublon">
                     <td>
-                      <input type="checkbox" [checked]="l.selectionnee" (change)="relais.basculerLigne(l.fingerprint, $any($event.target).checked)" />
+                      <input type="checkbox" [checked]="l.selectionnee" (change)="relais.basculerLigne(l.numero, $any($event.target).checked)" />
                     </td>
                     <td>{{ l.date | shortDate }}</td>
                     <td>
@@ -66,7 +71,7 @@
                       }
                     </td>
                     <td>
-                      <select [ngModel]="l.costCenterRef" (ngModelChange)="relais.changerPoste(l.fingerprint, $event)">
+                      <select [ngModel]="l.costCenterRef" (ngModelChange)="relais.changerPoste(l.numero, $event)">
                         @for (p of a.postes; track p.ref) {
                           @if (p.direction === l.direction) {
                             <option [value]="p.ref">{{ p.label }}</option>

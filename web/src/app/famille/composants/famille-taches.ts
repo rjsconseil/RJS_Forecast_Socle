@@ -67,7 +67,7 @@ export class FamilleTaches {
   protected readonly blocs = computed(() => {
     const axe = this.r.axe();
     const ordre: Record<AxeDeTaches, readonly string[]> = {
-      statut: [], echeance: [...ECHEANCES, 'faite'], personne: ['personne', ...this.personnes()], lot: [...this.rangementParLot().map((l) => l.id), 'aucun'], projet: this.projets().map((p) => p.id),
+      statut: [], echeance: [...ECHEANCES, 'faite'], personne: [...new Set(['personne', ...this.personnes(), ...this.r.montrees().flatMap((t) => t.responsableId ?? [])])], lot: [...this.rangementParLot().map((l) => l.id), 'aucun'], projet: this.projets().map((p) => p.id),
     };
     const partielle = this.r.filtre() || this.reduite();
     return grouperTaches(this.r.montrees(), axe, ordre[axe], this.groupes(), partielle)

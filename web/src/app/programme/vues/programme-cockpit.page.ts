@@ -28,7 +28,7 @@ import { ProgrammeStore } from '../tampon/programme.store';
                   (change)="changerProgramme(inputValue($event))"
                 >
                   @for (p of c.programmes; track p.id) {
-                    <option [value]="p.id">{{ p.code }} — {{ p.title }}</option>
+                    <option [value]="p.id" [selected]="p.id === (store.programId() ?? '')">{{ p.code }} — {{ p.title }}</option>
                   }
                 </select>
               </label>

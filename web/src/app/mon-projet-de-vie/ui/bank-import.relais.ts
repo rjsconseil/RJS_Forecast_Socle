@@ -3,6 +3,12 @@ import { texteDuSite } from '../../core/textes';
 import { traduireErreurTampon } from '../../platform/tampon';
 import { MpvImportAcces, type ApercuImportBancaire, type LigneImportBancaire } from '../tampon';
 
+/** Un relevé de banque est en UTF-8, ou en Windows-1252 pour beaucoup d'exports français. */
+export function lireReleve(octets: ArrayBuffer): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(octets); }
+  catch { return new TextDecoder('windows-1252').decode(octets); }
+}
+
 /** Zone Tampon du dialogue d'import bancaire CSV / OFX : sépare la présentation de CHUB. */
 @Injectable()
 export class BankImportRelais {
@@ -28,22 +34,26 @@ export class BankImportRelais {
 
   definirContenu(texte: string): void {
     this.contenu.set(texte);
+    // L'aperçu décrivait l'ancien contenu : il faut l'analyser de nouveau avant d'importer.
+    this.apercu.set(null);
+    this.lignes.set([]);
   }
 
   async lireFichier(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement | null;
     const fichier = input?.files?.[0];
     if (!fichier) return;
-    this.contenu.set(await fichier.text());
+    this.definirContenu(lireReleve(await fichier.arrayBuffer()));
     await this.analyser();
+    input.value = '';
   }
 
-  basculerLigne(fingerprint: string, checked: boolean): void {
-    this.lignes.update((liste) => liste.map((l) => (l.fingerprint === fingerprint ? { ...l, selectionnee: checked } : l)));
+  basculerLigne(numero: number, checked: boolean): void {
+    this.lignes.update((liste) => liste.map((l) => (l.numero === numero ? { ...l, selectionnee: checked } : l)));
   }
 
-  changerPoste(fingerprint: string, costCenterRef: string): void {
-    this.lignes.update((liste) => liste.map((l) => (l.fingerprint === fingerprint ? { ...l, costCenterRef } : l)));
+  changerPoste(numero: number, costCenterRef: string): void {
+    this.lignes.update((liste) => liste.map((l) => (l.numero === numero ? { ...l, costCenterRef } : l)));
   }
 
   async analyser(budgetId?: string): Promise<void> {
@@ -72,8 +82,8 @@ export class BankImportRelais {
       const res = await this.acces.executer({
         budgetId: etat.budgetId,
         ignorerDoublons: true,
-        lignes: retenues.map(({ date, direction, label, amount, costCenterRef, fitId }) => ({
-          date, direction, label, amount, costCenterRef, fitId,
+        lignes: retenues.map(({ date, direction, label, amount, costCenterRef, fitId, estDoublon }) => ({
+          date, direction, label, amount, costCenterRef, fitId, ...(estDoublon ? { malgreDoublon: true } : {}),
         })),
       });
       this.ouvert.set(false);

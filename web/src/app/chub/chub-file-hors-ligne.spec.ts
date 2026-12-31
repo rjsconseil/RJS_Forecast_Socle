@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -30,6 +31,30 @@ describe('ChubFileHorsLigneService', () => {
     expect(ordre).toEqual(['rk-1', 'rk-2']);
     expect(bilan).toEqual({ synchronisees: 2, ecartees: 0, restantes: 0 });
     expect(service.enAttente()).toBe(0);
+  });
+
+  it('ne montre et ne rejoue que les saisies du profil ouvert', async () => {
+    const profil = signal('usr_a');
+    service.suivreProfil(profil);
+    await service.enfiler({ demande: 'CHUB.ENTREE.CREER', entree: { label: 'A' }, contexte: { requestKey: 'rk-a' } });
+    profil.set('usr_b');
+    expect(service.enAttente()).toBe(0);
+    const rejouees: string[] = [];
+    await service.rejouer(async (item) => { rejouees.push(item.id); });
+    expect(rejouees).toEqual([]);
+    profil.set('usr_a');
+    expect(service.enAttente()).toBe(1);
+    await service.rejouer(async (item) => { rejouees.push(item.id); });
+    expect(rejouees).toEqual(['rk-a']);
+  });
+
+  it('garde la saisie quand la session a expiré ou que le serveur est saturé', async () => {
+    for (const statut of [401, 429]) {
+      await service.vider();
+      await service.enfiler({ demande: 'CHUB.ENTREE.CREER', entree: {}, contexte: { requestKey: `rk-${statut}` } });
+      const bilan = await service.rejouer(async () => { throw new ApiError(statut, { code: 'X', action: null, message: 'x' }); });
+      expect(bilan).toEqual({ synchronisees: 0, ecartees: 0, restantes: 1 });
+    }
   });
 
   it('écarte les erreurs métier 4xx permanentes et stoppe le rejeu sur coupure réseau', async () => {

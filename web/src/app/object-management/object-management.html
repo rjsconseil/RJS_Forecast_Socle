@@ -62,7 +62,7 @@
                     <select id="om-kind" [value]="kind()" (change)="kind.set(inputValue($event)); loadInventory()">
                       <option value="">{{ 'libelle.object-management.object-management.toutes-natures' | texte }}</option>
                       @for (k of kinds(); track k.kind) {
-                        <option [value]="k.kind">{{ 'libelle.object-management.object-management.n' | texte: { niveau: k.level } }} · {{ k.label }} ({{ k.prefix }})</option>
+                        <option [value]="k.kind" [selected]="k.kind === kind()">{{ 'libelle.object-management.object-management.n' | texte: { niveau: k.level } }} · {{ k.label }} ({{ k.prefix }})</option>
                       }
                     </select>
                   </label>

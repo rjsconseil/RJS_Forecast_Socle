@@ -39,7 +39,7 @@ export class FamilleObjectifsPage {
   protected readonly etat = this.ctx.q('etat');
   protected readonly tri = this.ctx.q('tri');
   protected readonly vise = this.ctx.q('objectif');
-  protected readonly jour = jourLocal();
+  protected get jour(): string { return jourLocal(); }
   /** Sur un téléphone, chaque carte commence par l'essentiel ; on la déplie d'un doigt. */
   protected readonly replis = new Replis(!petitEcran());
   protected readonly abandons = signal(false);

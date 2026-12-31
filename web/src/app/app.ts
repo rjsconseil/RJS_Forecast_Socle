@@ -257,6 +257,8 @@ export class App implements OnInit {
       this.auth.status();
       this.ctx.userId();
       void untracked(() => this.droitsReglages.charger(true));
+      // Lus trop tôt ou refusés avant la connexion, les libellés et l'ordre du menu se relisent ici.
+      if (untracked(() => !this.navigationSystem.ready() && !!this.navigationSystem.error())) void this.navigationSystem.reload();
     });
     // Style de l'interface et page d'accueil : relus quand session/profil change (déjà chargés par SiteBootstrapService au boot).
     let apparenceInitial = true;

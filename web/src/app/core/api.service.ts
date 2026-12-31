@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { throwError } from 'rxjs';
+import { ChubFileHorsLigneService } from '../chub/chub-file-hors-ligne.service';
 import { ChubClient, CHUB_DEMANDE_URL, estUrlChub, separerEntreeContexte } from '../chub/chub-client.service';
 import { estDemandeLectureUtilisateur } from '../chub/chub-contrats.gen';
 import { ApiError, newRequestKey, toApiError } from './api-error';
@@ -50,6 +51,7 @@ const USER_KEY = 'rjs.activeUserId';
 @Injectable({ providedIn: 'root' })
 export class RecetteContext {
   readonly userId = signal<string | null>(readStored());
+  constructor() { inject(ChubFileHorsLigneService).suivreProfil(this.userId); }
   /** Connecté = un user choisi ; sans user, le site ne propose que « Démarrer un projet ». */
   readonly connected = computed(() => this.userId() !== null);
 

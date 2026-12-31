@@ -72,7 +72,7 @@ export function resumeDeLaPhoto(a: ApercuPhoto | null): LigneDeResume[] {
 export function resumeDeLaCloture(d: LectureCloture): LigneDeResume[] {
   const { resultatCents, suivi, suivant } = d;
   return [
-    { libelle: t(resultatCents < 0 ? 'libelle.famille.cloture.va-prendre' : 'libelle.famille.cloture.va-verser'), valeur: cents(resultatCents), ton: resultatCents < 0 ? 'danger' : 'succes' },
+    { libelle: t(resultatCents < 0 ? 'libelle.famille.cloture.va-prendre' : 'libelle.famille.cloture.va-verser'), valeur: cents(Math.abs(resultatCents)), ton: resultatCents < 0 ? 'danger' : 'succes' },
     ...(suivi.apresClotureCents !== null ? [{ libelle: t('libelle.famille.cloture.epargne-apres'), valeur: cents(suivi.apresClotureCents) }] : []),
     { libelle: t('libelle.famille.cloture.va-figer'), valeur: t('libelle.famille.cloture.va-figer.valeur') },
     ...(suivant ? [{ libelle: t('libelle.famille.cloture.va-suivre'), valeur: t('libelle.famille.cloture.va-suivre.valeur', { mois: moisSeul(suivant.cle) }) }] : []),

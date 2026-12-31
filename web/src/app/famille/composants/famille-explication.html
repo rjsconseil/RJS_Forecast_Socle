@@ -1,6 +1,6 @@
 @if (relais.vue().donnees; as e) {
   @if (reglage()) {
-    <famille-plafond [poste]="aPlafonner(e)" (ferme)="reglage.set(false)" />
+    <famille-plafond [poste]="aPlafonner()" (ferme)="reglage.set(false)" />
   } @else {
     <rjs-modal [open]="true" [headed]="true" [wide]="true" [title]="'libelle.famille.budget.explication' | texte: { poste: e.poste.nom }" (closed)="fermer()">
       <div class="fam-page fam-fenetre fam-explication">
@@ -41,4 +41,8 @@
       </div>
     </rjs-modal>
   }
+} @else if (relais.vue().messageErreur) {
+  <rjs-modal [open]="true" [headed]="true" [title]="'libelle.famille.champ.poste' | texte" (closed)="fermer()">
+    <div class="fam-page fam-fenetre"><famille-lecture [vue]="relais.vue()" (reprendre)="relais.rafraichir()" /></div>
+  </rjs-modal>
 }

@@ -5,9 +5,10 @@ import { TextePipe } from '../../core/textes';
 import { TamponContextePage } from '../../platform/tampon/tampon-contexte';
 import { ModalComponent } from '../../shared/modal.component';
 import { familleUrl } from '../famille-parcours';
-import { FamilleFoyer, FamillePortraits, etatDuPlafond, partsDesPersonnes, relaisExplication, type Explication, type PosteAPlafonner } from '../tampon';
+import { FamilleFoyer, FamillePortraits, etatDuPlafond, partsDesPersonnes, relaisExplication, type PosteAPlafonner } from '../tampon';
 import { FamilleImagePoste } from './famille-image-poste';
 import { FamilleJauge } from './famille-jauge';
+import { FamilleLecture } from './famille-lecture';
 import { FamilleMouvements } from './famille-mouvements';
 import { FamillePlafond } from './famille-plafond';
 import { FamilleRepartition } from './famille-repartition';
@@ -16,7 +17,7 @@ import { FamilleRepartition } from './famille-repartition';
 @Component({
   selector: 'famille-explication',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, CentsPipe, SignedCentsPipe, ModalComponent, FamilleImagePoste, FamilleJauge, FamilleMouvements, FamillePlafond, FamilleRepartition],
+  imports: [RouterLink, TextePipe, CentsPipe, SignedCentsPipe, ModalComponent, FamilleImagePoste, FamilleJauge, FamilleLecture, FamilleMouvements, FamillePlafond, FamilleRepartition],
   templateUrl: './famille-explication.html',
 })
 export class FamilleExplication {
@@ -29,6 +30,7 @@ export class FamilleExplication {
   /** La fenêtre du plafond prend la place de l'explication, puis la rend. */
   protected readonly reglage = linkedSignal({ source: () => this.relais.vue().donnees?.poste.id, computation: () => false });
   protected readonly parts = computed(() => partsDesPersonnes(this.relais.vue().donnees?.payeurs ?? [], (id) => this.portraits.de(id)));
-  protected aPlafonner(e: Explication): PosteAPlafonner { return { ...e.poste, chiffres: e.chiffres }; }
+  /** Le même objet tant que la lecture ne change pas : la saisie du plafond reste en place. */
+  protected readonly aPlafonner = computed((): PosteAPlafonner | null => { const e = this.relais.vue().donnees; return e ? { ...e.poste, chiffres: e.chiffres } : null; });
   protected fermer(): void { void this.ctx.setQuery({ poste: null }); }
 }

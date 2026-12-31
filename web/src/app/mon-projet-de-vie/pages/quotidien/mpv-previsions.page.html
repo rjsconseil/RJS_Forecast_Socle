@@ -39,7 +39,7 @@
       <h2 id="mpv-tresorerie-title">{{ 'libelle.mpv.previsions.tresorerie' | texte }}</h2>
       <label>{{ 'libelle.commun.horizon' | texte }}
         <select rjs2iam="24" attribut="CHAMP_MPV_HORIZON_CYCLES" rjs2iamKind="ui_field" [value]="horizon()" (change)="horizon.set(+inputValue($event))">
-          @for (n of [3, 6, 12]; track n) { <option [value]="n">{{ 'libelle.mpv.previsions.nombre-de-cycles' | texte: { nombre: n } }}</option> }
+          @for (n of [3, 6, 12]; track n) { <option [value]="n" [selected]="n === horizon()">{{ 'libelle.mpv.previsions.nombre-de-cycles' | texte: { nombre: n } }}</option> }
         </select>
       </label>
     </div>

@@ -32,7 +32,7 @@
     }
 
     @if (!editing()) {
-      <bpm-act-budget-type-read [directions]="directions" [rows]="rows()" />
+      <bpm-act-budget-type-read [directions]="directions" [rows]="rows()" [retiree]="isLeaving" />
     } @else {
       <div class="bm-form">
         @for (dir of directions; track dir) {
@@ -71,6 +71,8 @@
                       @if (isLeaving(r)) {
                         <span class="chip warn">{{ 'libelle.bpm.act-budget-type.retiree-derniere-echeance-le' | texte }} {{ r.endDate! | shortDate }}</span>
                         <button type="button" class="btn btn-secondary small" (click)="keepLine(r)" [disabled]="busy() || removing() === r.id">{{ 'libelle.bpm.act-budget-type.annuler-la-suppression' | texte }}</button>
+                      } @else if (r.endDate) {
+                        <span class="chip">{{ 'libelle.budget.operation.derniere-echeance' | texte }} {{ r.endDate | shortDate }}</span>
                       }
                       @if (confirmRemove() === r.id) {
                         <span class="bm-confirm" role="status">{{ removalNotice(r) }}</span>

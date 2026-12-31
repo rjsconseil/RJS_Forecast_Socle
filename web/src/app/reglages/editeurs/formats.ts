@@ -139,6 +139,14 @@ export class FormatsSettings implements OnInit {
     return String(r.defaultValue === true ? 'oui' : r.defaultValue === false ? 'non' : r.defaultValue);
   }
 
+  /** Relit les valeurs et révisions du site sans toucher aux choix en cours (une partie a pu être écrite). */
+  private async relire() {
+    const r = await this.service.duSite();
+    if (!r) return;
+    this.rows.set(r.parameters);
+    this.saved.set({ ...r.formats });
+  }
+
   private async run(work: () => Promise<unknown>) {
     this.busy.set(true);
     this.error.set(null);
@@ -148,6 +156,7 @@ export class FormatsSettings implements OnInit {
       location.reload();
     } catch (e) {
       this.error.set(toApiError(e).message);
+      await this.relire();
       this.busy.set(false);
     }
   }

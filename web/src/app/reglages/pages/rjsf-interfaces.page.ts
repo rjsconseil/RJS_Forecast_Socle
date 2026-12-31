@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, T
 import { Api, toApiError } from '../../core/api.service';
 import { ContenuDUneInterface, TermeEnVigueur, TexteDeLInterface } from '../../core/models';
 import { MotDuFork, TextePipe, TextesDuSiteService } from '../../core/rjsf-texte';
-import { confierRail } from './reglages-rail';
+import { confierRail, ReglagesCadre } from './reglages-rail';
 import { RjsfTexteDonnees } from './rjsf-donnees';
 import { inputValue, inputChecked } from '../../shared/dom-events';
 
@@ -184,7 +184,7 @@ export function filtrer<T extends { cle: string; etat: EtatDansLeFork }>(lignes:
       </section>
       <section class="astra-mod" data-mod="act">
         <h2 class="astra-rail-title">{{ 'libelle.commun.autres-actions' | texte }}</h2>
-        <button type="button" class="btn btn-primary" [disabled]="busy() || !changements()" (click)="enregistrer()">{{ 'libelle.astra.rjsf-interfaces.enregistrer' | texte }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="busy() || lectureSeule() || !changements()" (click)="enregistrer()">{{ 'libelle.astra.rjsf-interfaces.enregistrer' | texte }}</button>
         <button type="button" class="btn btn-secondary" [disabled]="busy() || !changements()" (click)="annuler()">{{ 'libelle.astra.rjsf-interfaces.annuler' | texte }}</button>
       </section>
     </ng-template>
@@ -203,6 +203,8 @@ export class ReglagesRjsfInterfacesPage implements OnInit {
   protected readonly differences = signal(false);
   protected readonly choisie = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** Lecture seule : chercher et exporter restent possibles, pas écrire. */
+  protected readonly lectureSeule = inject(ReglagesCadre, { optional: true })?.lectureSeule ?? signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
   /** Les différences en cours de saisie (null : celles enregistrées). */
@@ -289,6 +291,8 @@ export class ReglagesRjsfInterfacesPage implements OnInit {
       const textes = this.brouillonTextes();
       const mots = this.brouillonMots();
       if (textes) await this.api.setParameter(i.textes.key, { value: Object.entries(textes).map(([cle, texte]) => ({ cle, texte })), expectedRevision: i.textes.revision });
+      // Déjà enregistrés : si les mots sont refusés ensuite, ils ne repartent pas avec une version dépassée.
+      this.brouillonTextes.set(null);
       if (mots) await this.api.setParameter(i.mots.key, { value: Object.entries(mots).map(([cle, m]) => ({ cle, ...m })), expectedRevision: i.mots.revision });
       this.annuler();
       await this.textesDuSite.load();
@@ -296,6 +300,7 @@ export class ReglagesRjsfInterfacesPage implements OnInit {
       this.info.set('Enregistré.');
     } catch (e) {
       this.info.set(null);
+      await this.donnees.relire().catch(() => undefined);
       this.error.set(toApiError(e).message);
     } finally {
       this.busy.set(false);

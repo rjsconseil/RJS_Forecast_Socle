@@ -1,5 +1,5 @@
 {
- "nombre": 3802,
+ "nombre": 3806,
  "textes": {
   "libelle.commun.x": "×",
   "libelle.site.app.bienvenue": "Bienvenue",
@@ -208,7 +208,8 @@
   "libelle.navigation.ecrans.creer-mon-projet-de-vie-rjs": "Créer mon projet de vie — RJS Forecast",
   "libelle.bpm.bpm-screens.demarrer-un-projet-rjs-forecast": "Démarrer un projet — RJS Forecast",
   "libelle.site.app.file-hors-ligne": "{nombre} {accord:nombre|écriture en attente de synchronisation|écritures en attente de synchronisation}.",
-  "libelle.site.app.synchroniser-file": "Synchroniser maintenant"
+  "libelle.site.app.synchroniser-file": "Synchroniser maintenant",
+  "libelle.site.app.saisie-gardee-hors-ligne": "Pas de réseau : la saisie est gardée et partira au retour de la connexion. Ne la refaites pas."
  },
  "interfaces": {
   "exploitation": {

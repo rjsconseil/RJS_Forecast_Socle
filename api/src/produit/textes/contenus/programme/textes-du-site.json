@@ -637,6 +637,16 @@
       "texte": "Nouveau livrable"
     },
     {
+      "cle": "libelle.programme.gouv.choisir-projet",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Choisir un projet"
+    },
+    {
+      "cle": "libelle.programme.gouv.livrable-projet",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Projet du livrable"
+    },
+    {
       "cle": "libelle.programme.gouv.creer-projet",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Nouveau projet du programme"
@@ -765,6 +775,16 @@
       "cle": "libelle.programme.gouv.ajouter-preuve",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Ajouter une preuve terrain"
+    },
+    {
+      "cle": "libelle.programme.gouv.preuve-resultat",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Résultat de l’essai"
+    },
+    {
+      "cle": "libelle.programme.gouv.preuve-type",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Type de preuve"
     },
     {
       "cle": "libelle.programme.gouv.avancer-maturite",
@@ -924,12 +944,12 @@
     {
       "cle": "libelle.programme.exp.executer-ok",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Exécuter (OK)"
+      "texte": "Déclarer réussi"
     },
     {
       "cle": "libelle.programme.exp.executer-echec",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Simuler échec"
+      "texte": "Déclarer un échec"
     },
     {
       "cle": "libelle.programme.exp.importer-nuit",
@@ -940,6 +960,11 @@
       "cle": "libelle.programme.exp.executer-reel",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Lancer (réel)"
+    },
+    {
+      "cle": "libelle.programme.exp.confirmer-reel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Confirmer : lancer « {commande} »"
     },
     {
       "cle": "libelle.programme.exp.derniere-sortie",

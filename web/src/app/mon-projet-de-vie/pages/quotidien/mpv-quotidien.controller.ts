@@ -84,6 +84,6 @@ export abstract class MpvQuotidienController {
   }
 
   protected openLine(id: string): void {
-    void this.router.navigate([mpvUrl('mouvements')], { queryParams: { ligne: id } });
+    void this.router.navigate([mpvUrl('mouvements')], { queryParams: { ...this.ctx.carry(), ligne: id } });
   }
 }
