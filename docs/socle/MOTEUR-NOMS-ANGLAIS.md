@@ -305,7 +305,7 @@ des changements gardent les noms de leur date : s'y reporter avec cette table.
 | `m_manifeste_moteur` | `m_engine_manifest` |
 | `m_metriques` | `m_metrics` |
 | `m_moduleObjectManagement` | `m_objectManagementModule` |
-| `m_moteur` | `m_engine` |
+| `m_moteur` | `m_moteur` |
 | `m_moyenneMensuelle` | `m_monthlyAverage` |
 | `m_niemeDate` | `m_nthDate` |
 | `m_niveauPlafond` | `m_capLevel` |

@@ -1,7 +1,7 @@
 // Serveur HTTP Pivot générique pour tout Moteur Autonome hors-jambe (`rjs-moteur-autonome-v1`).
 // 100 % agnostique des Jambes 1 & 2 et 100 % agnostique du moteur embarqué (2IAM aujourd'hui, Financement ou tout futur moteur demain) :
 //   - Authentification SSO HMAC stateless partagée avec CHUB #1 & CHUB #2 (zéro secret en base, zéro dépendance à SY_users) ;
-//   - Garde CSRF `Origin` + propagation AsyncLocalStorage (`cookie`, `authorization`, `userId`, `hop`, `traceId`) ;
+//   - Même garde d'adresse et d'origine que les CHUB, compte vérifié à l'annuaire (session fermée, administrateur) + propagation AsyncLocalStorage (`cookie`, `authorization`, `userId`, `hop`, `traceId`) ;
 //   - Sonde standard `GET /api/health` + `GET /healthz` + `GET /api/moteur/info` ;
 //   - Bus CHUB canonique `POST /api/chub/demande` avec enveloppe 100 % ISO et en-têtes `x-rjs-moteur` / `x-rjs-moteur-pivot`.
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -14,6 +14,8 @@ import {
   cookieOf,
   createSessions,
 } from '../../m_moteur/api/m_services/m_auth.mjs';
+import { createRequestGuard } from '../../m_moteur/api/m_services/m_http.mjs';
+import { CHUB_HEADER } from '../exploitation/chubs.mjs';
 import {
   MoteurAutonomeError,
   SCHEMA_PIVOT_MOTEUR,
@@ -76,21 +78,30 @@ function lireJsonCorps(req, maxBytes = 2 * 1024 * 1024) {
   });
 }
 
-function estOrigineLoopback(origin) {
-  try {
-    const u = new URL(origin);
-    return u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1';
-  } catch {
-    return false;
-  }
-}
+const DROITS_GARDES_MS = 5000;
 
-function verifierCsrf(req, { allowedOrigins = null } = {}) {
-  const origin = req.headers.origin;
-  if (!origin) return;
-  if (estOrigineLoopback(origin)) return;
-  if (Array.isArray(allowedOrigins) && allowedOrigins.includes(origin)) return;
-  throw new MoteurAutonomeError('FORBIDDEN', `Origine non autorisée : ${origin}`, { status: 403 });
+/**
+ * Le compte derrière une session, demandé à l'annuaire des CHUB : une session fermée n'ouvre plus rien ici non plus.
+ * `administrateur` : `true`, `false`, ou `null` quand aucun CHUB ne répond (les droits sont alors inconnus).
+ */
+function creerVerificateurDeCompte(annuaire) {
+  const gardes = new Map();
+  async function compteDe(userId, hint) {
+    const garde = gardes.get(userId);
+    if (garde && Date.now() < garde.jusque) return garde.reponse;
+    const reponse = await annuaire.find(userId, { hint });
+    if (gardes.size >= 4096) gardes.delete(gardes.keys().next().value);
+    // Un CHUB muet est redemandé plus vite qu'un compte connu.
+    gardes.set(userId, { reponse, jusque: Date.now() + (reponse.found ? DROITS_GARDES_MS : 1000) });
+    return reponse;
+  }
+  return async (session, hint) => {
+    const { found, unavailable } = await compteDe(session.userId, hint);
+    if (!found) return unavailable.length ? { valide: true, administrateur: null } : { valide: false };
+    const compte = found.credential;
+    if (!compte || session.issuedAt < compte.sessionsFrom || Object.hasOwn(compte.revokedSessions ?? {}, session.sessionId ?? '')) return { valide: false };
+    return { valide: true, administrateur: Boolean(found.chub.keepRoles) && compte.role === 'admin' };
+  };
 }
 
 /**
@@ -107,7 +118,8 @@ export async function demarrerServiceMoteurAutonome({
   secret = null,
   gatewayUrl = null,
   getGatewayUrl = null,
-  allowedOrigins = null,
+  annuaire = null,
+  allowedOrigins = [],
   config = {},
   silencieux = false,
 } = {}) {
@@ -124,6 +136,12 @@ export async function demarrerServiceMoteurAutonome({
   const sessions = createSessions({
     secret: secret || authSecret({ shared: modeAuth === 'required' }),
   });
+
+  const controlerRequete = createRequestGuard({
+    required: modeAuth === 'required',
+    env: { ...process.env, SOCLE_ALLOWED_ORIGINS: [process.env.SOCLE_ALLOWED_ORIGINS, ...allowedOrigins].filter(Boolean).join(',') },
+  });
+  const verifierCompte = annuaire ? creerVerificateurDeCompte(annuaire) : null;
 
   let gatewayActuel = gatewayUrl || null;
   const resoudreGateway = () => (typeof getGatewayUrl === 'function' ? getGatewayUrl() : gatewayActuel);
@@ -144,16 +162,22 @@ export async function demarrerServiceMoteurAutonome({
     'x-rjs-moteur-pivot': SCHEMA_PIVOT_MOTEUR,
   };
 
-  function resoudreIdentite(req, specDemande) {
-    const token = cookieOf(req.headers.cookie, SESSION_COOKIE);
-    const verified = token ? sessions.verify(token) : null;
-    if (verified) return { userId: verified.userId, sessionId: verified.sessionId, source: 'hmac-cookie' };
+  async function resoudreIdentite(req, specDemande) {
+    const porteur = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+    const token = porteur ?? cookieOf(req.headers.cookie, SESSION_COOKIE);
+    const session = token ? sessions.verify(token) : null;
+    // Sur le poste (connexion locale), le compte n'est pas contrôlé : son propriétaire peut tout.
+    if (session && modeAuth === 'local') return { userId: session.userId, sessionId: session.sessionId, source: 'hmac-cookie', administrateur: true };
+    if (session) {
+      const compte = verifierCompte ? await verifierCompte(session, req.headers[CHUB_HEADER] ?? null) : { valide: true, administrateur: null };
+      if (compte.valide) return { userId: session.userId, sessionId: session.sessionId, source: 'hmac-cookie', administrateur: compte.administrateur };
+    }
     if (modeAuth === 'local') {
       const headerUser = typeof req.headers['x-user-id'] === 'string' ? req.headers['x-user-id'].trim() : '';
-      if (headerUser) return { userId: headerUser, sessionId: null, source: 'local-header' };
-      return { userId: 'local-operator', sessionId: null, source: 'local-default' };
+      if (headerUser) return { userId: headerUser, sessionId: null, source: 'local-header', administrateur: true };
+      return { userId: 'local-operator', sessionId: null, source: 'local-default', administrateur: true };
     }
-    if (specDemande?.publique) return { userId: null, sessionId: null, source: 'public' };
+    if (specDemande?.publique) return { userId: null, sessionId: null, source: 'public', administrateur: false };
     throw new MoteurAutonomeError('AUTH_REQUIRED', 'Connexion requise pour accéder au moteur autonome.', { status: 401 });
   }
 
@@ -203,7 +227,7 @@ export async function demarrerServiceMoteurAutonome({
 
       // 3. Bus CHUB canonique (`POST /api/chub/demande`)
       if (pathname === '/api/chub/demande' && req.method === 'POST') {
-        verifierCsrf(req, { allowedOrigins });
+        controlerRequete(req);
         const body = await lireJsonCorps(req);
         const demande = typeof body.demande === 'string' ? body.demande.trim() : '';
         if (!demande) {
@@ -218,7 +242,7 @@ export async function demarrerServiceMoteurAutonome({
           );
         }
 
-        const identite = resoudreIdentite(req, spec);
+        const identite = await resoudreIdentite(req, spec);
         const hopHeader = Number.parseInt(String(req.headers['x-rjs-2iam-hop'] ?? req.headers['x-rjs-moteur-hop'] ?? '0'), 10) || 0;
         if (typeof spec.maxHops === 'number' && hopHeader >= spec.maxHops) {
           throw new MoteurAutonomeError(
@@ -244,6 +268,7 @@ export async function demarrerServiceMoteurAutonome({
             userId: identite.userId,
             sessionId: identite.sessionId,
             authSource: identite.source,
+            administrateur: identite.administrateur,
             http: metaHttp,
           }),
         );
@@ -272,6 +297,7 @@ export async function demarrerServiceMoteurAutonome({
       }));
     } catch (err) {
       const e = traduireErreurHttpMoteur(err);
+      if (e.status >= 500) console.error(`[moteur ${descripteur.id}] ${err?.stack ?? err}`);
       if (!res.headersSent) {
         res.writeHead(e.status, enTetesBase);
         res.end(JSON.stringify({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }));
@@ -283,7 +309,7 @@ export async function demarrerServiceMoteurAutonome({
 
   server.keepAliveTimeout = Number(process.env.SOCLE_KEEP_ALIVE_MS) || 65000;
   server.headersTimeout = Math.max(server.keepAliveTimeout + 1000, Number(process.env.SOCLE_HEADERS_TIMEOUT_MS) || 66000);
-  server.requestTimeout = 0;
+  server.requestTimeout = Number(process.env.SOCLE_REQUEST_TIMEOUT_MS) || 60000;
 
   const portCible = port ?? descripteur.portDefaut;
   await new Promise((res, rej) => {

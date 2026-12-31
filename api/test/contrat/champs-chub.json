@@ -15150,7 +15150,6 @@
   },
   "CHUB.OPS.GOUVERNANCE.LACUNES.CREER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "category": "texte",
       "deliverableId": "texte",
       "description": "facultatif",
@@ -15810,8 +15809,6 @@
   },
   "CHUB.OPS.TICKETS.CREER": {
     "entree": {
-      "_depuisPivotOutil": "facultatif",
-      "_viaOpsEvent": "facultatif",
       "assignee": "facultatif",
       "author": "facultatif",
       "closedAt": "facultatif",
@@ -16062,7 +16059,6 @@
   },
   "CHUB.OPS.TICKETS.COMMENTER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "author": "facultatif",
       "eventType": "facultatif",
       "id": "texte",
@@ -35425,7 +35421,6 @@
   },
   "CHUB.PRG.LACUNES.CREER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "category": "texte",
       "deliverableId": "texte",
       "description": "texte",
@@ -35782,8 +35777,6 @@
   },
   "CHUB.PRG.TICKETS.CREER": {
     "entree": {
-      "_depuisPivotOutil": "facultatif",
-      "_viaOpsEvent": "facultatif",
       "assignee": "facultatif",
       "author": "facultatif",
       "closedAt": "facultatif",
@@ -35907,7 +35900,6 @@
   },
   "CHUB.PRG.TICKETS.COMMENTER": {
     "entree": {
-      "_viaOpsEvent": "facultatif",
       "author": "facultatif",
       "eventType": "texte",
       "id": "texte",

@@ -20,13 +20,13 @@ export function lireNuits(fichier = fichierDesNuits()) {
 }
 
 /**
- * L'état du travail de la nuit : `jamais` (aucune nuit notée), `retard` (la dernière date de plus de 36 heures), sinon
+ * L'état du travail de la nuit : `coupees` (SOCLE_SAUVEGARDES=non : l'exploitant n'en veut plus), `jamais` (aucune nuit notée), `retard` (la dernière date de plus de 36 heures), sinon
  * l'issue de la dernière nuit (`ok`, `anomalies`, `echec`).
  */
-export function etatDesNuits({ fichier = fichierDesNuits(), maintenant = Date.now() } = {}) {
+export function etatDesNuits({ fichier = fichierDesNuits(), maintenant = Date.now(), coupees = /^(?:non|0|off|false)$/i.test(process.env.SOCLE_SAUVEGARDES ?? '') } = {}) {
   const nuits = lireNuits(fichier);
   const derniere = nuits[0] ?? null;
-  const etat = !derniere ? 'jamais' : maintenant - Date.parse(derniere.le) > RETARD_MS ? 'retard' : derniere.etat;
+  const etat = coupees ? 'coupees' : !derniere ? 'jamais' : maintenant - Date.parse(derniere.le) > RETARD_MS ? 'retard' : derniere.etat;
   const derniereSauvegarde = nuits.find((n) => n.restauration?.reussie) ?? null;
   return { etat, derniereSauvegardeLe: derniereSauvegarde?.le ?? null, nuits };
 }

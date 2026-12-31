@@ -542,24 +542,25 @@ export default {
 
   routes(socle) {
     const s = socle.modules.budget;
+    const LOTS_SANS_RELECTURE = { lotsApres: [] };
     return [
       ['GET', '/api/budget/budgets', ({ ctx }) => s.listBudgets(ctx)],
       ['GET', '/api/budget/budgets/:id', ({ ctx, params }) => s.readBudget(ctx, params.id)],
       ['GET', '/api/budget/cost-centers', ({ ctx }) => s.costCenters(ctx)],
-      ['POST', '/api/budget/cost-centers', ({ ctx, body }) => s.addCustomCostCenter(ctx, body)],
-      ['POST', '/api/budget/operations', ({ ctx, body }) => s.createOperation(ctx, body)],
-      ['PUT', '/api/budget/operations/:id', ({ ctx, params, body }) => s.updateOperation(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/realize', ({ ctx, params, body }) => s.realizeOperation(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/cancel-realization', ({ ctx, params, body }) => s.cancelRealization(ctx, params.id, body)],
-      ['POST', '/api/budget/operations/:id/cancel', ({ ctx, params, body }) => s.cancelOperation(ctx, params.id, body)],
+      ['POST', '/api/budget/cost-centers', ({ ctx, body }) => s.addCustomCostCenter(ctx, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations', ({ ctx, body }) => s.createOperation(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/operations/:id', ({ ctx, params, body }) => s.updateOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/realize', ({ ctx, params, body }) => s.realizeOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/cancel-realization', ({ ctx, params, body }) => s.cancelRealization(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/operations/:id/cancel', ({ ctx, params, body }) => s.cancelOperation(ctx, params.id, body), LOTS_SANS_RELECTURE],
       ['GET', '/api/budget/recurrences', ({ ctx, query }) => s.recurrences(ctx, { budgetId: query.get('budgetId') || undefined })],
-      ['POST', '/api/budget/recurrences', ({ ctx, body }) => s.createRecurrence(ctx, body)],
-      ['PUT', '/api/budget/recurrences/:id', ({ ctx, params, body }) => s.updateRecurrence(ctx, params.id, body)],
-      ['POST', '/api/budget/recurrences/:id/settle', ({ ctx, params, body }) => s.settleOccurrence(ctx, params.id, body)],
-      ['PUT', '/api/budget/budgets/:id/caps', ({ ctx, params, body }) => s.setCaps(ctx, params.id, body)],
+      ['POST', '/api/budget/recurrences', ({ ctx, body }) => s.createRecurrence(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/recurrences/:id', ({ ctx, params, body }) => s.updateRecurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['POST', '/api/budget/recurrences/:id/settle', ({ ctx, params, body }) => s.settleOccurrence(ctx, params.id, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/budgets/:id/caps', ({ ctx, params, body }) => s.setCaps(ctx, params.id, body), LOTS_SANS_RELECTURE],
       ['GET', '/api/budget/categories', ({ ctx, query }) => s.categories(ctx, { archived: query.get('archived') === 'true' })],
-      ['POST', '/api/budget/categories', ({ ctx, body }) => s.createCategory(ctx, body)],
-      ['PUT', '/api/budget/categories/:id', ({ ctx, params, body }) => s.updateCategory(ctx, params.id, body)],
+      ['POST', '/api/budget/categories', ({ ctx, body }) => s.createCategory(ctx, body), LOTS_SANS_RELECTURE],
+      ['PUT', '/api/budget/categories/:id', ({ ctx, params, body }) => s.updateCategory(ctx, params.id, body), LOTS_SANS_RELECTURE],
     ];
   },
 };

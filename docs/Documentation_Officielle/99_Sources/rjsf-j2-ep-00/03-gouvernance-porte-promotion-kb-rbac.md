@@ -72,6 +72,8 @@ Définie dans `shared/produit/rbac-ops.mjs` (`24` permissions nommées), la matr
 | **`observateur`** | Lecture | Non | Lecture | Lecture | Non | Lecture |
 | **`agent_ia`** | Preuves | **Interdit** | **Émettre OPS** | **Brouillon seul** | **Interdit** | **Comm. seule** |
 
+Chaque compte travaille dans ses propres données : sans attribution restrictive, il y a le rôle `admin_programme`. L'exécution réelle d'une commande MCO demande en plus d'être administrateur du site, quel que soit le rôle RBAC. Une attribution vaut dans les données du compte où elle est enregistrée.
+
 :::attention Souveraineté humaine garantie
 Un acteur portant le rôle **`agent_ia`** peut observer, déposer une preuve terrain, rédiger un brouillon KB, publier la santé d’un outil ou ouvrir un ticket/évolution via `CHUB.OPS.EMETTRE`. Il lui est **strictement interdit côté serveur** d’arbitrer un ADR, de valider la porte `C8`, de clôturer un programme, d’exécuter une commande MCO réelle ou de modifier la matrice RBAC.
 :::

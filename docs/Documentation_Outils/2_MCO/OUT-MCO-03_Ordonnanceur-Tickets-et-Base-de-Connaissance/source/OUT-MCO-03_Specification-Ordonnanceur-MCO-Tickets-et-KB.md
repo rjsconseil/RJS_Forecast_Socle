@@ -20,7 +20,7 @@
 `OUT-MCO-03` est le **moteur opérationnel intégré au poste de commandement `/programme`** reliant dans une boucle fermée :
 1. **L'ordonnanceur MCO à exécution réelle sécurisée** (`EXP_mco_tasks` + `EXP_mco_runs`) :
    - Pré-peuplé avec **9 tâches MCO (`MCO-01` à `MCO-09`)** couvrant intégrité 4 schémas, sauvegardes 3-2-1, synchro nuit, préchauffage caches SQL, épreuve restauration, nettoyage MVCC, audit SBOM, contrôle corpus officiel et revue rotation secrets.
-   - Exécution réelle sur le poste via **`execFile` sans shell** (`api/src/modules/programme/corpus-sync.mjs`) restreinte à une **liste blanche fermée de 7 commandes** (`base:verifier`, `base:sauvegarder`, `base:preparer`, `base:nettoyer`, `nuit`, `docs:officielle:verifier`, `sbom:generer`), avec masquage automatique des URLs PostgreSQL et jetons dans les sorties.
+   - Exécution réelle sur le poste via **`execFile` sans shell** (`api/src/modules/exploitation/commun/corpus-sync.mjs`) restreinte à une **liste blanche fermée de 7 commandes** (`base:verifier`, `base:sauvegarder`, `base:preparer`, `base:nettoyer`, `nuit`, `docs:officielle:verifier`, `sbom:generer`), avec masquage automatique des URLs PostgreSQL et jetons dans les sorties.
    - En cas d'échec d'une tâche marquée `autoOpenTicketOnFail: true`, ouvre **automatiquement** un ticket incident `P1` lié à l'exécution (`linkedTicketId`).
 2. **La gestion complète des Tickets & Incidents** (`EXP_tickets` + `EXP_ticket_events`) :
    - Workflow à 5 états verrouillés en SQL par `M_transitions` (`nouveau → qualifie → en_cours → resolu → clos`, réouverture contrôlée `resolu → en_cours`).
@@ -31,7 +31,7 @@
 
 ---
 
-> **Clés Pivots `PF-*` (section)** : `EXP_mco_tasks` (`PF-J2M-0697`) ; `EXP_mco_runs` (`PF-J2M-0696`) ; `api/src/modules/programme/corpus-sync.mjs` (`PF-J2A-0158`) ; `EXP_tickets` (`PF-J2M-0710`) ; `EXP_ticket_events` (`PF-J2M-0709`) ; `M_transitions` (`PF-J2M-0668`) ; `PRG_kb_articles` (`PF-J2M-0720`) ; `CHUB.PRG.TICKETS.CAPITALISER_KB` (`PF-J2A-0225`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04b_J2_Apps_N3_Exp_Forge`.
+> **Clés Pivots `PF-*` (section)** : `EXP_mco_tasks` (`PF-J2M-0697`) ; `EXP_mco_runs` (`PF-J2M-0696`) ; `api/src/modules/exploitation/commun/corpus-sync.mjs` (`PF-J2A-0158`) ; `EXP_tickets` (`PF-J2M-0710`) ; `EXP_ticket_events` (`PF-J2M-0709`) ; `M_transitions` (`PF-J2M-0668`) ; `PRG_kb_articles` (`PF-J2M-0720`) ; `CHUB.PRG.TICKETS.CAPITALISER_KB` (`PF-J2A-0225`) — Onglet(s) : `04e_J2_Moteur2_Prg_Ops`, `04b_J2_Apps_N3_Exp_Forge`.
 
 ## 2. Modèle de données et procédure SQL (`programme-moteur2.sql`)
 

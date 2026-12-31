@@ -37,6 +37,7 @@ export const F_CALCULATIONS = {
     'reading.missing': { en: 'The database did not compute “{reading}” for {id} in this state.', fr: 'La base n’a pas calculé « {reading} » pour {id} dans cet état.' },
     'reading.unknown': { en: 'Unknown result table: {reading}. Available: {available}.', fr: 'Table de résultats inconnue : {reading}. Disponibles : {available}.' },
     'setting.unknown': { en: 'Unknown setting: {key}.', fr: 'Réglage inconnu : {key}.' },
+    'setting.shared': { en: '“{key}” applies to everyone: only an administrator can change it.', fr: '« {key} » vaut pour tous : seul un administrateur peut le changer.' },
     'setting.plugged': { en: 'The host holds “{key}”: change it there.', fr: 'L’hôte tient « {key} » : c’est là qu’il se change.' },
     'formula.unknown': { en: 'Unknown formula: {key}.', fr: 'Formule inconnue : {key}.' },
     'formula.input': { en: 'The formula {key} does not know “{name}”. Known values: {inputs}.', fr: 'La formule {key} ne connaît pas « {name} ». Valeurs connues : {inputs}.' },

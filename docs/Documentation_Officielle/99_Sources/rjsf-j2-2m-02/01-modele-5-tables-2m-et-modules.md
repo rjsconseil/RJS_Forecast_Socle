@@ -1,7 +1,7 @@
 ---
-titre: Le schéma unique "2IAM" (31 tables), les 12 tables Partie II et "Operations"
-courant: Schéma SSOT "2IAM" (31 tables)
-chapeau: En v2.0.0, le schéma dédié "2IAM" devient l’unique source de vérité (SSOT) avec exactement 31 tables PostgreSQL 17 (19 Général + 12 Métier), zéro doublon dans "Operations" et retrait définitif de la Bassine et du Catalogue de Modes.
+titre: Le schéma unique "2IAM" (32 tables), les 12 tables Partie II et "Operations"
+courant: Schéma SSOT "2IAM" (32 tables)
+chapeau: En v2.0.0, le schéma dédié "2IAM" devient l’unique source de vérité (SSOT) avec exactement 32 tables PostgreSQL 17 (20 Général + 12 Métier), zéro doublon dans "Operations" et retrait définitif de la Bassine et du Catalogue de Modes.
 image: un schéma relationnel unifié "2IAM" montrant les 19 tables Partie I, les 12 tables métier Partie II et la frontière nette avec "Operations"
 ---
 ## Unification SSOT : `"2IAM"` unique, zéro doublon `"Operations"."2M_*"`
@@ -10,20 +10,20 @@ En v2.0.0, la dualité transitoire V2 a été définitivement supprimée : le sc
 
 - **Production (`hostSchema = 'public'`)** : un seul schéma dédié **`"2IAM"`** partagé entre Jambe 1 et Jambe 2 ;
 - **Bases d’essai isolées (`hostSchema = 'essai_...'`)** : schéma dédié **`"2IAM_<hostSchema>"`** créé et détruit sans `CASCADE` à chaque test parallèle ;
-- **Contrôle automatique permanent** : `verifierMoteurExploitation` (`npm run base:verifier:jambe2`) et `api/test/2iam-modele-2m.test.mjs` prouvent systématiquement **`31` tables** dans `"2IAM"`, **`0` table `"2M_*"`** dans `"Operations"`, et **`0` anomalie** d’intégrité et de cohérence.
+- **Contrôle automatique permanent** : `verifierMoteurExploitation` (`npm run base:verifier:jambe2`) et `api/test/2iam-modele-2m.test.mjs` prouvent systématiquement **`32` tables** dans `"2IAM"`, **`0` table `"2M_*"`** dans `"Operations"`, et **`0` anomalie** d’intégrité et de cohérence.
 
 {{figure: modeleSsot2iam | Architecture SSOT unique du schéma "2IAM" en PostgreSQL 17 (v2.0.0) : 19 tables Partie I Général (2M1–2M5), 12 tables métier persistantes Partie II (7 en 2M6, 4 en 2M8, 1 en 2M9), 10 pistons SQL natifs et frontière étanche avec "Operations". :: Aucune table 2M_* n’est dupliquée dans "Operations" ; 2M_BAS_intentions et 2M_MOD_catalogue ont été définitivement retirés.}}
 
-## Inventaire exact des `31` tables du schéma `"2IAM"` (`19` Partie I + `12` Partie II)
+## Inventaire exact des `32` tables du schéma `"2IAM"` (`20` Partie I + `12` Partie II)
 
-### Partie I — Moteur Général (`2M1–2M5` · `19` tables)
+### Partie I — Moteur Général (`2M1–2M5` · `20` tables)
 
-Calquée à 100 % sur `M1–M5` et `F1–F5` (sans couplage `RJSF TM`), la Partie I installe exactement **`19` tables** d’infrastructure moteur dans `"2IAM"` :
+Calquée à 100 % sur `M1–M5` et `F1–F5` (sans couplage `RJSF TM`), la Partie I installe exactement **`20` tables** d’infrastructure moteur dans `"2IAM"` :
 
 | Organe | Nb tables | Tables PostgreSQL 17 dans `"2IAM"` | Persistance (`keeps_data`) & Rôle |
 | :--- | :---: | :--- | :--- |
 | **`2M1` Registre** | **`3`** | `"2M_objets"`, `"2M_etats"`, `"2M_transitions"` | Inventaire auto-vérifié des objets (`2M_VIEW_integrite`), machines à états et transitions licites (`2m_script.mjs`, `2m_registry.sql`) |
-| **`2M2` Stockage** | **`3`** | `"2M_versions"`, `"2M_recus"`, `"2M_journal"` | **`keeps_data = true`** · Compteurs `O(1)` par `(scope_id, table_name)`, reçus d’idempotence (`request_key`), journal ACID (`2m_storage.sql`) |
+| **`2M2` Stockage** | **`4`** | `"2M_versions"`, `"2M_recus"`, `"2M_journal"`, `"2M_journal_stats"` | **`keeps_data = true`** · Compteurs `O(1)` par `(scope_id, table_name)`, reçus d’idempotence (`request_key`), journal ACID et compteurs statistiques sharded `2M_journal_stats` (16 buckets, `0 seq_scan` sur `2M_journal`) (`2m_storage.sql`) |
 | **`2M3` Objets** | **`0`** | *(générateur déclaratif `2m_schema.mjs`)* | Hôte natif d’objets, révision optimiste et 3 gardes structurelles `G` (sans table fixe) |
 | **`2M4` Calculs** *(catalogues)* | **`8`** | `"2M_reglages"`, `"2M_reglages_valeurs"`, `"2M_reglages_historique"`, `"2M_formules"`, `"2M_formules_valeurs"`, `"2M_traitements"`, `"2M_procedures"`, `"2M_empreintes"` | Réglages typés (`*_valeurs` & `*_historique` **`keeps_data = true`**), formules compilées SQL, traitements DAG, procédures et empreintes 2-RTT (`2m_calculations.sql`) |
 | **`2M4` Calculs** *(caches 2-RTT)* | **`5`** | `"2M_res_elementsComplets"`, `"2M_res_planDuSite"`, `"2M_res_ecransAnnotes"`, `"2M_res_couvertureIso"`, `"2M_res_projectionO1"` | Tables de résultats matérialisés générées automatiquement par `"2M_PROC_declarer_lecture"` pour les `5` lectures nommées 2-RTT |
@@ -51,7 +51,7 @@ Toutes les tables de Partie II survivent aux mises à niveau (`CREATE TABLE IF N
 | **`2M10` Cohérence** | *(aucun)* | **`0`** | *(audit & projection étage 6)* | Contrôle d’intégrité `2M_VIEW_integrite`, audit unifié `2M_EXT_6_audit_coherence` et projection 2-RTT `2M_EXT_6_projection_o1` |
 
 :::retenir
-**Retrait définitif acté en v2.0.0** : les anciennes tables **`2M_BAS_intentions`** (Bassine d’intentions / rationalisation / épuisement) et **`2M_MOD_catalogue`** (catalogue de Modes stockés) ont été **définitivement supprimées** du schéma `"2IAM"`. L’essai `api/test/2m-moteur-l09.test.mjs` vérifie formellement `tables2m.length === 31` et l’absence totale de tout préfixe `2M_BAS_*` ou `2M_MOD_*` dans le schéma installé.
+**Retrait définitif acté en v2.0.0** : les anciennes tables **`2M_BAS_intentions`** (Bassine d’intentions / rationalisation / épuisement) et **`2M_MOD_catalogue`** (catalogue de Modes stockés) ont été **définitivement supprimées** du schéma `"2IAM"`. L’essai `api/test/2m-moteur-l09.test.mjs` vérifie formellement `tables2m.length === 32` et l’absence totale de tout préfixe `2M_BAS_*` ou `2M_MOD_*` dans le schéma installé.
 :::
 
 ## Les `23` index couvrants natifs (`2M_IDX_*`)
@@ -69,7 +69,7 @@ Le schéma **`"Operations"`** (Moteur #2 de la Jambe 2) ne contient plus **aucun
 
 | Schéma PG 17 | Tables portées | Rôle exclusif |
 | :--- | :--- | :--- |
-| **`"2IAM"`** *(SSOT moteur)* | `31` tables **`"2M_*"`** (`19` Partie I + `12` Partie II) | Protocole universel `2IAM` (indirection `0..N`, contrats, pivots 3D, Plan du Site, Écrans Annotés, captures ISO, pistons DAG `2M_EXT_*`) |
+| **`"2IAM"`** *(SSOT moteur)* | `32` tables **`"2M_*"`** (`20` Partie I + `12` Partie II) | Protocole universel `2IAM` (indirection `0..N`, contrats, pivots 3D, Plan du Site, Écrans Annotés, captures ISO, pistons DAG `2M_EXT_*`) |
 | **`"Operations"`** *(hôte Forecast)* | **`EP_FID_ids`**, **`EP_FID_seq_n3`**, **`EP_FID_seq_n2`** | Fabrique d’IDs Forecast (`dev-fab-2iam-ids`) : séquences continues par espace (`N3`/`N2`), forge post-INSERT et synchro Base (`0`) → JSON (`1`) |
 | **`"Operations"`** *(hôte Forecast)* | **`EP_IAM_action_logs`** | Journal horodaté Back-Office (`ops-2iam`) : `startedAt`, `finishedAt`, `durationMs`, `triggerUiId`, `backendActionId`, **`actorType IN ('humain','ia','systeme')`** (zéro reliquat `'mode'`) |
 

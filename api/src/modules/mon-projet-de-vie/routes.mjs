@@ -20,13 +20,39 @@ export function bpmRoutes(socle) {
       return { ...r, capAlerts: [] };
     }
   };
-  const LOTS_ALERTES_PLAFOND = { lotsApres: ['periodes', 'echeances', 'fnEnveloppes'] };
+  const LOTS_ALERTES_PLAFOND = { lotsApres: ['periodes', 'echeances', 'postings', 'fnEnveloppes'] };
   const LOTS_SANS_RELECTURE = { lotsApres: [] };
+  const LOTS_APERCU_CYCLE = { lotsApres: ['periodes'] };
+  const LOTS_ACTIFS = { lotsApres: ['assets'] };
+  const LOTS_TACHE = { lotsApres: ['tasks'] };
+  const LOTS_FACTURATION_DEPASSEMENTS = { lotsApres: ['periodes', 'fnEnveloppes', 'fnVentilations', 'overruns', 'sommesPeriodes', 'echeances'] };
+  const LOTS_PROJET_DETAIL = {
+    lotsApres: [
+      'periodes', 'vieSynthese', 'vieFinancement', 'projects', 'tasks',
+      'fnEnveloppes', 'fnVentilations', 'fnAbandon', 'operations', 'postings',
+      'overruns', 'echeances', 'sommesPeriodes', 'running',
+    ],
+  };
+  const LOTS_DASHBOARD = {
+    lotsApres: [
+      'periodes', 'vieSynthese', 'vieFinancement', 'postes', 'postesTotaux',
+      'projects', 'fnEnveloppes', 'fnVentilations', 'operations', 'postings',
+      'monthly', 'echeances', 'sommesPeriodes', 'running',
+    ],
+  };
+  const LOTS_CLOTURE = {
+    lotsApres: [
+      'periodes', 'cloture', 'cloturePoints', 'clotureImpacts',
+      'bilans', 'bilansProjets', 'bilansPostes', 'bilansTotaux', 'bilansRegistre', 'allocations',
+      'postes', 'postesTotaux', 'fnEnveloppes', 'fnVentilations',
+      'operations', 'postings', 'monthly', 'echeances', 'sommesPeriodes', 'running',
+    ],
+  };
   return [
     // Horloge commune des sections : période, phase et verrou du cycle.
     ['GET', '/api/mon-projet-de-vie/cycle/clock', ({ ctx }) => s.cycleClock(ctx)],
     // Ouverture des cycles que le temps a ouverts : chacun reçoit son ID_CYCLE (sans effet si tout est enregistré).
-    ['POST', '/api/mon-projet-de-vie/cycle/open', ({ ctx, body }) => s.openCycles(ctx, body ?? {})],
+    ['POST', '/api/mon-projet-de-vie/cycle/open', ({ ctx, body }) => s.openCycles(ctx, body ?? {}), LOTS_APERCU_CYCLE],
     ['GET', '/api/mon-projet-de-vie/dashboard', ({ ctx, query }) => s.dashboard(ctx, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/mon-projet-de-vie/figures/:key', ({ ctx, params, query }) => s.figure(ctx, params.key, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/mon-projet-de-vie/summary', ({ ctx, query }) => s.reads.summary(ctx, { periodKey: query.get('period') || undefined })],
@@ -46,9 +72,9 @@ export function bpmRoutes(socle) {
     ['GET', '/api/mon-projet-de-vie/directives', ({ ctx, query }) => s.reads.directives(ctx, { periodKey: query.get('period') || undefined })],
     ['GET', '/api/mon-projet-de-vie/projection', ({ ctx, query }) => s.reads.projection(ctx, Object.fromEntries(query))],
     ['GET', '/api/mon-projet-de-vie/life-management', ({ ctx, query }) => s.life.lifeManagement(ctx, { periodKey: query.get('period') || undefined })],
-    ['POST', '/api/mon-projet-de-vie/caps/preview', ({ ctx, body }) => s.reads.previewCaps(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/operations/preview', ({ ctx, body }) => s.reads.previewEntry(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/operations/import/preview', ({ ctx, body }) => s.importBancaire.preview(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/caps/preview', ({ ctx, body }) => s.reads.previewCaps(ctx, body), LOTS_APERCU_CYCLE],
+    ['POST', '/api/mon-projet-de-vie/operations/preview', ({ ctx, body }) => s.reads.previewEntry(ctx, body), LOTS_APERCU_CYCLE],
+    ['POST', '/api/mon-projet-de-vie/operations/import/preview', ({ ctx, body }) => s.importBancaire.preview(ctx, body), LOTS_SANS_RELECTURE],
     ['POST', '/api/mon-projet-de-vie/operations/import', ({ ctx, body }) => s.importBancaire.execute(ctx, body), LOTS_ALERTES_PLAFOND],
     ['PUT', '/api/mon-projet-de-vie/vision', ({ ctx, body }) => s.updateVision(ctx, body), LOTS_SANS_RELECTURE],
     ['GET', '/api/mon-projet-de-vie/goals', ({ ctx }) => s.goals(ctx)],
@@ -75,41 +101,41 @@ export function bpmRoutes(socle) {
     ['GET', '/api/mon-projet-de-vie/periods/by-date', ({ ctx, query }) => s.periodOfDate(ctx, query.get('date'))],
     ['GET', '/api/mon-projet-de-vie/closures/preview', ({ ctx, query }) => s.closingPreview(ctx, query.get('period'))],
     ['GET', '/api/mon-projet-de-vie/preparation', ({ ctx }) => s.preparation(ctx)],
-    ['POST', '/api/mon-projet-de-vie/prepare', ({ ctx, body }) => s.prepareComposition(ctx, body)],
-    ['PUT', '/api/mon-projet-de-vie/cycle', ({ ctx, body }) => s.configureCycle(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/prepare', ({ ctx, body }) => s.prepareComposition(ctx, body), LOTS_SANS_RELECTURE],
+    ['PUT', '/api/mon-projet-de-vie/cycle', ({ ctx, body }) => s.configureCycle(ctx, body), LOTS_DASHBOARD],
     ['GET', '/api/mon-projet-de-vie/closures', ({ ctx }) => s.closures(ctx)],
     ['GET', '/api/mon-projet-de-vie/bilans', ({ ctx }) => s.bilans.list(ctx)],
     ['GET', '/api/mon-projet-de-vie/meteo', ({ ctx }) => s.meteo.report(ctx)],
     ['GET', '/api/mon-projet-de-vie/bilans/:periodKey', ({ ctx, params }) => s.bilans.detail(ctx, params.periodKey)],
-    ['POST', '/api/mon-projet-de-vie/closures', ({ ctx, body }) => s.closePeriod(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/closures', ({ ctx, body }) => s.closePeriod(ctx, body), LOTS_CLOTURE],
     // Parcours de clôture (page « Clôture du cycle ») : suivi des points, décisions, clôture qui lance le cycle suivant.
     ['GET', '/api/mon-projet-de-vie/closing', ({ ctx }) => s.closingJourney(ctx)],
     // Résumé pour le cadre des pages : mode clôture et points qui viennent de se clore.
     ['GET', '/api/mon-projet-de-vie/closing/brief', ({ ctx }) => s.closingBrief(ctx)],
-    ['POST', '/api/mon-projet-de-vie/closing/decisions', ({ ctx, body }) => s.closingDecision(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/closing/finalize', ({ ctx, body }) => s.finalizeClosing(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/closing/decisions', ({ ctx, body }) => s.closingDecision(ctx, body), LOTS_CLOTURE],
+    ['POST', '/api/mon-projet-de-vie/closing/finalize', ({ ctx, body }) => s.finalizeClosing(ctx, body), LOTS_CLOTURE],
     ['GET', '/api/mon-projet-de-vie/life-projects', ({ ctx }) => s.lifeProjects(ctx)],
     // Projets et tâches du budget de vie (les projets et tâches sont ceux du noyau ; BPM porte leurs budgets).
     ['GET', '/api/mon-projet-de-vie/projects', ({ ctx }) => s.projects.overview(ctx)],
-    ['POST', '/api/mon-projet-de-vie/projects', ({ ctx, body }) => s.projects.createProject(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/projects/adopt', ({ ctx, body }) => s.projects.adoptProject(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/projects', ({ ctx, body }) => s.projects.createProject(ctx, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/projects/adopt', ({ ctx, body }) => s.projects.adoptProject(ctx, body), LOTS_PROJET_DETAIL],
     ['GET', '/api/mon-projet-de-vie/projects/:id', ({ ctx, params }) => s.projects.projectDetail(ctx, params.id)],
     ['GET', '/api/mon-projet-de-vie/tasks', ({ ctx }) => s.projects.tasksOverview(ctx)],
-    ['POST', '/api/mon-projet-de-vie/tasks', ({ ctx, body }) => s.projects.createTask(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/requests/:taskId', ({ ctx, params, body }) => s.projects.requestTaskBudget(ctx, params.id, params.taskId, body)],
-    ['POST', '/api/mon-projet-de-vie/task-budget-requests/:id/decision', ({ ctx, params, body }) => s.projects.decideTaskBudget(ctx, params.id, body)],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/allocation', ({ ctx, params, body }) => s.projects.allocate(ctx, params.id, body)],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/task-cost', ({ ctx, params, body }) => s.projects.setTaskCost(ctx, params.id, body)],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId', ({ ctx, params, body }) => s.projects.setTaskShare(ctx, params.id, params.taskId, body)],
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release', ({ ctx, params, body }) => s.projects.releaseTaskShare(ctx, params.id, params.taskId, body)],
-    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/returns/:taskId', ({ ctx, params, body }) => s.projects.setTaskReturn(ctx, params.id, params.taskId, body)],
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/overruns', ({ ctx, params, body }) => s.projects.requestOverrun(ctx, params.id, body)],
+    ['POST', '/api/mon-projet-de-vie/tasks', ({ ctx, body }) => s.projects.createTask(ctx, body), LOTS_TACHE],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/requests/:taskId', ({ ctx, params, body }) => s.projects.requestTaskBudget(ctx, params.id, params.taskId, body), LOTS_SANS_RELECTURE],
+    ['POST', '/api/mon-projet-de-vie/task-budget-requests/:id/decision', ({ ctx, params, body }) => s.projects.decideTaskBudget(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/allocation', ({ ctx, params, body }) => s.projects.allocate(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/task-cost', ({ ctx, params, body }) => s.projects.setTaskCost(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId', ({ ctx, params, body }) => s.projects.setTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/shares/:taskId/release', ({ ctx, params, body }) => s.projects.releaseTaskShare(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
+    ['PUT', '/api/mon-projet-de-vie/project-budgets/:id/returns/:taskId', ({ ctx, params, body }) => s.projects.setTaskReturn(ctx, params.id, params.taskId, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/overruns', ({ ctx, params, body }) => s.projects.requestOverrun(ctx, params.id, body), LOTS_PROJET_DETAIL],
     // Abandonner un projet de la vie rend son enveloppe non consommée au budget de vie ; le reprendre le rouvre.
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/abandon', ({ ctx, params, body }) => s.projects.abandonProject(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/resume', ({ ctx, params, body }) => s.projects.resumeProject(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/overruns/bill', ({ ctx, body }) => s.projects.billOverruns(ctx, body)],
-    ['POST', '/api/mon-projet-de-vie/overruns/:id/decision', ({ ctx, params, body }) => s.projects.decideOverrun(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/life-projects', ({ ctx, body }) => s.createLifeProject(ctx, body)],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/abandon', ({ ctx, params, body }) => s.projects.abandonProject(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/project-budgets/:id/resume', ({ ctx, params, body }) => s.projects.resumeProject(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/overruns/bill', ({ ctx, body }) => s.projects.billOverruns(ctx, body), LOTS_FACTURATION_DEPASSEMENTS],
+    ['POST', '/api/mon-projet-de-vie/overruns/:id/decision', ({ ctx, params, body }) => s.projects.decideOverrun(ctx, params.id, body), LOTS_PROJET_DETAIL],
+    ['POST', '/api/mon-projet-de-vie/life-projects', ({ ctx, body }) => s.createLifeProject(ctx, body), LOTS_SANS_RELECTURE],
     ['GET', '/api/mon-projet-de-vie/cost-centers', ({ ctx }) => budget.costCenters(ctx)],
     ['POST', '/api/mon-projet-de-vie/cost-centers', ({ ctx, body }) => budget.addCustomCostCenter(ctx, body), LOTS_SANS_RELECTURE],
     // Éditeur partagé : ponctuelle ou récurrente ; Budget du projet de vie par défaut, ou une branche du user.
@@ -119,9 +145,9 @@ export function bpmRoutes(socle) {
     ['GET', '/api/mon-projet-de-vie/patrimoine/detail', ({ ctx }) => s.wealthDetail(ctx)],
     ['GET', '/api/mon-projet-de-vie/patrimoine/assets', ({ ctx }) => s.assets(ctx)],
     ['GET', '/api/mon-projet-de-vie/patrimoine/assets/:id', ({ ctx, params }) => s.readAsset(ctx, params.id)],
-    ['POST', '/api/mon-projet-de-vie/patrimoine/assets', ({ ctx, body }) => s.createAsset(ctx, body)],
-    ['PUT', '/api/mon-projet-de-vie/patrimoine/assets/:id', ({ ctx, params, body }) => s.updateAsset(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/patrimoine/assets/:id/revalue', ({ ctx, params, body }) => s.revalueAsset(ctx, params.id, body)],
-    ['POST', '/api/mon-projet-de-vie/patrimoine/assets/:id/dispose', ({ ctx, params, body }) => s.disposeAsset(ctx, params.id, body)],
+    ['POST', '/api/mon-projet-de-vie/patrimoine/assets', ({ ctx, body }) => s.createAsset(ctx, body), LOTS_ACTIFS],
+    ['PUT', '/api/mon-projet-de-vie/patrimoine/assets/:id', ({ ctx, params, body }) => s.updateAsset(ctx, params.id, body), LOTS_ACTIFS],
+    ['POST', '/api/mon-projet-de-vie/patrimoine/assets/:id/revalue', ({ ctx, params, body }) => s.revalueAsset(ctx, params.id, body), LOTS_ACTIFS],
+    ['POST', '/api/mon-projet-de-vie/patrimoine/assets/:id/dispose', ({ ctx, params, body }) => s.disposeAsset(ctx, params.id, body), LOTS_ACTIFS],
   ];
 }

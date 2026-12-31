@@ -401,13 +401,13 @@ export class ObjectManager {
    * sans écriture, journal ni clé de demande. Renvoie (promesse) l'état simulé pour le lire avec les mêmes métriques :
    * la base relit ses lots pour cet état dans une transaction annulée (`store.apercu`).
    */
-  simulate(action, ctx, input, fn) {
+  simulate(action, ctx, input, fn, options) {
     return this.store.apercu(ctx?.userId ?? null, (draft) => {
       const tx = transaction(draft, action, input);
       tx.userId = this.requireUser(draft, ctx);
       this.#writes.set(tx, new Map());
       return runSync(fn, tx);
-    });
+    }, options);
   }
 
   // ---------- commandes ----------

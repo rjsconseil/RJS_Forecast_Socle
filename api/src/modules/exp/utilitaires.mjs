@@ -158,7 +158,8 @@ export function executerVerificationsLocalesSures({ tablesOperations = 0, anomal
   const proc = mesurerProcessusLocal();
   const pkg = lireJsonSiPresent(PACKAGE_JSON);
   const nuit = lireNuitsLocales();
-  const derniereNuit = nuit.nuits.at(-1) ?? null;
+  // Les nuits sont notées de la plus récente à la plus ancienne.
+  const derniereNuit = nuit.nuits[0] ?? null;
   const siteEnvPresent = existsSync(SITE_ENV);
 
   const checks = [

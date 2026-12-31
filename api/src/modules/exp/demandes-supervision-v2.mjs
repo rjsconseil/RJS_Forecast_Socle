@@ -3,12 +3,12 @@
 // et la chronologie 30 jours repose uniquement sur des dates calendaires pures et .some()/.every().
 import { today } from '../../../../m_moteur/api/m_clock.mjs';
 import { oneOf, text } from '../../../../m_moteur/api/m_validation.mjs';
+import { codeSuivant } from '../../../../shared/produit/codes-numerotes.mjs';
 import { EP_EXP_STATUTS } from './etats.mjs';
 import { dateDansJours } from './utilitaires.mjs';
 
 const SEVERITES_INCIDENT = ['P1', 'P2', 'P3'];
 
-const codeIncident = (n) => `INC-${String(n).padStart(3, '0')}`;
 
 /** Retourne les 30 dates civiles ISO (AAAA-MM-JJ) se terminant à `jourRef` inclus (fonction pure sans données métier). */
 function trenteDerniersJoursIso(jourRef) {
@@ -87,7 +87,7 @@ export function ep_sup_creerServiceSupervisionV2({ om, stateOf, lecture, exige }
           instanceId: alert.instanceId,
           runbookCode: alert.runbookCode ?? '',
           isDrill: false,
-          code: codeIncident(existants.length + 1),
+          code: codeSuivant('INC', existants),
           severity,
           title,
           symptom: alert.summary,

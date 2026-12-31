@@ -33,6 +33,8 @@ import { lireManuel2iamFichier, lirePoolIdsJson } from '../src/modules/exploitat
 import { verifierSequencesParEspace } from '../src/modules/exploitation/dev-val-coherence-ids/index.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 
+// Les essais écrivent dans un dossier temporaire : le site en service le refuse.
+process.env.SOCLE_FORGE_ESSAIS = '1';
 const ROOT = resolve(import.meta.dirname, '../..');
 
 function percentile95(valeurs) {

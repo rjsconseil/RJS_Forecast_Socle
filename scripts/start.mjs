@@ -124,7 +124,7 @@ for (const chub of chubsActifs) {
   if (chub.financing.servicePort) {
     run(`financement-${chub.id}`, process.execPath, [join(root, 'scripts', 'serveur-financement.mjs')], {
       independant: true,
-      env: { ...envEffectif, MFIN_API_PORT: String(chub.financing.servicePort), SOCLE_SCHEMA_FINANCEMENT: chub.financing.schema, SOCLE_PG_URL_FINANCEMENT: envEffectif[chub.pgUrlEnv] },
+      env: { ...envEffectif, SOCLE_CHUB_SERVI: chub.id, MFIN_API_PORT: String(chub.financing.servicePort), SOCLE_SCHEMA_FINANCEMENT: chub.financing.schema, SOCLE_PG_URL_FINANCEMENT: envEffectif[chub.pgUrlEnv] },
     });
   }
 }

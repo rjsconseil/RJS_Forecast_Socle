@@ -29,10 +29,12 @@ async function verifierVersion(client) {
 
 /**
  * Prépare les tables de résultats de toutes les sections déclarées dans M_procedures pour un jour donné.
+ * Les profils servis d'abord sont ceux qui ont changé le plus récemment. `dureeMaxMs` borne le travail : les profils restants
+ * ne perdent rien, leurs calculs se font à la première ouverture d'un écran.
  * @param {string} url
- * @param {{ jour?: string, profil?: string }} [options]
+ * @param {{ jour?: string, profil?: string | null, dureeMaxMs?: number | null }} [options]
  */
-export async function preparer(url, { jour = jourLocal(), profil = null } = {}) {
+export async function preparer(url, { jour = jourLocal(), profil = null, dureeMaxMs = null } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) throw new Error(`Jour invalide (attendu AAAA-MM-JJ) : ${jour}`);
   const client = new pg.Client({ connectionString: url });
   await client.connect();
@@ -43,12 +45,17 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
     // Les lectures simples (sans table de résultat) n'ont rien à préparer.
     const { rows: procs } = await client.query('SELECT nom FROM "M_procedures" WHERE "tableResultat" IS NOT NULL ORDER BY nom');
     const nomsProcs = procs.map((p) => p.nom);
-    const { rows: profils } = profil
-      ? await client.query('SELECT id FROM "SY_users" WHERE id = $1', [profil])
-      : await client.query('SELECT id FROM "SY_users" ORDER BY id');
-    const detail = [];
-    for (const { id } of profils) {
-      const debut = performance.now();
+    // Les profils à préparer, du plus récemment modifié au plus ancien, lus un à un : jamais la liste entière en mémoire.
+    const { rowCount: total } = await client.query(`
+      CREATE TEMP TABLE m_profils_a_preparer ON COMMIT PRESERVE ROWS AS
+      SELECT row_number() OVER (ORDER BY p.updated_at DESC NULLS LAST, u.id) AS rang, u.id
+      FROM "SY_users" u LEFT JOIN "M_partitions" p ON p.user_id = u.id
+      WHERE $1::text IS NULL OR u.id = $1::text`, [profil]);
+    await client.query('ALTER TABLE m_profils_a_preparer ADD PRIMARY KEY (rang)');
+    const fin = dureeMaxMs === null ? Infinity : debutTotal + dureeMaxMs;
+    let faits = 0;
+    while (faits < total && performance.now() < fin) {
+      const { rows: [{ id }] } = await client.query('SELECT id FROM m_profils_a_preparer WHERE rang = $1::bigint', [faits + 1]);
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
       try {
         if (nomsProcs.length) {
@@ -62,15 +69,15 @@ export async function preparer(url, { jour = jourLocal(), profil = null } = {}) 
         await client.query('ROLLBACK').catch(() => {});
         throw err;
       }
-      detail.push({ profil: id, dureeMs: Number((performance.now() - debut).toFixed(2)) });
+      faits += 1;
     }
     const { rows: [stats] } = await client.query('SELECT count(*)::int AS empreintes FROM "M_fingerprints"');
     return {
       jour,
-      profils: detail.length,
+      profils: faits,
+      restants: total - faits,
       dureeMs: Number((performance.now() - debutTotal).toFixed(2)),
       empreintes: stats.empreintes,
-      detail,
     };
   } finally {
     await client.end();

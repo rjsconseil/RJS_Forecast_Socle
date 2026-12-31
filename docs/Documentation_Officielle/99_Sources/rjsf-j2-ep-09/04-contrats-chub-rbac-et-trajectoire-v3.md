@@ -25,6 +25,8 @@ Les mutations sensibles sont protégées par la matrice RBAC 5 rôles de `ops-sa
 - **`outils.enregistrer` / `outils.sante_maj`** : gouverne l’inscription au Portail et la synchronisation SHA-256 ;
 - **`notifications.configurer` / `notifications.envoyer`** : sépare la déclaration des URL/canaux externes de l’expédition d’alertes.
 
+Chaque compte travaille dans ses propres données : sans attribution restrictive, il y a le rôle `admin_programme`. Les actions sur toute la plateforme (commandes MCO réelles, Forge, topologie) exigent en plus d'être administrateur du site.
+
 Six paramètres dynamiques `opsEtatsOutils.*` (`autoPropagerVersN2`, `validationContratStrict`, `protegerDonneesReellesContreSimulation`, `seuilEcartAvancementPct`, `delaiFraicheurJours`, `journaliserBattementsIdentiques`) et deux paramètres `opsSavoir.*` (`canauxNotificationActifs`, `filtrerOutilsJambe2Uniquement`) permettent d’ajuster le comportement en production sans redéploiement.
 
 :::retenir Mode Plateforme nue

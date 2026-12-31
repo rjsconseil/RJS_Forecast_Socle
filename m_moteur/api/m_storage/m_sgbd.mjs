@@ -152,6 +152,8 @@ export class SgbdEngine {
 
   get defaultSchema() { return this.#defaultSchema; }
   get notifyChannel() { return this.#notifyChannel; }
+  /** Pool O(1) dédié au plan de contrôle (révisions, reçus, annuaire d'identité, santé, limites) — anti Head-of-Line Blocking. */
+  get fastPool() { return this.#fastPool ?? this.pool; }
 
   poolStats() {
     return {
@@ -210,6 +212,17 @@ export class SgbdEngine {
   }
 
   /** Relevé PostgreSQL 17 strictement lecture seule (`pg_stat_database`, `pg_stat_user_tables`, `pg_stat_activity`, `pg_stat_statements`). */
+  /** Version de PostgreSQL et nombre de tables de chaque schéma demandé ; un schéma absent n'est pas rendu. */
+  async schemaTables(noms) {
+    const { rows } = await this.fastPool.query(`
+      SELECT n.nspname AS nom, count(c.oid)::integer AS "tablesCount", current_setting('server_version') AS "pgVersion"
+      FROM pg_namespace n
+      LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind IN ('r', 'p')
+      WHERE n.nspname = ANY($1::text[])
+      GROUP BY n.nspname`, [noms]);
+    return { pgVersion: rows[0]?.pgVersion ?? null, schemas: rows.map(({ nom, tablesCount }) => ({ nom, tablesCount })) };
+  }
+
   async pgHealthStats() {
     if (!this.pool) return null;
     const client = await this.pool.connect();
@@ -366,17 +379,17 @@ export class SgbdEngine {
   /** Compteurs d'échecs de connexion partagés par tous les serveurs (voir createThrottle, socle/auth.mjs). */
   throttleStore() {
     return {
-      count: async (key, since) => Number((await this.pool.query('SELECT COUNT(*) AS n FROM "M_limits" WHERE key = $1 AND at > $2', [key, since])).rows[0].n),
+      count: async (key, since) => Number((await this.fastPool.query('SELECT COUNT(*) AS n FROM "M_limits" WHERE key = $1 AND at > $2', [key, since])).rows[0].n),
       add: async (keys, now, since) => {
-        await this.pool.query('INSERT INTO "M_limits" (key, at) SELECT k, $2 FROM unnest($1::text[]) AS k', [keys, now]);
-        await this.pool.query('DELETE FROM "M_limits" WHERE at <= $1', [since]);
+        await this.fastPool.query('INSERT INTO "M_limits" (key, at) SELECT k, $2 FROM unnest($1::text[]) AS k', [keys, now]);
+        await this.fastPool.query('DELETE FROM "M_limits" WHERE at <= $1', [since]);
       },
-      clear: async (keys) => { await this.pool.query('DELETE FROM "M_limits" WHERE key = ANY($1::text[])', [keys]); },
+      clear: async (keys) => { await this.fastPool.query('DELETE FROM "M_limits" WHERE key = ANY($1::text[])', [keys]); },
     };
   }
 
-  /** Base joignable ? (point de santé) */
-  async ping() { await this.pool.query('SELECT 1'); }
+  /** Base joignable ? (point de santé sur la voie rapide anti Head-of-Line Blocking). */
+  async ping() { await this.fastPool.query('SELECT 1'); }
 
   /** URL de connexion effective, avec `search_path` forcé sur `this.schema` si précisé. */
   #effectiveUrl() {
@@ -411,9 +424,10 @@ export class SgbdEngine {
       idleTimeoutMillis: Number(process.env.SOCLE_PG_IDLE_TIMEOUT_MS) || 30000,
       statement_timeout: Number(process.env.SOCLE_PG_STATEMENT_TIMEOUT_MS) || 30000,
     });
-    // Voie rapide dédiée (anti Head-of-Line Blocking) pour les lectures O(1) (`revisions`, `receipt`, `pg_notify`) :
-    // une partition chaude en RAM ne fait jamais la queue derrière des chargements froids ou des écritures lourdes.
-    const fastMax = Math.max(2, Number(process.env.SOCLE_PG_FAST_POOL) || Math.min(8, Math.max(2, Math.ceil(mainMax / 4))));
+    // Voie rapide dédiée (anti Head-of-Line Blocking) pour les requêtes O(1) du plan de contrôle
+    // (`revisions`, `receipt`, `pg_notify`, `ping`, `throttleStore`, annuaire d'identité) :
+    // jamais en file derrière les chargements froids ou les écritures/simulations lourdes.
+    const fastMax = Math.max(2, Number(process.env.SOCLE_PG_FAST_POOL) || Math.min(8, Math.max(4, Math.ceil(mainMax / 3))));
     this.#fastPool = new pg.Pool({
       connectionString: this.#effectiveUrl(),
       types: typeParsers(pg),

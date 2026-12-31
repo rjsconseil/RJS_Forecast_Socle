@@ -280,12 +280,12 @@ export default {
             await socle.store.within(c.userId, () => om.M_EXT_L_mutate('consumeTotpBackupCode', { userId: c.userId }, {}, {
               kind: 'credential',
               target: (tx) => om.list(tx.draft, 'credential', (x) => x.userId === tx.userId)[0],
-              fields: (_tx, current) => ({
-                auth: {
-                  ...current.auth,
-                  totp: { ...current.auth.totp, backupHashes: secours.remainingHashes },
-                },
-              }),
+              fields: (_tx, current) => {
+                // Le code est consommé sur l'état du moment : deux connexions simultanées ne s'en servent pas deux fois.
+                const reste = consumeBackupCode(code, current.auth?.totp?.backupHashes);
+                if (!reste.ok) fail('AUTH_INVALID', 'Code de vérification à deux facteurs incorrect.', { field: 'totpCode', totpRequired: true });
+                return { auth: { ...current.auth, totp: { ...current.auth.totp, backupHashes: reste.remainingHashes } } };
+              },
               apres: (tx) => ({ userId: tx.userId }),
             }));
           }

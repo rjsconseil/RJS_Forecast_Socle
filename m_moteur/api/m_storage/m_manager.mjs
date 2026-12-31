@@ -355,11 +355,12 @@ export class DataManager {
   async #withinUser(userId, fn, { skipRefresh, screens, lotsApres = null }) {
     const initialLots = screens ? (this.lotsDe?.(screens) ?? null) : (Array.isArray(lotsApres) ? lotsApres : null);
     const vue = await this.#vuePrete(userId, initialLots, { skipRefresh });
-    // Une lecture d'écran garde la même vue du début à la fin ; une commande relit l'état qu'elle vient d'écrire.
+    // Chaque requête garde la vue préparée avec ses lots initiaux jusqu'à une écriture effective dans `mutate()` :
+    // une écriture concurrente (ex. `LOTS_SANS_RELECTURE`) ne peut donc jamais retirer les lots sous les pieds d'un aperçu ou d'une lecture.
     // Si la partition n'existe pas encore dans ce moteur (ex. premier accès SSO sur un moteur secondaire),
     // le contexte marque `empty: true` pour exposer une vue vide propre sans échec PARTITION_NOT_LOADED.
     const empty = !this.parts.has(userId);
-    const contexte = { userId, vue: screens ? (vue ?? this.#emptyPartitionView(initialLots)) : null, empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
+    const contexte = { userId, ecran: Boolean(screens), vue: vue ?? this.#emptyPartitionView(initialLots), empty, fresh: !empty, lotsApres: Array.isArray(lotsApres) ? lotsApres : null };
     const modeStrict = process.env.SOCLE_LOTS_STRICT === '1'
       || (process.env.SOCLE_LOTS_STRICT !== '0'
         && (Boolean(process.env.NODE_TEST_CONTEXT) || process.argv.some((a) => a.endsWith('.test.mjs'))));
@@ -433,6 +434,9 @@ export class DataManager {
   callReadOnlyFunction(fnName, params = []) {
     return this.engine.callReadOnlyFunction(fnName, params);
   }
+
+  /** Tables présentes dans ces schémas (surveillance) ; `null` si le moteur ne sait pas les compter. */
+  schemaTables(noms) { return this.engine?.schemaTables?.(noms) ?? Promise.resolve(null); }
 
   pgHealthStats() {
     return this.engine.pgHealthStats();
@@ -547,7 +551,15 @@ export class DataManager {
           }
           throw err;
         }
-        if (outcome.unchanged) return outcome.value;
+        if (outcome.unchanged) {
+          // Demande déjà traitée (rejeu, clics simultanés) : la suite relit l'état présent, pas la vue prise avant l'attente.
+          const appel = DATA_CONTEXT.getStore();
+          if (!all && appel?.vue && !appel.ecran && appel.userId === key && this.parts.has(key)) {
+            appel.vue = base;
+            appel.empty = false;
+          }
+          return outcome.value;
+        }
         // Une lecture d'écran qui écrit elle-même relit l'état qu'elle vient d'écrire.
         const contexte = DATA_CONTEXT.getStore();
         if (contexte?.vue) contexte.vue = null;
@@ -568,6 +580,16 @@ export class DataManager {
           if (!this.parts.has(userId)) continue;
           const fusion = outcome.plan && userId === key ? { ...outcome.plan.conserves, ...lots } : lots;
           attacherLots(this.viewOf(userId), jour, fusion);
+        }
+        // Épingle la vue fraîchement écrite (avec ses `lotsApres`) sur le contexte de la requête afin que
+        // les lectures post-écriture (ex. `withCapAlerts`, `revision()`) restent cohérentes même sous concurrence.
+        if (contexte) {
+          if (!all && contexte.userId && contexte.userId === key && this.parts.has(key)) {
+            contexte.vue = this.viewOf(key);
+            contexte.empty = false;
+          } else {
+            contexte.vue = null;
+          }
         }
         return outcome.value;
       }
@@ -593,15 +615,15 @@ export class DataManager {
     }
   }
 
-  apercu(userId, fn) {
+  apercu(userId, fn, { noms = null } = {}) {
     const key = userId || SYSTEM_PARTITION;
-    return this.#enqueue(key, async () => {
+    const executer = () => this.#enqueue(key, async () => {
       for (let attempt = 1; ; attempt += 1) {
         await this.#refresh(userId ? [SYSTEM_PARTITION, userId] : [SYSTEM_PARTITION]);
         const base = !userId
           ? this.viewOf(null)
-          : (this.parts.has(userId) ? this.viewOf(userId) : this.#emptyPartitionView());
-        if (!(await this.#lotsDeLaVue(key, base))) {
+          : (this.parts.has(userId) ? this.viewOf(userId) : this.#emptyPartitionView(noms));
+        if (!(await this.#lotsDeLaVue(key, base, noms))) {
           if (attempt >= MAX_ATTEMPTS) fail('PERSISTENCE_CONFLICT', 'Les données de ce profil changent sans arrêt : rien n’est écrit.', { partition: key });
           this.stats.retries += 1;
           await backoff(attempt);
@@ -615,13 +637,17 @@ export class DataManager {
               key, base, fn, all: false, jour, parts: this.parts, keys: this.keys, stats: this.stats,
               screenCount: this.engine.screenNames?.length ?? 0,
               apercuDe: (ch, j, n) => this.#apercuDe(ch, j, n, travail, revisionSysteme),
+              lireBase: (j, n) => this.engine.lireLotsDansUnite(travail, key, j, n ?? noms ?? this.engine.screenNames),
             });
             const changes = computeChanges(base, passe.draft, false, this);
-            if (!changes.length) return { draft: readableDraft(passe.draft), result: passe.result };
-            const { lots } = await this.#apercuDe(changes, jour, null, travail, revisionSysteme);
             const draft = readableDraft(passe.draft);
+            if (!changes.length) {
+              attacherLots(draft, jour, screenData(base));
+              return { base, draft, result: passe.result };
+            }
+            const { lots } = await this.#apercuDe(changes, jour, noms, travail, revisionSysteme);
             attacherLots(draft, jour, lots.get(key) ?? screenData(base));
-            return { draft, result: passe.result };
+            return { base, draft, result: passe.result };
           });
         } catch (err) {
           if (err instanceof DomainError && err.code === 'PERSISTENCE_CONFLICT' && attempt < MAX_ATTEMPTS) {
@@ -633,6 +659,7 @@ export class DataManager {
         }
       }
     });
+    return userId ? this.#enGardant(key, executer) : executer();
   }
 
   async #guardForeign(changes, own) {

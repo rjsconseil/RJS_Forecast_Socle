@@ -14,28 +14,25 @@ Toute la persistance et l’intelligence structurelle du protocole `2IAM` résid
 
 Les automates d’états et l’audit plateforme de la Jambe 2 s’appuient en complément sur `"Program"."M_transitions"` (`PF-J2M-0668`, `SQLSTATE 23514`) et `"Program"."M_journal"` (`PF-J2M-0652`), sans aucun impact sur les `1 381` fichiers scellés de la Jambe 1.
 
-## Bus **`CHUB.2IAM.*`** à **`13` demandes** : Pivot Autonome **`:3430` (`8/13`)** vs Jambe 2 **`:3420` (`5/13`)**
+## Bus **`CHUB.2IAM.*`** unifié : **`13 / 13` demandes** sur le Pivot Autonome **`:3430`** (PR `#358`)
 
-Déclarées au catalogue (`563` demandes CHUB auditées par `controle:chub`, `PF-GOU-0025`), les **`13` demandes `CHUB.2IAM.*`** sont désormais **scindées en deux cibles de routage** par le Dispatcheur Bi-CHUB (`:3400`, `api/data/plateforme-topologie.json` & `shared/exploitation/topologie-plateforme.mjs`) depuis l’**Option B (Pivot Autonome `:3430`)** :
-
-- **`8 / 13` demandes routées en priorité vers le Moteur Autonome `2IAM` hors-jambe `:3430`** (`moteur-2iam`, `scripts/serveur-2iam.mjs`, `shared/moteurs-autonomes/adaptateur-2iam.mjs`, préfixe `/api/moteurs/2iam`, en-tête `x-rjs-moteur: 2iam`) : les `6` demandes Moteur v2.0 + `CHUB.2IAM.MANUEL.LIRE` + `CHUB.2IAM.IDS.POOL.LIRE`. Ce service est **100 % agnostique des jambes** et pilote BPM (`:3410`) même lorsque Jambe 2 (`:3420`) est éteinte ;
-- **`5 / 13` demandes d’exploitation et de logs restées sur Jambe 2 `:3420`** (`ops-2iam`, `PF-J2N-0110`) : `MANUELS.LISTER`, `REGISTRE.VALIDER` et les `3` lectures de logs `"Operations"."EP_IAM_action_logs"`.
+Déclarées au catalogue (`563` demandes CHUB auditées par `controle:chub`, `PF-GOU-0025`), **l’ensemble des `13 / 13` demandes `CHUB.2IAM.*`** est routé directement par le dispatcheur (`:3400` / `:4300`, `api/data/plateforme-topologie.json` & `shared/exploitation/topologie-plateforme.mjs`) vers le **Moteur Autonome `2IAM` hors-jambe `:3430`** (`moteur-2iam`, `scripts/serveur-2iam.mjs`, `shared/moteurs-autonomes/adaptateur-2iam.mjs`, préfixe `/api/moteurs/2iam`, en-tête `x-rjs-moteur: 2iam`). Aucune demande `CHUB.2IAM.*` ne sollicite plus la Jambe 2 (`:3420`) en exploitation nominale : `2IAM` fonctionne même lorsque la Jambe 2 est arrêtée (avec cache surface RAM invalidé instantanément sur archivage et compteurs sharded O(1) `"2IAM"."2M_journal_stats"` pour `statsJournal`, `0 seq_scan` sur `2M_journal`). En topologie **Multi-CHUB** (PR `#360`), le pilotage 2IAM décrit les écrans du CHUB principal.
 
 | Cible routage | Demande `CHUB.2IAM.*` & Clé Pivot | Route / Service | Couche servie & performance |
 | :--- | :--- | :--- | :--- |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.MANUEL.LIRE` (`PF-J2S-0022`) | `/api/moteurs/2iam` (`:3430`) | Cache RAM **`0,004 ms` P95** (`forge` & `mon-projet-de-vie`) + `seqCode` |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.IDS.POOL.LIRE` (`PF-J2S-0018`) | `/api/moteurs/2iam` (`:3430`) | Pool JSON RAM (`< 0,005 ms`) : `94` Forge & `115` BPM |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.PROJECTION.LIRE` | `/api/moteurs/2iam` (`:3430`) | SSOT `"2IAM"` : `2M_EXT_6_projection_o1` (`2` projets · `209` séq.) |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.SITEMAP.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Plan du Site (`23` écrans) + BFS prérequis |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.ECRANS.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Écrans Annotés JSON/MD/SVG + contrats amont |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.COUVERTURE_ISO.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` : couverture 2-RTT `2M_EXT_5_couverture_iso` |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.COHERENCE.AUDITER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M10` : `2M_EXT_6_audit_coherence` + `2M_VIEW_integrite` |
-| **Pivot `:3430` (8)** | `CHUB.2IAM.PROTOCOLE.EXECUTER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` (`idempotence: true`) : action `O(1)` ou parcours à la volée |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.MANUELS.LISTER` (`PF-J2S-0023`) | `GET /api/ops/2iam/manuels` | Cache RAM `ops-2iam` (`0` SQL) : liste des manuels JSON |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.REGISTRE.VALIDER` (`PF-J2S-0024`) | `POST /api/ops/2iam/registre/valider` | Validation statique `validerManuel2iam` |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.STATS` (`PF-J2S-0021`) | `GET /api/ops/2iam/logs/stats` | Agrégats SQL par `backendActionId` (`EP_IAM_action_logs`) |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.DETAIL` (`PF-J2S-0019`) | `GET /api/ops/2iam/logs/:runId` | Détail horodaté `EP_IAM_action_logs` (`PF-J2M-0707`) |
-| **Jambe 2 `:3420` (5)** | `CHUB.2IAM.LOGS.LIRE` (`PF-J2S-0020`) | `GET /api/ops/2iam/logs` | Recherche logs PG 17 (**`1,69 ms` P95**) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.MANUEL.LIRE` (`PF-J2S-0022`) | `/api/moteurs/2iam` (`:3430`) | Cache RAM **`0,004 ms` P95** (`forge` & `mon-projet-de-vie`) + `seqCode` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.IDS.POOL.LIRE` (`PF-J2S-0018`) | `/api/moteurs/2iam` (`:3430`) | Pool JSON RAM (`< 0,005 ms`) : `94` Forge & `115` BPM |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.PROJECTION.LIRE` | `/api/moteurs/2iam` (`:3430`) | SSOT `"2IAM"` : `2M_EXT_6_projection_o1` (`2` projets · `209` séq.) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.SITEMAP.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Plan du Site (`23` écrans) + BFS prérequis |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.ECRANS.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M8` : Écrans Annotés JSON/MD/SVG + contrats amont |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.COUVERTURE_ISO.LIRE` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` : couverture 2-RTT `2M_EXT_5_couverture_iso` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.COHERENCE.AUDITER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M10` : `2M_EXT_6_audit_coherence` + `2M_VIEW_integrite` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.PROTOCOLE.EXECUTER` | `/api/moteurs/2iam` (`:3430`) | Organe `2M9` (`idempotence: true`) : action `O(1)` (cache surface RAM anti-obsolescence) ou parcours à la volée |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.MANUELS.LISTER` (`PF-J2S-0023`) | `/api/moteurs/2iam` (`:3430`) | Cache RAM (`0` SQL) : liste des manuels JSON |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.REGISTRE.VALIDER` (`PF-J2S-0024`) | `/api/moteurs/2iam` (`:3430`) | Validation statique `validerManuel2iam` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.STATS` (`PF-J2S-0021`) | `/api/moteurs/2iam` (`:3430`) | Agrégats O(1) sur `"2IAM"."2M_journal_stats"` (16 shards, `0 seq_scan` sur `2M_journal`) |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.DETAIL` (`PF-J2S-0019`) | `/api/moteurs/2iam` (`:3430`) | Détail horodaté `"2IAM"."2M_journal"` |
+| **Pivot `:3430` (13/13)** | `CHUB.2IAM.LOGS.LIRE` (`PF-J2S-0020`) | `/api/moteurs/2iam` (`:3430`) | Recherche logs sur `"2IAM"."2M_journal"` (indépendant de `:3420`) |
 
 Dans `ops-2iam/registre-json.mjs`, **`lireTableSeqLockfile()`** maintient en mémoire `api/data/2iam/2iam-mapping.lock.json` et `2iam-mapping-bpm.lock.json` (`mtimeMs`, `0` SQL) pour résoudre en **`< 0,005 ms`** n’importe quel `seqCode` ou `id2iam` sur Forge (`94` IDs) comme sur BPM (`115` IDs).
 

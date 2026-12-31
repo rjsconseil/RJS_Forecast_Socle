@@ -7,7 +7,7 @@
  "version": "1.2",
  "date": "30 décembre 2026",
  "fichier": "RJSF-DA-00_Plateforme-Forecast-Globale_Vision-et-Architecture-Ensemble.pdf",
- "pages": 25,
+ "pages": 26,
  "chapitres": [
   {
    "n": null,
@@ -38,17 +38,17 @@
    "n": 2,
    "partie": "I",
    "titre": "Livraison nue DSI et expérience utilisateur en poupées russes",
-   "page": 10,
+   "page": 11,
    "sections": [
     {
      "num": "2.1",
      "titre": "Le modèle produit « Plateforme Nue + Atelier Complet »",
-     "page": 10
+     "page": 11
     },
     {
      "num": "2.2",
      "titre": "Une seule porte d’entrée visuelle : les poupées russes",
-     "page": 11
+     "page": 12
     }
    ]
   },
@@ -56,17 +56,17 @@
    "n": 3,
    "partie": "II",
    "titre": "Les deux jambes face à face — Jambe 1 vs Jambe 2",
-   "page": 13,
+   "page": 14,
    "sections": [
     {
      "num": "3.1",
      "titre": "Carte visuelle · Jambe 1 — Plateforme Forecast (`RJSF-DA-01`)",
-     "page": 13
+     "page": 14
     },
     {
      "num": "3.2",
      "titre": "Carte visuelle · Jambe 2 — Forecast d’Exploitation (`RJSF-DA-02`)",
-     "page": 14
+     "page": 15
     }
    ]
   },
@@ -74,22 +74,22 @@
    "n": 4,
    "partie": "II",
    "titre": "Moteurs extractibles en boîte noire et passage à l’échelle",
-   "page": 15,
+   "page": 16,
    "sections": [
     {
      "num": "4.1",
      "titre": "Un patron tri-moteur prêt pour les très grandes charges",
-     "page": 15
+     "page": 16
     },
     {
      "num": "4.2",
-     "titre": "Architecture cellulaire par lots d’utilisateurs (`1 000` / `10 000` / `100 000`)",
-     "page": 16
+     "titre": "Architecture Multi-CHUB livrée (`chubs[]`) et passage à l’échelle cellulaire",
+     "page": 17
     },
     {
      "num": "4.3",
      "titre": "Gel d’étalement V2.0, `GIAM Forecast`, `Forge Forecast` et `2IAM`",
-     "page": 16
+     "page": 18
     }
    ]
   },
@@ -97,22 +97,22 @@
    "n": 5,
    "partie": "III",
    "titre": "Circulation des flux, raccrochage JSON et boucle qualité / IA",
-   "page": 19,
+   "page": 20,
    "sections": [
     {
      "num": "5.1",
      "titre": "Qui communique avec qui — Les six couloirs et les trois verrous",
-     "page": 19
+     "page": 20
     },
     {
      "num": "5.2",
      "titre": "Topologie Bi-CHUB 4/4 (`:3410/:3420/:3430/:3440`) et montée `simule → reel`",
-     "page": 20
+     "page": 21
     },
     {
      "num": "5.3",
      "titre": "La boucle fermée d’ingénierie continue (Humains, Outils & Agents IA)",
-     "page": 20
+     "page": 21
     }
    ]
   },
@@ -120,22 +120,22 @@
    "n": 6,
    "partie": "III",
    "titre": "La pyramide documentaire complète — Boussole de lecture",
-   "page": 21,
+   "page": 22,
    "sections": [
     {
      "num": "6.1",
      "titre": "Architecture de la documentation (Niveaux 0 à 3)",
-     "page": 21
+     "page": 22
     },
     {
      "num": "6.2",
      "titre": "Boussole immédiate : quel document ouvrir dans `docs/Documentation_Officielle/` ?",
-     "page": 22
+     "page": 23
     },
     {
      "num": "6.3",
      "titre": "Table de correspondance des Clés Pivots (`PF-*`)",
-     "page": 23
+     "page": 24
     }
    ]
   },
@@ -143,7 +143,7 @@
    "n": "A",
    "partie": null,
    "titre": "Table des onze planches architecturales",
-   "page": 25,
+   "page": 26,
    "sections": []
   }
  ],
@@ -164,55 +164,55 @@
    "n": 3,
    "titre": "Cycle complet du modèle produit RJS Forecast pour une Direction des Systèmes d’Information.",
    "chapitre": 2,
-   "page": 10
+   "page": 11
   },
   {
    "n": 4,
    "titre": "Architecture d’interface Angular en poupées russes couvrant les deux jambes depuis la coquille Forecast (Cadre 0).",
    "chapitre": 2,
-   "page": 11
+   "page": 12
   },
   {
    "n": 5,
    "titre": "Carte synthétique de la Jambe 1 : socle nu N0–N2, Moteur #1 (public), Pivot Autonome F_ (:3440) et démonstrations de référence.",
    "chapitre": 3,
-   "page": 13
+   "page": 14
   },
   {
    "n": 6,
    "titre": "Carte synthétique de la Jambe 2 : Outil Maître PRG-00, Pool N2 #1 live, table pivot EP_OUT_tool_states, 14 middlewares N2 (6 ops-* + 8 dev-*), 3 applications N3 livrées (programme, exp, forge) et trajectoire cible *-sync.",
    "chapitre": 3,
-   "page": 14
+   "page": 15
   },
   {
    "n": 7,
    "titre": "Patron d’architecture multi-moteurs de RJS Forecast : duplication en boîte noire de M_ (#1, #2… #N) et extraction en Pivots Autonomes hors-jambe de F_ (:3440) et 2IAM (:3430).",
    "chapitre": 4,
-   "page": 15
+   "page": 16
   },
   {
    "n": 8,
    "titre": "Synthèse démonstrative des six couloirs de communication sanctionnés face aux trois raccourcis bloqués mécaniquement par le moteur.",
    "chapitre": 5,
-   "page": 19
+   "page": 20
   },
   {
    "n": 9,
    "titre": "Dynamique double de la plateforme : topologie déclarative JSON Bi-CHUB 4/4 upstreams (:3410 Jambe 1, :3420 Jambe 2, :3430 Pivot 2IAM, :3440 Pivot Financement) et bascule progressive simulé → réel des familles d’outils (DE-03).",
    "chapitre": 5,
-   "page": 20
+   "page": 21
   },
   {
    "n": 10,
    "titre": "Boucle fermée de détection, pilotage, certification 9 critères et distribution .rjs-app.tgz incluant les agents IA sous contrôle humain.",
    "chapitre": 5,
-   "page": 20
+   "page": 21
   },
   {
    "n": 11,
    "titre": "Pyramide documentaire complète de la plateforme RJS Forecast sur quatre niveaux de profondeur.",
    "chapitre": 6,
-   "page": 21
+   "page": 22
   }
  ]
 }

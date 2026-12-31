@@ -276,12 +276,12 @@
     {
      "num": "8.4",
      "titre": "Une procédure, cinq façons de finir",
-     "page": 42
+     "page": 43
     },
     {
      "num": "8.5",
      "titre": "Répondre d'abord, enregistrer ensuite",
-     "page": 43
+     "page": 44
     },
     {
      "num": "8.6",
@@ -550,7 +550,7 @@
     {
      "num": "16.5",
      "titre": "Quand deux écritures se croisent",
-     "page": 75
+     "page": 76
     },
     {
      "num": "16.6",
@@ -1459,6 +1459,10 @@
    {
     "num": "5.2",
     "page": 29
+   },
+   {
+    "num": "8.2",
+    "page": 41
    }
   ],
   "M_diagnostics": [
@@ -1479,6 +1483,10 @@
    {
     "num": "8.2",
     "page": 42
+   },
+   {
+    "num": "8.4",
+    "page": 43
    },
    {
     "num": "24",
@@ -2079,6 +2087,24 @@
     "page": 114
    }
   ],
+  "M_FUNC_trig_version_parent_del": [
+   {
+    "num": "8.2",
+    "page": 41
+   }
+  ],
+  "M_FUNC_trig_version_parent_ins": [
+   {
+    "num": "8.2",
+    "page": 41
+   }
+  ],
+  "M_FUNC_trig_version_parent_upd": [
+   {
+    "num": "8.2",
+    "page": 41
+   }
+  ],
   "M_FUNC_valeur_actif": [
    {
     "num": "13",
@@ -2184,7 +2210,7 @@
    },
    {
     "num": "8.5",
-    "page": 43
+    "page": 44
    }
   ],
   "M_lectures": [
@@ -2239,6 +2265,16 @@
     "page": 33
    }
   ],
+  "M_materialisation_exclusions": [
+   {
+    "num": "8.4",
+    "page": 43
+   },
+   {
+    "num": "8.7",
+    "page": 45
+   }
+  ],
   "m_niveauPlafond": [
    {
     "num": "2.4",
@@ -2261,6 +2297,10 @@
    {
     "num": "9.4",
     "page": 48
+   },
+   {
+    "num": "16.4",
+    "page": 75
    },
    {
     "num": "17",
@@ -2394,7 +2434,7 @@
    },
    {
     "num": "8.4",
-    "page": 42
+    "page": 43
    },
    {
     "num": "23.2",
@@ -2405,6 +2445,12 @@
    {
     "num": "7",
     "page": 37
+   }
+  ],
+  "M_PROC_executer_lot": [
+   {
+    "num": "8.4",
+    "page": 43
    }
   ],
   "M_PROC_figer_instantane": [
@@ -2429,6 +2475,10 @@
     "page": 41
    },
    {
+    "num": "8.4",
+    "page": 43
+   },
+   {
     "num": "8.6",
     "page": 44
    },
@@ -2439,6 +2489,12 @@
    {
     "num": "26.4",
     "page": 115
+   }
+  ],
+  "M_PROC_regler_materialisation": [
+   {
+    "num": "8.7",
+    "page": 45
    }
   ],
   "M_PROC_regler_profil_application": [

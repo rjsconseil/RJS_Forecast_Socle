@@ -19,7 +19,7 @@
   {
    "n": 1,
    "partie": "I",
-   "titre": "Le schéma unique \"2IAM\" (31 tables), les 12 tables Partie II et \"Operations\"",
+   "titre": "Le schéma unique \"2IAM\" (32 tables), les 12 tables Partie II et \"Operations\"",
    "page": 7,
    "sections": [
     {
@@ -29,7 +29,7 @@
     },
     {
      "num": "1.2",
-     "titre": "Inventaire exact des `31` tables du schéma `\"2IAM\"` (`19` Partie I + `12` Partie II)",
+     "titre": "Inventaire exact des `32` tables du schéma `\"2IAM\"` (`20` Partie I + `12` Partie II)",
      "page": 7
     },
     {

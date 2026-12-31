@@ -57,11 +57,11 @@ export async function demarrerServeurJambe1({
 
   // Aucun moteur secondaire monté ici : le Moteur #2 tourne dans son propre processus CHUB #2.
   const handler = createHttpHandler(socle, { authMode, moteurs: {} });
-  // Ce CHUB répond de ses comptes à la Jambe 2 (annuaire signé) ; elle ne lit jamais ses tables.
+  // Ce CHUB répond de ses comptes à la Jambe 2 (annuaire signé) sur la voie rapide `#fastPool` (anti Head-of-Line Blocking).
   const respondIdentity = createIdentityResponder({
     chub: chubServi,
     secret: process.env.SOCLE_AUTH_SECRET || null,
-    source: sqlIdentitySource({ chub: chubServi, pool: socle.store.engine.pool, schema: schemaEffectif }),
+    source: sqlIdentitySource({ chub: chubServi, pool: socle.store.engine.fastPool, schema: schemaEffectif }),
   });
   const server = createServer(async (req, res) => {
     if (await respondIdentity(req, res)) return undefined;

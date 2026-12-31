@@ -56,11 +56,11 @@ function extraireDemandeJson(buf) {
 }
 
 /** Sonde `/api/health` d'une instance CHUB ou d'un moteur autonome hors-jambe avec timeout court. */
-function sonderJambe(cible, timeoutMs = 1500) {
+function sonderJambe(cible, timeoutMs = 1500, agent = undefined) {
   if (!cible) return Promise.resolve({ actif: false, ok: false, status: 'inactive' });
   return new Promise((res) => {
     const started = Date.now();
-    const req = request({ host: cible.host, port: cible.port, path: '/api/health', method: 'GET', timeout: timeoutMs }, (upstream) => {
+    const req = request({ host: cible.host, port: cible.port, path: '/api/health', method: 'GET', timeout: timeoutMs, ...(agent ? { agent } : {}) }, (upstream) => {
       const chunks = [];
       upstream.on('data', (c) => chunks.push(c));
       upstream.on('end', () => {
@@ -157,9 +157,9 @@ function ciblesDuChub(chub) {
 }
 
 /** Santé d'un CHUB : celle de sa seule instance, ou la synthèse de ses répliques. */
-async function sonderChub(chub, cibles) {
+async function sonderChub(chub, cibles, agent = undefined) {
   if (!chub.active || !cibles.length) return { actif: false, ok: false, status: 'inactive' };
-  const sondes = await Promise.all(cibles.map((c) => sonderJambe(c)));
+  const sondes = await Promise.all(cibles.map((c) => sonderJambe(c, 1500, agent)));
   if (sondes.length === 1) return sondes[0];
   const saines = sondes.filter((s) => s.ok).length;
   const ok = saines === sondes.length;
@@ -239,6 +239,7 @@ export function createBiChubRouter(topologie, {
   const financementDe = (chub) => (chub.principal ? ciblesMoteurs.financement : financementParChub.get(chub.id)) ?? null;
   const fluxOuverts = new Set();
   const proxyAgent = new Agent({ keepAlive: true, maxSockets: 256, keepAliveMsecs: 30000 });
+  const healthAgent = new Agent({ keepAlive: true, maxSockets: 16, keepAliveMsecs: 15000 });
   let draining = false;
 
   /** Multiplexe les flux SSE `/api/chub/flux` des jambes actives dans une seule réponse EventSource. */
@@ -287,9 +288,11 @@ export function createBiChubRouter(topologie, {
       };
       const uReq = request({ host: target.host, port: target.port, path: url, method: 'GET', headers }, (uRes) => {
         let rest = '';
+        // Le décodeur garde un caractère accentué coupé entre deux paquets jusqu'à l'arrivée de sa fin.
+        uRes.setEncoding('utf8');
         uRes.on('data', (chunk) => {
           if (res.writableEnded) return;
-          rest += chunk.toString('utf8');
+          rest += chunk;
           const frames = rest.split('\n\n');
           rest = frames.pop() ?? '';
           for (const frame of frames) {
@@ -462,11 +465,11 @@ export function createBiChubRouter(topologie, {
     const clesMoteurs = Object.keys(ciblesMoteurs);
     const autresChubs = chubs.filter((c) => !c.principal && c.active);
     const [j1, autres, financements, j2, ...sondesMoteurs] = await Promise.all([
-      sonderChub(chubs.find((c) => c.principal), ciblesJambe1),
-      Promise.all(autresChubs.map((c) => sonderChub(c, ciblesParChub.get(c.id)))),
-      Promise.all(autresChubs.map((c) => sonderJambe(financementParChub.get(c.id)))),
-      sonderJambe(cibles.jambe2),
-      ...clesMoteurs.map((id) => sonderJambe(ciblesMoteurs[id])),
+      sonderChub(chubs.find((c) => c.principal), ciblesJambe1, healthAgent),
+      Promise.all(autresChubs.map((c) => sonderChub(c, ciblesParChub.get(c.id), healthAgent))),
+      Promise.all(autresChubs.map((c) => sonderJambe(financementParChub.get(c.id), 1500, healthAgent))),
+      sonderJambe(cibles.jambe2, 1500, healthAgent),
+      ...clesMoteurs.map((id) => sonderJambe(ciblesMoteurs[id], 1500, healthAgent)),
     ]);
     const moteursAutonomes = Object.fromEntries(clesMoteurs.map((id, i) => [id, sondesMoteurs[i]]));
     const actives = [j1, ...autres, ...financements, j2, ...sondesMoteurs].filter((j) => j.actif);
@@ -493,6 +496,8 @@ export function createBiChubRouter(topologie, {
   function close() {
     draining = true;
     for (const fn of [...fluxOuverts]) fn();
+    healthAgent.destroy();
+    proxyAgent.destroy();
   }
 
   return {

@@ -823,7 +823,7 @@ Pour obtenir à la fois une **puissance maximale** et un **découplage total**, 
 
 Fait architectural capital : **`financement` ne dépend que d'un seul module : `users` (`dependsOn: ['users']`)**. Il n'importe ni `core`, ni `budget`, ni `patrimoine`, ni `cycle`, ni `bpm`. Tout dialogue avec les projets et les périodes passe par **deux points d'extension par inversion de contrôle** :
 - **`financementTargets`** : chaque consommateur déclare son adaptateur de cible. Pour les *Projets de la vie*, c'est `api/src/modules/budget/funding-fn-bridge.mjs` qui enregistre la cible **`targetType: 'coreProject'`** avec ses 6 callbacks (`resolveTarget`, `syncEnvelope`, `onRequestApproved`, `onReturnTriggered`, `onEnvelopeAbandoned`, `onEnvelopeClosed`), ainsi que l'extension `provisionProjectEnvelope` appelée par `core.buildProject`.
-- **`financementPeriod`** : fourni par `bpm/project-figures.mjs` pour résoudre la période active d'un utilisateur et fixer automatiquement la date de facturation (`billingDate = period.end`) d'un dépassement autorisé.
+- **`financementPeriod`** : fourni par `mon-projet-de-vie/project-figures.mjs` pour résoudre la période active d'un utilisateur et fixer automatiquement la date de facturation (`billingDate = period.end`) d'un dépassement autorisé.
 - **`M_EXT_T_projectEnvelope`** : instanciation du traducteur moteur `M_EXT_T_envelope` qui traduit en continu le vocabulaire neutre de `M8` (`'awaiting-funder'`, `'remaining'`, `'spent'`) vers le vocabulaire Forecast (`'awaiting-life'`, `'time-left'`, `'time-spent'`).
 
 ## 7.2 Modèle de données complet du financement (`M8` + `FN_` + ancrage métier)

@@ -23,6 +23,12 @@ const derived = (name) => {
 const CATALOGS = ['M_procedures', 'M_treatments', 'M_readings', 'M_sql_objects', 'M_diagnostics', 'M_details', 'M_relations',
   'M_columns', 'M_entities', 'M_tables', 'M_states', 'M_transitions', 'M_lists', 'M_versions'];
 
+/**
+ * Restes connus d'anciennes versions : retirés des scripts, encore présents dans une base installée avant, et sans usage
+ * (aucun déclencheur ne les appelle). Le renommage les laisse en place et les signale ; tout autre objet en trop l'annule.
+ */
+const LEFTOVERS = new Set(['fonction public.FUNC_FN_trig_recompile_moteur()']);
+
 /** Schémas qui portent encore le moteur sous ses anciens noms. */
 export async function schemasToRename(client) {
   return (await client.query(`SELECT n.nspname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -122,10 +128,10 @@ export async function renameEngine(client, reference) {
       report.tables += count.tables;
       report.others += count.others;
     }
-    // Le texte des fonctions : traduit ; celles du moteur prennent le texte du modèle, le reste garde ses formules réglées.
+    // Le texte des fonctions : traduit ; celles du moteur du site et de 2IAM prennent le texte du modèle, le reste garde ses formules réglées.
     for (const [key, object] of await structure(client)) {
       if (object.kind !== 'fonction') continue;
-      const engine = object.name.startsWith('M_') && reference.get(key)?.text;
+      const engine = /^(?:M_|2M_)/.test(object.name) && reference.get(key)?.text;
       const text = engine || translate(object.text);
       if (text === object.text) continue;
       await client.query(text);
@@ -135,7 +141,7 @@ export async function renameEngine(client, reference) {
       for (const table of CATALOGS) report.catalogRows += await translateCatalog(client, schema, table);
       await client.query(`UPDATE ${q(schema)}."M_store" SET value = $2 WHERE key = $1`, [CLE_VERSION, JSON.stringify(versionInstallation())]);
     }
-    report.customFormulas = await compare(client, reference, schemas);
+    Object.assign(report, await compare(client, reference, schemas));
     await client.query("SELECT set_config('search_path', $1, false)", [before]);
     await client.query('COMMIT');
     return report;
@@ -154,14 +160,19 @@ async function compare(client, reference, schemas) {
   }
   const current = await structure(client);
   const gaps = [];
-  const custom = [];
+  const customFormulas = [];
+  const leftovers = [];
   for (const [key, object] of reference) {
     const found = current.get(key);
     if (found?.text === object.text) continue;
-    if (found && treatments.has(key.slice(0, key.indexOf('(')))) custom.push(key);
+    if (found && treatments.has(key.slice(0, key.indexOf('(')))) customFormulas.push(key);
     else gaps.push(`${found ? 'différent' : 'absent'} : ${key}`);
   }
-  for (const key of current.keys()) if (!reference.has(key)) gaps.push(`en trop : ${key}`);
+  for (const key of current.keys()) {
+    if (reference.has(key)) continue;
+    if (LEFTOVERS.has(key)) leftovers.push(key);
+    else gaps.push(`en trop : ${key}`);
+  }
   if (gaps.length) throw new Error(`Renommage annulé, la base n'a pas été modifiée. ${gaps.length} écart(s) avec une base neuve : ${gaps.slice(0, 12).join(' ; ')}`);
-  return custom;
+  return { customFormulas, leftovers };
 }

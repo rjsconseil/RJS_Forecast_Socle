@@ -145,6 +145,10 @@ test('2FA TOTP bout-en-bout via CHUB (authMode=required) + conservation au chang
   // 5. Connexion avec un code de secours → 200, puis rejet si réutilisé (usage unique)
   const loginBackup = await post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode0 });
   assert.equal(loginBackup.status, 200);
+  // Deux connexions en même temps avec le même code de secours : une seule passe.
+  const backupCode1 = enabled.body.donnees.backupCodes[1];
+  const simultanees = await Promise.all([1, 2, 3].map(() => post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode1 })));
+  assert.deepEqual(simultanees.map((r) => r.status).sort(), [200, 401, 401]);
   const loginBackupReplay = await post('CHUB.SESSION.CONNECTER', { email, password, totpCode: backupCode0 });
   assert.equal(loginBackupReplay.status, 401);
   assert.equal(loginBackupReplay.body.error.code, 'AUTH_INVALID');

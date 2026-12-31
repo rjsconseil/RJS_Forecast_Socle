@@ -62,7 +62,11 @@ test('Renommage sur place : données et formules réglées gardées, structure d
     assert.deepEqual(await schemasToRename(c), ['Program', 'public']);
     await c.query('DROP TABLE public."ZZ_inconnue"');
 
+    // Un reste connu d'une ancienne version est laissé en place et signalé, sans bloquer.
+    await c.query(`CREATE FUNCTION public."FUNC_FN_trig_recompile_moteur"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$`);
+
     const report = await renameEngine(c, reference);
+    assert.deepEqual(report.leftovers, ['fonction public.FUNC_FN_trig_recompile_moteur()']);
     assert.equal(report.renamed, true);
     assert.ok(report.customFormulas.length > 0 && report.customFormulas.every((key) => key.startsWith('fonction public.FUNC_')), report.customFormulas.join());
     assert.deepEqual(await schemasToRename(c), []);

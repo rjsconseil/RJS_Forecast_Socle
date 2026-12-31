@@ -94,29 +94,9 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
       if (inputs?.entries) {
         fed = await applyBatchOnClient(client, ctx.userId, inputs.entries);
       }
-      if (inputs?.settings && typeof inputs.settings === 'object') {
-        for (const [key, value] of Object.entries(inputs.settings)) {
-          if (!Object.hasOwn(settings, key)) fail('NOT_FOUND', 'setting.unknown', { key });
-          if (value === null) {
-            await f_query(client, sql('DELETE FROM "F_setting_values" WHERE (user_id, key) = ($1::text, $2::text)'), [ctx.userId, key]);
-          } else {
-            const expected = f_fieldProblem(settings[key].field, value, vocabulary);
-            if (expected) fail('VALIDATION', 'object.type', { field: key }, { expected: f_localized(expected, locale) });
-            await f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [ctx.userId, key, JSON.stringify(value)]);
-          }
-        }
-      }
-      if (inputs?.formulas && typeof inputs.formulas === 'object') {
-        for (const [key, expression] of Object.entries(inputs.formulas)) {
-          if (!Object.hasOwn(formulas, key)) fail('NOT_FOUND', 'formula.unknown', { key });
-          if (expression === null) {
-            await f_query(client, sql('DELETE FROM "F_formula_values" WHERE key = $1::text'), [key]);
-          } else {
-            const tree = parse(key, expression);
-            await f_query(client, sql('INSERT INTO "F_formula_values" (key, expression, sql) VALUES ($1::text, $2::text, $3::text) ON CONFLICT (key) DO UPDATE SET expression = EXCLUDED.expression, sql = EXCLUDED.sql'), [key, expression, f_formulaToSql(tree)]);
-          }
-        }
-      }
+      // Gardés, un réglage et une formule passent par la même porte que les leviers : mêmes refus, même historique.
+      for (const [key, value] of Object.entries(inputs?.settings ?? {})) await writeSetting(client, ctx, key, value, { kept: !ephemeral });
+      for (const [key, expression] of Object.entries(inputs?.formulas ?? {})) await writeFormula(client, ctx, key, expression, { kept: !ephemeral });
       const opened = await open({ client, userId: ctx.userId, day: targetDay, writable: false }, list, { shared: isShared, modeOverride: mode });
       const results = {};
       for (const [name, { lot, meta }] of opened) {
@@ -246,27 +226,38 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
    * @param {{ value?: any, everyone?: boolean }} [input]
    */
   async function changeSetting(ctx, key, { value = null, everyone = false } = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    await database.transaction((client) => writeSetting(client, ctx, key, value, { everyone }));
+    return objects.read(ctx, (view) => describeSetting(view, key));
+  }
+
+  /** Un hôte qui connaît ses comptes dit lesquels changent ce que tous partagent (`ctx.sharedChanges: false` : pas celui-ci). */
+  const needSharedChanges = (ctx, key) => {
+    if (ctx.sharedChanges === false) fail('FORBIDDEN', 'setting.shared', { key });
+  };
+
+  /** Écrit un réglage dans la transaction ouverte. `kept: false` : la transaction sera annulée, aucun historique. */
+  async function writeSetting(client, ctx, key, value, { everyone = false, kept = true } = {}) {
     if (!Object.hasOwn(settings, key)) fail('NOT_FOUND', 'setting.unknown', { key });
     if (settingsPlugged) fail('FORBIDDEN_BY_RULE', 'setting.plugged', { key });
+    if (everyone) needSharedChanges(ctx, key);
     const expected = value === null ? null : f_fieldProblem(settings[key].field, value, vocabulary);
     if (expected) fail('VALIDATION', 'object.type', { field: key }, { expected: f_localized(expected, locale) });
-    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
     const targetUser = everyone ? '*' : ctx.userId;
-    await database.transaction(async (client) => {
-      const { rows: [existing] } = await f_query(client, sql('SELECT s.value FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
-      const previous = existing ? existing.value : null;
-      if (value === null) {
-        await f_query(client, sql('DELETE FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
-      } else {
-        await f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [targetUser, key, JSON.stringify(value)]);
-      }
-      await f_query(
-        client,
-        sql('INSERT INTO "F_setting_history" (user_id, key, previous_value, new_value, changed_by) VALUES ($1::text, $2::text, $3::jsonb, $4::jsonb, $5::text)'),
-        [targetUser, key, previous === null ? null : JSON.stringify(previous), value === null ? null : JSON.stringify(value), ctx.userId],
-      );
-    });
-    return objects.read(ctx, (view) => describeSetting(view, key));
+    // La valeur d'avant, pour l'historique.
+    const { rows: [existing] } = await f_query(client, sql('SELECT s.value FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
+    if (value === null) {
+      await f_query(client, sql('DELETE FROM "F_setting_values" s WHERE (s.user_id, s.key) = ($1::text, $2::text)'), [targetUser, key]);
+    } else {
+      await f_query(client, sql('INSERT INTO "F_setting_values" (user_id, key, value) VALUES ($1::text, $2::text, $3::jsonb) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value'), [targetUser, key, JSON.stringify(value)]);
+    }
+    if (!kept) return;
+    const previous = existing ? existing.value : null;
+    await f_query(
+      client,
+      sql('INSERT INTO "F_setting_history" (user_id, key, previous_value, new_value, changed_by) VALUES ($1::text, $2::text, $3::jsonb, $4::jsonb, $5::text)'),
+      [targetUser, key, previous === null ? null : JSON.stringify(previous), value === null ? null : JSON.stringify(value), ctx.userId],
+    );
   }
 
   /**
@@ -326,14 +317,22 @@ export function f_mount({ registry, storage, objects }, { assembly, keepResults,
    * @param {{ expression?: string | null }} [input]
    */
   async function changeFormula(ctx, key, { expression = null } = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
+    await database.transaction((client) => writeFormula(client, ctx, key, expression));
+    return describeFormula(key, expression ?? undefined);
+  }
+
+  /** Écrit une formule, commune à tous, dans la transaction ouverte. `kept: false` : la transaction sera annulée. */
+  async function writeFormula(client, ctx, key, expression, { kept = true } = {}) {
     if (!Object.hasOwn(formulas, key)) fail('NOT_FOUND', 'formula.unknown', { key });
     if (formulasPlugged) fail('FORBIDDEN_BY_RULE', 'setting.plugged', { key });
-    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'context.missing');
-    const tree = expression === null ? null : parse(key, expression);
-    await database.transaction((client) => (tree
-      ? f_query(client, sql('INSERT INTO "F_formula_values" (key, expression, sql) VALUES ($1::text, $2::text, $3::text) ON CONFLICT (key) DO UPDATE SET expression = EXCLUDED.expression, sql = EXCLUDED.sql'), [key, expression, f_formulaToSql(tree)])
-      : f_query(client, sql('DELETE FROM "F_formula_values" f WHERE f.key = $1::text'), [key])));
-    return describeFormula(key, expression ?? undefined);
+    if (kept) needSharedChanges(ctx, key);
+    if (expression === null) {
+      await f_query(client, sql('DELETE FROM "F_formula_values" f WHERE f.key = $1::text'), [key]);
+      return;
+    }
+    const tree = parse(key, expression);
+    await f_query(client, sql('INSERT INTO "F_formula_values" (key, expression, sql) VALUES ($1::text, $2::text, $3::text) ON CONFLICT (key) DO UPDATE SET expression = EXCLUDED.expression, sql = EXCLUDED.sql'), [key, expression, f_formulaToSql(tree)]);
   }
 
   /** Les règles qu'un objet reçoit à sa naissance : une par réglage qui en nomme une (`rule`). */

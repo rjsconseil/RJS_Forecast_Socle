@@ -1,8 +1,8 @@
 # RJS Forecast — socle, cœur PostgreSQL et interfaces
 
-Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 16** (seul moteur en local comme en production multi-instances), une **API Node 22** en quatre niveaux (**N0 socle**, **N1 noyau**, **N2 middlewares**, **N3 applicatif**), des contrats neutres partagés (`shared/`), et un **site Angular 22** zoneless (interface active **Mon projet de vie**, archive **BPM-Astra**, **Réglages**, **Calendrier**).
+Plateforme financière et de pilotage de projets bâtie sur **PostgreSQL 17** (seul moteur en local comme en production multi-instances, 16 minimum), une **API Node 22** en quatre niveaux (**N0 socle**, **N1 noyau**, **N2 middlewares**, **N3 applicatif**), une topologie **Multi-CHUB** à piles parallèles et **Jambe 2 indépendante** par annuaire signé, des contrats neutres partagés (`shared/`), et un **site Angular 22** zoneless (interface active **Mon projet de vie**, **Budget Famille**, **Financement**, **Programme**, **Exploitation**, **Forge**, **Réglages**, **Calendrier**).
 
-- **Comprendre le système** : [la Bible du socle](docs/socle/README.md), dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR
+- **Comprendre le système** : [l'architecture de référence](docs/ARCHITECTURE.md), [la Bible du socle](docs/socle/README.md) (dont les [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md) sont comparés au code à chaque PR) et le [guide Multi-CHUB](docs/socle/MULTI-CHUB.md)
 - **Guides opérationnels (Phase 2)** : [Développeur (`DEV-01`)](docs/developpement/DEV-01-GUIDE-DEVELOPPEUR-SOCLE-ET-APPLICATIONS.md) · [Paramétrage (`PAR-01`)](docs/parametrage/PAR-01-GUIDE-PARAMETRAGE-PLATEFORME.md) · [Exploitation (`EXP-01`)](docs/exploitation/EXP-01-GUIDE-EXPLOITATION-ET-MAINTENANCE.md)
 - **Sauvegarder, restaurer, revenir en arrière** : [guide](docs/SAUVEGARDE-ET-RETOUR-ARRIERE.md)
 - Mise en ligne et exploitation : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)
@@ -21,8 +21,10 @@ npm install && npm install --prefix web
 
 # Base de données (installation à part — le site ne fait aucune DDL)
 npm run base:installer              # installe une base vide (schéma, garanties, objets SQL)
+npm run base:installer:chub         # installe les schémas et moteurs Financement des CHUB supplémentaires
 npm run base:verifier               # vérifie version, tables, colonnes, garanties, liens, cache
-npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié, échange
+npm run base:mettre-a-jour          # site arrêté : sauvegarde, base neuve, rechargement vérifié (tous CHUB de la base), échange
+npm run topologie:verifier          # vérifie la topologie déclarative (CHUB parallèles, Jambe 2, moteurs autonomes)
 npm run base:preparer               # préchauffe à chaud les 4 lots (CL, FN, MB, MP)
 npm run base:nettoyer               # purge M_runs (> 30 j) et caches orphelins
 npm run base:champs                 # régénère docs/FORECAST-CHAMPS.csv (-- --verifier en CI)
@@ -58,11 +60,13 @@ SOCLE_PG_URL_ESSAIS=postgres://rjs:rjs@localhost:5544/socle_test npm test
 
 | Niveau | Modules (`api/src/modules/`) | Rôle |
 |---|---|---|
-| **Base** | `base-de-donnees/` | Tables par section (`MQ_`/`MP_`/`MB_`/`PT_`/`CL_`), zones techniques (`M_`/`FN_`/`REG_`/`SY_`), applications autonomes (`AA_`), vues, fonctions, procédures à empreinte, garanties `CHECK` et clés étrangères. Décomptes : [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md). |
+| **Base** | `base-de-donnees/` et `m_moteur/base-de-donnees/` | Cinq schémas : `public` (Jambe 1), `Financement`, `Program`, `Operations`, `2IAM`. Dans `public`, tables par section (`MQ_`/`MP_`/`MB_`/`PT_`/`CL_`), zones techniques (`M_`/`FN_`/`REG_`/`SY_`), applications autonomes (`AA_`), vues, fonctions, procédures à empreinte, garanties `CHECK` et clés étrangères. Décomptes : [chiffres](docs/socle/CHIFFRES-DE-LA-BIBLE.md). |
 | **N0 · Socle** | `users`, `administration`, `object-management` + `m_moteur/api/` | Moteur `M_` (stockage par profil, commandes idempotentes, révisions, journal), CHUB, Réglages et droits, textes RJSF TM, connexion, temps réel. |
 | **N1 · Noyau** | `core` | Projets (`MP_core_projects`) et tâches (`MP_tasks`), extensible par hooks sans jamais connaître les niveaux supérieurs. |
 | **N2 · Middlewares** | `cycle` *(technique)* · `financement`, `calendar`, `navigation`, `applications` *(transverses)* · `budget`, `patrimoine` *(métier)* | Arithmétique des cycles ; zone Financement transverse (`FN_`, enveloppes/ventilations/dépassements/retours) ; calendrier multi-sources ; navigation ; moteur d’applications témoin ; budgets, opérations, récurrences, plafonds ; patrimoine, capitalisations et objectifs datés. |
-| **N3 · Applicatif** | `mon-projet-de-vie`, `famille`, `financer` | Applications métiers N3 auto-inscrites via `shared/applications/*.json` (projet de vie, budget familial partagé, pilotage financement). |
+| **N2 · Exploitation (Jambe 2)** | `exploitation/ops-*` (gouvernance, savoir et droits, tickets, MCO, états des outils, 2IAM), `exploitation/dev-*` (fabriques de la Forge) | Services communs aux applications d'exploitation, dans les schémas `Program` et `Operations`. |
+| **N3 · Applicatif** | Jambe 1 : `mon-projet-de-vie`, `famille`, `financer` · Jambe 2 : `programme`, `exp`, `forge` | Applications auto-inscrites via `shared/applications/*.json`. |
+| **Moteurs autonomes** | `f_moteur/` (Financement, `:3440`), `2m_moteur/` (2IAM, `:3430`) | Chacun son service et son schéma. Ils contrôlent la session, le compte et, pour un réglage commun, le rôle d'administrateur. |
 | **Présentations** | `web/src/app/` | Interface standard **Mon projet de vie** (`/mon-projet-de-vie`), **Budget Famille** (`/famille`), **Financement** (`/financement`), chacune avec sa Zone Tampon souveraine (`<app>/tampon/`) branchée sur le bus neutre **CHUB** (`chub/`), **Réglages** (`/reglages`), **Calendrier**. |
 
 ---

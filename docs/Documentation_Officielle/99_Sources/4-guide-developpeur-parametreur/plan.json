@@ -7,7 +7,7 @@
  "version": "1.1",
  "date": "26 décembre 2026",
  "fichier": "02_Architecture/1_Socle_et_Moteurs/RJSF-MD-01_Developpement-et-parametrage_Guide-pratique.pdf",
- "pages": 39,
+ "pages": 40,
  "chapitres": [
   {
    "n": null,
@@ -250,28 +250,28 @@
    "n": "A",
    "partie": null,
    "titre": "Aide-mémoire des commandes npm",
-   "page": 33,
+   "page": 34,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Checklist avant ouverture de pull request",
-   "page": 35,
+   "page": 36,
    "sections": []
   },
   {
    "n": "C",
    "partie": null,
    "titre": "Table des figures",
-   "page": 38,
+   "page": 39,
    "sections": []
   },
   {
    "n": "D",
    "partie": null,
    "titre": "Index des pièces",
-   "page": 39,
+   "page": 40,
    "sections": []
   }
  ],
