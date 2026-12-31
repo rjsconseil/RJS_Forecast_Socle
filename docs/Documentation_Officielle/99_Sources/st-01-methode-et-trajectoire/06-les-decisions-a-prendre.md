@@ -1,6 +1,6 @@
 ---
 titre: Les décisions à prendre
-chapeau: Sept questions attendent Roosevelt. Chacune a une recommandation.
+chapeau: Huit questions attendent Roosevelt. Chacune a une recommandation.
 ---
 | Question | Recommandation |
 |---|---|
@@ -9,6 +9,7 @@ chapeau: Sept questions attendent Roosevelt. Chacune a une recommandation.
 | Combien de temps garder les reçus et les relevés ? | 7 jours, et corriger l'ancien mode d'emploi |
 | La santé générale doit-elle échouer si un seul CHUB manque ? | Non : le signaler |
 | Les niveaux de liberté d'une IA doivent-ils être appliqués ? | Oui, avant de confier 2IAM à une IA |
+| La Forge doit-elle écrire dans un dossier à part, tout ou rien ? | Oui, avant de lui faire fabriquer une vraie application |
 | Garder les réglages sans effet (`jambe2NbInstances`, `cellules`) ? | Les retirer si la jambe 2 reste seule |
 | Publier la version 3.0.0 sur GitHub ? | Oui, quand cette documentation est validée |
 

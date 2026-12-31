@@ -7,7 +7,7 @@
  "version": "3.0",
  "date": "31 décembre 2026",
  "fichier": "4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf",
- "pages": 39,
+ "pages": 40,
  "chapitres": [
   {
    "n": null,
@@ -279,8 +279,13 @@
     },
     {
      "num": "11.3",
+     "titre": "Ce qui reste à faire à la main",
+     "page": 35
+    },
+    {
+     "num": "11.4",
      "titre": "La règle du moule",
-     "page": 34
+     "page": 35
     }
    ]
   },
@@ -288,28 +293,28 @@
    "n": "A",
    "partie": null,
    "titre": "Aide-mémoire des commandes npm",
-   "page": 36,
+   "page": 37,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Checklist avant ouverture de pull request",
-   "page": 37,
+   "page": 38,
    "sections": []
   },
   {
    "n": "C",
    "partie": null,
    "titre": "Table des figures",
-   "page": 38,
+   "page": 39,
    "sections": []
   },
   {
    "n": "D",
    "partie": null,
    "titre": "Index des pièces",
-   "page": 39,
+   "page": 40,
    "sections": []
   }
  ],

@@ -88,11 +88,11 @@
       "etat": "version officielle",
       "date": "31 décembre 2026",
       "pdf": "2_Moteurs/RJSF-MR-03_Moteur-2IAM.pdf",
-      "pages": 17,
+      "pages": 18,
       "figures": 3,
-      "taillePdf": 726827,
-      "empreinteSources": "2f3b7d8a89adc7803b78445bf08fa7fb89d50a3b79fcb39ded0a38ac39fffe24",
-      "empreintePdf": "f7fca589d818419addea17143ca7a0764824de6ba87fd2c3dd2af09d50675f75"
+      "taillePdf": 756349,
+      "empreinteSources": "b9b1ad1d9c400afc9f625b012532b59f976036a366a402ff8cb25ff64794d2a8",
+      "empreintePdf": "f9865454f47730d9c8e5df98eb4061318402e6ec3e039eff5b68e29100fd3b46"
     },
     {
       "cle": "mr-04-chub",
@@ -124,11 +124,11 @@
       "etat": "version officielle",
       "date": "31 décembre 2026",
       "pdf": "4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf",
-      "pages": 39,
+      "pages": 40,
       "figures": 5,
-      "taillePdf": 1722657,
-      "empreinteSources": "86eed089c36569dd5fbd83d96b888eca9a7d7fc8fb3e767f9801411d0bf923c5",
-      "empreintePdf": "82d495f334264e9d0f092210a759b319a289d12c0bc1dca56e569d4947796ee1"
+      "taillePdf": 1734534,
+      "empreinteSources": "855d59e111a0e5d4bae753166708d99684c3f3ca9493baaa5e102bee19eec95e",
+      "empreintePdf": "e38cd0dbb7214c383698a07211ffbcdb568e1c29abd951f92f3508dc800e7263"
     },
     {
       "cle": "me-01-installation-deploiement",
@@ -148,11 +148,11 @@
       "etat": "version officielle",
       "date": "31 décembre 2026",
       "pdf": "5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf",
-      "pages": 19,
+      "pages": 20,
       "figures": 2,
-      "taillePdf": 895938,
-      "empreinteSources": "b2f4718fb1488b05254e16686156310c4fe285cdaca913aed435d54357a66eeb",
-      "empreintePdf": "623fa68e9fac51772609dff86504e9ebb04f70c30df9a270cadc90610d932c43"
+      "taillePdf": 909618,
+      "empreinteSources": "c3e51f5f67471b69d3bef0aa0ba50810b0c2ecbfbd1065b3cff9e1a9ca5b4ae8",
+      "empreintePdf": "db59fef2586935ed4de75821fa0afcc710cf2ae9d2577b16d7988e55b9d6abbb"
     },
     {
       "cle": "me-02-exploitation-supervision",
@@ -208,9 +208,9 @@
       "pdf": "6_Applications/RJSF-MA-01_Les-applications.pdf",
       "pages": 20,
       "figures": 2,
-      "taillePdf": 764625,
-      "empreinteSources": "b10961b39ca1754285949362f29ca2334825c29ff2c97a1f298e654ef37fecb0",
-      "empreintePdf": "0cd921da583e314e77135ab5f3260beff6c9c81bb523e91649d312b2ae6dfd10"
+      "taillePdf": 765044,
+      "empreinteSources": "4e7664cf4bc437bd8ee5e1d01a54fcaf159fce280c25d5a77420785754886cd5",
+      "empreintePdf": "8fea97ccda668ae37335e28bec174fae8b0ef2d6552c632a4c43403d32e1ab82"
     },
     {
       "cle": "st-01-methode-et-trajectoire",
@@ -229,9 +229,9 @@
       "pdf": "7_Trajectoire/RJSF-ST-01_Methode-limites-et-trajectoire.pdf",
       "pages": 17,
       "figures": 2,
-      "taillePdf": 692108,
-      "empreinteSources": "4ac2243a7ffc3927fd101e3610230063898af7bb341c14c44856a836ecc90ac7",
-      "empreintePdf": "69e715838c34dc9d6ed4a2c886353ee37ab9d32b75b8f13c38c3927514c158c2"
+      "taillePdf": 695250,
+      "empreinteSources": "97c18a494e0e50ed3216e5b483ca08f94fe3540860933484fe74764e233a1d5d",
+      "empreintePdf": "2ecd542f2e82400964df5661b98aa992678cf980a30576e49ad3f98c88c539af"
     }
   ]
 }

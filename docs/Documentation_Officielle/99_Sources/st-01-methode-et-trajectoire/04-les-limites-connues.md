@@ -27,6 +27,7 @@ chapeau: Ce qui fonctionne, mais imparfaitement. Chaque point dit ce qu'il coût
 | Limite | Conséquence |
 |---|---|
 | Le calcul direct est passé de 3,8 à 10,8 ms entre deux essais | Cause inconnue |
+| Les numéros 2IAM ne se chargent pas à l'installation | Deux programmes à lancer ensuite |
 | L'égalité entre 2IAM et le geste humain n'est pas prouvée sur la base réelle | Pas d'usage autonome |
 
 ## Exploitation et écrans
@@ -35,6 +36,7 @@ chapeau: Ce qui fonctionne, mais imparfaitement. Chaque point dit ce qu'il coût
 |---|---|
 | Onze des douze incidents n'ont pas été joués | Fiches à éprouver |
 | Serveur Linux, Cloud et Kubernetes jamais installés en réel | Modèles contrôlés dans leur forme seulement |
+| La Forge écrit dans le dossier du site, un fichier après l'autre | Une écriture interrompue se nettoie à la main |
 | Une partie des données de la jambe 2 est simulée | Toujours marquée comme telle |
 | Environ 25 défauts mineurs d'écran relevés | Aucun ne fausse un chiffre |
 | Quatre espaces par section presque vides | À remplir section par section |
