@@ -28,4 +28,4 @@ La version 1.2 ajoute une deuxième application métier à côté de BPM : **Bud
 
 La base se réinstalle : `npm run base:mettre-a-jour`, site arrêté, sauvegarde, réinstalle et recharge. L'interface ouverte au lancement se choisit dans Réglages ; revenir à la précédente ne touche aucune donnée.
 
-[Dossier de l'application](applications/budget-famille.md) · [relevés SQL](releves/v1-2-budget-famille-2026-12-23.md) · [journal des changements](../CHANGELOG.md) · [version 1.1](VERSION-1.1.md)
+[Dossier de l'application](../../applications/budget-famille.md) · [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) · [journal des changements](../../../CHANGELOG.md) · [version 1.1](VERSION-1.1.md)

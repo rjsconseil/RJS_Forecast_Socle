@@ -8,13 +8,13 @@ branchement des données.
 
 ## Sources de référence (lecture seule)
 
-- Templates : `docs/reference/dossier-codex-v0.1/reference-code/site/apps/web/src/app/bpm/*.ts` (+ `bpm-expenses.page.html`).
+- Templates : `docs/archives/reference/dossier-codex-v0.1/reference-code/site/apps/web/src/app/bpm/*.ts` (+ `bpm-expenses.page.html`).
   Les textes y passent par `pageText()` / `registerPageTexts` : **écrire les chaînes françaises en dur** (pas de système de textes).
 - Styles des pages, déjà copiés et compilables : `web/src/app/bpm/ref-styles/*.scss`
   (`@use 'functions'` et `@use 'contrat-ruptures'` se résolvent via `includePaths: ["src/styles"]`).
   Chaque composant de référence déclare ses `styleUrls` (ex. `bpm-money.page.ts` : `bpm-pages.scss`, `bpm-money.scss`).
   Reprendre **les mêmes feuilles**, en chemin relatif : `styleUrls: ['../ref-styles/bpm-pages.scss', '../ref-styles/bpm-money.scss']`.
-- Guide : `docs/reference/dossier-codex-v0.1/RJS_Forecast_Guide_Codex_Demarrage_Vision_v0.1.md` §16–17.
+- Guide : `docs/archives/reference/dossier-codex-v0.1/RJS_Forecast_Guide_Codex_Demarrage_Vision_v0.1.md` §16–17.
 - Couches globales déjà chargées (ne pas modifier) : `web/src/styles/_bpm-presentation.scss`, `_surface-language.scss`,
   `_interactions.scss`, `_components.scss` (classes source `.btn`, `.btn-primary`, `.btn-secondary`, `.card`, `.field`,
   `.eyebrow`, `.section-heading`, `.status-pill`, `.empty-state`, `.text-link`, `.muted`, `.lead`…),

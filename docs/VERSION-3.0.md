@@ -28,4 +28,4 @@ La liste complète, l'ordre des travaux et les décisions à prendre sont dans [
 
 La base ne change pas : il suffit de mettre le code à jour et de relancer le site.
 
-[Journal des changements](../CHANGELOG.md) · [version 1.3](VERSION-1.3.md)
+[Journal des changements](../CHANGELOG.md) · [version 1.3](archives/versions/VERSION-1.3.md)

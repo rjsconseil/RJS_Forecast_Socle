@@ -1,7 +1,7 @@
 // Publication d'une version sur GitHub (scripts/livraison/publier-version.mjs) : GitHub est simulé, rien n'est publié.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decrireVersion, preparerNotes, publier } from '../../scripts/livraison/publier-version.mjs';
+import { decrireVersion, preparerNotes, publier, trouverNotes } from '../../scripts/livraison/publier-version.mjs';
 
 const demande = { version: '1.1.0', texte: '# Titre\n\nContenu.', depot: 'essai/depot', commit: 'abc', jeton: 'jeton' };
 const github = (...reponses) => {
@@ -13,6 +13,13 @@ test('une version donne son étiquette et son fichier de notes', () => {
   assert.deepEqual(decrireVersion('1.1.0'), { etiquette: 'v1.1.0', titre: 'RJS Forecast 1.1', notes: 'docs/VERSION-1.1.md' });
   assert.equal(decrireVersion('1.1.2').notes, 'docs/VERSION-1.1.2.md');
   assert.throws(() => decrireVersion('1.1'), /mal formée/);
+});
+
+test('les notes d’une ancienne version se lisent dans docs/archives/versions', () => {
+  const dans = (...fichiers) => (f) => fichiers.includes(f);
+  assert.equal(trouverNotes('docs/VERSION-1.3.md', dans('docs/VERSION-1.3.md')), 'docs/VERSION-1.3.md');
+  assert.equal(trouverNotes('docs/VERSION-1.3.md', dans('docs/archives/versions/VERSION-1.3.md')), 'docs/archives/versions/VERSION-1.3.md');
+  assert.equal(trouverNotes('docs/VERSION-9.9.md', dans()), null);
 });
 
 test('les notes perdent leur titre et leurs liens pointent vers la version', () => {

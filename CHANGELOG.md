@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — L'historique réuni dans `docs/archives` — 1er janvier 2027
+
+- `docs/` ne montre plus que la documentation officielle, les textes techniques liés au code et un seul dossier d'historique : les dossiers de départ, les relevés des livraisons et les notes des versions 1.0 à 1.3 rejoignent [`docs/archives/`](docs/archives/). Rien n'est supprimé, les liens suivent.
+- La publication d'une version lit aussi ses notes dans `docs/archives/versions/`.
+
 ## Socle — Documentation officielle V3 et plateforme 3.0.0 — 31 décembre 2026
 
 - **Un seul corpus** : onze documents rangés en sept thèmes, plus deux classeurs (`00_REPERTOIRE-DOCUMENTATION-OFFICIELLE_V3.xlsx` pour s'y repérer, `RJSF-RP-01` pour la liste des objets). Ils remplacent 75 PDF et 11 classeurs répartis dans trois dossiers, dont beaucoup se répétaient ou décrivaient un état dépassé.
@@ -205,14 +210,14 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Une prise générique d'Object Management (`api/src/moteur/m_objets/m_hote.mjs`) permet à un moteur externe de se brancher sur la base et les lectures de Forecast, sans nommer ni le moteur ni aucune application.
 - L'ancien module Financement (niveau 2) est remplacé par un relais sans règle métier ni contrôle dupliqué (`api/src/modules/financement/`, de 1 691 à 438 lignes) qui branche le moteur de Financement `F_` (`f_moteur/`) pour BPM, Budget, Budget Famille et la nouvelle application.
 - Nouvelle application de niveau 3 « Financement » inscrite par sa seule fiche (`shared/applications/financer.json`, interface `4` `/financement`, 3 demandes `CHUB.FINANCER.*`, paquet de textes propre de 258 Ko au démarrage) : vitrine minimale des deux parties du moteur, de ses 10 organes, de leurs pistons et des enveloppes du compte.
-- Documentation complète du moteur de Financement dans [Tome 11](docs/socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md), sur le modèle du Tome 5 ; [relevés complets](docs/releves/socle-relais-et-application-financement-2026-12-25.md). Mise à jour de la base demandée (nouvelle interface `4`, signature `sig:app:financer` et profil sur Financement ; aucune donnée existante modifiée).
+- Documentation complète du moteur de Financement dans [Tome 11](docs/socle/Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md), sur le modèle du Tome 5 ; [relevés complets](docs/archives/releves/socle-relais-et-application-financement-2026-12-25.md). Mise à jour de la base demandée (nouvelle interface `4`, signature `sig:app:financer` et profil sur Financement ; aucune donnée existante modifiée).
 
 ## Socle — Le moteur de Financement est construit — 25 décembre 2026
 
 - Le financement devient un moteur à part, bâti sur les règles du moteur du site : préfixe `F_`, pistons `F_EXT_`, dix organes en deux parties. Le moteur général porte les fonctions de base ; le moteur orienté Forecast porte les enveloppes et tout ce qui vit autour d'elles.
 - Il tient dans un seul dossier, `f_moteur/`, et sa base vit dans son propre schéma, `Financement`. Copié ailleurs, il s'installe et sert seul : un essai le vérifie à chaque changement.
 - Aucun autre nom du dépôt ne peut commencer par `F_` : `npm run controle:moteur` le vérifie, comme pour `M_`.
-- Il rend les mêmes chiffres que le module Financement, environ cinq fois plus vite sur un gros volume ([relevés](docs/releves/socle-moteur-financement-2026-12-25.md)).
+- Il rend les mêmes chiffres que le module Financement, environ cinq fois plus vite sur un gros volume ([relevés](docs/archives/releves/socle-moteur-financement-2026-12-25.md)).
 - Rien ne l'emploie encore : le module Financement reste en place jusqu'à l'étape suivante. Aucun écran ni aucun chiffre ne change. Pas de mise à jour de la base.
 
 ## Socle — L'image du moteur et de sa cartographie — 25 décembre 2026
@@ -234,7 +239,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 - À l'ouverture, le site ne reçoit plus que les textes communs et ceux de l'interface ouverte. La première réponse du serveur est plus légère de 20 % pour BPM-Astra, de 30 % pour Mon projet de vie et de 41 % pour Budget Famille.
 - Quand tu passes à une autre interface, ses textes arrivent avant la page, une seule fois. Si cette lecture échoue, la page s'ouvre avec les textes d'origine.
-- Aucun texte affiché ne change : 121 pages comparées ([relevés](docs/releves/socle-textes-par-interface-2026-12-24.md)). Pas de mise à jour de la base.
+- Aucun texte affiché ne change : 121 pages comparées ([relevés](docs/archives/releves/socle-textes-par-interface-2026-12-24.md)). Pas de mise à jour de la base.
 - Connexion exigée : si ta session expire pendant qu'une page s'ouvre, la connexion te ramène à cette page, plus à celle que tu quittais.
 - Pour qui code : un texte employé dans une nouvelle page demande `npm run textes:site` ([fonctionnement](docs/socle/rjsf-texte-management.md#ce-que-chaque-interface-charge)).
 
@@ -244,7 +249,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - BPM et Budget Famille ont chacun leur fiche. Une fiche incomplète, ou qui prend le numéro ou le préfixe d'une autre, est refusée avec un message clair.
 - Preuve : un « Carnet de santé » d'essai, avec sa table, ses états, son calcul et ses demandes, s'ajoute par sa seule fiche. Les tests qui recensaient les applications suivent les fiches.
 - Corrigé au passage : les calculs en JavaScript de Budget Famille n'étaient pas surveillés (7 fonctions et 12 contrôles de type, qui ne peuvent plus que baisser), et changer ses calculs ou ses états ne demandait pas de mise à jour de la base.
-- Aucun chiffre ne change ([relevés](docs/releves/socle-inscription-des-applications-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun chiffre ne change ([relevés](docs/archives/releves/socle-inscription-des-applications-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — Budget Famille : les montants cachés le sont dès le serveur — 24 décembre 2026
 
@@ -252,7 +257,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Il ne voit plus que ses propres mouvements, dans la liste, le calendrier et l'accueil. Participer à un projet n'ouvre plus les dépenses des autres.
 - Quand il ajoute une dépense, l'aperçu ne lui montre que le solde prévu du mois.
 - Il garde le solde prévu du mois, ses comptes, l'avancement des projets et le prix des propositions, pour voter.
-- Rien ne change pour les parents ni pour un membre qui a le budget complet ([relevés](docs/releves/socle-famille-montants-caches-2026-12-24.md)). Pas de mise à jour de la base.
+- Rien ne change pour les parents ni pour un membre qui a le budget complet ([relevés](docs/archives/releves/socle-famille-montants-caches-2026-12-24.md)). Pas de mise à jour de la base.
 
 ## Socle — Les projets de Budget Famille passent par le Financement commun — 24 décembre 2026
 
@@ -260,7 +265,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Une enveloppe peut réunir plusieurs sources (cycle, patrimoine, cagnotte) et être libérée, puis reprise.
 - Les six réglages du Financement ont maintenant un effet, dans BPM comme dans Budget Famille, sur les enveloppes créées ensuite.
 - Un nouveau geste dans le contrat : `CHUB.FINANCEMENT.ENVELOPPES.LIBERER`.
-- Aucun chiffre ne change ([relevés](docs/releves/socle-financement-partage-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun chiffre ne change ([relevés](docs/archives/releves/socle-financement-partage-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — Chaque module a ses réglages — 24 décembre 2026
 
@@ -268,7 +273,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Cycle : une application peut se passer de la clôture. Budget Famille et BPM le règlent chacun pour soi.
 - Budget Famille : répartition proposée à un nouveau foyer, à parts égales ou selon les revenus.
 - Noyau : statut d'une tâche notée sans en choisir un. Patrimoine : rythme de versement proposé. Object Management : longueur du journal affiché. Applications autonomes : les ouvrir ou les fermer.
-- Avec les valeurs livrées, rien ne change ([relevés](docs/releves/socle-reglages-de-chaque-module-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Avec les valeurs livrées, rien ne change ([relevés](docs/archives/releves/socle-reglages-de-chaque-module-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — Une page de réglage par module, et des réglages propres à chaque application — 24 décembre 2026
 
@@ -277,7 +282,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Nouvelle page « Interfaces Forecast » : choisir l'application qu'ouvre « RJS Forecast » depuis l'accueil.
 - Financement annonce six réglages (dépassements, enveloppe à 0 €, réserve des tâches, argent d'un projet arrêté). Ils n'ont pas encore d'effet : le moteur les suivra au lot suivant.
 - Dessous : chaque appel d'une application porte sa signature et le socle vérifie qu'elle y a droit. Deux applications ne s'appellent que si elles partagent un groupe ([fonctionnement](docs/socle/APPLICATIONS-ET-SERVICES.md)).
-- Aucun chiffre ne change ([relevés](docs/releves/socle-reglages-par-application-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun chiffre ne change ([relevés](docs/archives/releves/socle-reglages-par-application-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Budget Famille — Un conseil de famille, et des pages au niveau des deux autres applications — 24 décembre 2026
 
@@ -286,7 +291,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Budget, Plafonds, Mouvements et Récapitulatif : l'argent se lit par poste, personne, projet, date ou nature, à côté du cycle d'avant. Une priorité dit quoi faire en premier.
 - Projets : tableau par statut, tâches, votes et finances d'un projet refaits. Épargne : objectifs avec leur rythme, simulation d'un ajout. Clôture en cinq étapes, bilans et album de photos à comparer.
 - Un enfant ou un membre sans accès au budget complet voit des pages faites pour lui, pas des pages vides.
-- Aucun chiffre existant ne change ([argent](docs/releves/famille-interface-argent-2026-12-24.md), [projets](docs/releves/famille-interface-projets-2026-12-24.md), [épargne](docs/releves/famille-interface-epargne-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun chiffre existant ne change ([argent](docs/archives/releves/famille-interface-argent-2026-12-24.md), [projets](docs/archives/releves/famille-interface-projets-2026-12-24.md), [épargne](docs/archives/releves/famille-interface-epargne-2026-12-24.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — La nuit vérifie toujours les calculs gardés — 24 décembre 2026
 
@@ -301,7 +306,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - La fiche d'un projet s'ouvre sur ses tâches, avec un ajout en une ligne, puis Finances, Avis et votes, Programme.
 - Deux pages réunissent les tâches et les votes de tous les projets.
 - Les fenêtres de saisie avancent par étapes numérotées, avec des choix visibles d'un coup d'œil.
-- Aucun chiffre existant ne change : 6 294 réponses comparées ([relevés](docs/releves/famille-interface-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun chiffre existant ne change : 6 294 réponses comparées ([relevés](docs/archives/releves/famille-interface-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — Un geste, une donnée, pour BPM et Budget Famille — 23 décembre 2026
 
@@ -309,30 +314,30 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Une information n'a plus qu'une place. Cadre des cycles, clôtures, plafonds et source d'un paiement du foyer rejoignent les tables et les colonnes communes : une table de moins, 17 colonnes retirées et 4 ajoutées.
 - Échéances attendues, retards, plafonds, cadre du cycle, solde, marge et dépassement sont calculés par les mêmes fonctions.
 - Un budget à plusieurs s'installe et se clôt sans BPM. Une anomalie sur un budget à plusieurs ne bloque plus la clôture d'une personne.
-- Écrans et chiffres identiques : 6 294 réponses du foyer, 1 212 de BPM et 354 après reprise d'une base 1.2 ou 1.3, aucun écart ([relevés](docs/releves/socle-gestes-uniques-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Écrans et chiffres identiques : 6 294 réponses du foyer, 1 212 de BPM et 354 après reprise d'une base 1.2 ou 1.3, aucun écart ([relevés](docs/archives/releves/socle-gestes-uniques-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Version 1.3.0 — Budget Famille sur les briques communes — 23 décembre 2026
 
 - Budget Famille tient son budget et son épargne avec les middlewares Budget et Patrimoine, comme BPM. Ses copies sont supprimées : 8 tables `FB_`, 7 procédures et cinq fichiers de code.
 - La mise à jour de la base range les données du foyer dans les tables communes (`npm run base:mettre-a-jour`), sans perte ni changement de valeur.
-- Écrans, chiffres et droits identiques à la 1.2.0 : 6 294 réponses du foyer, 354 après reprise d'une base 1.2.0 et 1 194 de BPM comparées ([relevés](docs/releves/v1-3-budget-patrimoine-partages-2026-12-23.md)).
-- [Ce que la version 1.3 apporte](docs/VERSION-1.3.md).
+- Écrans, chiffres et droits identiques à la 1.2.0 : 6 294 réponses du foyer, 354 après reprise d'une base 1.2.0 et 1 194 de BPM comparées ([relevés](docs/archives/releves/v1-3-budget-patrimoine-partages-2026-12-23.md)).
+- [Ce que la version 1.3 apporte](docs/archives/versions/VERSION-1.3.md).
 
 ## Socle — Un budget et une épargne à plusieurs — 23 décembre 2026
 
 - Le middleware Budget tient aussi le budget d'un groupe (`budget.ouvrirPartage`) : participants, clés de répartition, comptes entre participants, cycle ancré, clôture. Patrimoine tient son épargne et ses objectifs (`patrimoine.ouvrirPartage`). L'application apporte ses droits.
 - Mêmes tables que le budget d'une personne ; les lignes partagées portent `shared`. Une nature peut réserver ses lignes (`reserve`) : les services et le calendrier de l'autre budget ne les trouvent pas.
 - Après une écriture, seules les lectures du budget touché sont relues.
-- Aucun changement pour BPM ni Budget Famille ([relevés](docs/releves/socle-budget-patrimoine-partages-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
+- Aucun changement pour BPM ni Budget Famille ([relevés](docs/archives/releves/socle-budget-patrimoine-partages-2026-12-23.md)). Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Version 1.2.0 — Budget Famille — 23 décembre 2026
 
 - Nouvelle application de niveau 3, [Budget Famille](docs/applications/budget-famille.md), à côté de BPM : module `famille`, 20 tables `FB_*`, 15 procédures `PROC_FB_*`, 62 demandes `CHUB.FAMILLE.*`, interface n° 3 à l'adresse `/famille`.
 - Treize écrans : cockpit, membres, budget, mouvements, récapitulatif, projets, fiche projet, clôture, bilans, patrimoine, objectifs, calendrier, réglages.
 - Cas témoin permanent « Voyage au Japon en famille » : quatre fenêtres, vote simultané, arbitrage, règlement compté une fois, aucun appel hors CHUB (`npm run e2e:famille`).
-- BPM-Astra et Mon projet de vie ne changent pas : 423 lectures comparées avant et après, aucun écart ([relevés](docs/releves/v1-2-budget-famille-2026-12-23.md)).
+- BPM-Astra et Mon projet de vie ne changent pas : 423 lectures comparées avant et après, aucun écart ([relevés](docs/archives/releves/v1-2-budget-famille-2026-12-23.md)).
 - Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`) : des tables s'ajoutent, aucune donnée existante ne change.
-- [Ce que la version 1.2 apporte](docs/VERSION-1.2.md).
+- [Ce que la version 1.2 apporte](docs/archives/versions/VERSION-1.2.md).
 
 ## Socle — Une application à plusieurs comptes — 23 décembre 2026
 
@@ -347,7 +352,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 
 - La Bible est comparée au code jusque dans ses explications : les champs que chaque fiche du Tome 0 dit recevoir, et les noms de procédures, de tables et de champs cités dans les tomes. `npm run bible:chiffres` le vérifie à chaque PR.
 - Ce contrôle a trouvé 36 fiches qui décrivaient mal la réponse (champs renommés, déplacés ou jamais rendus) et une vingtaine de noms disparus. Tous sont corrigés.
-- [Ce que la version 1.1 apporte](docs/VERSION-1.1.md).
+- [Ce que la version 1.1 apporte](docs/archives/versions/VERSION-1.1.md).
 
 ## Socle — Modules plus libres, Clôture sur téléphone, tests du site — 23 décembre 2026
 
@@ -369,7 +374,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Les 12 lectures qui interrogeaient la base sans procédure ont chacune la leur. Les 22 vues des sections sont retirées : 18 deviennent des procédures, 4 des fonctions communes à plusieurs calculs. Les 39 lectures du site passent donc par le même mécanisme (`M_procedures`, dépendances, empreinte, ouverture groupée).
 - `M_PROC_declarer_procedure` accepte `p_enregistrer => false` pour une lecture simple : la procédure relit ses lignes à chaque appel, sans table de résultat ni verrou. Aucune table n'est ajoutée.
 - Plafonds de `controle:procedures` à zéro : une vue métier ou une lecture hors procédure est refusée.
-- Aucune valeur ne change sur 468 lectures comparées ; toutes les lectures d'un profil de 622 mouvements : 130 ms avant, 104 ms après ([relevés](docs/releves/v1-1-sql-procedures-2026-12-23.md)).
+- Aucune valeur ne change sur 468 lectures comparées ; toutes les lectures d'un profil de 622 mouvements : 130 ms avant, 104 ms après ([relevés](docs/archives/releves/v1-1-sql-procedures-2026-12-23.md)).
 - Mise à jour de la base nécessaire (`npm run base:mettre-a-jour`).
 
 ## Socle — Champs obligatoires réglables — 23 décembre 2026
@@ -392,7 +397,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Restauration : une sauvegarde d'une autre version est restaurée, puis le script dit quoi lancer. Avant, il s'arrêtait sans explication.
 - Mise en ligne derrière nginx : la règle du temps réel visait une adresse fermée (`/api/changes`), elle vise `/api/chub/flux`.
 - [`docs/socle/README.md`](docs/socle/README.md) devient la porte d'entrée de la Bible. `docs/ARCHITECTURE.md` et l'étude du 19 décembre sont signalées comme des photos datées.
-- [Version 1.0.0](docs/VERSION-1.0.md).
+- [Version 1.0.0](docs/archives/versions/VERSION-1.0.md).
 
 ## Socle — Clôture lisible sur téléphone, styles du calendrier découpés — 23 décembre 2026
 
@@ -405,7 +410,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Lecture protégée : quand plus de profils sont lus en même temps que le cache n'en garde, aucune lecture n'est refusée. Avant, 7 lectures sur 8 l'étaient (cache de 2, 8 lecteurs). Une écriture sur tout le site est protégée de la même façon.
 - Mémoire bornée : 64 profils gardés au plus par défaut, au lieu de 2 000 (2,5 à 4 Mo chacun). La vue complète ne retient plus un profil sorti du cache.
 - Mise à jour de la base : l'installateur calcule les statistiques des tables rechargées. Avant, tous les calculs d'un profil de 800 mouvements prenaient 572 ms au lieu de 188 ms après une mise à jour, tant que PostgreSQL ne l'avait pas fait lui-même.
-- SQL retiré : trois index déjà couverts par un autre et cinq fonctions ou procédures que rien n'appelait. Deux conditions recopiées passent par leur filtre standard. Les 39 lectures rendent les mêmes valeurs ([relevés](docs/releves/lot-6-sql-2026-12-23.md)).
+- SQL retiré : trois index déjà couverts par un autre et cinq fonctions ou procédures que rien n'appelait. Deux conditions recopiées passent par leur filtre standard. Les 39 lectures rendent les mêmes valeurs ([relevés](docs/archives/releves/lot-6-sql-2026-12-23.md)).
 - Décisions écrites, y compris ce qui ne change pas : [registre](docs/REGISTRE-DECISIONS-ARCHITECTURE.md), section F.
 
 ## Socle — Mise en page des Tâches et des Projets de la vie — 23 décembre 2026

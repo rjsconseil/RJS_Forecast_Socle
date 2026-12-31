@@ -96,9 +96,10 @@ const REFERENCES_DEPOT = [
   ['docs/FINANCEMENT-PROJETS.md', 'Financement des projets', 'Détail technique', 'RJSF-MA-01'],
   ['docs/applications/budget-famille.md', 'Dossier de Budget Famille', 'Détail technique', 'RJSF-MA-01'],
   ['docs/sections/README.md', 'Plan des espaces par section', 'À jour', 'RJSF-MA-01'],
-  ['docs/releves/', 'Mesures jointes aux livraisons', 'Historique', ''],
-  ['docs/archives/', 'Études et journaux de novembre 2026', 'Historique', ''],
-  ['docs/reference/', 'Dossiers de départ de novembre 2026', 'Historique', ''],
+  ['docs/archives/', 'Tout l’historique : études, dossiers de départ, relevés, notes des versions 1.x', 'Historique', ''],
+  ['docs/archives/releves/', 'Mesures jointes aux livraisons', 'Historique', ''],
+  ['docs/archives/versions/', 'Notes des versions 1.0 à 1.3', 'Historique', ''],
+  ['docs/archives/reference/', 'Dossiers de départ de novembre 2026', 'Historique', ''],
 ];
 
 function classeurDeReperage(manifeste) {

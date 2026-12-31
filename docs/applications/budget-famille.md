@@ -146,7 +146,7 @@ demandes existantes (accueil, votes, projets, tâches) et garde ce qui est reten
 
 7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
 8. **Interface au modèle visuel Forecast (historiquement BPM-Astra, désormais retirée)** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
-9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../releves/socle-financement-partage-2026-12-24.md)).
+9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../archives/releves/socle-financement-partage-2026-12-24.md)).
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
 
@@ -189,6 +189,6 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | Règles, droits, votes simultanés, isolement, exports | `api/test/famille-*.test.mjs` |
 | « Voyage au Japon » à quatre fenêtres, 0 appel hors CHUB | `npm run e2e:famille` (aussi dans `e2e:ci`) |
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
-| Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
-| Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
-| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md), [argent](../releves/famille-interface-argent-2026-12-24.md), [projets](../releves/famille-interface-projets-2026-12-24.md), [épargne](../releves/famille-interface-epargne-2026-12-24.md) |
+| Mise à jour sans effet sur l'existant, durées | [relevés SQL](../archives/releves/v1-2-budget-famille-2026-12-23.md) |
+| Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../archives/releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
+| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../archives/releves/famille-interface-2026-12-23.md), [argent](../archives/releves/famille-interface-argent-2026-12-24.md), [projets](../archives/releves/famille-interface-projets-2026-12-24.md), [épargne](../archives/releves/famille-interface-epargne-2026-12-24.md) |
