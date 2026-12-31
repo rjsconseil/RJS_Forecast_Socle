@@ -34,6 +34,8 @@ export function traduireErreurHttpMoteur(err) {
     else if (code === 'VALIDATION' || code === 'VALIDATION_ERROR' || code === 'BAD_REQUEST') status = 400;
     else if (code === 'SERVICE_UNAVAILABLE') status = 503;
   }
+  // Une panne imprévue ne raconte rien au navigateur : son texte (SQL, noms internes) va au journal du service.
+  if (status >= 500 && status !== 503) return { status, code: 'INTERNAL_ERROR', message: 'Erreur interne du moteur.' };
   return { status, code, message, ...(err?.details ? { details: err.details } : {}) };
 }
 

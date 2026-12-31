@@ -288,9 +288,11 @@ export function createBiChubRouter(topologie, {
       };
       const uReq = request({ host: target.host, port: target.port, path: url, method: 'GET', headers }, (uRes) => {
         let rest = '';
+        // Le décodeur garde un caractère accentué coupé entre deux paquets jusqu'à l'arrivée de sa fin.
+        uRes.setEncoding('utf8');
         uRes.on('data', (chunk) => {
           if (res.writableEnded) return;
-          rest += chunk.toString('utf8');
+          rest += chunk;
           const frames = rest.split('\n\n');
           rest = frames.pop() ?? '';
           for (const frame of frames) {

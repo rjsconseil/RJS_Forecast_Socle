@@ -11,6 +11,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteConfig } from '../api/src/config.mjs';
+import { engineIdentityDirectory } from '../shared/exploitation/identity-directory.mjs';
 import { chargerTopologie } from '../shared/exploitation/topologie-plateforme.mjs';
 import { DESCRIPTEUR_MOTEUR_FINANCEMENT } from '../shared/moteurs-autonomes/adaptateur-financement.mjs';
 import { demarrerServiceMoteurAutonome } from '../shared/moteurs-autonomes/pivot-serveur-http.mjs';
@@ -23,6 +24,7 @@ export async function demarrerServeurFinancement({
   host = null,
   authMode = null,
   secret = null,
+  annuaire = null,
   nu = false,
   autoInstall = false,
   sensors = true,
@@ -45,6 +47,7 @@ export async function demarrerServeurFinancement({
     host: hostEffectif,
     authMode,
     secret,
+    annuaire: annuaire ?? engineIdentityDirectory({ chubs: topo.chubs, secret: secret || process.env.SOCLE_AUTH_SECRET || null, chubId: process.env.SOCLE_CHUB_SERVI || null }),
     config: { nu, autoInstall, sensors, ...(assembly ? { assembly } : {}) },
     silencieux,
   });

@@ -127,7 +127,6 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
         return {
           ok: Boolean(integrite.ok && anomalies === 0),
           anomalies,
-          gatewayUrl: resoudreUrlPasserelle(),
           agnostiqueJambe: true,
         };
       },
@@ -318,8 +317,7 @@ export const DESCRIPTEUR_MOTEUR_2IAM = Object.freeze({
                 source: 'moteur-2iam-autonome',
                 schema: pont.schema,
                 idProjet,
-                gatewayUrl: resoudreUrlPasserelle(),
-                modeExecution: estParcours ? 'parcours' : 'unitaire',
+                      modeExecution: estParcours ? 'parcours' : 'unitaire',
                 resultat,
                 resultCode: _2iamResult.resultCode,
                 summary: _2iamResult.summary,

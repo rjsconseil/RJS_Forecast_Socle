@@ -80,6 +80,9 @@ BEGIN
   IF p_retention_days IS NULL OR p_retention_days < 1 THEN
     RAISE EXCEPTION '2M_PROC_purge_journal : p_retention_days doit être >= 1 (reçu : %).', p_retention_days;
   END IF;
+  -- Les écritures du journal attendent la fin de la purge : une ligne n'est ainsi jamais comptée deux fois, et la
+  -- resynchronisation ne heurte pas un compteur posé entre-temps.
+  LOCK TABLE "2M_journal_stats" IN SHARE ROW EXCLUSIVE MODE;
   DELETE FROM "2M_journal" WHERE at < now() - make_interval(days => p_retention_days);
   GET DIAGNOSTICS p_deleted = ROW_COUNT;
   IF p_deleted > 0 THEN

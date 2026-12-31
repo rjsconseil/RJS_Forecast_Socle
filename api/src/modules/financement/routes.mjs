@@ -1,7 +1,7 @@
 // Routes HTTP additives du middleware transverse Financement (`/api/financement/*`).
 export function financementRoutes(socle) {
   const s = socle.modules.financement;
-  const LOTS_FN = { lotsApres: ['fnEnveloppes', 'fnVentilations', 'fnAbandon', 'fnReglements'] };
+  const LOTS_FN = { lotsApres: ['fnEnveloppes', 'fnVentilations', 'fnSources', 'fnAbandon', 'fnReglements'] };
   return [
     ['GET', '/api/financement/targets', () => s.listTargets()],
     ['GET', '/api/financement/envelopes', ({ ctx, query }) => s.listEnvelopes(ctx, Object.fromEntries(query))],

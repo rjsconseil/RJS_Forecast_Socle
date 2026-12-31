@@ -165,8 +165,7 @@ export async function m_reloadFrom(ancienneUrl, neuve, plan, {
       const liste = communes.map(q).join(', ');
       const estStore = table === 'M_store';
       const estMeta = table === 'M_object_meta';
-      const filtre = estStore ? `WHERE key <> ALL($1::text[])` : '';
-      const params = estStore ? [CLES_DE_L_INSTALLATEUR] : [];
+      const filtre = estStore ? `WHERE key NOT IN (${CLES_DE_L_INSTALLATEUR.map((c) => ancienne.escapeLiteral(c)).join(', ')})` : '';
       if (estStore) await neuve.query('DELETE FROM "M_store" WHERE key <> ALL($1::text[])', [CLES_DE_L_INSTALLATEUR]);
 
       // Pour M_object_meta, réécrire table_name si des tables du plan ont changé de nom (ex. FN_* → M_*).
@@ -175,11 +174,14 @@ export async function m_reloadFrom(ancienneUrl, neuve, plan, {
       ) : null;
 
       let lignes = 0;
-      for (let depuis = 0; ; depuis += PAQUET) {
-        const { rows } = await ancienne.query(`SELECT count(*)::integer AS taille, jsonb_agg(to_jsonb(t))::text AS lot FROM (
-          SELECT ${liste} FROM ${refSource} ${filtre} ORDER BY ${cle.map(q).join(', ')} LIMIT ${PAQUET} OFFSET ${depuis}) t`, params);
-        const { lot, taille } = rows[0];
+      // Un curseur lit la table une seule fois, du début à la fin : le temps suit le nombre de lignes, même en millions.
+      await ancienne.query(`DECLARE m_copie NO SCROLL CURSOR FOR
+        SELECT to_jsonb(t)::text AS ligne FROM (SELECT ${liste} FROM ${refSource} ${filtre} ORDER BY ${cle.map(q).join(', ')}) t`);
+      for (;;) {
+        const { rows } = await ancienne.query(`FETCH ${PAQUET} FROM m_copie`);
+        const taille = rows.length;
         if (!taille) break;
+        const lot = `[${rows.map((r) => r.ligne).join(',')}]`;
         let payloadLot = lot;
         if (estMeta && mapMeta?.size) {
           const parsed = JSON.parse(lot).map((row) => (
@@ -197,6 +199,7 @@ export async function m_reloadFrom(ancienneUrl, neuve, plan, {
         await neuve.query(`INSERT INTO ${refCible} (${liste}) SELECT ${liste} FROM jsonb_populate_recordset(NULL::${refCible}, $1::jsonb)`, [payloadLot]);
         if (taille < PAQUET) break;
       }
+      await ancienne.query('CLOSE m_copie');
       // Compteurs (ord, seq…) : repartent après la plus grande valeur reprise.
       const { rows: compteurs } = await neuve.query(
         'SELECT col, pg_get_serial_sequence($1::text, col) AS seq FROM unnest($2::text[]) AS c(col)',

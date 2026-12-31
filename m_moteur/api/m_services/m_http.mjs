@@ -200,6 +200,8 @@ export function createHttpHandler(socle, {
           moteur: moteurId,
           socle: cibleSocle,
           lotsApres: Array.isArray(meta?.lotsApres) ? meta.lotsApres : null,
+          // Route réservée à l'administration, déclarée par son module (`{ adminOnly: true }`), hors des adresses /api/admin.
+          adminOnly: meta?.adminOnly === true,
         });
       }
     }
@@ -251,25 +253,25 @@ export function createHttpHandler(socle, {
     return { userId: required ? null : req.headers['x-user-id'] || null, identity: null };
   }
 
-  function guard(method, path, ctx) {
+  function guard(method, path, ctx, adminOnly = false) {
     if (!required || path.startsWith('/api/auth/') || PUBLIC_PATHS.has(`${method} ${path}`)) return;
     if (!ctx.userId) fail('AUTH_REQUIRED', 'Connexion requise.');
     // Les routes d'une famille de réglages passent : leurs droits (voir / régler) sont vérifiés ensuite.
-    if (isAdminPath(method, path) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
+    if ((adminOnly || isAdminPath(method, path)) && ctx.identity?.role !== 'admin' && !familleDeLaRoute(method, path)) fail('FORBIDDEN', 'Réservé à l’administration.');
     if (method === 'POST' && path === '/api/users') fail('FORBIDDEN', 'La création d’un profil passe par l’inscription.');
   }
 
   /** Vérifie les droits d'administration / famille de réglages pour une route cible (partagé routes directes et bus CHUB). */
-  async function checkAdminRights(method, path, ctxFull, ctx) {
+  async function checkAdminRights(method, path, ctxFull, ctx, adminOnly = false) {
     let isAdminUser = ctxFull.identity?.role === 'admin';
     const alreadyRefreshed = Boolean(ctxFull.identity);
-    if (isAdminPath(method, path) && ctx.userId && !isAdminUser && users) {
+    if ((adminOnly || isAdminPath(method, path)) && ctx.userId && !isAdminUser && users) {
       const besoin = familleDeLaRoute(method, path);
       await socle.store.within(ctx.userId, () => {
         const account = users.accountOf(ctx.userId);
         if (!account || account.role === 'admin') { isAdminUser = true; return; }
         if (!besoin) {
-          if (required || method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
+          if (required || adminOnly || method !== 'GET') fail('FORBIDDEN', 'Réservé à l’administration.');
           return;
         }
         const droits = socle.modules.administration?.droitsDe(ctx) ?? {};
@@ -666,8 +668,8 @@ export function createHttpHandler(socle, {
     publique = false,
     demande = null,
   }) {
-    guard(method, targetPath, ctxFull);
-    const { isAdminUser, alreadyRefreshed } = await checkAdminRights(method, targetPath, ctxFull, ctx);
+    guard(method, targetPath, ctxFull, routeDef.adminOnly);
+    const { isAdminUser, alreadyRefreshed } = await checkAdminRights(method, targetPath, ctxFull, ctx, routeDef.adminOnly);
     const targetSocle = routeDef.socle ?? socle;
     const targetMoteur = routeDef.moteur ?? 'principal';
     const targetPartages = partagesParMoteur.get(targetMoteur) ?? partages;
@@ -720,7 +722,8 @@ export function createHttpHandler(socle, {
     const routeCtx = {
       userId: targetUserId,
       ...(partagee ? { acteurId: ctx.userId } : {}),
-      ...(targetMoteur !== 'principal' && ctxFull.identity ? { identity: ctxFull.identity } : {}),
+      // Un moteur secondaire servi seul (Jambe 2) reçoit la même identité que monté derrière le CHUB : ses contrôles de rôle en dépendent.
+      ...((targetMoteur !== 'principal' || moteurUnique) && ctxFull.identity ? { identity: ctxFull.identity } : {}),
     };
     // SEC-01 : les routes publiques sans user lisent uniquement la partition système.
     const systemOnly = !targetUserId && (publique || PUBLIC_PATHS.has(`${method} ${targetPath}`));

@@ -10,7 +10,40 @@
 //   - Loi R2 : dépend EXCLUSIVEMENT de ses 5 modules N2 de Lignes de Service (0 appel direct transverse) ;
 //   - Zéro calcul métier en JavaScript (orchestrateur pur) ;
 //   - Porte explicitement ses identifiants 2IAM `N3FRG...` et leurs attributs `attribut`.
+import { realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';
+
+/** Emplacements de remplacement reçus par une demande : réservés aux essais, jamais au site en service. */
+const EMPLACEMENTS_ESSAI = ['_repertoireCible', '_dossierLignes', '_dossier2iam', '_dossierPool', '_dossierManuel', '_racineCode', '_fichierTopologie'];
+/** Ce qui écrit dans le code, les registres ou la topologie du site : réservé à l'administration. */
+const ADMINISTRATION = Object.freeze({ adminOnly: true });
+
+/** Vrai chemin d'un emplacement, même s'il reste à créer : le premier dossier existant est suivi jusqu'au bout. */
+function vraiChemin(chemin) {
+  try { return realpathSync(chemin); } catch (err) {
+    if (err.code !== 'ENOENT' || dirname(chemin) === chemin) throw err;
+    return join(vraiChemin(dirname(chemin)), basename(chemin));
+  }
+}
+
+/**
+ * Une demande ne choisit pas où la Forge lit et écrit sur le serveur. Seuls les essais le peuvent (`SOCLE_FORGE_ESSAIS=1`),
+ * et seulement dans le dossier temporaire du poste.
+ */
+export function sansEmplacementImpose(entree, { env = process.env } = {}) {
+  for (const cle of EMPLACEMENTS_ESSAI) {
+    const valeur = entree?.[cle];
+    if (valeur === undefined || valeur === null || valeur === '') continue;
+    let permis = false;
+    if (env.SOCLE_FORGE_ESSAIS === '1' && typeof valeur === 'string' && isAbsolute(valeur)) {
+      try { permis = vraiChemin(valeur).startsWith(realpathSync(tmpdir()) + sep); } catch { permis = false; }
+    }
+    if (!permis) fail('FORBIDDEN', 'Une demande ne peut pas choisir l’emplacement des fichiers de la Forge.', { champ: cle });
+  }
+  return entree;
+}
 
 export const IDENTIFIANTS_2IAM_FORGE = Object.freeze({
   MODULE: Object.freeze({ id2iam: 'N3FRG252END', attribut: null }),
@@ -184,34 +217,35 @@ export default {
 
   routes(socle) {
     const f = () => socle.modules.forge;
+    const sur = (entree) => sansEmplacementImpose(entree);
     return [
-      ['GET', '/api/forge/vue', ({ ctx, query }) => f().vue(ctx, Object.fromEntries(query))],
+      ['GET', '/api/forge/vue', ({ ctx, query }) => f().vue(ctx, sur(Object.fromEntries(query)))],
       ['GET', '/api/forge/apps', ({ ctx }) => f().listerApplications(ctx)],
-      ['POST', '/api/forge/apps/simuler', ({ ctx, body }) => f().simulerApplication(ctx, body)],
-      ['POST', '/api/forge/apps', ({ ctx, body }) => f().creerApplication(ctx, body)],
+      ['POST', '/api/forge/apps/simuler', ({ ctx, body }) => f().simulerApplication(ctx, sur(body))],
+      ['POST', '/api/forge/apps', ({ ctx, body }) => f().creerApplication(ctx, sur(body)), ADMINISTRATION],
       ['GET', '/api/forge/apps/:code', ({ ctx, params }) => f().detailApplication(ctx, params.code)],
-      ['PUT', '/api/forge/apps/:code', ({ ctx, params, body }) => f().modifierApplication(ctx, params.code, body)],
-      ['POST', '/api/forge/apps/:code/lignes/simuler', ({ ctx, params, body }) => f().simulerLigne(ctx, params.code, body)],
-      ['POST', '/api/forge/apps/:code/lignes', ({ ctx, params, body }) => f().appliquerLigne(ctx, params.code, body)],
+      ['PUT', '/api/forge/apps/:code', ({ ctx, params, body }) => f().modifierApplication(ctx, params.code, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/apps/:code/lignes/simuler', ({ ctx, params, body }) => f().simulerLigne(ctx, params.code, sur(body))],
+      ['POST', '/api/forge/apps/:code/lignes', ({ ctx, params, body }) => f().appliquerLigne(ctx, params.code, sur(body)), ADMINISTRATION],
       ['GET', '/api/forge/transverses', ({ ctx }) => f().listerTransverses(ctx)],
-      ['POST', '/api/forge/conformite/verifier', ({ ctx, body }) => f().verifierConformite(ctx, body)],
-      ['GET', '/api/forge/manuel-2iam', ({ ctx, query }) => f().lireManuel2iam(ctx, Object.fromEntries(query))],
-      ['GET', '/api/forge/logs-2iam', ({ ctx, query }) => f().lireLogs2iam(ctx, Object.fromEntries(query))],
+      ['POST', '/api/forge/conformite/verifier', ({ ctx, body }) => f().verifierConformite(ctx, sur(body))],
+      ['GET', '/api/forge/manuel-2iam', ({ ctx, query }) => f().lireManuel2iam(ctx, sur(Object.fromEntries(query)))],
+      ['GET', '/api/forge/logs-2iam', ({ ctx, query }) => f().lireLogs2iam(ctx, sur(Object.fromEntries(query)))],
       // Ligne de Service #3 (`dev-fab-2iam-ids` · Base 0 → Pool JSON 1)
-      ['GET', '/api/forge/ids-2iam', ({ ctx, query }) => f().listerIds2iam(ctx, Object.fromEntries(query))],
-      ['POST', '/api/forge/ids-2iam/generer', ({ ctx, body }) => f().genererId2iam(ctx, body)],
-      ['POST', '/api/forge/ids-2iam/cataloguer-forge', ({ ctx, body }) => f().cataloguerIdsForge(ctx, body)],
-      ['POST', '/api/forge/ids-2iam/synchroniser', ({ ctx, body }) => f().synchroniserIdsJson(ctx, body)],
-      ['POST', '/api/forge/ids-2iam/:id/statut', ({ ctx, params, body }) => f().changerStatutId2iam(ctx, params.id, body)],
+      ['GET', '/api/forge/ids-2iam', ({ ctx, query }) => f().listerIds2iam(ctx, sur(Object.fromEntries(query)))],
+      ['POST', '/api/forge/ids-2iam/generer', ({ ctx, body }) => f().genererId2iam(ctx, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/ids-2iam/cataloguer-forge', ({ ctx, body }) => f().cataloguerIdsForge(ctx, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/ids-2iam/synchroniser', ({ ctx, body }) => f().synchroniserIdsJson(ctx, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/ids-2iam/:id/statut', ({ ctx, params, body }) => f().changerStatutId2iam(ctx, params.id, sur(body)), ADMINISTRATION],
       // Ligne de Service #4 (`dev-fab-maj-code-ids` · Réinit séquences N3/N2, MAJ code depuis base & cohérence VCI)
-      ['POST', '/api/forge/maj-code-ids/reinitialiser-sequences', ({ ctx, body }) => f().reinitialiserSequencesIds(ctx, body)],
-      ['POST', '/api/forge/maj-code-ids/simuler', ({ ctx, body }) => f().simulerMajCodeIds(ctx, body)],
-      ['POST', '/api/forge/maj-code-ids/appliquer', ({ ctx, body }) => f().appliquerMajCodeIds(ctx, body)],
-      ['POST', '/api/forge/maj-code-ids/coherence', ({ ctx, body }) => f().verifierCoherenceIds(ctx, body)],
+      ['POST', '/api/forge/maj-code-ids/reinitialiser-sequences', ({ ctx, body }) => f().reinitialiserSequencesIds(ctx, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/maj-code-ids/simuler', ({ ctx, body }) => f().simulerMajCodeIds(ctx, sur(body))],
+      ['POST', '/api/forge/maj-code-ids/appliquer', ({ ctx, body }) => f().appliquerMajCodeIds(ctx, sur(body)), ADMINISTRATION],
+      ['POST', '/api/forge/maj-code-ids/coherence', ({ ctx, body }) => f().verifierCoherenceIds(ctx, sur(body))],
       // Ligne de Service #5 (`dev-fab-chub` · Console Paramètres CHUB & Multi-Instances)
-      ['GET', '/api/forge/chub/parametres', ({ ctx, query }) => f().lireParametresChub(ctx, Object.fromEntries(query))],
-      ['POST', '/api/forge/chub/parametres/simuler', ({ ctx, body }) => f().simulerParametresChub(ctx, body)],
-      ['POST', '/api/forge/chub/parametres/appliquer', ({ ctx, body }) => f().appliquerParametresChub(ctx, body)],
+      ['GET', '/api/forge/chub/parametres', ({ ctx, query }) => f().lireParametresChub(ctx, sur(Object.fromEntries(query)))],
+      ['POST', '/api/forge/chub/parametres/simuler', ({ ctx, body }) => f().simulerParametresChub(ctx, sur(body))],
+      ['POST', '/api/forge/chub/parametres/appliquer', ({ ctx, body }) => f().appliquerParametresChub(ctx, sur(body)), ADMINISTRATION],
     ];
   },
 };
