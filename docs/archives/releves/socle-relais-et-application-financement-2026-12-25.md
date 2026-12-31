@@ -39,7 +39,7 @@ Les objets d'enveloppes restent dans les tables de Forecast (`M_envelopes*`, `FN
 | `FUNC_FN_abandon` | 0 | **0** | — |
 | `FUNC_FN_reglements` | 0 | **0** | — |
 
-Pour la comparaison sur grands volumes (`20 000` mouvements, `42 043` lignes, `0` écart) entre le moteur `F_` autonome (`Financement."F_EXT_4_envelopes"` / `"F_EXT_5_*"`) et `FUNC_FN_*`, voir [`socle-moteur-financement-2026-12-25.md`](./socle-moteur-financement-2026-12-25.md).
+Pour la comparaison sur grands volumes (`20 000` mouvements, `42 043` lignes, `0` écart) entre le moteur `F_` autonome (`Financement."F_EXT_4_envelopes"` / `"F_EXT_5_*"`) et `FUNC_FN_*`, voir [`socle-moteur-financement-2026-12-25.md`](socle-moteur-financement-2026-12-25.md).
 
 ## 4. Banc de mesure `npm run chub:bench -- --verifier` (4 interfaces)
 

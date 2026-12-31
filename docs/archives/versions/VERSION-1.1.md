@@ -21,7 +21,7 @@ La version 1.0 donnait les mêmes chiffres partout. La version 1.1 consolide ce 
 ## Ses limites connues
 
 - Les sauvegardes restent sur le même disque que la base, par choix.
-- Le site tourne sur le poste. La mise en ligne est prête et documentée ([guide](DEPLOIEMENT.md)), elle n'a pas été faite.
+- Le site tourne sur le poste. La mise en ligne est prête et documentée ([guide](../../DEPLOIEMENT.md)), elle n'a pas été faite.
 - Aucun test d'intrusion n'a été mené.
 - L'enveloppe de temps et les scénarios de calcul au choix restent des idées notées.
 
@@ -29,4 +29,4 @@ La version 1.0 donnait les mêmes chiffres partout. La version 1.1 consolide ce 
 
 Une base 1.0 se réinstalle : `npm run livrer:deployer` sauvegarde, réinstalle, recharge et compare. `npm run mac:automatismes -- --installer` pose les deux automatismes du Mac.
 
-[Installer](../README.md) · [comprendre](socle/README.md) · [sauvegarder et revenir en arrière](SAUVEGARDE-ET-RETOUR-ARRIERE.md) · [journal des changements](../CHANGELOG.md) · [version 1.0](VERSION-1.0.md)
+[Installer](../../../README.md) · [comprendre](../../socle/README.md) · [sauvegarder et revenir en arrière](../../SAUVEGARDE-ET-RETOUR-ARRIERE.md) · [journal des changements](../../../CHANGELOG.md) · [version 1.0](VERSION-1.0.md)

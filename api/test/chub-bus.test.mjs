@@ -13,6 +13,7 @@ import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { CHUB_INTERFACES } from '../src/produit/chub-interfaces.mjs';
 import { demandesDesApplications } from './helpers/applications.mjs';
 import { auditerChub, scannerCodeFrontChub } from '../../scripts/controle-chub.mjs';
+import { fixerJour } from './helpers/jour-fixe.mjs';
 
 async function startTestServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -65,6 +66,7 @@ test('CHUB Bus · bijection intégrale catalogue (145 demandes du socle + demand
 });
 
 test('CHUB Bus · exécution bout-en-bout via POST /api/chub/demande (interface, setup, écriture, lectures, séparation Classe 1 / Classe 4)', async (t) => {
+  fixerJour(t, '2026-12-10'); // Un mouvement de décembre est refusé une fois le mois passé et pas encore clôturé.
   const { base } = await startTestServer(t);
   const call = (payload, userId = null) => fetch(`${base}/api/chub/demande`, {
     method: 'POST',

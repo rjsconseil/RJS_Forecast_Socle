@@ -4,10 +4,10 @@
 
 ## Demandes en cours
 
-1. **Spec « corrections et interfaces BPM »** (`docs/reference/spec-corrections-interfaces-bpm.md`) : lots 1 à 5.
+1. **Spec « corrections et interfaces BPM »** (`docs/archives/reference/spec-corrections-interfaces-bpm.md`) : lots 1 à 5.
 2. **Nouvelle demande** : reprendre le menu de gauche, l'en-tête du haut et toutes les pages pour que le site
    ressemble à 100 % au site de référence décrit par les feuilles de style du dossier Codex
-   (`docs/reference/dossier-codex-v0.1/`, guide principal `RJS_Forecast_Guide_Codex_Demarrage_Vision_v0.1.md`,
+   (`docs/archives/reference/dossier-codex-v0.1/`, guide principal `RJS_Forecast_Guide_Codex_Demarrage_Vision_v0.1.md`,
    sections 16–17 pour les styles ; `annexes/correspondance-styles.json` pour la correspondance page → SCSS).
    Pas de vérification navigateur : l'utilisateur s'en charge.
 
@@ -24,9 +24,9 @@
 
 ## En cours au moment de l'arrêt
 
-- **Workflow de pages (lots 3–4)** : **terminé** (4 agents sur 4, sans erreur). Comptes rendus détaillés (exigences, besoins d'API, limites) dans `docs/reference/resultats-agents-pages.json`, à reprendre pour la matrice de recette et les corrections d'API demandées (ex. : message après l'assistant via `history.state.bpmNotice`, champs `entries[i].*` dans les erreurs de `setupProject`). Ancienne note : 4 agents écrivent `web/src/app/bpm/pages/*.ts`
+- **Workflow de pages (lots 3–4)** : **terminé** (4 agents sur 4, sans erreur). Comptes rendus détaillés (exigences, besoins d'API, limites) dans `docs/archives/reference/resultats-agents-pages.json`, à reprendre pour la matrice de recette et les corrections d'API demandées (ex. : message après l'assistant via `history.state.bpmNotice`, champs `entries[i].*` dans les erreurs de `setupProject`). Ancienne note : 4 agents écrivent `web/src/app/bpm/pages/*.ts`
   (create, dashboard, balance, incomes, expenses, center, act, pilot, vision + sous-fichiers). Brief :
-  `docs/reference/brief-agents-pages.md`. S'il a été interrompu, certaines pages peuvent être des stubs ou
+  `docs/archives/reference/brief-agents-pages.md`. S'il a été interrompu, certaines pages peuvent être des stubs ou
   incomplètes : relire chaque fichier et relancer `cd web && npx ng build`.
 - **Intégration des styles source** (commencée) :
   - feuilles globales source copiées dans `web/src/styles/` (`_fonts`, `_contrat`, `_tokens`, `_identities`,
@@ -55,7 +55,7 @@
    `--nav-font-size`, `--nav-active-ink`, `--nav-hover-surface` (absents des feuilles livrées).
 3. **Composants partagés source** dans `web/src/app/shared/` : `AppHeroComponent` (`rjs-app-hero`),
    `MetricTilesComponent`, `PeriodNavigationComponent`, `ModalComponent` — code de
-   `docs/reference/dossier-codex-v0.1/reference-code/site/apps/web/src/app/shared/`. Faire rendre
+   `docs/archives/reference/dossier-codex-v0.1/reference-code/site/apps/web/src/app/shared/`. Faire rendre
    `bpm-page` par `rjs-app-hero` + `rjs-period-navigation` (toutes les pages en profitent).
 4. **Pages** (agents, un par groupe) : réécrire le markup avec les classes des templates de référence
    (`reference-code/.../bpm/*.ts`) et attacher les SCSS de `bpm/ref-styles/` via `styleUrl`
@@ -81,7 +81,7 @@
 - API : erreurs `entries[i].*` dans `setupProject`, `cycleState` et `userTypeLabel` dans le profil, `objectiveCents`,
   `comparison.unit`, `history.rows[].index`, totaux du registre par sens et nets signés (test K « compléments de contrat »).
 - Workflow « bpm-pages-reference-styles » (4 agents : creer, argent, piloter, vision) en cours : réécriture du markup
-  sur les templates de référence (brief `docs/reference/brief-agents-styles.md`). À la fin : build, tests, matrice
+  sur les templates de référence (brief `docs/archives/reference/brief-agents-styles.md`). À la fin : build, tests, matrice
   section 4 (pages) dans `docs/RECETTE.md`, compte rendu.
 
 ## État au 3 novembre, fin de soirée

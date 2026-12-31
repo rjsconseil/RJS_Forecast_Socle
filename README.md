@@ -91,4 +91,4 @@ La table complète des variables de production, de la conteneurisation (`Dockerf
 
 - **Contrat et garde-fous CI** (`.github/workflows/ci.yml`) : 4 jobs obligatoires (`Mode de la PR`, `API`, `Site`, `Interface` Chromium), `npm run contrat` (API strictement additive), `npm run bible:chiffres`, les contrôles `controle:*` / `vocabulaire` / `styles:*`, et vérification automatique de [`docs/FORECAST-CHAMPS.csv`](docs/FORECAST-CHAMPS.csv) et [`docs/FORECAST-CONTROLES.sql`](docs/FORECAST-CONTROLES.sql).
 - **Règles de contribution** : [`CLAUDE.md`](CLAUDE.md) · **Journal des livraisons** : [`CHANGELOG.md`](CHANGELOG.md) · **Décisions d’architecture** : [`docs/REGISTRE-DECISIONS-ARCHITECTURE.md`](docs/REGISTRE-DECISIONS-ARCHITECTURE.md).
-- Les journaux et comptes rendus historiques (novembre 2026) et les versions antérieures de l’étude d’architecture sont conservés dans [`docs/archives/`](docs/archives/).
+- Tout l’historique (journaux et études de novembre 2026, dossiers de départ, relevés des livraisons, notes des versions 1.x) est dans [`docs/archives/`](docs/archives/).

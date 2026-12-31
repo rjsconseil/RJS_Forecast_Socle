@@ -20,4 +20,4 @@ La version 1.3 ne change rien à l'écran. **Budget** et **Patrimoine**, les deu
 
 La base se réinstalle : `npm run base:mettre-a-jour`, site arrêté, sauvegarde, réinstalle et recharge. Les données de Budget Famille passent dans les tables communes pendant cette étape.
 
-[Relevés SQL et comparaisons](releves/v1-3-budget-patrimoine-partages-2026-12-23.md) · [dossier de Budget Famille](applications/budget-famille.md) · [journal des changements](../CHANGELOG.md) · [version 1.2](VERSION-1.2.md)
+[Relevés SQL et comparaisons](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md) · [dossier de Budget Famille](../../applications/budget-famille.md) · [journal des changements](../../../CHANGELOG.md) · [version 1.2](VERSION-1.2.md)
