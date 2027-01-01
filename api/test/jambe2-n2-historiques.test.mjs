@@ -199,7 +199,7 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sur seconde base d’essai', 
   const baseA = await ouvrirBaseEssai();
   const baseB = await ouvrirBaseEssai();
   const { program: progA } = schemasExploitationDe(baseA.schema);
-  const { program: progB, operations: opsB } = schemasExploitationDe(baseB.schema);
+  const { program: progB, ...appsB } = schemasExploitationDe(baseB.schema);
   const racine = new URL(baseA.url);
   racine.searchParams.delete('options');
   const modulesJambe2 = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation);
@@ -222,7 +222,7 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sur seconde base d’essai', 
     await cDrop.connect();
     try {
       await cDrop.query(`DROP SCHEMA IF EXISTS "${schemaFinancementDe(progB)}" CASCADE`);
-      await cDrop.query(`DROP SCHEMA IF EXISTS "${opsB}" CASCADE`);
+      for (const s of Object.values(appsB)) await cDrop.query(`DROP SCHEMA IF EXISTS "${s}" CASCADE`);
       await cDrop.query(`DROP SCHEMA IF EXISTS "${progB}" CASCADE`);
     } finally {
       await cDrop.end();

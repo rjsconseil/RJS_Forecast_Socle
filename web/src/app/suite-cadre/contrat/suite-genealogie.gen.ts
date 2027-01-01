@@ -77,7 +77,7 @@ export const SUITE_GENEALOGIE: readonly SuiteMembre[] = [
   {
     id: 'connaissance', table: 'GEN_2_soeur_connaissance', prenom: 'Connaissance', nom: 'Forecast',
     niveau: 2, parente: 'soeur', ordre: 3, mere: 'interface', pere: null, conjoint: null, heriteDe: 'interface',
-    application: 'programme', ecran: 'programme-kb', code: null,
+    application: 'connaissance', ecran: 'connaissance-espaces', code: null,
     relations: { interface: 'mere', programme: 'frere_aine', ticketing: 'soeur', forge: 'soeur', maintenance: 'belle_soeur', mco: 'belle_soeur', supervision: 'belle_soeur', installation: 'niece', catalogue: 'neveu', administration: 'niece', sauvegarde: 'niece', incidents: 'neveu', ordonnanceur: 'neveu', alertes: 'niece', disponibilite: 'niece', performances: 'niece' },
   },
   {

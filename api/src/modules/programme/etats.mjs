@@ -22,17 +22,17 @@ export const ETATS_PROGRAMME = Object.freeze([
   { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'materialise', libelle: 'Matérialisé', groupes: ['ouverts'], ordre: 3, initial: false, terminal: false },
   { entite: 'risk', table: 'PRG_risks', champ: 'status', code: 'clos', libelle: 'Clos', groupes: ['clos'], ordre: 4, initial: false, terminal: false },
 
-  // Cycle de vie des tickets & incidents (Operations."EP_TCK_tickets".status)
-  { entite: 'ep_tck_ticket', table: 'EP_TCK_tickets', champ: 'status', code: 'nouveau', libelle: 'Nouveau', groupes: ['ouverts'], ordre: 1, initial: true, terminal: false },
-  { entite: 'ep_tck_ticket', table: 'EP_TCK_tickets', champ: 'status', code: 'qualifie', libelle: 'Qualifié', groupes: ['ouverts'], ordre: 2, initial: false, terminal: false },
-  { entite: 'ep_tck_ticket', table: 'EP_TCK_tickets', champ: 'status', code: 'en_cours', libelle: 'En cours', groupes: ['ouverts'], ordre: 3, initial: false, terminal: false },
-  { entite: 'ep_tck_ticket', table: 'EP_TCK_tickets', champ: 'status', code: 'resolu', libelle: 'Résolu', groupes: ['resolus'], ordre: 4, initial: false, terminal: false },
-  { entite: 'ep_tck_ticket', table: 'EP_TCK_tickets', champ: 'status', code: 'clos', libelle: 'Clos', groupes: ['resolus', 'termines'], ordre: 5, initial: false, terminal: true },
+  // Cycle de vie des tickets & incidents (Ticketing."TCK_tickets".status)
+  { entite: 'ep_tck_ticket', table: 'TCK_tickets', champ: 'status', code: 'nouveau', libelle: 'Nouveau', groupes: ['ouverts'], ordre: 1, initial: true, terminal: false },
+  { entite: 'ep_tck_ticket', table: 'TCK_tickets', champ: 'status', code: 'qualifie', libelle: 'Qualifié', groupes: ['ouverts'], ordre: 2, initial: false, terminal: false },
+  { entite: 'ep_tck_ticket', table: 'TCK_tickets', champ: 'status', code: 'en_cours', libelle: 'En cours', groupes: ['ouverts'], ordre: 3, initial: false, terminal: false },
+  { entite: 'ep_tck_ticket', table: 'TCK_tickets', champ: 'status', code: 'resolu', libelle: 'Résolu', groupes: ['resolus'], ordre: 4, initial: false, terminal: false },
+  { entite: 'ep_tck_ticket', table: 'TCK_tickets', champ: 'status', code: 'clos', libelle: 'Clos', groupes: ['resolus', 'termines'], ordre: 5, initial: false, terminal: true },
 
-  // Cycle de vie des articles de Base de Connaissance (PRG_kb_articles.status)
-  { entite: 'kbArticle', table: 'PRG_kb_articles', champ: 'status', code: 'brouillon', libelle: 'Brouillon', groupes: ['actifs'], ordre: 1, initial: true, terminal: false },
-  { entite: 'kbArticle', table: 'PRG_kb_articles', champ: 'status', code: 'publie', libelle: 'Publié', groupes: ['actifs', 'visibles'], ordre: 2, initial: false, terminal: false },
-  { entite: 'kbArticle', table: 'PRG_kb_articles', champ: 'status', code: 'archive', libelle: 'Archivé', groupes: ['archives'], ordre: 3, initial: false, terminal: false },
+  // Cycle de vie des articles de Base de Connaissance (KB_articles.status)
+  { entite: 'kbArticle', table: 'KB_articles', champ: 'status', code: 'brouillon', libelle: 'Brouillon', groupes: ['actifs'], ordre: 1, initial: true, terminal: false },
+  { entite: 'kbArticle', table: 'KB_articles', champ: 'status', code: 'publie', libelle: 'Publié', groupes: ['actifs', 'visibles'], ordre: 2, initial: false, terminal: false },
+  { entite: 'kbArticle', table: 'KB_articles', champ: 'status', code: 'archive', libelle: 'Archivé', groupes: ['archives'], ordre: 3, initial: false, terminal: false },
 ]);
 
 export const TRANSITIONS_PROGRAMME = Object.freeze([
@@ -63,17 +63,17 @@ export const TRANSITIONS_PROGRAMME = Object.freeze([
   { table: 'PRG_risks', champ: 'status', depuis: 'clos', vers: 'identifie' },
 
   // Tickets & Incidents (workflow strict jusqu'à résolution + réouverture possible)
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'nouveau', vers: 'qualifie' },
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'nouveau', vers: 'en_cours' },
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'qualifie', vers: 'en_cours' },
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'en_cours', vers: 'resolu' },
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'resolu', vers: 'clos' },
-  { table: 'EP_TCK_tickets', champ: 'status', depuis: 'resolu', vers: 'en_cours' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'nouveau', vers: 'qualifie' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'nouveau', vers: 'en_cours' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'qualifie', vers: 'en_cours' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'en_cours', vers: 'resolu' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'resolu', vers: 'clos' },
+  { table: 'TCK_tickets', champ: 'status', depuis: 'resolu', vers: 'en_cours' },
 
   // Articles Base de Connaissance
-  { table: 'PRG_kb_articles', champ: 'status', depuis: 'brouillon', vers: 'publie' },
-  { table: 'PRG_kb_articles', champ: 'status', depuis: 'publie', vers: 'archive' },
-  { table: 'PRG_kb_articles', champ: 'status', depuis: 'archive', vers: 'publie' },
+  { table: 'KB_articles', champ: 'status', depuis: 'brouillon', vers: 'publie' },
+  { table: 'KB_articles', champ: 'status', depuis: 'publie', vers: 'archive' },
+  { table: 'KB_articles', champ: 'status', depuis: 'archive', vers: 'publie' },
 ]);
 
 /** Constantes nommées des états du Moteur #2 (zéro chaîne d'état répétée en dur dans la logique métier). */

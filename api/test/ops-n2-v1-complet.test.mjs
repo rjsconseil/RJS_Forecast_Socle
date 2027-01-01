@@ -11,7 +11,7 @@
 //   9. FP-03.A04 : Lecture sécurisée PDF & Markdown liste blanche (refus `../` et extension interdite) ;
 //  10. FP-08.A02 + A01 : Historique révisions KB, Diff LCS, restauration 1-clic et `ts_headline` SQL ;
 //  11. FP-09.A02 : Santé live outils (`FUNC_EP_OUT_sante_live`, `PortalCardContract`) ;
-//  12. FP-07.A02 : Unification & synchronisation bidirectionnelle `EP_TCK_tickets` ↔ `EP_INC_tickets` ;
+//  12. FP-07.A02 : Unification & synchronisation bidirectionnelle `TCK_tickets` ↔ `EP_INC_tickets` ;
 //  13. FP-07.A03 : Assignation nominative, observateurs, tags & `firstResponseAt` (MTTA SQL) ;
 //  14. Bus `RJSF-OPS-EVENT v1.0` : routage complet des 7 natures canoniques (`statut_sante`, `preuve_terrain`, `connaissance` sans pollution tickets) ;
 //  15. FP-06.A01 : Ordonnanceur Cron serveur autonome + verrou distribué PostgreSQL RÉEL `pg_try_advisory_lock` ;
@@ -507,7 +507,7 @@ test('Couche N2 Jambe 2 — Couverture complète des 14 manquants V1 Indispensab
     assert.equal(evKb.body.ticketId, null);
     assert.ok(evKb.body.reactions.some((r) => r.action === 'kb_draft_created'));
 
-    assert.equal((await call('CHUB.PRG.TICKETS.LISTER')).body.items.length, tcksAvant, 'statut_sante / preuve_terrain / connaissance ne doivent pas polluer EP_TCK_tickets');
+    assert.equal((await call('CHUB.PRG.TICKETS.LISTER')).body.items.length, tcksAvant, 'statut_sante / preuve_terrain / connaissance ne doivent pas polluer TCK_tickets');
 
     // -----------------------------------------------------------------------
     // 11. FP-06.A02 : Alerting externe (anti-SSRF, webhook HTTP live + HMAC, email_spool)

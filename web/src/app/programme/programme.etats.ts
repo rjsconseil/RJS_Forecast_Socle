@@ -1,4 +1,4 @@
-import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteStates } from '../suite-cadre';
+import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteLien, type SuiteStates } from '../suite-cadre';
 import type { niveauRisque } from './tampon/niveau-risque';
 import type {
   CriticalPathRow,
@@ -248,4 +248,37 @@ export const PROGRAMME_ETATS = {
     pdf_manquant: { key: 'libelle.programme.etat.fiche-outil.pdf-manquant', tone: 'danger' },
     absent_local: { key: 'libelle.programme.etat.fiche-outil.absent-local', tone: 'danger' },
   } satisfies SuiteStates<NonNullable<ToolEntryRow['specShaStatus']>>,
+  relationParente: {
+    mere: { key: 'libelle.programme.portail.rel.mere', tone: 'accent' },
+    pere: { key: 'libelle.programme.portail.rel.pere', tone: 'accent' },
+    enfant: { key: 'libelle.programme.portail.rel.enfant', tone: 'ok' },
+    grand_mere: { key: 'libelle.programme.portail.rel.grand-mere', tone: 'accent' },
+    grand_pere: { key: 'libelle.programme.portail.rel.grand-pere', tone: 'accent' },
+    petit_enfant: { key: 'libelle.programme.portail.rel.petit-enfant', tone: 'ok' },
+    aieul: { key: 'libelle.programme.portail.rel.aieul', tone: 'accent' },
+    descendant: { key: 'libelle.programme.portail.rel.descendant', tone: 'ok' },
+    frere_aine: { key: 'libelle.programme.portail.rel.frere-aine', tone: 'info' },
+    soeur_ainee: { key: 'libelle.programme.portail.rel.soeur-ainee', tone: 'info' },
+    frere: { key: 'libelle.programme.portail.rel.frere', tone: 'info' },
+    soeur: { key: 'libelle.programme.portail.rel.soeur', tone: 'info' },
+    demi_frere: { key: 'libelle.programme.portail.rel.demi-frere', tone: 'neutral' },
+    demi_soeur: { key: 'libelle.programme.portail.rel.demi-soeur', tone: 'neutral' },
+    oncle: { key: 'libelle.programme.portail.rel.oncle', tone: 'warn' },
+    tante: { key: 'libelle.programme.portail.rel.tante', tone: 'warn' },
+    neveu: { key: 'libelle.programme.portail.rel.neveu', tone: 'neutral' },
+    niece: { key: 'libelle.programme.portail.rel.niece', tone: 'neutral' },
+    cousin: { key: 'libelle.programme.portail.rel.cousin', tone: 'neutral' },
+    cousine: { key: 'libelle.programme.portail.rel.cousine', tone: 'neutral' },
+    epoux: { key: 'libelle.programme.portail.rel.epoux', tone: 'accent' },
+    epouse: { key: 'libelle.programme.portail.rel.epouse', tone: 'accent' },
+    autre_union: { key: 'libelle.programme.portail.rel.autre-union', tone: 'neutral' },
+    belle_mere: { key: 'libelle.programme.portail.rel.belle-mere', tone: 'neutral' },
+    beau_pere: { key: 'libelle.programme.portail.rel.beau-pere', tone: 'neutral' },
+    gendre: { key: 'libelle.programme.portail.rel.gendre', tone: 'neutral' },
+    bru: { key: 'libelle.programme.portail.rel.bru', tone: 'neutral' },
+    bel_enfant: { key: 'libelle.programme.portail.rel.bel-enfant', tone: 'neutral' },
+    beau_frere: { key: 'libelle.programme.portail.rel.beau-frere', tone: 'neutral' },
+    belle_soeur: { key: 'libelle.programme.portail.rel.belle-soeur', tone: 'neutral' },
+    allie: { key: 'libelle.programme.portail.rel.allie', tone: 'neutral' },
+  } satisfies SuiteStates<SuiteLien>,
 } as const;

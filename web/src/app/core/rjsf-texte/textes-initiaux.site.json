@@ -213,6 +213,25 @@
   "libelle.site.app.saisie-gardee-hors-ligne": "Pas de réseau : la saisie est gardée et partira au retour de la connexion. Ne la refaites pas."
  },
  "interfaces": {
+  "connaissance": {
+   "textes": {
+    "libelle.connaissance.titre": "Connaissance Forecast",
+    "libelle.connaissance.titre-court": "Connaissance",
+    "libelle.connaissance.sigle": "CON",
+    "libelle.connaissance.surtitre": "Base de connaissance en petits sites",
+    "libelle.connaissance.intro": "Espaces wiki par domaine, articles lus à la demande, historique des révisions, comparaison et recherche plein texte PostgreSQL 17.",
+    "libelle.connaissance.famille.wiki": "Wiki & Savoir",
+    "libelle.connaissance.famille.wiki-aide": "Petits sites documentaires par thème et articles révisés de toute la plateforme.",
+    "libelle.connaissance.nav.espaces": "Espaces wiki",
+    "libelle.connaissance.aide.espaces": "Les petits sites documentaires organisés par domaine, avec page d’accueil et sommaire.",
+    "libelle.connaissance.nav.espace-detail": "Site de l’espace",
+    "libelle.connaissance.nav.articles": "Articles & Révisions",
+    "libelle.connaissance.aide.articles": "Tous les articles de connaissance, recherche plein texte SQL, historique des révisions et comparaison.",
+    "libelle.connaissance.nav.tickets": "Tickets & incidents",
+    "libelle.connaissance.aide.tickets": "Ouvrir Ticketing Forecast pour suivre les tickets qui alimentent la base de connaissance."
+   },
+   "mots": {}
+  },
   "exploitation": {
    "textes": {
     "libelle.exp.titre": "Suite Exploitation Forecast",
@@ -328,7 +347,11 @@
     "libelle.forge.aide.creer": "Le N3 pilote ses Lignes de Service (1 module N2 unique par ligne) et déclare les transverses avec budget performance.",
     "libelle.forge.aide.manuel": "Source unique serveur (JSON RAM) partagée entre le manuel utilisateur, les routes et les identifiants 2IAM.",
     "libelle.forge.aide.chub": "Pilotage multi-instances CHUB (Dry-Run → Appliquer) et inventaire complet Amont / Aval / Nom / Valeur de tous les paramètres CHUB.",
-    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId."
+    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId.",
+    "libelle.forge.nav.portail": "Portail des outils",
+    "libelle.forge.aide.portail": "Ouvrir le portail généalogique de la suite et ses trois unions.",
+    "libelle.forge.nav.connaissance": "Connaissance",
+    "libelle.forge.aide.connaissance": "Consulter la base de connaissance en petits sites."
    },
    "mots": {}
   },

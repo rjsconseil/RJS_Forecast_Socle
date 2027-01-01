@@ -105,10 +105,12 @@ export async function checkProgramme(site, chrome) {
     await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
     await page.locator('dialog[open] .suite-drawer-close').click();
 
-    // 6. Retour vers Programme · Base de Connaissance → vérifier l'article issu du ticket TCK-001.
-    await page.locator('.suite-nav-link[href="/programme/connaissance"]').click();
-    await page.waitForURL('**/programme/connaissance');
+    // 6. Vers Connaissance Forecast (articles) → vérifier l'article issu du ticket TCK-001, puis retour Programme.
+    await page.locator('.suite-nav-link[href="/connaissance/articles"]').click();
+    await page.waitForURL('**/connaissance/articles');
     await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
+    await page.locator('.suite-apps a[href="/programme"]').click();
+    await page.waitForURL('**/programme');
 
     // 7. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
     await ouvrirOutil(page, 'Opérations', '/programme/exploitation');

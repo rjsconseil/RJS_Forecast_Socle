@@ -82,7 +82,6 @@ export class ProgrammeCadrePage implements OnInit {
       'programme-gouvernance': { value: cockpit.risquesMatrice?.risquesCritiques || null, tone: 'danger' },
       'programme-portail': { value: exploitation.outilsTotal || null, tone: 'accent' },
       'programme-exploitation': { value: exploitation.mcoTachesActives || null, tone: exploitation.mcoTachesEnRetard > 0 ? 'warn' : 'neutral' },
-      'programme-kb': { value: exploitation.kbPublies || null, tone: 'ok' },
     };
   });
 

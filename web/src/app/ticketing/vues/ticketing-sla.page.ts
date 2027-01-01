@@ -18,7 +18,7 @@ import type { TicketingUnifiedRow } from '../tampon/ticketing.types';
 
 /**
  * Outil « SLA & Incidents unifiés » de Ticketing Forecast :
- * expose les agrégats PostgreSQL (`FUNC_EP_TCK_sla` et `FUNC_EP_TCK_incidents_unifies`) et la synchronisation 1-clic.
+ * expose les agrégats PostgreSQL (`FUNC_TCK_sla` et `FUNC_TCK_incidents_unifies`) et la synchronisation 1-clic.
  */
 @Component({
   selector: 'ticketing-sla-page',

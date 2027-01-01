@@ -29,7 +29,7 @@ const GENRES = {
   task: { key: 'J', tool: 'programme-projets', icon: 'taches', menu: 'libelle.programme.creer.tache', titre: 'libelle.programme.projets.tache-creer' },
   risk: { key: 'R', tool: 'programme-gouvernance', icon: 'meteo', menu: 'libelle.programme.creer.risque', titre: 'libelle.programme.risques.creer' },
   ticket: { key: 'T', tool: 'ticketing-file', icon: 'echeance', menu: 'libelle.programme.creer.ticket', titre: 'libelle.programme.tickets.creer' },
-  kb: { key: 'K', tool: 'programme-kb', icon: 'historique', menu: 'libelle.programme.creer.kb', titre: 'libelle.programme.kb.creer' },
+  kb: { key: 'K', tool: 'connaissance-articles', icon: 'historique', menu: 'libelle.programme.creer.kb', titre: 'libelle.programme.kb.creer' },
   mco: { key: 'M', tool: 'programme-exploitation', icon: 'cycle', menu: 'libelle.programme.creer.mco', titre: 'libelle.programme.exp.creer-mco' },
 } as const satisfies Record<string, Genre>;
 type GenreId = keyof typeof GENRES;

@@ -1,8 +1,8 @@
-// Application N3 « Ticketing Forecast » (Moteur #2 : Jambe 2 · schéma "Operations").
+// Application N3 « Ticketing Forecast » (Moteur #2 : Jambe 2 · schéma "Ticketing").
 //
 // Petite sœur de la fratrie Forecast (Arbre généalogique de la suite Forecast) :
 //   - Orchestrateur N3 mince branché sur sa Ligne de Service N2 `ops-tickets` et le transverse `ops-savoir` ;
-//   - Zéro table propre (100 % des tables `EP_TCK_tickets` et `EP_TCK_events` portées par `ops-tickets`) ;
+//   - Son modèle de données à elle, dans son schéma : `TCK_tickets` et `TCK_events`, déclarées et écrites par son N2 `ops-tickets` ;
 //   - Zéro calcul métier en JavaScript (SLA, MTTA, MTTR et unification incidents portés par PostgreSQL 17) ;
 //   - Espace de nommage CHUB dédié `CHUB.TCK.*` sur `/api/ticketing/*`.
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';

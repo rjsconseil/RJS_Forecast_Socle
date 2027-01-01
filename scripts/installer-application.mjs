@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import pg from 'pg';
 import { normaliserFiche, verifierEnsemble } from '../m_moteur/shared/m_registrations.mjs';
-import { PROTOCOLE_PAQUET_APP_SCHEMA, validerCarteOutil } from '../shared/produit/protocole-outils.mjs';
+import { PROTOCOLE_PAQUET_APP_SCHEMA, schemaPgDeFiche, validerCarteOutil } from '../shared/produit/protocole-outils.mjs';
 import { chargerFicheApplication, collecterFichiersApplication } from './empaqueter-application.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -585,9 +585,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (opts.purgerDonnees) {
         const pgUrl = opts.pgUrl || process.env.SOCLE_PG_URL || process.env.SOCLE_PG_URL_ESSAIS;
         const schema = opts.schema
-          || (ficheConnue
-            ? (ficheConnue.moteur === 'principal' ? 'public' : (ficheConnue.categorie === 'programme' ? 'Program' : 'Operations'))
-            : 'public');
+          || (ficheConnue ? schemaPgDeFiche(ficheConnue) : 'public');
         let tables = opts.tables;
         if (tables.length === 0 && ficheConnue?.section?.prefix && pgUrl) {
           tables = await decouvrirTablesPrefixe({ pgUrl, schema, prefix: ficheConnue.section.prefix });

@@ -164,6 +164,7 @@ Les principes d'architecture sont codés dans `m_moteur/api/m_principles.mjs`, c
 | `"public"` | Moteur `M_` #1 (CHUB principal `:3410`) | **129** | 10 | **394** *(271 f. + 123 p.)* | 375 | 0 |
 | `"Program"` | Moteur `M_` #2 (Jambe 2 `:3420`) | 99 | 10 | 159 *(106 f. + 53 p.)* | 212 | 83 (vers `"Operations"`) |
 | `"Operations"` | Données Exploitation & Forge (Jambe 2 `:3420`) | 37 | 0 | 0 | 147 | 0 |
+| `"Ticketing"`, `"Knowledge"` | Tickets et base de connaissance, chacun son schéma depuis le 1er janvier 2027 (Jambe 2 `:3420`) | 2 et 3 | 0 | 0 | — | 0 |
 | `"Financement"` | Pivot Autonome `F_` (Option 3A `:3440`) | 31 | 8 | 45 *(32 f. + 13 p.)* | 45 | **0** (hermétique) |
 | `"2IAM"` | Pivot Autonome `2M_` (Option B `:3430`) | 32 | 14 | 40 *(28 f. + 12 p.)* | 52 | **0** (hermétique) |
 | **Total socle** *(+ 2 schémas par CHUB supplémentaire)* | **4 upstreams socles + N CHUB** | **328** | **42** | **638** | **831** | — |

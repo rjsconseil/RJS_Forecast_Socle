@@ -3,6 +3,26 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Ticketing et Connaissance ont leurs propres tables — 1er janvier 2027
+
+- **Chaque sœur a son espace dans la base** : les tickets et leur historique dans `"Ticketing"` (`TCK_tickets`, `TCK_events`), la base de connaissance dans `"Knowledge"` (`KB_spaces`, `KB_articles`, `KB_revisions`). Ces tables étaient rangées chez Exploitation et chez Programme.
+- **Rien n'est perdu** : la mise à jour reprend les lignes de l'ancien emplacement, comparées une à une. Une fiche d'application peut dire son schéma (`schemaPg`).
+- Les écrans et les adresses ne changent pas.
+- Base : deux schémas, cinq tables renommées, quatre fonctions renommées. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Le portail et la Forge entrent dans la famille — 1er janvier 2027
+
+- **Le portail des outils montre la fratrie de Programme**, puis les trois unions et leurs enfants. Un bouton « Liens de parenté » ouvre la famille d'une application : tous ses proches, lus dans l'arbre de la base.
+- **La Forge prend le cadre commun de ses sœurs** : teinte, note de synthèse, alerte sur les identifiants à synchroniser, accès au portail et à Connaissance.
+- Aucun changement de la base.
+
+## Socle — Connaissance a son application — 1er janvier 2027
+
+- **Connaissance, petite sœur de Programme** : `/connaissance`, ses demandes `CHUB.CON.*`. `/programme/connaissance` et `/programme/kb` y mènent.
+- **Des espaces, comme de petits sites** : chacun a sa page d'accueil, son sommaire et ses articles. Un article garde ses versions, se compare et se restaure.
+- **Hors des cycles** : les articles et leurs versions ne se lisent qu'à la demande.
+- Base : table des espaces et colonne `spaceId` sur les articles, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — Ticketing a son application — 1er janvier 2027
 
 - **Ticketing, petite sœur de Programme** : `/ticketing`, ses demandes `CHUB.TCK.*`, une file, un suivi des délais et l'écoute des événements. `/programme/tickets` y mène.

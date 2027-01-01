@@ -23,6 +23,7 @@ import {
   construireCarteOutilDepuisFiche,
   PROTOCOLE_OUTILS_VERSION,
   PROTOCOLE_PAQUET_APP_SCHEMA,
+  schemaPgDeFiche,
 } from '../shared/produit/protocole-outils.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -289,7 +290,7 @@ export function empaqueterApplication({
     groupesN3Optionnels: [],
   };
   const database = {
-    schema: fiche.moteur === 'principal' ? 'public' : (fiche.categorie === 'programme' ? 'Program' : 'Operations'),
+    schema: schemaPgDeFiche(fiche),
     prefix: fiche.section?.prefix ?? null,
     proceduresPrefix: fiche.section?.prefix ? `PROC_${fiche.section.prefix}_` : null,
   };

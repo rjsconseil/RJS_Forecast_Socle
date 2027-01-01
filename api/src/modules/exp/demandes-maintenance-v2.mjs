@@ -34,6 +34,16 @@ const SCHEMAS_FORECAST = Object.freeze([
     moteur: 'Moteur Exploitation',
   }),
   Object.freeze({
+    nom: 'Ticketing',
+    role: 'Moteur 2 · Tickets et leur historique',
+    moteur: 'Moteur Exploitation',
+  }),
+  Object.freeze({
+    nom: 'Knowledge',
+    role: 'Moteur 2 · Base de connaissance',
+    moteur: 'Moteur Exploitation',
+  }),
+  Object.freeze({
     nom: '2IAM',
     role: 'Moteur 2IAM isolé · Protocole & cartographie des écrans',
     moteur: 'Moteur 2IAM',
@@ -101,7 +111,7 @@ export function ep_ins_creerServiceMaintenanceV2({ om, stateOf, observabilite, e
       });
       const enPlace = (nom) => schemas.find((s) => s.nom === nom).status === 'ok';
       const moteurPrincipalOk = enPlace('public');
-      const moteurExploitationOk = enPlace('Program') && enPlace('Operations');
+      const moteurExploitationOk = ['Program', 'Operations', 'Ticketing', 'Knowledge'].every(enPlace);
 
       return {
         pgVersion,

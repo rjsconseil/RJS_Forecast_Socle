@@ -43,6 +43,7 @@ export const KIND_OF_PREFIX: Readonly<Record<string, string>> = {
   fvo: 'vote',
   fph: 'photo',
   fpl: 'photoLigne',
+  kbs: 'kbSpace',
   kba: 'kbArticle',
   kbr: 'kbRevision',
   att: 'opsAttachment',

@@ -4,8 +4,6 @@
 
 /** Collections résidant physiquement dans le schéma secondaire "Operations" (pilotées via M_tables.schema_name). */
 export const COLLECTIONS_OPERATIONS = Object.freeze([
-  'ep_tck_tickets',
-  'ep_tck_events',
   'ep_mco_tasks',
   'ep_mco_runs',
   'ep_out_tools',
@@ -299,7 +297,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     index: [{ field: 'programId', parUtilisateur: true }],
   },
   kbArticles: {
-    table: 'PRG_kb_articles',
+    table: 'KB_articles',
     champs: {
       programId: 'fk:programs',
       deliverableId: 'fk:deliverables',
@@ -319,7 +317,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
 
   // --- Schéma secondaire "Operations" (EP_*) ---
   ep_tck_tickets: {
-    table: 'EP_TCK_tickets',
+    table: 'TCK_tickets',
     champs: {
       programId: 'fk:programs',
       deliverableId: 'fk:deliverables',
@@ -341,7 +339,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     index: [{ field: 'status', parUtilisateur: true }],
   },
   ep_tck_events: {
-    table: 'EP_TCK_events',
+    table: 'TCK_events',
     champs: {
       ticketId: 'fk!:ep_tck_tickets',
       eventType: 'enum:creation|commentaire|statut|diagnostic|capitalisation_kb',

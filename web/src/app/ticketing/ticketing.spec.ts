@@ -3,8 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import '../platform/interfaces.gen';
+import { texteDuSite } from '../core/textes';
+import { suiteState } from '../suite-cadre';
 import { SuiteEcran } from '../suite-cadre/essais/suite-ecran';
 import { TICKETING_SUITE } from './ticketing.application';
+import { TICKETING_ETATS } from './ticketing.etats';
 import { TicketingCadrePage } from './cadre/ticketing-cadre.page';
 import { TicketingAcces } from './tampon/ticketing.acces';
 import { TicketingStore } from './tampon/ticketing.store';
@@ -132,7 +135,7 @@ const UNIFIES_MOCK: TicketingUnifiedData = {
   unsyncedIncidentsCount: 1,
   items: [
     {
-      sourceTable: 'EP_TCK_tickets',
+      sourceTable: 'TCK_tickets',
       id: 'tck_1',
       code: 'TCK-001',
       severity: 'P1',
@@ -315,5 +318,90 @@ describe('Ticketing Forecast · les refus', () => {
     expect(store.tickets()).toHaveLength(2);
     await store.suggererKb('verrou');
     expect(store.kbSuggestions()).toEqual([]);
+  });
+});
+
+describe('Ticketing Forecast · les cas de la file', () => {
+  const NU: TicketingRow = {
+    ...TICKET_OUVERT, status: 'nouveau', severity: 'P3', ticketType: 'incident', tags: [], assignee: null, watchers: [], description: '', rootCause: '',
+    resolution: '', runbookCode: '', taskId: null, firstResponseAt: null, kbArticleId: 'kba_1',
+  };
+
+  it('cherche et filtre par état, gravité et type ; une file vide le dit', async () => {
+    const { ecran } = await ouvrir(TicketingFilePage);
+    await ecran.filtrer(0, 'en_cours');
+    expect(ecran.tous('tbody tr')).toHaveLength(1);
+    await ecran.filtrer(0, '');
+    await ecran.filtrer(1, 'P1');
+    await ecran.filtrer(2, 'incident');
+    expect(ecran.tous('tbody tr')).toHaveLength(2);
+    await ecran.chercher('mémoire');
+    expect(ecran.textes('tbody .suite-code')).toEqual(['TCK-002']);
+    await ecran.chercher('introuvable');
+    expect(ecran.texte).toContain(texteDuSite('libelle.ticketing.file.vide'));
+  });
+
+  it('un ticket ancien, sans tâche, en reçoit une ; son article et ses changements d’état se lisent', async () => {
+    const acces = makeMockAcces();
+    acces.listerTickets.mockResolvedValue({ items: [NU] });
+    acces.statistiquesSla.mockResolvedValue({ ...SLA_MOCK, global: { ...SLA_MOCK.global, total: 0, resolus: 0, horsSlaOuverts: 0 } });
+    acces.detailTicket.mockResolvedValue({
+      ticket: NU,
+      events: [{ ...DETAIL_MOCK.events[0], author: '', fromStatus: 'nouveau', toStatus: 'qualifie', message: 'nouveau → qualifie' }],
+      kbArticle: RECU_OPS_MOCK.suggestionsKb[0],
+      task: null,
+    });
+    const { ecran } = await ouvrir(TicketingFilePage, acces);
+    await ecran.ouvrir('tbody tr');
+    expect(ecran.tiroir?.textContent).toContain('KB-001');
+    expect(ecran.tiroir?.textContent).not.toContain('nouveau → qualifie');
+    await ecran.appuyer('libelle.ticketing.detail.creer-tache');
+    expect(acces.planifierTache).toHaveBeenCalledWith('tck_2', 1, { startDate: null, dueDate: null });
+    await ecran.appuyer('libelle.ticketing.detail.enregistrer-suivi');
+    expect(acces.modifierTicket).toHaveBeenCalledWith('tck_2', 1, expect.objectContaining({ assignee: null, tags: [], watchers: [] }));
+    await ecran.appuyer('libelle.ticketing.detail.passer-a', { etat: suiteState(TICKETING_ETATS.ticket, 'qualifie').label });
+    expect(acces.transitionnerTicket).toHaveBeenCalledWith('tck_2', 1, 'qualifie', { rootCause: '', resolution: '' });
+  });
+
+  it('une création refusée laisse la saisie ouverte', async () => {
+    const acces = makeMockAcces();
+    acces.creerTicket.mockRejectedValue(new Error('refus'));
+    const { ecran } = await ouvrir(TicketingFilePage, acces);
+    await ecran.appuyer('libelle.ticketing.file.creer');
+    await ecran.remplir('new-tck-title', 'Panne');
+    await ecran.remplir('new-tck-comp', '');
+    await ecran.enregistrer();
+    expect(acces.creerTicket).toHaveBeenCalledWith(expect.objectContaining({ component: 'plateforme', assignee: null, dueDate: null }));
+    expect(ecran.tiroir).not.toBeNull();
+  });
+
+  it('un événement déjà connu ne crée pas de second ticket, et le reçu le dit', async () => {
+    const acces = makeMockAcces();
+    acces.emettreEvenementOps.mockResolvedValue({ ...RECU_OPS_MOCK, deduplique: true, ticket: null, ticketId: null, suggestionsKb: [] });
+    const { ecran } = await ouvrir(TicketingEcoutePage, acces);
+    await ecran.remplir('ops-titre', 'Déjà vu');
+    await ecran.remplir('ops-source', '');
+    await ecran.remplir('ops-comp', '');
+    await ecran.remplir('ops-dedup', 'cle-1');
+    await ecran.remplir('ops-acteur-nom', 'Agent');
+    await ecran.appuyer('libelle.ticketing.ecoute.envoyer');
+    expect(acces.emettreEvenementOps).toHaveBeenCalledWith(expect.objectContaining({
+      sourceOutil: 'ticketing-forecast', composant: 'plateforme', cleDeduplication: 'cle-1', acteur: expect.objectContaining({ nom: 'Agent' }),
+    }));
+    expect(ecran.texte).toContain(texteDuSite('libelle.ticketing.ecoute.deduplique'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.ticketing.ecoute.sans-ticket'));
+  });
+});
+
+describe('Ticketing Forecast · le cadre quand tout va bien', () => {
+  it('sans P1, il signale les délais dépassés ; sans retard, il dit que tout est nominal', async () => {
+    const acces = makeMockAcces();
+    acces.listerTickets.mockResolvedValue({ items: [] });
+    const { ecran } = await ouvrir(TicketingCadrePage, acces);
+    expect(ecran.texte).toContain(texteDuSite('libelle.ticketing.alerte.sla-titre'));
+    acces.statistiquesSla.mockResolvedValue({ ...SLA_MOCK, global: { ...SLA_MOCK.global, total: 0, horsSlaOuverts: 0 } });
+    await (ecran.fixture.componentInstance as unknown as { store: TicketingStore }).store.chargerTout();
+    await ecran.pret();
+    expect(ecran.texte).toContain(texteDuSite('libelle.ticketing.focus.nominal'));
   });
 });

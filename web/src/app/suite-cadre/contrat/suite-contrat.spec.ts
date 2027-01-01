@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../../platform/interfaces.gen';
+import { CONNAISSANCE_SUITE } from '../../connaissance/connaissance.application';
 import { texteDuSite } from '../../core/textes';
 import { EP_EXP_SUITE } from '../../exp/exp.application';
 import { FORGE_SUITE } from '../../forge/forge.application';
@@ -47,6 +48,9 @@ describe('Poupées russes · les fiches', () => {
   it('une adresse mène à sa famille et à son outil : accueil, page d’objet, ancienne adresse, paramètres', () => {
     expect(suitePlace(PROGRAMME_SUITE, '/programme')?.tool.id).toBe('programme-cockpit');
     expect(suitePlace(TICKETING_SUITE, '/ticketing/?q=1#bas')?.tool.id).toBe('ticketing-file');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance')?.tool.id).toBe('connaissance-espaces');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance/espaces/kbs_1')?.detail?.path).toBe('espaces/:id');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance/articles')?.tool.id).toBe('connaissance-articles');
     const fiche = suitePlace(PROGRAMME_SUITE, '/programme/projets/pjt_1');
     expect(fiche?.tool.id).toBe('programme-projets');
     expect(fiche?.detail?.path).toBe('projets/:id');
@@ -100,10 +104,13 @@ describe('Poupées russes · les fiches', () => {
     expect(zone.sections.map((section) => section.id)).toEqual(PROGRAMME_SUITE.families.map((family) => family.id));
     expect(zone.sections.flatMap((section) => section.pages).map((page) => page.id)).toEqual(suiteTools(PROGRAMME_SUITE).map(({ tool }) => tool.id));
     const chemins = routes?.[0].children?.map((route) => route.path);
-    expect(chemins).toEqual(expect.arrayContaining(['', 'projets', 'projets/:id', 'livrables', 'kb']));
+    expect(chemins).toEqual(expect.arrayContaining(['', 'projets', 'projets/:id', 'livrables', 'decisions']));
+    const cheminsConnaissance = suiteDeclaration(CONNAISSANCE_SUITE).routes?.[0].children?.map((route) => route.path);
+    expect(cheminsConnaissance).toEqual(expect.arrayContaining(['', 'espaces/:id', 'articles', 'kb']));
     expect(details?.[0].pattern.test('/programme/projets/pjt_1')).toBe(true);
     expect(details?.[0].pattern.test('/programme/projets')).toBe(false);
-    expect(aliases).toMatchObject({ '/programme/livrables': '/programme/gouvernance', '/programme/kb': '/programme/connaissance' });
+    expect(aliases).toMatchObject({ '/programme/livrables': '/programme/gouvernance', '/programme/decisions': '/programme/gouvernance' });
+    expect(suiteDeclaration(CONNAISSANCE_SUITE).aliases).toMatchObject({ '/connaissance/kb': '/connaissance/articles' });
   });
 });
 

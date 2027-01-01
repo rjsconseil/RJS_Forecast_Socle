@@ -17,7 +17,7 @@ import { key } from './helpers.mjs';
 
 const userId = 'usr_savoir';
 const ctx = { userId };
-const TABLES_DU_SAVOIR = /PRG_kb_(articles|revisions)/;
+const TABLES_DU_SAVOIR = /KB_(articles|revisions)/;
 
 /** Les requêtes SQL envoyées pendant `fn` (texte seul). */
 async function requetesPendant(fn) {
@@ -39,7 +39,7 @@ test('Lecture à la demande : la connaissance ne pèse ni sur un profil ni sur u
   const jourAvant = process.env.SOCLE_TODAY;
   process.env.SOCLE_TODAY = '2027-01-10';
   const base = await ouvrirBaseEssai();
-  const { program } = schemasExploitationDe(base.schema);
+  const { program, knowledge } = schemasExploitationDe(base.schema);
   const racine = new URL(base.url);
   racine.searchParams.delete('options');
   const ouvrir = () => createSocle({ modules: composerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME), pgUrl: racine.href, schema: program });
@@ -56,7 +56,7 @@ test('Lecture à la demande : la connaissance ne pèse ni sur un profil ni sur u
   });
   const dans = (socle, fn) => socle.store.within(userId, fn);
   const savoir = (socle) => socle.modules['ops-savoir'];
-  const compter = async (table) => (await sql.query(`SELECT count(*)::int AS n FROM "${program}"."${table}"`)).rows[0].n;
+  const compter = async (table) => (await sql.query(`SELECT count(*)::int AS n FROM "${knowledge}"."${table}"`)).rows[0].n;
 
   await un.modules.users.assurerProfilSso({ id: userId, label: 'Savoir', userType: 'individuel' });
   await dans(un, () => un.modules['mon-projet-de-vie'].prepareComposition(ctx, { requestKey: key('sav'), startDate: '2027-01-01', openingStock: 5_000, anchorDay: 1 }));
@@ -141,9 +141,9 @@ test('Lecture à la demande : la connaissance ne pèse ni sur un profil ni sur u
   });
 
   await t.test('6. la remise à zéro de recette efface aussi les articles', async () => {
-    assert.ok(await compter('PRG_kb_articles') > 0);
+    assert.ok(await compter('KB_articles') > 0);
     await un.resetData();
-    assert.deepEqual([await compter('PRG_kb_articles'), await compter('PRG_kb_revisions')], [0, 0]);
+    assert.deepEqual([await compter('KB_articles'), await compter('KB_revisions')], [0, 0]);
   });
 });
 

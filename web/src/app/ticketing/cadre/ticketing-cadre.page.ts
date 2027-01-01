@@ -152,7 +152,7 @@ export class TicketingCadrePage implements OnInit {
         state: (sla?.horsSlaOuverts ?? 0) > 0 ? 'watch' : 'ok',
       },
       {
-        tool: 'programme-kb',
+        tool: 'connaissance-articles',
         label: texteDuSite('libelle.ticketing.pont.connaissance'),
         hint: texteDuSite('libelle.ticketing.pont.connaissance-hint'),
       },

@@ -272,24 +272,9 @@
       "texte": "Articles KB publiés"
     },
     {
-      "cle": "libelle.programme.kpi.capitalisation",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisation KB"
-    },
-    {
       "cle": "libelle.programme.kpi.capitalisation-hint",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{taux} des tickets résolus capitalisés"
-    },
-    {
-      "cle": "libelle.programme.kpi.kb-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{total} au total"
-    },
-    {
-      "cle": "libelle.programme.kpi.capitalises-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{nombre} ticket(s) devenus des articles"
     },
     {
       "cle": "libelle.programme.kpi.mco-taux",
@@ -1432,44 +1417,9 @@
       "texte": "Ouvrir un ticket"
     },
     {
-      "cle": "libelle.programme.kb.recherche",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher un article, un code ou un mot-clé…"
-    },
-    {
-      "cle": "libelle.programme.kb.exporter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Exporter la KB (JSON)"
-    },
-    {
       "cle": "libelle.programme.kb.creer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Nouvel article KB"
-    },
-    {
-      "cle": "libelle.programme.kb.editer",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Modifier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.source-ref",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Issu du ticket {code}"
-    },
-    {
-      "cle": "libelle.programme.kb.aucun",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Aucun article de connaissance ne correspond au filtre."
-    },
-    {
-      "cle": "libelle.programme.kb.publier",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Publier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.archiver",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Archiver l’article"
     },
     {
       "cle": "libelle.programme.exp.capturer-sonde",
@@ -1642,6 +1592,216 @@
       "texte": "Docs Outils SHA-256"
     },
     {
+      "cle": "libelle.programme.portail.famille-fratrie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{tables} tables · {relations} liens"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast · cadre commun"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-desc",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Issue de {mere} ({tableMere}), chaque application partage le même cadre commun avant de spécialiser ses vues."
+    },
+    {
+      "cle": "libelle.programme.portail.autonome",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autonome"
+    },
+    {
+      "cle": "libelle.programme.portail.liens-bouton",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.genealogie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Généalogie & liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.table-personne",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Table personne"
+    },
+    {
+      "cle": "libelle.programme.portail.nom-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nom de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.air-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Air de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.parente",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.grand-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.grand-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.petit-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Petit-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.aieul",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Aïeul"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.descendant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Descendant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere-aine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère aîné"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.soeur-ainee",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur aînée"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.demi-frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demi-frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.demi-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demi-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.oncle",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Oncle"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.tante",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tante"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.neveu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Neveu"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.niece",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nièce"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousin",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousin"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousine"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epoux",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Époux"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epouse",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Épouse"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.autre-union",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autre union"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.gendre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Gendre"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bru",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-fille"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bel-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bel-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.allie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Par alliance"
+    },
+    {
       "cle": "libelle.programme.cadre.filtrer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Filtrer la vue courante…"
@@ -1740,11 +1900,6 @@
       "cle": "libelle.programme.champ.contenu",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Contenu structuré (Markdown)"
-    },
-    {
-      "cle": "libelle.programme.champ.tags",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Mots-clés (séparés par virgule)"
     },
     {
       "cle": "libelle.programme.champ.composant",
@@ -1880,11 +2035,6 @@
       "cle": "libelle.programme.decisions.exporter-md",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Exporter ADR (.md)"
-    },
-    {
-      "cle": "libelle.programme.kb.chercher-sql",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher (SQL)"
     }
   ]
 }

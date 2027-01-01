@@ -58,9 +58,21 @@ test('Jambe 2 mise à jour sur place : données gardées, reste de la base intac
   await assert.rejects(updateLeg2(url, { beforeVerify: async () => { throw new Error('panne'); } }), /retrouvé son état d'avant : panne/);
   await untouched();
 
+  // Les tables de Ticketing et de Connaissance telles qu'une base d'avant le 1/1/2027 les porte : autre nom, autre schéma.
+  await run(`INSERT INTO "Knowledge"."KB_articles" (id, user_id, revision, code, title, tags) VALUES ('kba_essai', 'usr_essai', 2, 'KB-1', 'Panne réseau', ARRAY['x']);
+    INSERT INTO "Ticketing"."TCK_tickets" (id, user_id, revision, code, title, status, "kbArticleId") VALUES ('tck_essai', 'usr_essai', 3, 'TCK-1', 'Coupure', 'resolu', 'kba_essai');
+    INSERT INTO "Ticketing"."TCK_events" (id, user_id, revision, "ticketId", message) VALUES ('tev_essai', 'usr_essai', 1, 'tck_essai', 'Ouvert')`);
+  const sisters = (names) => one(`SELECT jsonb_agg(x ORDER BY x->>'id') FROM (${names.map((n) => `SELECT to_jsonb(t) AS x FROM ${n} t`).join(' UNION ALL ')}) s`);
+  const before = await sisters(['"Knowledge"."KB_articles"', '"Ticketing"."TCK_tickets"', '"Ticketing"."TCK_events"']);
+  await run(['tickets', 'events'].map((n) => `ALTER TABLE "Ticketing"."TCK_${n}" RENAME TO "EP_TCK_${n}"; ALTER TABLE "Ticketing"."EP_TCK_${n}" SET SCHEMA "Operations"`)
+    .concat(['spaces', 'articles', 'revisions'].map((n) => `ALTER TABLE "Knowledge"."KB_${n}" RENAME TO "PRG_kb_${n}"; ALTER TABLE "Knowledge"."PRG_kb_${n}" SET SCHEMA "Program"`))
+    .concat('DROP SCHEMA "Ticketing"; DROP SCHEMA "Knowledge"').join('; '));
+
   const report = await updateLeg2(url);
   assert.equal(report.updated, true);
-  assert.equal(report.keptSchemas.length, LEG2_SCHEMAS.length);
+  assert.equal(report.keptSchemas.length, LEG2_SCHEMAS.length - 2);
+  assert.deepEqual(await sisters(['"Knowledge"."KB_articles"', '"Ticketing"."TCK_tickets"', '"Ticketing"."TCK_events"']), before);
+  assert.equal(await one(`SELECT to_regclass('"Operations"."EP_TCK_tickets"') IS NULL AND to_regclass('"Program"."PRG_kb_articles"') IS NULL`), true);
   assert.equal((await verifier(url)).aJour, true);
   assert.equal(await one(`SELECT to_regclass('"Program"."MP_tasks"') IS NOT NULL`), true);
   assert.equal(await one(`SELECT revision::int FROM "Program"."M_partitions" WHERE user_id = 'usr_essai'`), 9);
