@@ -149,10 +149,13 @@ test('isolation : la création d’utilisateur est un écran du socle, sans appl
 
 test('contrat d’interface : chaque interface se déclare et présente ses écrans', async () => {
   assert.ok(INTERFACES_SPECIFIQUES.length > 0);
+  // Une fiche par interface, et aucune autre : une famille d'outils peut en ranger plusieurs dans son dossier.
+  const fiches = new Map(FICHES.flatMap((f) => f.interfaces).map((i) => [i.code, lirePiece(i.site).chemin.replace(/^web\/src\/app\//, '')]));
+  const attendues = INTERFACES_SPECIFIQUES.map((id) => fiches.get(id));
+  assert.equal(new Set(attendues).size, attendues.length, 'deux interfaces ne partagent pas une fiche');
+  assert.deepEqual(files.filter((f) => f.endsWith('.application.ts') && INTERFACES_SPECIFIQUES.includes(applicationOf(f))), [...attendues].sort());
   for (const id of INTERFACES_SPECIFIQUES) {
-    const declaration = files.filter((f) => applicationOf(f) === id && f.endsWith('.application.ts'));
-    assert.equal(declaration.length, 1, `${id} : une déclaration d’application`);
-    const text = await read(declaration[0]);
+    const text = await read(fiches.get(id));
     assert.match(text, id === 'mon-projet-de-vie' ? /role: 'standard'/ : /role: 'specifique'/, id);
   }
 });

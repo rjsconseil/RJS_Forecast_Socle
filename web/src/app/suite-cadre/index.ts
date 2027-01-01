@@ -16,6 +16,7 @@ export { SUITE_NIGHTS, SUITE_SEVERITIES, suiteState, suiteStateOptions, type Sui
 export { SuiteApplicationComponent } from './cadre/suite-application.component';
 export { SuiteScreenSlot, type SuiteScreenParts } from './cadre/suite-screen';
 export { SuiteLinkPipe, SuiteLinks } from './cadre/suite-links';
+export { SuiteFamilleComponent } from './cadre/suite-famille.component';
 
 // Les blocs (poupée 6)
 export { SuiteBadgeComponent } from './blocs/suite-badge.component';

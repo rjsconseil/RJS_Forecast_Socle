@@ -46,7 +46,9 @@ La porte d'entrée unique **`/forecast`** lit la table statique `M_interfaces` (
 | `3` | `famille` | `specifique` | **Budget Famille** | Application foyer multi-utilisateurs (votes, conseils, projets communs) |
 | `4` | `financement` | `specifique` | **Financement** | Interface vitrine du Moteur de Financement `F_` |
 | `5` | `programme` | `specifique` | **Pilotage Programme** | Pilotage programme & portail des outils (Jambe 2) |
-| `6` | `exploitation` | `specifique` | **Suite Exploitation** | Maintenance, MCO, supervision, performances & catalogue N3 (Jambe 2) |
+| `6` | `maintenance` | `specifique` | **Maintenance** | Installations, réglages, catalogue (Jambe 2) |
+| `10` | `mco` | `specifique` | **MCO** | Sauvegarde, incidents, ordonnanceur (Jambe 2) |
+| `11` | `supervision` | `specifique` | **Supervision** | Alertes, disponibilité, performances (Jambe 2) |
 | `7` | `forge` | `specifique` | **Forge Forecast** | Atelier de création et d'industrialisation d'applications N3 (Jambe 2) |
 
 - **Depuis l'interface** : ouvrir `/admin/interfaces` et activer l'interface voulue par son numéro (`2..7`).

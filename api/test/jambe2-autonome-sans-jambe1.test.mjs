@@ -152,7 +152,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     // 7 bis. Le choix de l'application ouverte : même réglage que la Jambe 1, parmi les seules applications de la Jambe 2 (BPM et l'équipe s'ouvrent par Programme).
     const lireChoix = async () => (await appeler('CHUB.INTERFACE.RESOUDRE')).body;
     const choixInitial = await lireChoix();
-    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'exploitation', 'forge', 'ticketing', 'connaissance']);
+    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'maintenance', 'forge', 'ticketing', 'connaissance', 'mco', 'supervision']);
     assert.equal(choixInitial.default, 'programme');
     const horsJambe = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 2 }, { expectedRevision: 0 });
     assert.equal(horsJambe.status, 400, 'Une application de la Jambe 1 ne se choisit pas ici');

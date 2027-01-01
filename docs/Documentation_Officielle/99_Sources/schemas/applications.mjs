@@ -10,7 +10,7 @@ export default () => ({
     s.boite('fin', 16, 174, 268, 48, 'Financement', '12 demandes', { ton: 'g', plein: true });
     s.zone(327, 0, 300, 236, 'Jambe 2', { ton: 'o', sous: 'faire vivre la plateforme' });
     s.boite('prg', 343, 50, 268, 48, 'Pilotage Programme', '63 demandes', { ton: 'o', plein: true });
-    s.boite('exp', 343, 112, 268, 48, 'Suite Exploitation', '58 demandes', { ton: 'r', plein: true });
+    s.boite('exp', 343, 112, 268, 48, 'Maintenance, MCO, Supervision', '58 demandes', { ton: 'r', plein: true });
     s.boite('frg', 343, 174, 268, 48, 'Forge Forecast', '24 demandes', { ton: 'n', plein: true });
     return s;
   },

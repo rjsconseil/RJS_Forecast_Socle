@@ -45,7 +45,7 @@ chapeau: Le nombre de demandes par domaine. La liste complète, une ligne par de
 | `FAMILLE` | Budget Famille | 72 | 44 |
 | `FINANCER` | Application Financement | 12 | 7 |
 | `PRG` | Pilotage Programme | 63 | 38 |
-| `EXP` | Suite Exploitation | 58 | 29 |
+| `EXP` | Maintenance, MCO et Supervision | 58 | 29 |
 | `DEV` | Forge Forecast | 24 | 11 |
 
 Total : 564 demandes. Le classeur `RJSF-RP-01` donne pour chacune son module, sa route, son effet et ses protections.

@@ -34,7 +34,7 @@ const OPTIONS_SECRET_CAT: readonly ExpSecretCategory[] = [
   'PG_PASSWORD',
 ];
 
-/** Outil « MCO & Sauvegardes » : les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets. */
+/** Outil « Sauvegarde » : les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets. */
 @Component({
   selector: 'exp-mco-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

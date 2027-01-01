@@ -3,7 +3,7 @@
  *
  *   1 Plateforme    le site : connexion, thème, menu, page des modules (`platform/`, `plan/`)
  *   2 Suite         le cadre commun à toutes les applications d'exploitation (`suite-cadre/cadre/`)
- *   3 Application   Programme, Exploitation, Forge : une fiche chacune, `<application>.application.ts`
+ *   3 Application   Programme, Maintenance, Forge… : une fiche chacune, `<application>.application.ts`
  *   4 Famille       les outils qui servent le même geste : Maintenance, MCO, Supervision…
  *   5 Outil         un écran, avec son code officiel quand le manifeste des outils le documente
  *   6 Bloc          panneau, onglets, tableau, tiroir, chiffre clé (`suite-cadre/blocs/`)
@@ -65,7 +65,7 @@ export interface SuiteTool {
   readonly under?: string;
   /** Ses pages d'objet ; la première est celle qu'on ouvre en nommant l'outil et un identifiant. */
   readonly details?: readonly SuiteToolDetail[];
-  /** Ses anciennes adresses : elles mènent toujours à lui. */
+  /** Ses anciennes adresses : elles mènent toujours à lui. Celle qui commence par `/` vient d'une autre application. */
   readonly aliases?: readonly string[];
 }
 
@@ -212,8 +212,10 @@ export function suiteAddress(id: string, ...values: readonly string[]): string |
   return null;
 }
 
-/** Ce que le cadre montre d'un outil qu'on nomme : où il est rangé, sa teinte et son icône. */
+/** Ce que le cadre montre d'un outil qu'on nomme : son nom, à quoi il sert, où il est rangé, sa teinte et son icône. */
 export interface SuiteToolCard {
+  readonly label: SuiteText;
+  readonly help: SuiteText;
   readonly family: SuiteText;
   readonly hue: SuitePartTone;
   readonly icon: SuiteIcon;
@@ -224,10 +226,13 @@ export function suiteToolCard(id: string): SuiteToolCard | null {
   const families = [...suite.values()].flatMap((application) => application.families);
   for (const family of families) {
     const tool = family.tools.find((entry) => entry.id === id);
-    if (tool) return { family: family.label, hue: suiteHue(family), icon: tool.icon };
+    if (tool) return { label: tool.label, help: tool.help, family: family.label, hue: suiteHue(family), icon: tool.icon };
   }
-  const shown = families.find((family) => family.linked?.some((entry) => entry.id === id));
-  return shown ? { family: shown.label, hue: suiteHue(shown), icon: 'ouvrir' } : null;
+  for (const family of families) {
+    const shown = family.linked?.find((entry) => entry.id === id);
+    if (shown) return { label: shown.label, help: shown.help, family: family.label, hue: suiteHue(family), icon: 'ouvrir' };
+  }
+  return null;
 }
 
 /** L'outil ouvert à cette adresse ; null hors de l'application. */
@@ -279,12 +284,18 @@ function sectionOf(application: SuiteApplication, family: SuiteFamily, index: nu
   };
 }
 
+const ancienneAilleurs = (path: string): boolean => path.startsWith('/');
+
+/** Les adresses qu'un outil avait dans une autre application. Le chemin d'arrivée reste relatif : la question posée (`?runbook=`) suit. */
+const routesVenuesDAilleurs = (application: SuiteApplication, tool: SuiteTool): Route[] =>
+  (tool.aliases ?? []).filter(ancienneAilleurs).map((path) => ({ path: path.slice(1), pathMatch: 'full', redirectTo: suiteToolLink(application, tool).slice(1) }));
+
 /** L'outil, ses fiches, puis ses anciennes adresses. */
 function routesOf(application: SuiteApplication, tool: SuiteTool): Route[] {
   return [
     { path: tool.path, pathMatch: 'full', title: texteDuSite(tool.label), loadComponent: tool.load },
     ...(tool.details ?? []).map((detail): Route => ({ path: detail.path, title: texteDuSite(detail.label), loadComponent: detail.load })),
-    ...(tool.aliases ?? []).map((path): Route => ({ path, pathMatch: 'full', redirectTo: tool.path || application.basePath })),
+    ...(tool.aliases ?? []).filter((path) => !ancienneAilleurs(path)).map((path): Route => ({ path, pathMatch: 'full', redirectTo: tool.path || application.basePath })),
   ];
 }
 
@@ -310,10 +321,10 @@ export function suiteDeclaration(application: SuiteApplication): Pick<Applicatio
     routes: [{
       path: basePath.slice(1), title: texteDuSite(texts.title), loadComponent: application.frame,
       children: places.flatMap(({ tool }) => routesOf(application, tool)),
-    }],
+    }, ...places.flatMap(({ tool }) => routesVenuesDAilleurs(application, tool))],
     details: textesALaLecture(places.flatMap(({ family, tool }) => (tool.details ?? []).map((detail) => ({
       pattern: patternOf(`${basePath}/${detail.path}`), section: family.id, parent: suiteToolLink(application, tool), label: detail.label,
     })))),
-    aliases: Object.fromEntries(places.flatMap(({ tool }) => (tool.aliases ?? []).map((path) => [`${basePath}/${path}`, suiteToolLink(application, tool)]))),
+    aliases: Object.fromEntries(places.flatMap(({ tool }) => (tool.aliases ?? []).map((path) => [ancienneAilleurs(path) ? path : `${basePath}/${path}`, suiteToolLink(application, tool)]))),
   };
 }

@@ -5,6 +5,7 @@ import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteFamilleComponent,
   SuiteFieldComponent,
   SuiteFilterComponent,
   SuiteKpiStripComponent,
@@ -17,6 +18,7 @@ import {
   SuiteToolbarComponent,
   suiteState,
   suiteStateOptions,
+  type SuiteEnfantEtat,
   type SuiteKpi,
 } from '../../suite-cadre';
 import { EXP_ETATS } from '../exp.etats';
@@ -40,6 +42,7 @@ const OPTIONS_MODE: readonly ExpInstallMode[] = ['M1', 'M2', 'M3', 'M4', 'M5', '
     TextePipe,
     SuiteBadgeComponent,
     SuiteDrawerComponent,
+    SuiteFamilleComponent,
     SuiteFieldComponent,
     SuiteFilterComponent,
     SuiteKpiStripComponent,
@@ -57,6 +60,8 @@ const OPTIONS_MODE: readonly ExpInstallMode[] = ['M1', 'M2', 'M3', 'M4', 'M5', '
         @if (store.syntheseCourante()) {
           <rjs-suite-kpi-strip [items]="kpis()" />
         }
+
+        <rjs-suite-famille membre="maintenance" [etats]="enfants()" />
 
         <rjs-suite-panel [title]="'libelle.exp.v2.mnt.topo-titre' | texte" accent>
           <ng-container panelActions>
@@ -410,6 +415,18 @@ export class ExpInventairePage implements OnInit {
     const env = this.filtreEnv();
     return this.store.instances().filter((i) => (!env || i.environment === env)
       && (!q || `${i.code} ${i.label} ${i.baseUrl} ${i.installMode}`.toLowerCase().includes(q)));
+  });
+
+  /** Ce que les enfants de Maintenance ont à dire ; Administration n'a rien à compter. */
+  protected readonly enfants = computed((): Record<string, SuiteEnfantEtat | undefined> => {
+    const aMettreAJour = this.store.applicationsAMettreAJour();
+    const controle = this.store.controles()[0];
+    return {
+      installation: controle && { value: suiteState(EXP_ETATS.controle, controle.status).label, label: texteDuSite('libelle.exp.union.etat-installation'), tone: suiteState(EXP_ETATS.controle, controle.status).tone },
+      catalogue: this.store.matriceFlotte().length > 0
+        ? { value: aMettreAJour, label: texteDuSite('libelle.exp.union.etat-catalogue'), tone: aMettreAJour > 0 ? 'warn' : 'ok' }
+        : undefined,
+    };
   });
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {

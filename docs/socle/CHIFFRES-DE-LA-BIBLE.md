@@ -20,7 +20,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Demandes étiquetées BPM-Astra (supprimé) | 0 | `api/src/produit/chub-catalogue.mjs` |
 | Demandes back-office Mon projet de vie | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
 | Demandes back-office hors écran | 16 | `api/src/modules/mon-projet-de-vie/demandes.mjs` |
-| Interfaces enregistrées | 8 | `api/src/produit/chub-interfaces.mjs` |
+| Interfaces enregistrées | 10 | `api/src/produit/chub-interfaces.mjs` |
 | Modules du serveur | 14 | `api/src/modules/index.mjs` |
 | Routes de l’API au contrat | 597 | `api/test/contrat/routes-api.json` |
 | Exports du grand noyau au contrat | 184 | `api/test/contrat/interface-site.json` |
@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_readings) | 76 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formulas) | 203 | base neuve |
-| Réglages (M_settings) | 940 | base neuve |
+| Réglages (M_settings) | 944 | base neuve |
 | Lignes de listes (M_lists) | 135 | base neuve |
 | États (M_states) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |

@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Maintenance, MCO et Supervision ont chacune leur application — 1er janvier 2027
+
+- **Trois familles, trois applications** : `/maintenance`, `/mco` et `/supervision` remplacent `/exploitation`. Chacune hérite du cadre de l'interface mère, ajoute son air de famille, puis sa personnalité : ses chiffres, ses gestes, son alerte.
+- **Chaque famille ouvre sur ses enfants**, lus dans l'arbre, avec leur lignée et leur état du moment. L'adresse d'un enfant est son prénom (`/mco/incidents`). Les anciennes adresses mènent toujours au bon écran.
+- **`controle:poupees` compare les écrans à l'arbre** : accueil, enfants, ordre des naissances, adresses.
+- Limite : un seul module serveur, `exp`, sert encore les trois.
+- Base : trois interfaces au lieu d'une, et une note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — L'équipe et les règles de Programme — 1er janvier 2027
 
 - **Équipe** (`/programme/equipe`) : ouvrir une équipe, inviter par code, changer un rôle, retirer ou réinviter un membre. Les rôles et les droits sont ceux, déjà éprouvés, de Budget Famille.

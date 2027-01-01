@@ -95,13 +95,13 @@ export const SUITE_GENEALOGIE: readonly SuiteMembre[] = [
   {
     id: 'mco', table: 'GEN_2_union_mco', prenom: 'MCO', nom: 'Forecast-MCO',
     niveau: 2, parente: 'union', ordre: 2, mere: null, pere: null, conjoint: 'programme', heriteDe: 'interface',
-    application: null, ecran: null, code: null,
+    application: 'exp', ecran: 'mco-accueil', code: null,
     relations: { interface: 'belle_mere', programme: 'epoux', ticketing: 'belle_soeur', connaissance: 'belle_soeur', forge: 'belle_soeur', maintenance: 'autre_union', supervision: 'autre_union', installation: 'bel_enfant', catalogue: 'bel_enfant', administration: 'bel_enfant', sauvegarde: 'enfant', incidents: 'enfant', ordonnanceur: 'enfant', alertes: 'bel_enfant', disponibilite: 'bel_enfant', performances: 'bel_enfant' },
   },
   {
     id: 'supervision', table: 'GEN_2_union_supervision', prenom: 'Supervision', nom: 'Forecast-Supervision',
     niveau: 2, parente: 'union', ordre: 3, mere: null, pere: null, conjoint: 'programme', heriteDe: 'interface',
-    application: null, ecran: null, code: null,
+    application: 'exp', ecran: 'supervision-accueil', code: null,
     relations: { interface: 'belle_mere', programme: 'epoux', ticketing: 'belle_soeur', connaissance: 'belle_soeur', forge: 'belle_soeur', maintenance: 'autre_union', mco: 'autre_union', installation: 'bel_enfant', catalogue: 'bel_enfant', administration: 'bel_enfant', sauvegarde: 'bel_enfant', incidents: 'bel_enfant', ordonnanceur: 'bel_enfant', alertes: 'enfant', disponibilite: 'enfant', performances: 'enfant' },
   },
   {

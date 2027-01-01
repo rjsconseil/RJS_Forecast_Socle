@@ -190,7 +190,7 @@ function makeMockAcces() {
     supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_2' }),
     listerOutils: vi.fn().mockResolvedValue({
       items: [
-        { id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 },
+        { id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/maintenance/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 },
         { id: 'tol_2', code: 'EXP-P0', title: 'Pilotage Programme', categorie: 'programme', familyCode: 'programme', moteur: 'exploitation', schemaName: 'Program', routePath: '/programme', version: '2.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Poste', capabilities: ['CHUB.PRG.*'], revision: 1 },
       ],
     }),
@@ -205,7 +205,7 @@ function makeMockAcces() {
       familles: [
         {
           id: 'maintenance', ordre: 1, dossier: '1_Maintenance', libelle: 'Maintenance & Déploiement', description: '3 outils',
-          outils: [{ id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 }],
+          outils: [{ id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/maintenance/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 }],
         },
         {
           id: 'metier', ordre: 4, dossier: 'Applications_Metier', libelle: 'Applications Métier', description: 'Apps',

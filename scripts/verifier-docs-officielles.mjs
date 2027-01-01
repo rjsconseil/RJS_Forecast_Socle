@@ -114,15 +114,15 @@ export async function construireManifeste({ racineDocs = DOC_ROOT } = {}) {
 
 /** Outils à l'écran → chapitre du document V3 qui les décrit (lu par /programme/portail et `ops-savoir`). */
 const OUTILS = [
-  ['OUT-MNT-01', 'maintenance', 'Installation, Déploiement & Configuration', '/exploitation/installation', 'Operations', 'CHUB.EXP.INSTALL.*', 'me-01-installation-deploiement', '01-choisir-sa-methode.md'],
-  ['OUT-MNT-02', 'maintenance', 'Catalogue & Distribution Applications N3', '/exploitation/catalogue-n3', 'Operations', 'CHUB.EXP.DISTRIB.*', 'me-01-installation-deploiement', '09-automatiser.md'],
+  ['OUT-MNT-01', 'maintenance', 'Installation, Déploiement & Configuration', '/maintenance/installation', 'Operations', 'CHUB.EXP.INSTALL.*', 'me-01-installation-deploiement', '01-choisir-sa-methode.md'],
+  ['OUT-MNT-02', 'maintenance', 'Catalogue & Distribution Applications N3', '/maintenance/catalogue', 'Operations', 'CHUB.EXP.DISTRIB.*', 'me-01-installation-deploiement', '09-automatiser.md'],
   ['OUT-MNT-03', 'maintenance', 'Administration Base, Moteurs & Socle', '/admin', 'public', 'CHUB.ADMIN.*', 'me-02-exploitation-supervision', '04-administrer.md'],
-  ['OUT-MCO-01', 'mco', 'Nuits, Sauvegardes, Rituels & Secrets', '/exploitation/mco', 'Operations', 'CHUB.EXP.MCO.*', 'me-02-exploitation-supervision', '02-le-travail-de-la-nuit.md'],
-  ['OUT-MCO-02', 'mco', 'Incidents & 12 Runbooks I-01..I-12', '/exploitation/incidents', 'Operations', 'CHUB.EXP.INCIDENTS.*', 'me-02-exploitation-supervision', '06-les-douze-incidents.md'],
+  ['OUT-MCO-01', 'mco', 'Nuits, Sauvegardes, Rituels & Secrets', '/mco/sauvegarde', 'Operations', 'CHUB.EXP.MCO.*', 'me-02-exploitation-supervision', '02-le-travail-de-la-nuit.md'],
+  ['OUT-MCO-02', 'mco', 'Incidents & 12 Runbooks I-01..I-12', '/mco/incidents', 'Operations', 'CHUB.EXP.INCIDENTS.*', 'me-02-exploitation-supervision', '06-les-douze-incidents.md'],
   ['OUT-MCO-03', 'mco', 'Ordonnanceur MCO, Tickets & Base de connaissance', '/programme/exploitation', 'Program + Operations', 'CHUB.PRG.{MCO,TICKETS,KB}.*', 'me-02-exploitation-supervision', '10-les-outils-de-la-jambe-2.md'],
-  ['OUT-SUP-01', 'supervision', 'Supervision, Métriques & Alertes', '/exploitation/supervision', 'Operations', 'CHUB.EXP.SUPERVISION.*', 'me-02-exploitation-supervision', '08-surveiller.md'],
-  ['OUT-SUP-02', 'supervision', 'Disponibilité, Sondes & SLO', '/exploitation/disponibilite', 'Operations', 'CHUB.EXP.SUPERVISION.{SONDES,SLO}.*', 'me-02-exploitation-supervision', '08-surveiller.md'],
-  ['OUT-SUP-03', 'supervision', 'Performances, Références & Capacité', '/exploitation/performances', 'Operations', 'CHUB.EXP.PERF.*', 'me-02-exploitation-supervision', '09-performances-et-taille.md'],
+  ['OUT-SUP-01', 'supervision', 'Supervision, Métriques & Alertes', '/supervision/alertes', 'Operations', 'CHUB.EXP.SUPERVISION.*', 'me-02-exploitation-supervision', '08-surveiller.md'],
+  ['OUT-SUP-02', 'supervision', 'Disponibilité, Sondes & SLO', '/supervision/disponibilite', 'Operations', 'CHUB.EXP.SUPERVISION.{SONDES,SLO}.*', 'me-02-exploitation-supervision', '08-surveiller.md'],
+  ['OUT-SUP-03', 'supervision', 'Performances, Références & Capacité', '/supervision/performances', 'Operations', 'CHUB.EXP.PERF.*', 'me-02-exploitation-supervision', '09-performances-et-taille.md'],
 ];
 
 /** Construit le manifeste des outils à partir du manifeste du corpus : chaque outil pointe vers son chapitre et son PDF. */

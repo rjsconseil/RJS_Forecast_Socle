@@ -30,7 +30,7 @@ const SCHEMAS_FORECAST = Object.freeze([
   }),
   Object.freeze({
     nom: 'Operations',
-    role: 'Moteur 2 · Suite Exploitation & MCO',
+    role: 'Moteur 2 · Maintenance, MCO et Supervision',
     moteur: 'Moteur Exploitation',
   }),
   Object.freeze({

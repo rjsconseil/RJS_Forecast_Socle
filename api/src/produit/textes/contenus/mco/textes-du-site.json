@@ -1,0 +1,615 @@
+{
+  "$commentaire": "Textes de la famille MCO (module `exp`). Tout autre texte suit le contenu standard (contenus/standard/textes-du-site.json). Les différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces.",
+  "interface": "mco",
+  "label": "MCO",
+  "familles": [
+    "Textes des écrans : MCO"
+  ],
+  "textes": [
+    {
+      "cle": "libelle.exp.nav.incidents",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Incidents"
+    },
+    {
+      "cle": "libelle.exp.nav.ordonnanceur",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ordonnanceur"
+    },
+    {
+      "cle": "libelle.exp.aide.mco",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets."
+    },
+    {
+      "cle": "libelle.exp.aide.incidents",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Les incidents en cours, et les 12 fiches I-01 à I-12 qui disent quoi faire."
+    },
+    {
+      "cle": "libelle.exp.aide.ordonnanceur",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Les tâches planifiées, les tickets et la base de connaissance, dans Pilotage Programme."
+    },
+    {
+      "cle": "libelle.exp.famille.mco",
+      "famille": "Textes des écrans : MCO",
+      "texte": "MCO"
+    },
+    {
+      "cle": "libelle.exp.famille.mco-aide",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Maintenir en condition opérationnelle : nuits, sauvegardes, rituels et incidents."
+    },
+    {
+      "cle": "libelle.exp.mco.kpi-rpo",
+      "famille": "Textes des écrans : MCO",
+      "texte": "RPO effectif"
+    },
+    {
+      "cle": "libelle.exp.mco.kpi-nuits",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Réussite nuits (30 j)"
+    },
+    {
+      "cle": "libelle.exp.mco.kpi-nuits-hint",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{ok} / {total} nuits conformes"
+    },
+    {
+      "cle": "libelle.exp.mco.kpi-rotations",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Rotations de secrets dues"
+    },
+    {
+      "cle": "libelle.exp.mco.kpi-rotations-hint",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{attente} ancien(s) secret(s) à retirer"
+    },
+    {
+      "cle": "libelle.exp.mco.sync-nuits",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Synchroniser nuit.json"
+    },
+    {
+      "cle": "libelle.exp.mco.nuits-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Historique des travaux de nuit"
+    },
+    {
+      "cle": "libelle.exp.mco.aucune-nuit",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucune nuit importée. Synchronisez api/data/nuit.json pour alimenter le suivi."
+    },
+    {
+      "cle": "libelle.exp.mco.nuit-detail",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Archive {fichier} · {anomalies} anomalie(s) · {duree} ms"
+    },
+    {
+      "cle": "libelle.exp.mco.sauvegardes-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Inventaire des sauvegardes 3-2-1"
+    },
+    {
+      "cle": "libelle.exp.mco.enregistrer-sauvegarde",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Enregistrer une sauvegarde"
+    },
+    {
+      "cle": "libelle.exp.mco.aucune-sauvegarde",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucune sauvegarde recensée pour la règle 3-2-1."
+    },
+    {
+      "cle": "libelle.exp.mco.bkp-support",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Support de stockage"
+    },
+    {
+      "cle": "libelle.exp.mco.bkp-fichier",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Nom du fichier d’archive"
+    },
+    {
+      "cle": "libelle.exp.mco.bkp-sha",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Empreinte SHA-256"
+    },
+    {
+      "cle": "libelle.exp.mco.bkp-chiffree",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Sauvegarde chiffrée"
+    },
+    {
+      "cle": "libelle.exp.mco.bkp-verifiee",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Restauration témoin vérifiée"
+    },
+    {
+      "cle": "libelle.exp.mco.loc-local",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Disque local"
+    },
+    {
+      "cle": "libelle.exp.mco.loc-external",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Disque externe chiffré"
+    },
+    {
+      "cle": "libelle.exp.mco.loc-s3",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Stockage objet S3"
+    },
+    {
+      "cle": "libelle.exp.mco.rituels-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Calendrier des rituels MCO"
+    },
+    {
+      "cle": "libelle.exp.mco.acquitter",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Acquitter"
+    },
+    {
+      "cle": "libelle.exp.mco.prochaine-echeance",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Prochaine échéance : {date}"
+    },
+    {
+      "cle": "libelle.exp.mco.secrets-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Registre des rotations de secrets (métadonnées seules)"
+    },
+    {
+      "cle": "libelle.exp.mco.noter-rotation",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Noter une rotation"
+    },
+    {
+      "cle": "libelle.exp.mco.aucune-rotation",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucune rotation de secret consignée. Aucune valeur de secret n’est jamais stockée ici."
+    },
+    {
+      "cle": "libelle.exp.mco.secret-famille",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Catégorie de secret"
+    },
+    {
+      "cle": "libelle.exp.mco.secret-notes",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Procédure et suivi (sans jamais saisir le secret)"
+    },
+    {
+      "cle": "libelle.exp.mco.secret-avertissement",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Sécurité stricte : ne saisissez jamais la valeur d’un secret ; seules les dates de rotation et de retrait sont archivées."
+    },
+    {
+      "cle": "libelle.exp.inc.kpi-mttr",
+      "famille": "Textes des écrans : MCO",
+      "texte": "MTTR moyen"
+    },
+    {
+      "cle": "libelle.exp.inc.kpi-mttr-val",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{minutes} min"
+    },
+    {
+      "cle": "libelle.exp.inc.kpi-ouverts",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Incidents ouverts"
+    },
+    {
+      "cle": "libelle.exp.inc.kpi-repartition",
+      "famille": "Textes des écrans : MCO",
+      "texte": "P1 : {critiques} · P2 : {majeurs} · P3 : {moderes}"
+    },
+    {
+      "cle": "libelle.exp.inc.kpi-exercices",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Exercices Game Day"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Arbre de triage rapide (< 2 min)"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-tous",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Tous les 12 runbooks"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-boot",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Refus démarrage / CSP (I-01, I-07)"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-sante",
+      "famille": "Textes des écrans : MCO",
+      "texte": "/api/health 503 (I-02, I-03)"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-http",
+      "famille": "Textes des écrans : MCO",
+      "texte": "HTTP 403 / 404 / 429 (I-04, I-05, I-08)"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-temps-reel",
+      "famille": "Textes des écrans : MCO",
+      "texte": "409 / SSE / Perf PG (I-06, I-09, I-10)"
+    },
+    {
+      "cle": "libelle.exp.inc.triage-pra",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Nuit / Intégrité PRA (I-11, I-12)"
+    },
+    {
+      "cle": "libelle.exp.inc.runbooks-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Catalogue des 12 runbooks guidés (I-01 à I-12)"
+    },
+    {
+      "cle": "libelle.exp.inc.recherche-rb",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Rechercher un symptôme, un code I-01..I-12 ou une commande"
+    },
+    {
+      "cle": "libelle.exp.inc.ouvrir-incident",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvrir un incident"
+    },
+    {
+      "cle": "libelle.exp.inc.lancer-exercice",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Lancer un exercice"
+    },
+    {
+      "cle": "libelle.exp.inc.tickets-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Journal des incidents & exercices Game Day"
+    },
+    {
+      "cle": "libelle.exp.inc.aucun-ticket",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucun incident ni exercice ouvert. Utilisez un runbook ci-dessous pour démarrer un suivi guidé."
+    },
+    {
+      "cle": "libelle.exp.inc.badge-exercice",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Exercice Game Day"
+    },
+    {
+      "cle": "libelle.exp.inc.badge-incident",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Incident réel"
+    },
+    {
+      "cle": "libelle.exp.inc.statut-ouvert",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvert"
+    },
+    {
+      "cle": "libelle.exp.inc.statut-diagnostic",
+      "famille": "Textes des écrans : MCO",
+      "texte": "En diagnostic"
+    },
+    {
+      "cle": "libelle.exp.inc.statut-remediation",
+      "famille": "Textes des écrans : MCO",
+      "texte": "En correction"
+    },
+    {
+      "cle": "libelle.exp.inc.statut-resolu",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Résolu"
+    },
+    {
+      "cle": "libelle.exp.inc.statut-clos",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Clos"
+    },
+    {
+      "cle": "libelle.exp.inc.champ-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Titre de l’incident ou de l’exercice"
+    },
+    {
+      "cle": "libelle.exp.inc.champ-gravite",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Gravité"
+    },
+    {
+      "cle": "libelle.exp.inc.champ-runbook",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Fiche runbook associée"
+    },
+    {
+      "cle": "libelle.exp.inc.champ-symptome",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Symptôme constaté"
+    },
+    {
+      "cle": "libelle.exp.inc.champ-drill",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Marquer comme exercice Game Day"
+    },
+    {
+      "cle": "libelle.exp.inc.etapes-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Procédure guidée étape par étape"
+    },
+    {
+      "cle": "libelle.exp.inc.valider-etape",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Valider l’étape"
+    },
+    {
+      "cle": "libelle.exp.inc.etape-validee",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Étape validée"
+    },
+    {
+      "cle": "libelle.exp.inc.chronologie",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Journal horodaté des étapes"
+    },
+    {
+      "cle": "libelle.exp.inc.postmortem-label",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Bilan post-mortem et actions préventives"
+    },
+    {
+      "cle": "libelle.exp.inc.marquer-resolu",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Marquer résolu"
+    },
+    {
+      "cle": "libelle.exp.inc.cloturer-btn",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Clôturer définitivement"
+    },
+    {
+      "cle": "libelle.exp.inc.exporter-postmortem",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Exporter le post-mortem"
+    },
+    {
+      "cle": "libelle.exp.inc.diagnostic-label",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Commande de diagnostic"
+    },
+    {
+      "cle": "libelle.exp.inc.cause-label",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Cause probable"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.vue-liste",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Vue liste MCO"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.vue-calendrier",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Calendrier MCO"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.mode-affichage",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Mode d’affichage MCO"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.cadence-quotidien",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Cadence quotidienne"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.cadence-hebdomadaire",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Cadence hebdomadaire"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.cadence-mensuel",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Cadence mensuelle"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.cadence-trimestriel",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Cadence trimestrielle"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.calendrier-vide",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucun rituel programmé sur cette cadence."
+    },
+    {
+      "cle": "libelle.exp.v2.mco.calendrier-secrets-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Prochaines échéances de rotation de secrets"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.nb-rituels-cadence",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{nombre} rituel(s)"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.secret-echeance-badge",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Échéance : {date}"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.secret-double-fenetre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Double-secret actif"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.secret-clos-badge",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ancien secret retiré"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.clore-ancien-secret",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Clore l’ancien secret"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.toast-secret-clos",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Fenêtre double-secret close pour {categorie}."
+    },
+    {
+      "cle": "libelle.exp.v2.mco.nuits-incident-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Nuits en échec ou anomalie à diagnostiquer"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.ouvrir-runbook-i11",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvrir runbook I-11"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.rb-ouvrir-fiche",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvrir la fiche runbook"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.rb-declarer-incident",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Déclarer incident avec ce runbook"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.rb-symptome-label",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Symptôme de référence"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.pm-copier",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Copier le Markdown"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.pm-telecharger",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Télécharger .md"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.pont-prg-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Passerelle Pilotage Programme (KB & Preuve)"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.pont-prg-aide",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Transférez ce bilan dans la Base de Connaissance ou en preuve terrain sur RJSF-ME-02."
+    },
+    {
+      "cle": "libelle.exp.v2.mco.capitaliser-kb",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Capitaliser dans la Base KB"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.enregistrer-preuve",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Enregistrer preuve sur RJSF-ME-02"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.toast-kb-cree",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Article {code} publié dans la Base KB : {titre}."
+    },
+    {
+      "cle": "libelle.exp.v2.mco.toast-ouvrir-kb",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvrir la Base KB →"
+    },
+    {
+      "cle": "libelle.exp.v2.mco.toast-preuve-cree",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Preuve terrain enregistrée sur {livrable}."
+    },
+    {
+      "cle": "libelle.exp.v2.mco.toast-ouvrir-gouvernance",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ouvrir la gouvernance Programme →"
+    },
+    {
+      "cle": "libelle.exp.nav.mco-accueil",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Vue d’ensemble MCO"
+    },
+    {
+      "cle": "libelle.exp.aide.mco-accueil",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Ce qui attend quelqu’un : incidents ouverts, sauvegardes, rituels et secrets dus."
+    },
+    {
+      "cle": "libelle.exp.union.mco-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "MCO Forecast"
+    },
+    {
+      "cle": "libelle.exp.union.alerte-incident-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Incident grave en cours"
+    },
+    {
+      "cle": "libelle.exp.union.alerte-incident-texte",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{nb} incident(s) P1 ou P2 attendent une remise en service."
+    },
+    {
+      "cle": "libelle.exp.union.incidents-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Incidents en cours"
+    },
+    {
+      "cle": "libelle.exp.union.incidents-vide",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Aucun incident ouvert sur cette instance."
+    },
+    {
+      "cle": "libelle.exp.union.echeances-titre",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Échéances à tenir"
+    },
+    {
+      "cle": "libelle.exp.union.echeances-vide",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Sauvegardes, rituels et secrets sont à jour."
+    },
+    {
+      "cle": "libelle.exp.union.echeance-copies",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Il manque une copie pour la règle 3-2-1"
+    },
+    {
+      "cle": "libelle.exp.union.echeance-rituels",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{nb} rituel(s) en retard"
+    },
+    {
+      "cle": "libelle.exp.union.echeance-secrets",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{nb} secret(s) à renouveler"
+    },
+    {
+      "cle": "libelle.exp.union.echeance-anciens-secrets",
+      "famille": "Textes des écrans : MCO",
+      "texte": "{nb} ancien(s) secret(s) à retirer après renouvellement"
+    },
+    {
+      "cle": "libelle.exp.union.etat-sauvegarde",
+      "famille": "Textes des écrans : MCO",
+      "texte": "Dernière nuit"
+    },
+    {
+      "cle": "libelle.exp.union.etat-incidents",
+      "famille": "Textes des écrans : MCO",
+      "texte": "incident(s) ouvert(s)"
+    }
+  ]
+}

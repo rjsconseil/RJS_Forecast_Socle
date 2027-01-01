@@ -14,7 +14,7 @@ const resoudreInstance = (om, draftOuState, instanceId, userId) => {
   const instances = om.list(draftOuState, 'ep_exp_instance')
     .sort((a, b) => (b.isLocal ? 1 : 0) - (a.isLocal ? 1 : 0) || a.code.localeCompare(b.code));
   const cible = instances[0];
-  if (!cible) fail('NOT_FOUND', 'Aucune instance Forecast enregistrée : initialisez d’abord la Suite Exploitation.');
+  if (!cible) fail('NOT_FOUND', 'Aucune instance Forecast enregistrée : initialisez d’abord l’exploitation.');
   return cible;
 };
 

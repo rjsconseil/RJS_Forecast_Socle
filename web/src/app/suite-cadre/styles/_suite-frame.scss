@@ -29,9 +29,21 @@
 #{$frame} {
   @each $key in $part-keys {
     .suite-families [data-teinte='#{$key}'],
+    .suite-apps [data-teinte='#{$key}'],
     .suite-mobile-quickbar [data-teinte='#{$key}'] {
       --suite-hue: var(--teinte-#{$key});
     }
+  }
+
+  // Les unions, après la fratrie : un point à la teinte de leur famille.
+  .suite-apps [data-teinte]::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: var(--ecart-6);
+    border-radius: var(--radius-pill);
+    background: var(--suite-hue);
   }
 
   // Le bandeau : toutes les familles portent leur nom et leur teinte ; celle qui est ouverte est pleine.

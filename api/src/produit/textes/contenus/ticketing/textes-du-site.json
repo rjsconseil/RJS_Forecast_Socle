@@ -93,7 +93,7 @@
     {
       "cle": "libelle.ticketing.aide.incidents",
       "famille": "navigation",
-      "texte": "Ouvrir l’outil Incidents (OUT-MCO-02) dans la Suite Exploitation."
+      "texte": "Ouvrir l’outil Incidents (OUT-MCO-02) chez MCO."
     },
     {
       "cle": "libelle.ticketing.cadre.note",

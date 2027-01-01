@@ -5,7 +5,7 @@ import { SuiteRelais, type SuiteOpsEvent } from './suite-relais';
 
 const evenement: SuiteOpsEvent = {
   sourceOutil: 'OUT-MCO-01', famille: 'mco', composant: 'exp-mco', categorie: 'bug', severite: 'P2', titre: 'Panne',
-  description: '', cleDeduplication: '', programId: null, contexte: { route: '/exploitation/mco' },
+  description: '', cleDeduplication: '', programId: null, contexte: { route: '/mco/sauvegarde' },
 };
 
 describe('SuiteRelais · la recherche et le signalement de toute la suite', () => {

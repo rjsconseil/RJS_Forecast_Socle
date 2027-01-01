@@ -68,7 +68,7 @@ import { SuiteStylesHost } from './suite-styles';
               <span><b>{{ app.label }}</b></span>
             </a>
           } @else {
-            <a class="suite-app-link" [routerLink]="app.link" [attr.title]="app.lineage || null">{{ app.label }}</a>
+            <a class="suite-app-link" [attr.data-teinte]="app.teinte ?? null" [routerLink]="app.link" [attr.title]="app.lineage || null">{{ app.label }}</a>
           }
         }
         @if (lineage(); as info) {

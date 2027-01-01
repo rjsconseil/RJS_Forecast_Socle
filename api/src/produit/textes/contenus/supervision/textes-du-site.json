@@ -1,0 +1,1035 @@
+{
+  "$commentaire": "Textes de la famille Supervision (module `exp`). Tout autre texte suit le contenu standard (contenus/standard/textes-du-site.json). Les différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces.",
+  "interface": "supervision",
+  "label": "Supervision",
+  "familles": [
+    "Textes des écrans : Supervision"
+  ],
+  "textes": [
+    {
+      "cle": "libelle.exp.nav.supervision",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alertes"
+    },
+    {
+      "cle": "libelle.exp.nav.disponibilite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité"
+    },
+    {
+      "cle": "libelle.exp.nav.performances",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Performances"
+    },
+    {
+      "cle": "libelle.exp.aide.supervision",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Les mesures du site, leurs seuils et les alertes ouvertes."
+    },
+    {
+      "cle": "libelle.exp.aide.disponibilite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Les sondes, le taux de disponibilité sur 30 jours et le budget d’erreur restant."
+    },
+    {
+      "cle": "libelle.exp.aide.performances",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Les bancs de mesure, leurs valeurs de référence et la capacité restante."
+    },
+    {
+      "cle": "libelle.exp.famille.supervision",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Supervision"
+    },
+    {
+      "cle": "libelle.exp.famille.supervision-aide",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Voir l’état du site : mesures, alertes, disponibilité et performances."
+    },
+    {
+      "cle": "libelle.exp.sup.capturer",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Capturer les métriques"
+    },
+    {
+      "cle": "libelle.exp.sup.exporter-config",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Exporter la configuration OBS-01"
+    },
+    {
+      "cle": "libelle.exp.sup.alertes-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alertes actives et acquittées"
+    },
+    {
+      "cle": "libelle.exp.sup.acquitter",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Acquitter"
+    },
+    {
+      "cle": "libelle.exp.sup.resoudre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Marquer résolue"
+    },
+    {
+      "cle": "libelle.exp.sup.ouvrir-runbook",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Ouvrir le runbook {code}"
+    },
+    {
+      "cle": "libelle.exp.sup.spark-p95",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Latence HTTP p95"
+    },
+    {
+      "cle": "libelle.exp.sup.spark-rss",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Mémoire RSS processus"
+    },
+    {
+      "cle": "libelle.exp.sup.spark-pg",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Connexions pool PostgreSQL"
+    },
+    {
+      "cle": "libelle.exp.sup.spark-err",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Erreurs 5xx et CHUB"
+    },
+    {
+      "cle": "libelle.exp.sup.catalogue-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Catalogue des métriques et seuils d’alerte"
+    },
+    {
+      "cle": "libelle.exp.sup.famille-toutes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Toutes les familles de métriques"
+    },
+    {
+      "cle": "libelle.exp.sup.famille-http",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "HTTP & CHUB"
+    },
+    {
+      "cle": "libelle.exp.sup.famille-lru",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Processus & LRU"
+    },
+    {
+      "cle": "libelle.exp.sup.famille-pg",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "PostgreSQL 17"
+    },
+    {
+      "cle": "libelle.exp.sup.famille-mco",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "MCO & Intégrité"
+    },
+    {
+      "cle": "libelle.exp.sup.axe-performance",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Performance"
+    },
+    {
+      "cle": "libelle.exp.sup.axe-mco",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "MCO"
+    },
+    {
+      "cle": "libelle.exp.sup.axe-disponibilite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité"
+    },
+    {
+      "cle": "libelle.exp.sup.col-metrique",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Métrique"
+    },
+    {
+      "cle": "libelle.exp.sup.col-valeur",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Dernière mesure"
+    },
+    {
+      "cle": "libelle.exp.sup.col-seuils",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Seuils Warn / Crit"
+    },
+    {
+      "cle": "libelle.exp.sup.col-etat",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "État SQL"
+    },
+    {
+      "cle": "libelle.exp.sup.col-runbook",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Runbook"
+    },
+    {
+      "cle": "libelle.exp.sup.modifier-seuils",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Modifier les seuils"
+    },
+    {
+      "cle": "libelle.exp.sup.champ-warn",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Seuil Warning"
+    },
+    {
+      "cle": "libelle.exp.sup.champ-crit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Seuil Critical"
+    },
+    {
+      "cle": "libelle.exp.sup.champ-comp",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Comparateur"
+    },
+    {
+      "cle": "libelle.exp.sup.champ-active",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Règle activée"
+    },
+    {
+      "cle": "libelle.exp.sup.config-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Export prêt à déployer (OBS-01)"
+    },
+    {
+      "cle": "libelle.exp.sup.config-prom",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "prometheus.yml"
+    },
+    {
+      "cle": "libelle.exp.sup.config-alerts",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "alerts-forecast.yml"
+    },
+    {
+      "cle": "libelle.exp.sup.config-grafana",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "grafana-dashboard-chub.json"
+    },
+    {
+      "cle": "libelle.exp.sup.seuil-paire",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{warn} / {crit}"
+    },
+    {
+      "cle": "libelle.exp.sup.statut-active",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Active"
+    },
+    {
+      "cle": "libelle.exp.sup.statut-acquittee",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Acquittée"
+    },
+    {
+      "cle": "libelle.exp.sup.statut-resolue",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Résolue"
+    },
+    {
+      "cle": "libelle.exp.sup.etat-ok",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Nominal"
+    },
+    {
+      "cle": "libelle.exp.sup.etat-warning",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Vigilance"
+    },
+    {
+      "cle": "libelle.exp.sup.etat-critical",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Critique"
+    },
+    {
+      "cle": "libelle.exp.sup.kpi-alertes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alertes ouvertes"
+    },
+    {
+      "cle": "libelle.exp.sup.kpi-snapshots",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Instantanés archivés"
+    },
+    {
+      "cle": "libelle.exp.sup.kpi-catalogue",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Métriques suivies"
+    },
+    {
+      "cle": "libelle.exp.sup.kpi-listen",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Canal LISTEN/NOTIFY"
+    },
+    {
+      "cle": "libelle.exp.sup.listen-ok",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Connecté"
+    },
+    {
+      "cle": "libelle.exp.sup.listen-ko",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Déconnecté"
+    },
+    {
+      "cle": "libelle.exp.dispo.lancer-sondes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Lancer les 5 sondes"
+    },
+    {
+      "cle": "libelle.exp.dispo.modifier-slo",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Fixer les cibles SLO"
+    },
+    {
+      "cle": "libelle.exp.dispo.jauge-slo30",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité synthétique (30 jours)"
+    },
+    {
+      "cle": "libelle.exp.dispo.jauge-slo-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Objectif {objectif} · {ok} / {total} sondes réussies"
+    },
+    {
+      "cle": "libelle.exp.dispo.jauge-latence",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Conformité latence p95 (30 jours)"
+    },
+    {
+      "cle": "libelle.exp.dispo.jauge-lat-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Seuil écriture <= {seuil} ms · Dernier p95 : {dernier} ms"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-budget-restant",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Budget d’erreur restant"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-budget-val",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{minutes} min"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-budget-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{consomme} min consommées sur {total} min"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-dispo-30j",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité 30 j"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-dispo-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{ok} sondes réussies sur {total}"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-dispo-vide",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune sonde lancée sur 30 jours"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-objectif",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Objectif contractuel"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-objectif-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Soit {minutes} min d’arrêt permises sur 30 jours"
+    },
+    {
+      "cle": "libelle.exp.dispo.kpi-etat-slo",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Feu tricolore SLO"
+    },
+    {
+      "cle": "libelle.exp.dispo.fenetres-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité calculée en SQL par fenêtre"
+    },
+    {
+      "cle": "libelle.exp.dispo.fenetre-1j",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "24 heures"
+    },
+    {
+      "cle": "libelle.exp.dispo.fenetre-7j",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "7 jours"
+    },
+    {
+      "cle": "libelle.exp.dispo.fenetre-30j",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "30 jours"
+    },
+    {
+      "cle": "libelle.exp.dispo.fenetre-90j",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "90 jours"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-fenetre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Fenêtre"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-reussites",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Sondes OK / Total"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-taux",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité"
+    },
+    {
+      "cle": "libelle.exp.dispo.sondes-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Résultats des 5 sondes synthétiques (OBS-04)"
+    },
+    {
+      "cle": "libelle.exp.dispo.aucune-sonde",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune sonde exécutée pour cette instance. Lancez les 5 sondes ci-dessus."
+    },
+    {
+      "cle": "libelle.exp.dispo.col-sonde",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Sonde"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-http",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Statut HTTP"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-latence",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Latence"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-verdict",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Verdict"
+    },
+    {
+      "cle": "libelle.exp.dispo.col-horodatage",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Horodatage sonde"
+    },
+    {
+      "cle": "libelle.exp.dispo.latence-ms",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{ms} ms"
+    },
+    {
+      "cle": "libelle.exp.dispo.ratio",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{ok} / {total}"
+    },
+    {
+      "cle": "libelle.exp.dispo.slo-cible-dispo",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité visée (×100, ex. 9990 = 99,90 %)"
+    },
+    {
+      "cle": "libelle.exp.dispo.slo-cible-read",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Latence p95 lecture cible (ms)"
+    },
+    {
+      "cle": "libelle.exp.dispo.slo-cible-write",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Latence p95 écriture cible (ms)"
+    },
+    {
+      "cle": "libelle.exp.dispo.slo-cible-nuit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Âge maximal dernière nuit (heures)"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-ok",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Conforme"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-ko",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "En échec"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-service",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Le service répond"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-base",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "La base répond"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-chub",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Le CHUB ouvre une session"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-etancheite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Rien ne passe hors du CHUB"
+    },
+    {
+      "cle": "libelle.exp.dispo.sonde-en-tetes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Les en-têtes de sécurité sont posés"
+    },
+    {
+      "cle": "libelle.exp.perf.importer-banc",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Importer un banc JSON"
+    },
+    {
+      "cle": "libelle.exp.perf.baselines-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Références officielles (RJSF-ME-03)"
+    },
+    {
+      "cle": "libelle.exp.perf.bancs-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Campagnes de bancs comparées en SQL"
+    },
+    {
+      "cle": "libelle.exp.perf.aucun-banc",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune campagne de banc importée pour cette instance."
+    },
+    {
+      "cle": "libelle.exp.perf.col-banc",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Banc"
+    },
+    {
+      "cle": "libelle.exp.perf.col-reference",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Référence"
+    },
+    {
+      "cle": "libelle.exp.perf.col-tolerance",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tolérance"
+    },
+    {
+      "cle": "libelle.exp.perf.col-mesure",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Mesure"
+    },
+    {
+      "cle": "libelle.exp.perf.col-ecart",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Écart SQL"
+    },
+    {
+      "cle": "libelle.exp.perf.col-commit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Commit"
+    },
+    {
+      "cle": "libelle.exp.perf.verdict-ok",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Conforme"
+    },
+    {
+      "cle": "libelle.exp.perf.verdict-regression",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Régression"
+    },
+    {
+      "cle": "libelle.exp.perf.modifier-baseline",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Modifier la référence"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-bench-kind",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Famille de banc"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-commit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Empreinte commit Git"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-mesure",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Valeur principale mesurée"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-json",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Détails JSON du banc (facultatif)"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-notes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Notes d’observation"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-ref",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Valeur de référence"
+    },
+    {
+      "cle": "libelle.exp.perf.champ-limit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Limite de régression (%)"
+    },
+    {
+      "cle": "libelle.exp.perf.sql-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Santé SQL PostgreSQL 17 en lecture seule"
+    },
+    {
+      "cle": "libelle.exp.perf.sql-cache-hit",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Taux de succès cache PostgreSQL"
+    },
+    {
+      "cle": "libelle.exp.perf.sql-cache-hint",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Objectif >= 99 % · Base {taille} Mo"
+    },
+    {
+      "cle": "libelle.exp.perf.kpi-conns",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Connexions PG actives"
+    },
+    {
+      "cle": "libelle.exp.perf.kpi-conns-val",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{actives} / {max}"
+    },
+    {
+      "cle": "libelle.exp.perf.kpi-dead",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tuples morts MVCC"
+    },
+    {
+      "cle": "libelle.exp.perf.kpi-taille",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Taille de la base"
+    },
+    {
+      "cle": "libelle.exp.perf.kpi-taille-val",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{mo} Mo"
+    },
+    {
+      "cle": "libelle.exp.perf.bloat-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tables les plus actives (bloat / MVCC)"
+    },
+    {
+      "cle": "libelle.exp.perf.col-table",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Table"
+    },
+    {
+      "cle": "libelle.exp.perf.col-schema",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Schéma"
+    },
+    {
+      "cle": "libelle.exp.perf.col-live",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tuples actifs"
+    },
+    {
+      "cle": "libelle.exp.perf.col-dead",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tuples morts"
+    },
+    {
+      "cle": "libelle.exp.perf.col-taille",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Taille"
+    },
+    {
+      "cle": "libelle.exp.perf.reqid-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Corrélation x-request-id (rjs:<reqId>)"
+    },
+    {
+      "cle": "libelle.exp.perf.reqid-champ",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Identifiant de la demande (x-request-id)"
+    },
+    {
+      "cle": "libelle.exp.perf.reqid-placeholder",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Saisir un identifiant x-request-id (ex. req-123)"
+    },
+    {
+      "cle": "libelle.exp.perf.reqid-rechercher",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Chercher reqId"
+    },
+    {
+      "cle": "libelle.exp.perf.reqid-aucun",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune requête active trouvée dans pg_stat_activity pour ce motif."
+    },
+    {
+      "cle": "libelle.exp.perf.sim-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Simulateur capacitaire SQL T1–T4 (RJSF-ME-03 §4)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-users",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Utilisateurs actifs"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-ops",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Volumétrie d’opérations totale"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-replicas",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Répliques API souhaitées (facultatif)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-lancer",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Simuler en SQL"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-profil",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Profil recommandé"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-api",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Instances API"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-pool",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "SOCLE_PG_POOL"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-cache",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "SOCLE_PARTITION_CACHE"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-buffers",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "shared_buffers (Mo)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-workmem",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "work_mem (Mo)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-maxconn",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "max_connections PG"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-ram",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "RAM totale (Go)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-pgbouncer",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "PgBouncer requis"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-oui",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Oui (recommandé)"
+    },
+    {
+      "cle": "libelle.exp.perf.sim-non",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Non requis"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.alerte-critique-bandeau",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{nombre} alerte(s) critique(s) active(s) sur l’instance surveillée."
+    },
+    {
+      "cle": "libelle.exp.v2.sup.escalader-incident",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Escalader en incident"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.voir-incident-lie",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Voir l’incident lié"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.escalade-ok",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alerte escaladée vers l’incident {code}."
+    },
+    {
+      "cle": "libelle.exp.v2.sup.profondeur-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Profondeur d’historique des courbes"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.profondeur-val",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{nombre} instantanés"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.courbes-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Courbes des dernières mesures"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.comp-gt",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alerte au-dessus du seuil"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.comp-lt",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alerte en dessous du seuil"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.comp-eq",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Alerte à la valeur du seuil"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.grafana-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tableaux de bord Grafana (OBS-01)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.grafana-exec",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Vue Exécutive"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.grafana-chub",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "CHUB & API"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.grafana-pg",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "PostgreSQL & Moteurs"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.grafana-mco",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "MCO & Sécurité"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.apercu-seuil",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aperçu d’évaluation avant enregistrement"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.apercu-indisponible",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune mesure récente pour simuler ce seuil"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.uptime-30j-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Chronologie de disponibilité synthétique (30 derniers jours)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.uptime-30j-resume",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "{dispo} · {total} sonde(s) sur 30 j"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-parc-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Comparatif SLO multi-instances & Politique Error Budget"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-col-instance",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Instance du parc"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-col-dispo",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponibilité 30 j"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-col-objectif",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Objectif SLO"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-col-budget",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Budget d’erreur consommé"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-col-politique",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Politique Error Budget"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.politique-normal",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Normal (> 25 % restant)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.politique-vigilance",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Vigilance (0–25 % restant)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.politique-gel",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Gel livraisons recommandé (< 0 %)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-ouvrir-projets",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Arbitrer dans Projets Programme"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.slo-alerte-bandeau",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Budget d’erreur en vigilance ou sonde de sécurité en échec sur cette instance."
+    },
+    {
+      "cle": "libelle.exp.v2.sup.comparateur-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Tendances multi-campagnes face aux baselines officielles"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.comparateur-ref",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Référence officielle : {reference}"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.banc-volumetrie-dix-mille",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Écriture à 10 000 opérations"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.banc-volumetrie-cinquante-mille",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Écriture à 50 000 opérations"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.banc-chub",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Écriture à travers le CHUB"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.banc-charge-haute",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Lecture sous forte charge"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.banc-poids-du-site",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Poids du site au premier chargement"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.copier-json-bancs",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Copier JSON des campagnes"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.mvcc-nettoyer",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Nettoyer MVCC (MCO)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.mvcc-runbook-i09",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Runbook I-09"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.generer-yaml-capacite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Générer brouillon YAML (OUT-MNT-01)"
+    },
+    {
+      "cle": "libelle.exp.v2.sup.yaml-capacite-pret",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Brouillon forecast-instance.yaml (profil {profil}) transmis vers Installation."
+    },
+    {
+      "cle": "libelle.exp.v2.sup.import-json-invalide",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Le JSON collé n’est pas lisible : le banc n’a pas été importé."
+    },
+    {
+      "cle": "libelle.exp.v2.sup.perf-alerte-bandeau",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Régression de baseline ou taux de cache PostgreSQL inférieur à 98 % détecté."
+    },
+    {
+      "cle": "libelle.exp.nav.supervision-accueil",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Vue d’ensemble Supervision"
+    },
+    {
+      "cle": "libelle.exp.aide.supervision-accueil",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Ce que le site dit de lui-même : alertes ouvertes, disponibilité et performances."
+    },
+    {
+      "cle": "libelle.exp.union.supervision-titre",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Supervision Forecast"
+    },
+    {
+      "cle": "libelle.exp.union.supervision-sigle",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "SUP"
+    },
+    {
+      "cle": "libelle.exp.union.alertes-vide",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Aucune alerte ouverte sur cette instance."
+    },
+    {
+      "cle": "libelle.exp.union.kpi-regressions",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Régressions mesurées"
+    },
+    {
+      "cle": "libelle.exp.union.etat-alertes",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "alerte(s) ouverte(s)"
+    },
+    {
+      "cle": "libelle.exp.union.etat-disponibilite",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "Disponible sur 30 jours"
+    },
+    {
+      "cle": "libelle.exp.union.etat-performances",
+      "famille": "Textes des écrans : Supervision",
+      "texte": "banc(s) en régression"
+    }
+  ]
+}

@@ -32,6 +32,6 @@ describe('Portail d’accueil (/modules) · entrée unique neutre RJS Forecast +
 
     const prgLink = root.querySelector<HTMLAnchorElement>('section[data-band="flagship"] a.plan-entry[href="/programme"]');
     expect(prgLink).not.toBeNull();
-    expect([...root.querySelectorAll('[aria-labelledby="zone-forecast-jambe-2"] a.plan-entry')].map((a) => a.getAttribute('href')).slice(0, 3)).toEqual(['/programme', '/exploitation', '/forge']);
+    expect([...root.querySelectorAll('[aria-labelledby="zone-forecast-jambe-2"] a.plan-entry')].map((a) => a.getAttribute('href')).slice(0, 3)).toEqual(['/programme', '/maintenance', '/forge']);
   });
 });
