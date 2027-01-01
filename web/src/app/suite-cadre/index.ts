@@ -8,6 +8,7 @@
 // Le contrat (poupées 3, 4 et 5)
 export * from './contrat/suite-application';
 export * from './contrat/suite-display';
+export * from './contrat/suite-genealogie';
 export { SUITE_ICONS, type SuiteIcon } from './contrat/suite-icons';
 export { SUITE_NIGHTS, SUITE_SEVERITIES, suiteState, suiteStateOptions, type SuiteState, type SuiteStates } from './contrat/suite-states';
 

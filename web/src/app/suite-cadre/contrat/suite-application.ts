@@ -22,6 +22,7 @@ import { texteDuSite, textesALaLecture } from '../../core/textes';
 import type { ApplicationDeclaration } from '../../platform/application';
 import type { PlanSection } from '../../plan/site-plan';
 import type { SuitePartTone, SuiteText, SuiteToolBadge } from './suite-display';
+import type { SuiteMembreId } from './suite-genealogie';
 import type { SuiteIcon } from './suite-icons';
 
 /** Un écran, chargé à l'ouverture. Son chemin s'écrit en toutes lettres : l'index des textes le lit dans la fiche. */
@@ -96,6 +97,8 @@ export interface SuiteApplication {
   readonly id: string;
   /** Le module qui la sert, tel que `shared/applications/<module>.json` le nomme. */
   readonly module: string;
+  /** Place dans la généalogie de la suite (`suite-genealogie.ts`) ; lue par son `id` quand absent. */
+  readonly genealogie?: SuiteMembreId;
   readonly basePath: `/${string}`;
   /** Qui signale, quand l'écran ouvert n'a pas de code officiel. */
   readonly source: string;

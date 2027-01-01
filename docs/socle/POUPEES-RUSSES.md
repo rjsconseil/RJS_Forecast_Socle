@@ -51,6 +51,31 @@ précédent et suivant, recherche, origine d'un signalement. Rien d'autre n'est 
 `ops` rattache la famille à l'une des cinq grandes familles (`pilotage`, `maintenance`, `mco`, `supervision`, `plateforme`).
 Elle donne la teinte, la même dans toutes les applications, et classe ce qu'on signale. `hue` donne à une famille sa propre teinte.
 
+## La généalogie de la suite
+
+La généalogie est décrite dans `shared/suite/genealogie-source.mjs` et compilée à chaque livraison d'application par
+`npm run genealogie:suite` (à partir de `CHANGELOG.md` et des fiches `shared/applications/*.json`) vers :
+
+- `shared/suite/genealogie-suite.gen.json` : un objet-table par personne portant son niveau hiérarchique et son prénom
+  dans son nom (`N0_InterfaceProgramme`, `N1_Programme`, `N1_Ticketing`, `N1_Connaissance`, `N1_Forge`, `N2_Installation`, …)
+  et comme attribut (`niveau`), avec un `personneId` constant par table, un `relationId` distinct par lien, l'`autreId`
+  et le `lienParente` portés en attribut ; suivi de `tableResultat` qui pousse en une fois toutes les relations compilées ;
+- `web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts` : sa projection TypeScript lue par `suite-genealogie.ts`,
+  le cadre commun (`rjs-suite-application`), le portail et `controle:poupees`.
+
+| Lignée | Nom de famille | Teinte | Air de famille | Membres |
+| --- | --- | --- | --- | --- |
+| Mère (N0) | `Forecast` | `projets` | `cadre` (cadre commun) | `N0_InterfaceProgramme` |
+| Fratrie (N1) | `Forecast` | `projets` | `cadre` (cadre commun) | `N1_Programme` (aîné), `N1_Ticketing`, `N1_Connaissance`, `N1_Forge` |
+| 1re union · Maintenance (N2) | `Forecast-Maintenance` | `quotidien` | `colonne` (colonne verte à gauche) | `N2_Installation` (`OUT-MNT-01`), `N2_Catalogue` (`OUT-MNT-02`), `N2_Administration` (`OUT-MNT-03`) |
+| 2e union · MCO (N2) | `Forecast-MCO` | `cycles` | `chapelet` (chapelet d'étapes framboise) | `N2_Sauvegarde` (`OUT-MCO-01`), `N2_Incidents` (`OUT-MCO-02`), `N2_Ordonnanceur` (`OUT-MCO-03`) |
+| 3e union · Supervision (N2) | `Forecast-Supervision` | `patrimoine` | `bandeau` (bandeau de mesures ambre) | `N2_Alertes` (`OUT-SUP-01`), `N2_Disponibilite` (`OUT-SUP-02`), `N2_Performances` (`OUT-SUP-03`) |
+
+Le cadre commun (`rjs-suite-application`) lit directement cette table compilée : il ordonne les applications du bandeau
+selon la généalogie, affiche le nom de famille et le lien de parenté, et pose l'air de famille (`data-air-famille`) sur
+la coquille. Le contrôle `controle:poupees` vérifie l'intégrité des 14 tables personne, de `tableResultat` et de chaque
+outil officiel du manifeste.
+
 ## Le cadre d'une application
 
 `cadre/<app>-cadre.page.ts` pose `<rjs-suite-application>` et le remplit avec les chiffres du moment. Il nomme des outils, jamais

@@ -309,6 +309,8 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     expect(all(el, '.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(texts(el, '.suite-tab-label')).toEqual(PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)));
     expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.tickets'));
+    expect(el.querySelector('.suite-lineage')?.textContent?.trim()).toBe('Forecast');
+    expect(el.querySelector('rjs-suite-shell')?.getAttribute('data-air-famille')).toBe('cadre');
     expect(all(el, '.suite-nav-link rjs-suite-badge')).toHaveLength(1);
     expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/exploitation', '/programme/connaissance']);
     // L'outil ouvert ne se propose pas lui-même.

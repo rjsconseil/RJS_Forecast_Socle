@@ -30,6 +30,19 @@
   }
 }
 
+.suite-lineage {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--ecart-2) var(--ecart-8);
+  border: var(--trait-1) solid var(--astra-keyline);
+  border-radius: var(--radius-pill);
+  background: var(--astra-wash);
+  color: var(--astra-link);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .suite-tool-code {
   flex: none;
   padding: var(--ecart-2) var(--ecart-8);

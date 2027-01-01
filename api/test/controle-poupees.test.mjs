@@ -71,3 +71,12 @@ test('poupées : un écran nomme les outils et ne réinvente ni adresse, ni styl
 test('poupées : la liste des icônes reste celle de la feuille du site', () => {
   seul(abime('suite-cadre/contrat/suite-icons.ts', (s) => s.replace("'bilans', ", '')), /« bilans » de la feuille du site manque/);
 });
+
+test('poupées : la généalogie (tables personne + table compilée) reste alignée avec le manifeste officiel', () => {
+  seul(
+    abime('suite-cadre/contrat/suite-genealogie.gen.ts', (s) => s.replace('"N1_Programme": {', '"N1_Renomme": {')),
+    /la table « N1_Programme » manque/,
+  );
+  const avecOutilAbsent = [...lireManifeste(), { cle: 'OUT-MNT-99', famille: 'maintenance', routeApp: '/exploitation/test' }];
+  assert.ok(controler(site, avecOutilAbsent).some((e) => /OUT-MNT-99 manque à la généalogie/.test(e)));
+});
