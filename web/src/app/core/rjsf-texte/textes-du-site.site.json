@@ -3806,7 +3806,14 @@
   "libelle.site.app.saisie-gardee-hors-ligne": "Pas de réseau : la saisie est gardée et partira au retour de la connexion. Ne la refaites pas.",
   "libelle.site.app.page-non-chargee": "Cette page n’a pas pu être chargée. Rechargez le site.",
   "libelle.site.home.acces-direct-exploitation": "Basculer vers le pilotage et les outils d’exploitation",
-  "libelle.site.home.moteur-dedie": "Moteur dédié"
+  "libelle.site.home.moteur-dedie": "Moteur dédié",
+  "libelle.site.home.forecast-jambe-2": "Forecast_Jambe_2",
+  "libelle.site.home.forecast-jambe-2-mission": "Le programme, l’exploitation de la plateforme et la fabrication des applications.",
+  "libelle.admin.interfaces.jambe-2.titre": "Interfaces Forecast_Jambe_2",
+  "libelle.admin.interfaces.jambe-2.intro": "Choisissez l’application qui s’ouvre depuis « Forecast_Jambe_2 », sur l’accueil. Les autres restent installées, avec leurs données.",
+  "libelle.admin.interfaces.jambe-2.ouvrir": "Ouvrir Forecast_Jambe_2",
+  "libelle.admin.interfaces.jambe-2.verrou": "Activé, ce réglage renvoie vers Forecast_Jambe_2 toute ouverture directe d’une autre application de la Jambe 2.",
+  "libelle.admin.interfaces.jambe-2.absente": "La Jambe 2 ne répond pas. Son choix se règle dès qu’elle est démarrée."
  },
  "interfaces": {
   "exploitation": {

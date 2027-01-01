@@ -15,7 +15,7 @@
 | RJSF-MD-01 | [Développement, paramétrage et Forge](4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf) | 40 | Les gestes : installer un poste, créer une application, ajouter une demande et un calcul, régler, passer les contrôles, se servir de la Forge. |
 | RJSF-ME-01 | [Installation et déploiement](5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf) | 20 | Installer, configurer, mettre à jour, livrer et revenir en arrière, sur Mac, serveur Linux ou Docker. |
 | RJSF-ME-02 | [Exploitation et supervision](5_Exploitation/RJSF-ME-02_Exploitation-et-supervision.pdf) | 21 | Le quotidien, les douze incidents types, les performances, les mesures et les outils de la jambe 2. |
-| RJSF-MA-01 | [Les applications](6_Applications/RJSF-MA-01_Les-applications.pdf) | 20 | Ce que fait chaque application, ses notions, ses règles et ce qu’elle demande aux services communs. |
+| RJSF-MA-01 | [Les applications](6_Applications/RJSF-MA-01_Les-applications.pdf) | 21 | Ce que fait chaque application, ses notions, ses règles et ce qu’elle demande aux services communs. |
 | RJSF-ST-01 | [Méthode, limites et trajectoire](7_Trajectoire/RJSF-ST-01_Methode-limites-et-trajectoire.pdf) | 17 | La méthode GIAM, le nommage, ce que la V3 ne fait pas encore, et l’ordre des travaux. |
 | RJSF-RP-01 | [Répertoire des objets](8_Repertoires/RJSF-RP-01_Repertoire-des-objets.xlsx) | | Toutes les listes : tables, champs, fonctions, réglages, formules, demandes, commandes, variables. |
 

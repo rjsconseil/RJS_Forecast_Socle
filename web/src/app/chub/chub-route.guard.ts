@@ -1,27 +1,35 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlMatchResult, UrlSegment } from '@angular/router';
-import { ChubInterfaceService } from '../core/chub-interface';
+import { ChubInterfaceService, Jambe2InterfaceService, PORTE_JAMBE_1, PORTE_JAMBE_2 } from '../core/chub-interface';
+import { estDeLaJambe2 } from '../platform/applications';
 
 /**
- * Matcher Angular de la porte d'entrée neutre CHUB : capture `/forecast` ainsi que tout sous-chemin
- * sémantique `/forecast/**` (ex. `/forecast/bilans`, `/forecast/projets/:id`).
+ * Matcher Angular des portes d'entrée neutres CHUB : capture `/forecast` ainsi que tout sous-chemin
+ * sémantique `/forecast/**` (ex. `/forecast/bilans`, `/forecast/projets/:id`), et de même `/forecast-jambe-2`.
  */
 export function forecastMatcher(segments: UrlSegment[]): UrlMatchResult | null {
-  if (!segments.length || segments[0].path !== 'forecast') return null;
+  if (![PORTE_JAMBE_1, PORTE_JAMBE_2].includes(segments[0]?.path)) return null;
   return { consumed: segments };
 }
 
 /**
  * Garde d'interface CHUB : lorsque `chub.verrouillerInterfacesInactives` est activé en administration,
  * tout accès direct à une interface autre que l'interface active est redirigé vers `/forecast`.
+ * Une application de la Jambe 2 suit le verrou et l'interface active de la Jambe 2, et revient à `/forecast-jambe-2`.
  */
 export function chubInterfaceGuard(interfaceCode: string): CanActivateFn {
   return () => {
-    const chub = inject(ChubInterfaceService);
-    if (!chub.verrouillerInterfacesInactives()) return true;
-    const active = chub.interfaceCode();
-    if (!active || active === interfaceCode) return true;
-    return inject(Router).createUrlTree(['/forecast']);
+    const jambe2 = estDeLaJambe2(interfaceCode);
+    const chub = inject(jambe2 ? Jambe2InterfaceService : ChubInterfaceService);
+    const router = inject(Router);
+    const verdict = () => {
+      if (!chub.verrouillerInterfacesInactives()) return true;
+      const active = chub.interfaceCode();
+      if (!active || active === interfaceCode) return true;
+      return router.createUrlTree([`/${jambe2 ? PORTE_JAMBE_2 : PORTE_JAMBE_1}`]);
+    };
+    // Le réglage de la Jambe 1 arrive avec le démarrage du site ; celui de la Jambe 2 se lit à sa première application.
+    return jambe2 && !chub.loaded() ? chub.load().then(verdict) : verdict();
   };
 }
 

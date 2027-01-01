@@ -19,7 +19,7 @@ import { CHUB_INTERFACE_PARAM, chubInterfaceOf, registerChubInterface } from '..
 import { CHUB_CATALOGUE, CHUB_EXPOSITIONS } from '../../produit/chub-catalogue.mjs';
 import { lireChampsChub } from '../../produit/chub-champs.mjs';
 import { FORMULAIRES } from '../../produit/champs-obligatoires.mjs';
-import { CHUB_INTERFACES, CHUB_STANDARD_INTERFACE_ID } from '../../produit/chub-interfaces.mjs';
+import { interfacesDuServeur } from '../../produit/chub-interfaces.mjs';
 import { choixDuFormat, formatsOf, registerFormats, reinitialiserFormats, synchroniserFormats } from '../../../../m_moteur/api/m_settings/m_formats.mjs';
 import { champsObligatoiresEnVigueur, champsObligatoiresOf, registerChampsObligatoires } from '../../../../m_moteur/api/m_settings/m_required_fields.mjs';
 import { registerSeuils, seuilsOf, synchroniserSeuils } from '../../../../m_moteur/api/m_settings/m_thresholds.mjs';
@@ -75,7 +75,9 @@ export default {
     };
     attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
     attacherTableVivante(null, registerApparence, null);
-    attacherTableVivante(null, (p) => registerChubInterface(p, { interfaces: CHUB_INTERFACES, defautId: CHUB_STANDARD_INTERFACE_ID }), null);
+    // Chaque jambe choisit parmi ses applications : le même réglage, tenu dans sa propre base.
+    const porteDEntree = interfacesDuServeur((id) => socle.registry.modules.has(id));
+    attacherTableVivante(null, (p) => registerChubInterface(p, porteDEntree), null);
     attacherTableVivante(null, (p) => registerChampsObligatoires(p, FORMULAIRES), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);
     attacherTableVivante(null, registerVocabulaire, null);
@@ -519,16 +521,15 @@ export default {
       formatsDuProfil: (ctx) => formatsOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
       /** Apparence lue par le site (style de l'interface, page d'accueil) : celle du profil connecté, sinon celle du site. */
       apparence: (ctx) => apparenceOf(parameters, socle.stateOf(ctx), ctx?.userId ?? null),
-      /** Interface active CHUB résolue en direct depuis la table SQL `M_interfaces` (défaut garanti : id = 2, mon-projet-de-vie). */
+      /** Interface active CHUB résolue en direct depuis la table SQL `M_interfaces` (défaut garanti : l'interface standard, ou la première application de la jambe). */
       async chubInterface(ctx) {
         const state = socle.stateOf(ctx);
         const live = await socle.store.readChubInterfaces().catch(() => null);
         const espaces = 'applications.activerEspacesAutonomes';
         return {
           ...chubInterfaceOf(parameters, state, {
-            interfaces: CHUB_INTERFACES,
-            defautId: CHUB_STANDARD_INTERFACE_ID,
-            rowsBase: live?.interfaces ?? null,
+            ...porteDEntree,
+            rowsBase: live?.interfaces?.filter((r) => porteDEntree.interfaces.some((i) => i.id === Number(r.id))) ?? null,
             paramBase: live ? live.paramValue : undefined,
           }),
           exposerEspacesAutonomes: parameters.defs.has(espaces) ? Boolean(parameters.value(state, espaces)) : true,
