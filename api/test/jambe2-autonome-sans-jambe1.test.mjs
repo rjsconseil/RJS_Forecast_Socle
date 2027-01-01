@@ -58,7 +58,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     assert.equal(cr.financement.schema, schemaFinancement);
     assert.equal(cr.financement.hermetique, true);
 
-    // Vérifier qu'exactement 5 schémas ont été créés : Jambe 2 (`Program`, `Operations`, sa copie de Financement, `Genealogie`) + `2IAM` unique (0 Jambe 1).
+    // Vérifier qu'exactement 7 schémas ont été créés : Jambe 2 (`Program`, `Operations`, `Ticketing`, `Knowledge`, sa copie de Financement, `Genealogie`) + `2IAM` unique (0 Jambe 1).
     const { rows: crees } = await adminClient.query(
       'SELECT nspname FROM pg_namespace WHERE nspname LIKE $1 ORDER BY nspname',
       [`%${suffixe}%`],
