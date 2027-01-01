@@ -238,7 +238,7 @@ test('installer-application · rejette une archive .tgz contenant un symlink ou 
     for (const protegee of ['M_objects', 'SY_users', 'REG_params', 'F_envelopes', '2M_journal']) {
       assert.equal(PREFIXE_TABLE_PROTEGEE_RE.test(protegee), true, `${protegee} doit être protégée`);
     }
-    for (const appTable of ['APP_items', 'FB_envelopes', 'EP_TCK_tickets']) {
+    for (const appTable of ['APP_items', 'FB_envelopes', 'TCK_tickets']) {
       assert.equal(PREFIXE_TABLE_PROTEGEE_RE.test(appTable), false, `${appTable} ne doit pas être bloquée par PREFIXE_TABLE_PROTEGEE_RE`);
     }
 

@@ -16,7 +16,7 @@ const CATEGORIES_AUTORISEES = Object.freeze(['metier', 'exploitation', 'programm
 /** Les rubriques d'une fiche. Les autres clés sont refusées : une faute de frappe ne passe pas en silence. */
 const RUBRIQUES = {
   id: 'texte', ordre: 'nombre', libelle: 'texte', module: 'chemin',
-  categorie: 'texte', moteur: 'texte',
+  categorie: 'texte', moteur: 'texte', schemaPg: 'texte',
   section: 'objet', interfaces: 'liste', demandes: 'chemin', etats: 'chemin', calculs: 'objet', champs: 'chemin',
   sql: 'liste', installation: 'liste', essais: 'objet',
 };

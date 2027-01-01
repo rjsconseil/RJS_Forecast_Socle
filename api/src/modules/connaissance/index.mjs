@@ -1,8 +1,8 @@
-// Application N3 « Connaissance Forecast » (Moteur #2 : Jambe 2 · schéma "Program").
+// Application N3 « Connaissance Forecast » (Moteur #2 : Jambe 2 · schéma "Knowledge").
 //
 // Petite sœur de la fratrie Forecast (Arbre généalogique de la suite Forecast) :
 //   - Orchestrateur N3 mince branché sur le middleware N2 transverse `ops-savoir` (et `ops-tickets` pour la référence ticket source) ;
-//   - Zéro table propre (100 % des tables `PRG_kb_spaces`, `PRG_kb_articles` et `PRG_kb_revisions` portées par `ops-savoir`,
+//   - Son modèle de données à elle, dans son schéma : `KB_spaces`, `KB_articles` et `KB_revisions` (déclarées par son N2 `ops-savoir`,
 //     avec lecture à la demande `onDemand: true` sur les articles et révisions) ;
 //   - Espace de nommage CHUB dédié `CHUB.CON.*` sur `/api/connaissance/*`.
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';

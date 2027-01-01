@@ -1,4 +1,4 @@
-/** Types propres à Ticketing Forecast (calqués sur `ops-tickets` et `FUNC_EP_TCK_*`). */
+/** Types propres à Ticketing Forecast (calqués sur `ops-tickets` et `FUNC_TCK_*`). */
 
 export type TicketingType = 'incident' | 'maintenance' | 'demande' | 'exercice';
 export type TicketingSeverity = 'P1' | 'P2' | 'P3' | 'P4';
@@ -102,7 +102,7 @@ export interface TicketingSlaData {
 }
 
 export interface TicketingUnifiedRow {
-  sourceTable: 'EP_TCK_tickets' | 'EP_INC_tickets';
+  sourceTable: 'TCK_tickets' | 'EP_INC_tickets';
   id: string;
   code: string;
   severity: string;

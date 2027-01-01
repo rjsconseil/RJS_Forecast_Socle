@@ -7,20 +7,20 @@
 --   2. `FUNC_PRG_projets_charge`    (`prgProjetsCharge`,  PRG #9)  : Charge & budget temps/coût prévu vs consommé par projet ;
 --   3. `FUNC_PRG_risques_analyse`   (`prgRisquesAnalyse`, PRG #10) : Double cotation Risque Brut vs Risque Résiduel + réduction ;
 --   4. `FUNC_PRG_comite_synthese`   (`prgComiteSynthese`, PRG #11) : Synthèse Flash Comité de Pilotage 100 % SQL ;
---   5. `FUNC_EP_TCK_sla`       (`epTckSla`,     EXP #9)  : SLA P1–P4, conformité %, MTTA + MTTR, compteurs OPS-EVENT ;
+--   5. `FUNC_TCK_sla`       (`epTckSla`,     EXP #9)  : SLA P1–P4, conformité %, MTTA + MTTR, compteurs OPS-EVENT ;
 --   6. `FUNC_EP_OUT_sante_live` (`epOutSanteLive`,EXP #10) : Météo live par outil (`PortalCardContract`) ;
 --
 -- Fonctions SQL lecture seule directes (`observabilite.appelerFonctionSql`) :
---   7. `FUNC_EP_SAV_kb_rechercher`            : Recherche plein texte français (`tsvector` GIN + `ts_rank_cd` + `ts_headline`) ;
---   8. `FUNC_EP_SAV_kb_suggerer`              : Suggestions automatiques d'articles KB sur titre/symptôme ;
+--   7. `FUNC_KB_rechercher`            : Recherche plein texte français (`tsvector` GIN + `ts_rank_cd` + `ts_headline`) ;
+--   8. `FUNC_KB_suggerer`              : Suggestions automatiques d'articles KB sur titre/symptôme ;
 --   9. `FUNC_EP_SAV_recherche_globale`        : Recherche fédérée `Cmd+K` sur 7 tables des 2 schémas ;
 --  10. `FUNC_PRG_projet_audit`             : Journal d'audit chronologique par projet (`M_object_meta` + `M_journal`) ;
---  11. `FUNC_EP_TCK_incidents_unifies`: Vue unifiée bidirectionnelle `EP_TCK_tickets` (`TCK-*`) ↔ `EP_INC_tickets` (`INC-*`).
+--  11. `FUNC_TCK_incidents_unifies`: Vue unifiée bidirectionnelle `TCK_tickets` (`TCK-*`) ↔ `EP_INC_tickets` (`INC-*`).
 -- ===================================================================================================================
 
 -- 1. Index GIN plein texte français pour la Base de Connaissance vivante (`ops-savoir`).
-CREATE INDEX IF NOT EXISTS "IDX_PRG_kb_articles_tsv_fr"
-  ON "PRG_kb_articles"
+CREATE INDEX IF NOT EXISTS "IDX_KB_articles_tsv_fr"
+  ON "Knowledge"."KB_articles"
   USING GIN (to_tsvector('french', coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(content, '')));
 
 -- 2. Frise Gantt des tâches & jalons projet avec `startDate` explicite et détection SQL récursive des cycles (`ops-gouvernance`).
@@ -299,8 +299,8 @@ RETURNS TABLE (
       coalesce((SELECT count(*)::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."programId" = p.id AND r.status <> 'clos' AND (coalesce(r."residualProbability", r.probability, 1) * coalesce(r."residualImpact", r.impact, 1)) >= 15), 0) AS r_crit_r,
       coalesce((SELECT count(*)::integer FROM "PRG_decisions" dec WHERE dec.user_id = profil AND dec."programId" = p.id AND dec."decisionStatus" = 'en_attente'), 0) AS dec_att,
       coalesce((SELECT count(*)::integer FROM "PRG_decisions" dec WHERE dec.user_id = profil AND dec."programId" = p.id AND dec."decisionStatus" = 'valide'), 0) AS dec_val,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EP_TCK_tickets" tk WHERE tk.user_id = profil AND (tk."programId" = p.id OR tk."programId" IS NULL) AND tk.status IN ('nouveau', 'qualifie', 'en_cours')), 0) AS tk_ouv,
-      coalesce((SELECT count(*)::integer FROM "Operations"."EP_TCK_tickets" tk WHERE tk.user_id = profil AND (tk."programId" = p.id OR tk."programId" IS NULL) AND tk.status IN ('nouveau', 'qualifie', 'en_cours') AND tk.severity IN ('P1', 'P2')), 0) AS tk_crit,
+      coalesce((SELECT count(*)::integer FROM "Ticketing"."TCK_tickets" tk WHERE tk.user_id = profil AND (tk."programId" = p.id OR tk."programId" IS NULL) AND tk.status IN ('nouveau', 'qualifie', 'en_cours')), 0) AS tk_ouv,
+      coalesce((SELECT count(*)::integer FROM "Ticketing"."TCK_tickets" tk WHERE tk.user_id = profil AND (tk."programId" = p.id OR tk."programId" IS NULL) AND tk.status IN ('nouveau', 'qualifie', 'en_cours') AND tk.severity IN ('P1', 'P2')), 0) AS tk_crit,
       coalesce((SELECT count(*)::integer FROM "PRG_gaps" g WHERE g.user_id = profil AND g."programId" = p.id AND g.status <> 'resolu' AND g.severity = 'bloquant'), 0) AS g_blq
     FROM "PRG_programs" p
     WHERE p.user_id = profil
@@ -339,7 +339,7 @@ $$;
 CALL "M_PROC_declare_procedure"('PRG', 'comite_synthese', 11, 'ops-n2-moteur2.sql', 'prgComiteSynthese');
 
 -- 6. Indicateurs SLA P1–P4, MTTA (firstResponseAt), MTTR et télémétrie `RJSF-OPS-EVENT` 100 % SQL (`ops-tickets`).
-CREATE OR REPLACE FUNCTION "FUNC_EP_TCK_sla"(profil text, jour date)
+CREATE OR REPLACE FUNCTION "FUNC_TCK_sla"(profil text, jour date)
 RETURNS TABLE (
   id text,
   severity text,
@@ -387,7 +387,7 @@ RETURNS TABLE (
         THEN true
         ELSE false
       END AS hors_sla_resolu
-    FROM "Operations"."EP_TCK_tickets" t
+    FROM "Ticketing"."TCK_tickets" t
     JOIN cibles c ON c.sev = t.severity
     WHERE t.user_id = profil
   ),
@@ -397,7 +397,7 @@ RETURNS TABLE (
       count(*) FILTER (WHERE coalesce(e.message, '') LIKE '%|acteur:agent_ia]%')::integer AS nb_ia,
       count(*) FILTER (WHERE coalesce(e.message, '') LIKE '%|acteur:outil]%')::integer AS nb_outil,
       count(*) FILTER (WHERE coalesce(e.message, '') LIKE '%|acteur:humain]%')::integer AS nb_humain
-    FROM "Operations"."EP_TCK_events" e
+    FROM "Ticketing"."TCK_events" e
     WHERE e.user_id = profil
   ),
   par_sev AS (
@@ -463,7 +463,7 @@ RETURNS TABLE (
   ) u
   ORDER BY u.ordre
 $$;
-CALL "M_PROC_declare_procedure"('EP', 'TCK_sla', 9, 'ops-n2-moteur2.sql', 'epTckSla');
+CALL "M_PROC_declare_procedure"('TCK', 'sla', 1, 'ops-n2-moteur2.sql', 'epTckSla');
 
 -- 7. Santé live par outil du Portail (`PortalCardContract`, `ops-savoir`, FP-09.A02).
 CREATE OR REPLACE FUNCTION "FUNC_EP_OUT_sante_live"(profil text, jour date)
@@ -499,14 +499,14 @@ RETURNS TABLE (
       tl."lastActivityAt",
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EP_TCK_tickets" tk
+        FROM "Ticketing"."TCK_tickets" tk
         WHERE tk.user_id = profil
           AND tk.status IN ('nouveau', 'qualifie', 'en_cours')
           AND (lower(coalesce(tk.component, '')) = lower(tl.code) OR lower(coalesce(tk.description, '')) LIKE '%' || lower(tl.code) || '%')
       ), 0) AS tk_open,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EP_TCK_tickets" tk
+        FROM "Ticketing"."TCK_tickets" tk
         WHERE tk.user_id = profil
           AND tk.status IN ('nouveau', 'qualifie', 'en_cours')
           AND tk.severity IN ('P1', 'P2')
@@ -566,7 +566,7 @@ $$;
 CALL "M_PROC_declare_procedure"('EP', 'OUT_sante_live', 10, 'ops-n2-moteur2.sql', 'epOutSanteLive');
 
 -- 8. Recherche plein texte française sur la Base de Connaissance avec surlignage `ts_headline` (`ops-savoir`, FP-08.A01).
-CREATE OR REPLACE FUNCTION "FUNC_EP_SAV_kb_rechercher"(
+CREATE OR REPLACE FUNCTION "FUNC_KB_rechercher"(
   profil text,
   requete text,
   categorie text DEFAULT NULL,
@@ -626,7 +626,7 @@ RETURNS TABLE (
         'StartSel=[[ , StopSel= ]], MaxWords=32, MinWords=8, ShortWord=2'
       )
     END AS headline
-  FROM "PRG_kb_articles" a
+  FROM "Knowledge"."KB_articles" a
   CROSS JOIN params p
   WHERE a.user_id = profil
     AND (categorie IS NULL OR categorie = '' OR a.category = categorie)
@@ -644,7 +644,7 @@ RETURNS TABLE (
 $$;
 
 -- 9. Suggestions automatiques d'articles KB par pertinence `ts_rank_cd` (`ops-savoir`, `CHUB.OPS.KB.SUGGERER`).
-CREATE OR REPLACE FUNCTION "FUNC_EP_SAV_kb_suggerer"(
+CREATE OR REPLACE FUNCTION "FUNC_KB_suggerer"(
   profil text,
   requete text,
   limite integer DEFAULT 5
@@ -690,7 +690,7 @@ RETURNS TABLE (
         ), 0)
       ), 4) AS score,
       p.lim
-    FROM "PRG_kb_articles" a
+    FROM "Knowledge"."KB_articles" a
     CROSS JOIN params p
     WHERE a.user_id = profil
       AND a.status = 'publie'
@@ -795,7 +795,7 @@ RETURNS TABLE (
       '/programme/tickets' AS route,
       tk.status,
       (CASE WHEN tk.code ILIKE '%' || q.q || '%' THEN 2.1 ELSE 1.1 END)::numeric AS rank
-    FROM "Operations"."EP_TCK_tickets" tk CROSS JOIN params q
+    FROM "Ticketing"."TCK_tickets" tk CROSS JOIN params q
     WHERE tk.user_id = profil AND q.q <> ''
       AND (tk.code ILIKE '%' || q.q || '%' OR tk.title ILIKE '%' || q.q || '%' OR coalesce(tk.description, '') ILIKE '%' || q.q || '%' OR coalesce(tk.component, '') ILIKE '%' || q.q || '%')
 
@@ -814,7 +814,7 @@ RETURNS TABLE (
         + coalesce(ts_rank_cd(to_tsvector('french', coalesce(a.title, '') || ' ' || coalesce(a.summary, '') || ' ' || coalesce(a.content, '')), q.tsq), 0)::numeric
         + CASE WHEN a.code ILIKE '%' || q.q || '%' THEN 1.0 ELSE 0 END
       ), 4) AS rank
-    FROM "PRG_kb_articles" a CROSS JOIN params q
+    FROM "Knowledge"."KB_articles" a CROSS JOIN params q
     WHERE a.user_id = profil AND q.q <> ''
       AND (
         to_tsvector('french', coalesce(a.title, '') || ' ' || coalesce(a.summary, '') || ' ' || coalesce(a.content, '')) @@ q.tsq
@@ -956,8 +956,8 @@ RETURNS TABLE (
   LIMIT LEAST(GREATEST(coalesce(limite, 50), 1), 200)
 $$;
 
--- 12. Vue unifiée bidirectionnelle `EP_TCK_tickets` (TCK-*) ↔ `EP_INC_tickets` (INC-*) (`ops-tickets`, FP-07.A02).
-CREATE OR REPLACE FUNCTION "FUNC_EP_TCK_incidents_unifies"(profil text)
+-- 12. Vue unifiée bidirectionnelle `TCK_tickets` (TCK-*) ↔ `EP_INC_tickets` (INC-*) (`ops-tickets`, FP-07.A02).
+CREATE OR REPLACE FUNCTION "FUNC_TCK_incidents_unifies"(profil text)
 RETURNS TABLE (
   "sourceTable" text,
   id text,
@@ -976,7 +976,7 @@ RETURNS TABLE (
   "resolvedAt" timestamptz
 ) LANGUAGE sql STABLE AS $$
   SELECT
-    'EP_TCK_tickets'::text AS "sourceTable",
+    'TCK_tickets'::text AS "sourceTable",
     t.id,
     t.code,
     t.severity,
@@ -991,7 +991,7 @@ RETURNS TABLE (
     (t."externalIncidentId" IS NOT NULL AND t."externalIncidentId" <> '') AS "isSynced",
     t."openedAt",
     t."resolvedAt"
-  FROM "Operations"."EP_TCK_tickets" t
+  FROM "Ticketing"."TCK_tickets" t
   WHERE t.user_id = profil
 
   UNION ALL
@@ -1013,7 +1013,7 @@ RETURNS TABLE (
     i."openedAt",
     i."resolvedAt"
   FROM "Operations"."EP_INC_tickets" i
-  LEFT JOIN "Operations"."EP_TCK_tickets" t
+  LEFT JOIN "Ticketing"."TCK_tickets" t
     ON t.user_id = profil
    AND t."externalIncidentId" = i.id
   WHERE i.user_id = profil
@@ -1200,7 +1200,7 @@ RETURNS TABLE (
       -- Tickets ouverts & critiques (ops-tickets)
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EP_TCK_tickets" tk
+        FROM "Ticketing"."TCK_tickets" tk
         WHERE tk.user_id = profil
           AND tk.status IN ('nouveau', 'qualifie', 'en_cours')
           AND (
@@ -1210,7 +1210,7 @@ RETURNS TABLE (
       ), 0) AS tk_open,
       coalesce((
         SELECT count(*)::integer
-        FROM "Operations"."EP_TCK_tickets" tk
+        FROM "Ticketing"."TCK_tickets" tk
         WHERE tk.user_id = profil
           AND tk.status IN ('nouveau', 'qualifie', 'en_cours')
           AND tk.severity IN ('P1', 'P2')
@@ -1273,13 +1273,13 @@ RETURNS TABLE (
       -- Savoir : KB & pièces jointes (ops-savoir)
       coalesce((
         SELECT count(*)::integer
-        FROM "PRG_kb_articles" kb
+        FROM "Knowledge"."KB_articles" kb
         WHERE kb.user_id = profil
           AND lower(coalesce(kb."sourceToolCode", '')) = lower(ts."toolCode")
       ), 0) AS kb_total,
       coalesce((
         SELECT count(*)::integer
-        FROM "PRG_kb_articles" kb
+        FROM "Knowledge"."KB_articles" kb
         WHERE kb.user_id = profil
           AND kb.status = 'publie'
           AND lower(coalesce(kb."sourceToolCode", '')) = lower(ts."toolCode")
@@ -1830,7 +1830,7 @@ RETURNS TABLE (
 
     -- Tickets : tickets liés par sourceToolCode ou component
     SELECT 'ops-tickets', 'ticket', tk.id, tk.code, tk.title, tk.status, tk.severity, coalesce(tk."openedAt"::text, '')
-    FROM cible c JOIN "Operations"."EP_TCK_tickets" tk ON tk.user_id = profil
+    FROM cible c JOIN "Ticketing"."TCK_tickets" tk ON tk.user_id = profil
     WHERE lower(coalesce(tk."sourceToolCode", '')) = lower(c."toolCode")
        OR lower(coalesce(tk.component, '')) = lower(c."toolCode")
 
@@ -1845,7 +1845,7 @@ RETURNS TABLE (
 
     -- Savoir : articles KB & fiche portail EP_OUT_tools
     SELECT 'ops-savoir', 'kb_article', kb.id, kb.code, kb.title, kb.status, kb.category, coalesce(kb."publishedAt"::text, '')
-    FROM cible c JOIN "PRG_kb_articles" kb ON kb.user_id = profil
+    FROM cible c JOIN "Knowledge"."KB_articles" kb ON kb.user_id = profil
     WHERE lower(coalesce(kb."sourceToolCode", '')) = lower(c."toolCode")
 
     UNION ALL

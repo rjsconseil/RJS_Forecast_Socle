@@ -4,6 +4,7 @@
   "libelle": "Ticketing Forecast",
   "categorie": "exploitation",
   "moteur": "exploitation",
+  "schemaPg": "Ticketing",
   "module": "api/src/modules/ticketing/index.mjs",
   "interfaces": [
     {

@@ -186,7 +186,7 @@ test('E2E PG 17 · 2IAM nativement multi-CHUB : 2 CHUB simultanés, 401 cross-CH
     `chub_${retailId}`,
     `Financement_chub_${retailId}`,
     leg2.program,
-    leg2.operations,
+    leg2.operations, leg2.ticketing, leg2.knowledge,
     schema2iam,
   ];
   t.after(async () => {

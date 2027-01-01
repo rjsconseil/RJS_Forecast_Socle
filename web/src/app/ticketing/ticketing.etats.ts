@@ -32,7 +32,7 @@ export const TICKETING_ETATS = {
     capitalisation_kb: { key: 'libelle.ticketing.etat.evenement.capitalisation-kb', tone: 'ok' },
   } satisfies SuiteStates<TicketingEventRow['eventType']>,
   sourceUnifiee: {
-    EP_TCK_tickets: { key: 'libelle.ticketing.etat.source.ticket', tone: 'info' },
+    TCK_tickets: { key: 'libelle.ticketing.etat.source.ticket', tone: 'info' },
     EP_INC_tickets: { key: 'libelle.ticketing.etat.source.incident', tone: 'warn' },
   } satisfies SuiteStates<TicketingUnifiedRow['sourceTable']>,
   natureOps: {

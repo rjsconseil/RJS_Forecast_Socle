@@ -3,7 +3,7 @@
 //   2. Gestion des espaces wiki (petits sites) : création, unicité du slug, article d'accueil, détail du site ;
 //   3. Articles lus à la demande (`onDemand: true` de #379) : création dans un espace, modification avec archivage de révision,
 //      historique des révisions, diff LCS ligne-à-ligne, restauration d'une version antérieure ;
-//   4. Recherche plein texte SQL PostgreSQL 17 (`FUNC_EP_SAV_kb_rechercher` filtrée par espace) + export JSON.
+//   4. Recherche plein texte SQL PostgreSQL 17 (`FUNC_KB_rechercher` filtrée par espace) + export JSON.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -28,7 +28,7 @@ const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 test('Connaissance Forecast (N3 autonome) : espaces wiki (petits sites), articles onDemand, révisions, diff, restauration et recherche SQL', async () => {
   const pgUrl = adresseDesEssais();
   const suffixe = `con_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-  const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(suffixe);
+  const { program: schemaProgram, ...schemasApplications } = schemasExploitationDe(suffixe);
   const schemaFinancement = schemaFinancementDe(schemaProgram);
   const schema2iam = schemaMoteur2iamDe(suffixe);
 
@@ -100,7 +100,7 @@ test('Connaissance Forecast (N3 autonome) : espaces wiki (petits sites), article
     assert.equal(esp2.status, 201);
     const spaceId2 = esp2.body.spaceId;
 
-    // 2. Création d'articles dans chaque espace (stockés `onDemand: true` dans PRG_kb_articles).
+    // 2. Création d'articles dans chaque espace (stockés `onDemand: true` dans KB_articles).
     const art1 = await appeler('CHUB.CON.ARTICLES.CREER', {
       spaceId: spaceId1,
       title: 'Bascule PostgreSQL 17 à chaud',
@@ -195,7 +195,7 @@ test('Connaissance Forecast (N3 autonome) : espaces wiki (petits sites), article
       await new Promise((resolve) => server.close(resolve));
     }
     await socle?.close();
-    for (const s of [schemaFinancement, schemaOperations, schemaProgram, schema2iam]) {
+    for (const s of [schemaFinancement, ...Object.values(schemasApplications), schemaProgram, schema2iam]) {
       await adminClient.query(`DROP SCHEMA IF EXISTS ${q(s)} CASCADE`);
     }
     await adminClient.end();

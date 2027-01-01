@@ -2,7 +2,7 @@
 //   1. Autonome sur le Moteur #2 (sans Jambe 1 et sans initialisation de Programme) ;
 //   2. Tout ticket s'ouvre comme une tâche commune dans `MP_tasks` (`core`), sans table dupliquée ;
 //   3. La tâche est qualifiée par l'extension `taskContext` (`ticketTask`) et suit automatiquement les transitions du ticket ;
-//   4. Planification (échéance), SLA SQL (`FUNC_EP_TCK_sla`), vue unifiée, bus OPS-EVENT et capitalisation KB.
+//   4. Planification (échéance), SLA SQL (`FUNC_TCK_sla`), vue unifiée, bus OPS-EVENT et capitalisation KB.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -27,7 +27,7 @@ const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 test('Ticketing Forecast (N3 autonome) : chaque ticket s’ouvre comme une tâche commune, synchronise son statut et se capitalise en KB', async () => {
   const pgUrl = adresseDesEssais();
   const suffixe = `tck_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-  const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(suffixe);
+  const { program: schemaProgram, ...schemasApplications } = schemasExploitationDe(suffixe);
   const schemaFinancement = schemaFinancementDe(schemaProgram);
   const schema2iam = schemaMoteur2iamDe(suffixe);
 
@@ -169,7 +169,7 @@ test('Ticketing Forecast (N3 autonome) : chaque ticket s’ouvre comme une tâch
       await new Promise((resolve) => server.close(resolve));
     }
     await socle?.close();
-    for (const s of [schemaFinancement, schemaOperations, schemaProgram, schema2iam]) {
+    for (const s of [schemaFinancement, ...Object.values(schemasApplications), schemaProgram, schema2iam]) {
       await adminClient.query(`DROP SCHEMA IF EXISTS ${q(s)} CASCADE`);
     }
     await adminClient.end();

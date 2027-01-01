@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Ticketing et Connaissance ont leurs propres tables — 1er janvier 2027
+
+- **Chaque sœur a son espace dans la base** : les tickets et leur historique dans `"Ticketing"` (`TCK_tickets`, `TCK_events`), la base de connaissance dans `"Knowledge"` (`KB_spaces`, `KB_articles`, `KB_revisions`). Ces tables étaient rangées chez Exploitation et chez Programme.
+- **Rien n'est perdu** : la mise à jour reprend les lignes de l'ancien emplacement, comparées une à une. Une fiche d'application peut dire son schéma (`schemaPg`).
+- Les écrans et les adresses ne changent pas.
+- Base : deux schémas, cinq tables renommées, quatre fonctions renommées. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — Le portail et la Forge entrent dans la famille — 1er janvier 2027
 
 - **Le portail des outils montre la fratrie de Programme**, puis les trois unions et leurs enfants. Un bouton « Liens de parenté » ouvre la famille d'une application : tous ses proches, lus dans l'arbre de la base.

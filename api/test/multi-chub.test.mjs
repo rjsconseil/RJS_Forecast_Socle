@@ -121,7 +121,7 @@ test('Two complete CHUBs and a leg 2 of its own : separate accounts and data, on
   const base = await ouvrirBaseEssai();
   const leg2 = schemasExploitationDe(`leg2_${suffix}`);
   const open = [];
-  const created = [`chub_t${suffix}`, `Financement_chub_t${suffix}`, leg2.program, leg2.operations, schemaMoteur2iamDe(`leg2_${suffix}`)];
+  const created = [`chub_t${suffix}`, `Financement_chub_t${suffix}`, ...Object.values(leg2), schemaMoteur2iamDe(`leg2_${suffix}`)];
   t.after(async () => {
     for (const server of open.reverse()) await server.close().catch(() => {});
     for (const schema of created) await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);

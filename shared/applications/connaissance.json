@@ -4,6 +4,7 @@
   "libelle": "Connaissance Forecast",
   "categorie": "exploitation",
   "moteur": "exploitation",
+  "schemaPg": "Knowledge",
   "module": "api/src/modules/connaissance/index.mjs",
   "interfaces": [
     {

@@ -11,11 +11,11 @@ chapeau: Une façade, un ou plusieurs CHUB, une jambe d'exploitation indépendan
 | Façade | 4300 (production), 3400 (développement) | Sert le site, choisit le CHUB et le service, réunit les flux en direct | Aucun |
 | CHUB principal | 3410 | Mon projet de vie, Budget Famille, Financement et leurs services | `public` |
 | CHUB ajouté | Au choix, par exemple 3510 | Son propre lot d'applications | `chub_<id>` et `Financement_chub_<id>` |
-| Jambe 2 | 3420 | Programme, Exploitation, Forge | `Program`, `Operations`, `Financement_Program` et `Genealogie` |
+| Jambe 2 | 3420 | Programme, Ticketing, Connaissance, Exploitation, Forge | `Program`, `Operations`, `Ticketing`, `Knowledge`, `Financement_Program` et `Genealogie` |
 | Moteur 2IAM | 3430 | Pilotage du site par une IA | `2IAM` |
 | Moteur de Financement | 3440 | Demandes directes au moteur de Financement | `Financement` |
 
-Une installation par défaut compte 447 tables réparties en sept schémas : 129 dans `public`, 167 dans `Program`, 37 dans `Operations`, 31 dans `Financement`, 31 dans `Financement_Program`, 32 dans `2IAM` et 20 dans `Genealogie` (une par application de l'arbre et trois tables communes). Chaque CHUB ajouté en apporte deux de plus.
+Une installation par défaut compte 448 tables réparties en neuf schémas : 129 dans `public`, 165 dans `Program`, 35 dans `Operations`, 2 dans `Ticketing`, 3 dans `Knowledge`, 31 dans `Financement`, 31 dans `Financement_Program`, 32 dans `2IAM` et 20 dans `Genealogie` (une par application de l'arbre et trois tables communes). Chaque CHUB ajouté en apporte deux de plus.
 
 ## La topologie, seule déclaration
 

@@ -135,7 +135,7 @@ const UNIFIES_MOCK: TicketingUnifiedData = {
   unsyncedIncidentsCount: 1,
   items: [
     {
-      sourceTable: 'EP_TCK_tickets',
+      sourceTable: 'TCK_tickets',
       id: 'tck_1',
       code: 'TCK-001',
       severity: 'P1',

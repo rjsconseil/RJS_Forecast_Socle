@@ -115,6 +115,13 @@ export function validerCarteOutil(brut) {
   };
 }
 
+/** Le schéma PostgreSQL où vivent les tables d'une application : celui que dit sa fiche, sinon celui de sa catégorie. */
+export function schemaPgDeFiche(fiche) {
+  if (fiche.schemaPg) return fiche.schemaPg;
+  if ((fiche.moteur ?? 'principal') === 'principal') return 'public';
+  return fiche.categorie === 'programme' ? 'Program' : 'Operations';
+}
+
 /** Construit automatiquement une carte d'outil canonique à partir d'une fiche `shared/applications/<id>.json`. */
 export function construireCarteOutilDepuisFiche(fiche, { version = '1.0.0', status = 'operationnel', capabilities = [] } = {}) {
   if (!fiche || typeof fiche !== 'object') {
@@ -125,7 +132,7 @@ export function construireCarteOutilDepuisFiche(fiche, { version = '1.0.0', stat
   const moteur = fiche.moteur ?? 'principal';
   const prefixeCode = categorie === 'metier' ? 'APP' : 'EXP';
   const slug = String(fiche.id ?? '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const schemaName = moteur === 'principal' ? 'public' : (categorie === 'programme' ? 'Program' : 'Operations');
+  const schemaName = schemaPgDeFiche(fiche);
 
   const resultat = validerCarteOutil({
     code: `${prefixeCode}-${slug}`.slice(0, 32),

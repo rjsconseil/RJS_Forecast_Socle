@@ -1,6 +1,6 @@
 // Preuve PG 17 + HTTP bout-en-bout de la Jambe 2 en autonomie complète (coupée de la Jambe 1, avec sa propre copie du moteur de Financement) :
 //   - Base PostgreSQL 17 SANS AUCUN schéma Jambe 1 (`public` / `hostSchema` absent) ni son schéma `"Financement"` ;
-//   - 5 schémas seulement : `"Program_<id>"`, `"Operations_<id>"`, l'arbre `"Genealogie_<id>"`, sa copie `"Financement_Program_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
+//   - 7 schémas seulement : `"Program_<id>"`, `"Operations_<id>"`, `"Ticketing_<id>"`, `"Knowledge_<id>"`, l'arbre `"Genealogie_<id>"`, sa copie `"Financement_Program_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
 //   - Serveur HTTP/CHUB complet monté avec `filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME)` et `{ authMode: 'required', moteurUnique: 'exploitation' }` ;
 //   - Preuve réelle via HTTP/CHUB : `/api/health`, `CHUB.INTERFACE.RESOUDRE` (`programme`), inscription & connexion
 //     locales dans `"Program"` (scrypt + cookie HttpOnly), les demandes BPM et Financement servies ici, `404` pour celles que seule la Jambe 1 sert,
@@ -32,7 +32,7 @@ const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec sa copie du moteur F_ + serveur HTTP/CHUB + Auth', async () => {
   const pgUrl = adresseDesEssais();
   const suffixe = `j2solo_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-  const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(suffixe);
+  const { program: schemaProgram, ...applications } = schemasExploitationDe(suffixe);
   const schema2iam = schemaMoteur2iamDe(suffixe);
 
   const prevSecret = process.env.SOCLE_AUTH_SECRET;
@@ -65,7 +65,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     );
     assert.deepEqual(
       crees.map((r) => r.nspname),
-      [schema2iam, schemaFinancement, schemaGenealogieDe(suffixe), schemaOperations, schemaProgram].sort(),
+      [schema2iam, schemaFinancement, schemaGenealogieDe(suffixe), ...Object.values(applications), schemaProgram].sort(),
       'Seuls les schémas de la Jambe 2 + 2IAM unique doivent exister (0 Jambe 1)',
     );
 
@@ -218,7 +218,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaGenealogieDe(suffixe))} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schema2iam)} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaFinancementDe(schemaProgram))} CASCADE`).catch(() => {});
-    await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaOperations)} CASCADE`).catch(() => {});
+    for (const s of Object.values(applications)) await adminClient.query(`DROP SCHEMA IF EXISTS ${q(s)} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaProgram)} CASCADE`).catch(() => {});
     await adminClient.end().catch(() => {});
     if (prevSecret === undefined) delete process.env.SOCLE_AUTH_SECRET;
