@@ -14,6 +14,7 @@ import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mj
 import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { SOCLE_MODULES_JAMBE2_AUTONOME } from '../src/modules/index.mjs';
 import { composerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
+import { deriveProjectStatus } from '../src/modules/core/api.mjs';
 import { estGesteDePilotage } from '../src/modules/exploitation/equipe.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
 import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
@@ -95,6 +96,49 @@ test('Jambe 2 : BPM complet et à plusieurs, sur la copie du moteur de Financeme
   await faire(pilote, 'CHUB.PRG.EXPLOITATION.INITIALISER', {});
   const cockpit = await lire(collegue, 'CHUB.PRG.COCKPIT.LIRE');
   assert.ok(cockpit.programmes.length >= 1, 'Le membre voit le programme de l’équipe');
+
+  // Programme et BPM montrent les mêmes projets et les mêmes tâches, sans copie : chacun voit ce que l'autre a ouvert.
+  const programId = cockpit.programmes[0].id;
+  const suivis = (await lire(pilote, 'CHUB.PRG.PROJETS.LISTER', { programId })).items;
+  const venuDeBpm = suivis.find((p) => p.id === projetId);
+  assert.equal(venuDeBpm?.title, 'Déployer la suite applicative', 'Un projet ouvert dans BPM se suit dans Programme');
+  assert.equal(venuDeBpm.streamId, null, 'Il attend sa vague');
+  assert.ok(!suivis.some((p) => p.title === 'Projet de vie'), 'La racine du budget n’est pas un projet');
+  const encadree = (await lire(pilote, 'CHUB.PRG.TACHES.LISTER', { programId, projectId: projetId })).items.find((t) => t.title === 'Recetter le lot 1');
+  const avancee = await faire(pilote, 'CHUB.PRG.TACHES.TRANSITIONNER', { id: encadree.id, status: 'doing' }, { expectedRevision: encadree.revision });
+  assert.equal(avancee.task.code, 'PTK-028', 'Programme lui donne un code à la première écriture');
+  const lueParBpm = (await lire(pilote, 'CHUB.TACHES.VUE_ENSEMBLE.LIRE')).tasks.find((t) => t.task.id === encadree.id);
+  assert.equal(lueParBpm.task.status, 'doing', 'BPM lit l’avancement saisi dans Programme');
+  const demandee = await faire(pilote, 'CHUB.PRG.TACHES.CREER', { projectId: projetId, title: 'Former les équipes', plannedHours: 4 });
+  assert.ok((await lire(pilote, 'CHUB.TACHES.VUE_ENSEMBLE.LIRE')).tasks.some((t) => t.task.id === demandee.taskId));
+  const suivi = (await lire(pilote, 'CHUB.PRG.PROJETS.LISTER', { programId })).items.find((p) => p.id === projetId);
+  assert.equal(suivi.cheminCritique.tachesTotal, 2);
+  assert.equal(suivi.cheminCritique.status, suivi.status, 'La base et le service disent le même état');
+  await faire(pilote, 'CHUB.PRG.PROJETS.MODIFIER', { id: projetId, ownerRole: 'DSI', title: 'Suite en service' }, { expectedRevision: suivi.revision });
+  assert.ok(JSON.stringify(await lire(pilote, 'CHUB.PROJETS.VUE_ENSEMBLE.LIRE')).includes('Suite en service'));
+
+  // Un autre service demande ses tâches au même endroit, dans sa propre écriture ; le projet est facultatif.
+  const gouvernance = socle.modules['ops-gouvernance'];
+  const ctxPilote = { userId: pilote, requestKey: key('equipe') };
+  const geste = await socle.om.command('essai.point_unique', ctxPilote, {}, (tx) => {
+    const ouverte = gouvernance.ouvrirTacheDans(tx, { title: 'Ticket à traiter', owner: 'Support', priority: 'high' });
+    gouvernance.planifierTacheDans(tx, ouverte.id, { dueDate: '2027-02-01', plannedHours: 2 });
+    return { tache: gouvernance.changerEtatTacheDans(tx, ouverte.id, 'doing') };
+  });
+  assert.deepEqual(
+    [geste.tache.projectId, geste.tache.owner, geste.tache.priority, geste.tache.dueDate, geste.tache.plannedHours, geste.tache.status],
+    [null, 'Support', 'high', '2027-02-01', 2, 'doing']);
+  const { rows: [enBase] } = await sql.query(`SELECT t.status, x.code FROM "${program}"."MP_tasks" t
+    JOIN "${program}"."PRG_project_tasks" x ON x."taskId" = t.id WHERE t.id = $1`, [geste.tache.id]);
+  assert.deepEqual(enBase, { status: 'doing', code: geste.tache.code }, 'Une seule tâche, avec son cadre Programme');
+
+  // L'état d'un projet : la fonction de la base et la règle du noyau donnent la même réponse pour toute composition de tâches.
+  for (let n = 0; n < 81; n += 1) {
+    const [todo, doing, blocked, done] = [n % 3, Math.floor(n / 3) % 3, Math.floor(n / 9) % 3, Math.floor(n / 27) % 3];
+    const etats = [['todo', todo], ['doing', doing], ['blocked', blocked], ['done', done]].flatMap(([e, k]) => Array(k).fill(e));
+    const { rows: [{ etat }] } = await sql.query(`SELECT "${program}"."FUNC_PRG_etat_projet"($1, $2, $3, $4) AS etat`, [doing, blocked, done, etats.length]);
+    assert.equal(etat, deriveProjectStatus(etats), JSON.stringify(etats));
+  }
 
   // 3. Le rôle décide.
   const refusPilotage = await dire(collegue, 'CHUB.CYCLE.CONFIGURER', { anchorDay: 5 }, { expectedRevision: 1 });

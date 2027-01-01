@@ -29,6 +29,10 @@ test('demandes CHUB : une demande ou un champ retiré est repéré, un ajout jam
   // L'inventaire des tables suit la base ; le reste de la réponse reste un contrat.
   const inventaire = { 'CHUB.OM.DIAGNOSTIC.LIRE': { entree: {}, sortie: { 'objects.foyers[].nom': 'texte', revision: 'nombre' } } };
   assert.deepEqual(champsChubRetires(inventaire, { 'CHUB.OM.DIAGNOSTIC.LIRE': { entree: {}, sortie: {} } }), ['CHUB.OM.DIAGNOSTIC.LIRE [reçu] : revision']);
+  // Les champs de Programme qui répétaient ceux du noyau sont partis ; ailleurs, les mêmes noms restent un contrat.
+  const doublon = { 'CHUB.PRG.TACHES.LISTER': { entree: {}, sortie: { 'items[].notes': 'texte', 'items[].title': 'texte' } }, 'CHUB.A': { entree: {}, sortie: { notes: 'texte' } } };
+  const sansRien = { 'CHUB.PRG.TACHES.LISTER': { entree: {}, sortie: {} }, 'CHUB.A': { entree: {}, sortie: {} } };
+  assert.deepEqual(champsChubRetires(doublon, sansRien), ['CHUB.A [reçu] : notes', 'CHUB.PRG.TACHES.LISTER [reçu] : items[].title']);
 });
 
 test('la photo des routes, des écritures POST/PUT et les réponses de recette se lisent comme contrat additif', () => {

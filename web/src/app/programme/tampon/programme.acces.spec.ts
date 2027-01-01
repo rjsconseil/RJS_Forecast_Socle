@@ -38,10 +38,10 @@ describe('ProgrammeAcces (branches optionnelles CHUB.PRG.* et CHUB.OPS.*)', () =
     await acces.listerTachesProjet({ projectId: 'pjt_1' });
     expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.PRG.TACHES.LISTER', { projectId: 'pjt_1' });
 
-    await acces.transitionnerTacheProjet('ptk_1', 2, 'en_cours');
+    await acces.transitionnerTacheProjet('ptk_1', 2, 'doing');
     expect(chub.executerDonnees).toHaveBeenLastCalledWith(
       'CHUB.PRG.TACHES.TRANSITIONNER',
-      { id: 'ptk_1', status: 'en_cours' },
+      { id: 'ptk_1', status: 'doing' },
       { expectedRevision: 2 },
     );
 

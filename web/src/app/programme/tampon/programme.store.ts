@@ -159,8 +159,8 @@ export class ProgrammeStore {
     return Boolean(res);
   }
 
-  async transitionnerTacheProjet(id: string, rev: number, status: ProjectTaskRow['status'], notes?: string): Promise<boolean> {
-    const res = await this.executer(() => this.acces.transitionnerTacheProjet(id, rev, status, notes));
+  async transitionnerTacheProjet(id: string, rev: number, status: ProjectTaskRow['status'], description?: string): Promise<boolean> {
+    const res = await this.executer(() => this.acces.transitionnerTacheProjet(id, rev, status, description));
     if (res) await Promise.all([this.chargerCockpit(), this.chargerGouvernance()]);
     return Boolean(res);
   }
