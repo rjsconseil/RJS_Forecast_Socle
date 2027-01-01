@@ -348,6 +348,9 @@ test('Forge Forecast V1 + Trigger Post-INSERT PG 17 (EP_FID_seq_n3 / EP_FID_seq_
     assert.equal(chubSimOk.body.dryRun, true);
     assert.equal(chubSimOk.body.nbInstancesTotal, 5);
     assert.ok(chubSimOk.body.modifications.length >= 3);
+    for (const reglage of ['jambe2NbInstances', 'cellules']) {
+      assert.ok(chubSimOk.body.avertissements.some((a) => a.startsWith(`${reglage} est sans effet`)), `${reglage} : signalé sans effet`);
+    }
     assert.equal(chubSimOk.body._2iamResult.backendActionId, 'N2FCH402ANDBACK_SIMULER_PARAMS_CHUB');
 
     // Dry-Run refusé : conflit de port TCP entre une cellule et Jambe 2 (port 3420)

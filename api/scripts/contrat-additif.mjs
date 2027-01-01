@@ -36,9 +36,9 @@ const INVENTAIRES = Object.freeze({
   'CHUB.ADMIN.RUNTIME.LIRE': /^chub\.parActeur\./,
   'CHUB.ADMIN.REGLAGES.CARTE.LIRE': /^composantsHorsPages\[\]$/,
   'CHUB.CATALOGUE.LIRE': /^par(?:Exposition|Domaine)\./,
-  // Détachement volontaire du moteur Financement hors Jambe 2 (Option 3A : service autonome :3440).
-  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^(?:allocationDate|envelope|figures|project|replayed|envelopeId|projectId)(?:\.|$)/,
-  'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:envelope|figures|target|envelopeId)(?:\.|$)/,
+  // La Jambe 2 a retrouvé son moteur de Financement : l'ancien refus « moteur détaché » n'était pas une réponse à tenir.
+  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^error(?:\.|$)/,
+  'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:financementDetache|message)$/,
 });
 
 /** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */

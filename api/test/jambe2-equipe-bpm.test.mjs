@@ -1,0 +1,133 @@
+// Mon Projet de Vie servi par la Jambe 2, à plusieurs, sur sa propre copie du moteur de Financement :
+//   1. l'espace BPM s'ouvre pour un compte venu de la connexion unique, et toutes ses lectures répondent ;
+//   2. un membre invité voit et tient le même espace que celui qui l'a invité (projets de BPM comme données de Programme) ;
+//   3. le rôle décide de ce qu'il peut faire ;
+//   4. un projet de Programme reçoit une enveloppe du même moteur de Financement ;
+//   5. rien n'est écrit chez la Jambe 1, ni dans son schéma Financement.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import pg from 'pg';
+import { createSocle } from '../../m_moteur/api/m_index.mjs';
+import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
+import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mjs';
+import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
+import { SOCLE_MODULES_JAMBE2_AUTONOME } from '../src/modules/index.mjs';
+import { composerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
+import { estGesteDePilotage } from '../src/modules/exploitation/equipe.mjs';
+import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
+import { schemasExploitationDe, verifierMoteurExploitation } from '../../base-de-donnees/installation/programme-exploitation.mjs';
+import { key } from './helpers.mjs';
+
+/** Les lectures de BPM qui s'ouvrent sans identifiant ni cycle terminé. */
+const LECTURES_BPM = CHUB_CATALOGUE.filter((d) => d.acteur === 'mon-projet-de-vie' && d.effet === 'lecture' && !d.route.includes(':') && d.demande !== 'CHUB.CLOTURE.APERCU.LIRE');
+
+async function servirJambe2(t) {
+  const base = await ouvrirBaseEssai();
+  const { program } = schemasExploitationDe(base.schema);
+  const racine = new URL(base.url);
+  racine.searchParams.delete('options');
+  const socle = await createSocle({ modules: composerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME), pgUrl: racine.href, schema: program });
+  const handler = createHttpHandler(socle, { authMode: 'local', moteurUnique: 'exploitation' });
+  const server = createServer(handler);
+  await handler.ready;
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const sql = new pg.Client({ connectionString: racine.href });
+  await sql.connect();
+  t.after(async () => {
+    await handler.close();
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    await sql.end();
+    await socle.close();
+    await base.supprimer();
+  });
+  const client = createChubClient({ base: `http://127.0.0.1:${server.address().port}`, catalogue: CHUB_CATALOGUE });
+  const dire = async (userId, demande, entree = undefined, contexte = undefined) => client.demande(demande, { userId, entree, contexte });
+  /** Une demande acceptée ; rend son corps. */
+  const faire = async (userId, demande, entree, contexte = { requestKey: key('equipe') }) => {
+    const r = await dire(userId, demande, entree, contexte);
+    assert.ok(r.status < 300, `${demande} : ${r.status} ${JSON.stringify(r.body)?.slice(0, 500)}`);
+    return r.body;
+  };
+  const lire = (userId, demande, entree) => faire(userId, demande, entree, undefined);
+  return { base, program, socle, sql, dire, faire, lire };
+}
+
+test('Jambe 2 : BPM complet et à plusieurs, sur la copie du moteur de Financement propre à cette jambe', async (t) => {
+  const { base, program, socle, sql, dire, faire, lire } = await servirJambe2(t);
+  const [pilote, collegue, tiers] = ['usr_pilote', 'usr_collegue', 'usr_tiers'];
+  for (const [id, label] of [[pilote, 'Pilote'], [collegue, 'Collègue'], [tiers, 'Tiers']]) {
+    await socle.modules.users.assurerProfilSso({ id, label, userType: 'individuel' });
+  }
+
+  // 1. L'espace BPM s'ouvre une fois, et se rejoue sans rien recréer.
+  const ouvert = await faire(pilote, 'CHUB.COMPOSITION.PREPARER', { openingStock: 10_000, anchorDay: 1 });
+  assert.equal(ouvert.preparation.status, 'ready');
+  assert.deepEqual((await faire(pilote, 'CHUB.COMPOSITION.PREPARER', {})).created, []);
+
+  const projet = await faire(pilote, 'CHUB.PROJETS.CREER', { title: 'Déployer la suite applicative' });
+  const projetId = projet.coreProjectId ?? projet.project?.coreProjectId ?? projet.project?.id;
+  assert.match(String(projetId), /^prj_/, JSON.stringify(projet).slice(0, 300));
+
+  const muettes = [];
+  for (const { demande } of LECTURES_BPM) {
+    const r = await dire(pilote, demande);
+    if (r.status !== 200) muettes.push(`${demande} → ${r.status} ${JSON.stringify(r.body)?.slice(0, 160)}`);
+  }
+  assert.deepEqual(muettes, [], 'Toutes les lectures de BPM répondent sur la Jambe 2');
+
+  // 2. Une équipe s'ouvre ; la personne invitée rejoint l'espace avec son code.
+  await faire(pilote, 'CHUB.FAMILLE.FOYER.CREER', { nom: 'DSI', pilote: { nom: 'Pilote' } });
+  const invitation = await faire(pilote, 'CHUB.FAMILLE.MEMBRES.INVITER', { nom: 'Collègue', role: 'membre_contributeur' });
+  const { rows: [{ code }] } = await sql.query(
+    `SELECT "invitationCode" AS code FROM "${program}"."MB_budget_participants" WHERE id = $1`, [invitation.membreId]);
+  await faire(collegue, 'CHUB.FAMILLE.MEMBRES.REJOINDRE', { code });
+
+  const vus = JSON.stringify(await lire(collegue, 'CHUB.PROJETS.VUE_ENSEMBLE.LIRE'));
+  assert.ok(vus.includes(projetId), 'Le membre voit les projets de l’équipe');
+  assert.ok(!JSON.stringify((await dire(tiers, 'CHUB.PROJETS.VUE_ENSEMBLE.LIRE')).body ?? '').includes(projetId), 'Un compte hors de l’équipe ne les voit pas');
+
+  // Les services accueillis et les applications d'exploitation lisent le même espace.
+  const tache = await faire(collegue, 'CHUB.TACHES.CREER', { title: 'Recetter le lot 1', projectId: projetId });
+  assert.ok(JSON.stringify(await lire(pilote, 'CHUB.TACHES.VUE_ENSEMBLE.LIRE')).includes(tache.task?.id ?? tache.taskId));
+  await faire(pilote, 'CHUB.PRG.EXPLOITATION.INITIALISER', {});
+  const cockpit = await lire(collegue, 'CHUB.PRG.COCKPIT.LIRE');
+  assert.ok(cockpit.programmes.length >= 1, 'Le membre voit le programme de l’équipe');
+
+  // 3. Le rôle décide.
+  const refusPilotage = await dire(collegue, 'CHUB.CYCLE.CONFIGURER', { anchorDay: 5 }, { expectedRevision: 1 });
+  assert.equal(refusPilotage.status, 403, JSON.stringify(refusPilotage.body));
+  const { rows: [{ revision }] } = await sql.query(`SELECT revision FROM "${program}"."MB_budget_participants" WHERE id = $1`, [invitation.membreId]);
+  await faire(pilote, 'CHUB.FAMILLE.MEMBRES.MODIFIER', { id: invitation.membreId, role: 'observateur' }, { expectedRevision: Number(revision) });
+  const refusObservateur = await dire(collegue, 'CHUB.TACHES.CREER', { title: 'Interdite', projectId: projetId }, { requestKey: key('equipe') });
+  assert.equal(refusObservateur.status, 403);
+  assert.equal((await dire(collegue, 'CHUB.TACHES.VUE_ENSEMBLE.LIRE')).status, 200, 'Un observateur lit toujours');
+
+  // 4. Un projet de Programme financé par le même moteur que les projets de BPM.
+  const [prg] = (await lire(pilote, 'CHUB.PRG.PROJETS.LISTER', { programId: cockpit.programmes[0].id })).items;
+  const enveloppe = await faire(pilote, 'CHUB.PRG.PROJETS.ENVELOPPE.CREER', { id: prg.id, amount: 5_000 });
+  assert.equal(enveloppe.replayed, false);
+  const budget = await lire(collegue, 'CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prg.id });
+  assert.equal(budget.hasEnvelope, true);
+
+  // 5. Chaque jambe garde ses données et son moteur.
+  const copie = schemaFinancementDe(program);
+  const compter = async (schema, table) => (await sql.query(`SELECT count(*)::int AS n FROM "${schema}"."${table}"`)).rows[0].n;
+  const { rows: enveloppes } = await sql.query(`SELECT id FROM "${copie}"."F_envelopes" WHERE id = $1`, [enveloppe.envelopeId]);
+  assert.equal(enveloppes.length, 1, 'L’enveloppe du projet de Programme vit dans la copie du moteur propre à la Jambe 2');
+  assert.equal(await compter(schemaFinancementDe(base.schema), 'F_envelopes'), 0);
+  assert.equal(await compter(base.schema, 'MP_core_projects'), 0);
+  assert.equal((await verifierMoteurExploitation(sql, base.schema)).anomalies, 0);
+});
+
+test('Équipe : les gestes de pilotage sont ceux qui engagent toute l’équipe', () => {
+  for (const pattern of ['/api/mon-projet-de-vie/closing/finalize', '/api/mon-projet-de-vie/cycle', '/api/financement/requests/:id/decide',
+    '/api/mon-projet-de-vie/project-budgets/:id/allocation', '/api/programme/projets/:id/enveloppe', '/api/mon-projet-de-vie/patrimoine/assets/:id/dispose']) {
+    assert.ok(estGesteDePilotage(pattern), pattern);
+  }
+  for (const pattern of ['/api/tasks', '/api/mon-projet-de-vie/operations', '/api/mon-projet-de-vie/cycle/open', '/api/programme/taches/:id/statut', '/api/ops/tickets']) {
+    assert.ok(!estGesteDePilotage(pattern), pattern);
+  }
+});

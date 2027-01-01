@@ -12,9 +12,13 @@
 //   npm run app:creer -- --id patrimoine-immo --libelle "Patrimoine immo" --prefix PI
 //   npm run app:creer -- --id voyages --libelle "Voyages" --prefix VY --services financement --dry-run
 //   npm run app:creer -- --id demo --libelle "Démo" --prefix DM --cible /tmp/essai
+//   npm run app:creer -- --id secours --libelle "Secours" --suite mco     une application de la suite d'exploitation :
+//     son interface est une fiche, un cadre et un premier outil sur le contrat commun (docs/socle/POUPEES-RUSSES.md)
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { FICHES, normaliserFiche, verifierEnsemble } from '../m_moteur/shared/m_registrations.mjs';
+import { FAMILLES_OPS_EVENT } from '../shared/produit/protocole-ops-event.mjs';
+import { interfaceDeSuite } from './creer-application-suite.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PREFIXES_RESERVES = new Set(['CL', 'MP', 'MQ', 'MB', 'PT', 'FN', 'REG', 'SY', 'AA', 'OM', 'DB', 'PG']);
@@ -37,6 +41,7 @@ export function parserArgsApplication(argv) {
     ordre: null,
     interfaceId: null,
     services: [],
+    suite: null,
     sansSql: false,
     dryRun: false,
     cible: ROOT,
@@ -55,6 +60,7 @@ export function parserArgsApplication(argv) {
     else if (arg === '--ordre') opts.ordre = Number(argv[++i]);
     else if (arg === '--interface-id') opts.interfaceId = Number(argv[++i]);
     else if (arg === '--services') opts.services = (argv[++i] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    else if (arg === '--suite') opts.suite = argv[++i] ?? '';
     else if (arg === '--cible') opts.cible = resolve(argv[++i] ?? ROOT);
     else throw new Error(`Option inconnue : ${arg}`);
   }
@@ -91,6 +97,10 @@ export function resoudreOptionsApplication(brut, { fichesExistantes = FICHES } =
   }
   if (/^(?:m|f)-/.test(id) || id === 'chub' || id === 'admin' || id === 'modules') {
     throw new Error(`Identifiant réservé : « ${id} ».`);
+  }
+  const suite = brut.suite ?? null;
+  if (suite !== null && !FAMILLES_OPS_EVENT.includes(suite)) {
+    throw new Error(`Famille d'exploitation inconnue « ${suite} » (disponibles : ${FAMILLES_OPS_EVENT.join(', ')}).`);
   }
   const libelle = String(brut.libelle ?? '').trim() || enPascal(id);
   const basePath = String(brut.basePath ?? `/${id}`).trim();
@@ -187,6 +197,7 @@ export function resoudreOptionsApplication(brut, { fichesExistantes = FICHES } =
     interfaceId,
     sectionOrder,
     services,
+    suite,
     sansSql: Boolean(brut.sansSql),
     pascal,
     camel,
@@ -674,6 +685,11 @@ describe('${pascal}Page', () => {
 });
 `;
 
+  // 14. Une application de la suite d'exploitation garde son serveur et son tampon ; son interface suit le contrat commun.
+  if (meta.suite) {
+    for (const rel of Object.keys(fichiers)) if (rel.startsWith(`web/src/app/${id}/pages/`)) delete fichiers[rel];
+    Object.assign(fichiers, interfaceDeSuite({ id, libelle, basePath, pascal, constante, famille: meta.suite }));
+  }
   return fichiers;
 }
 
@@ -731,6 +747,7 @@ Options :
   --services a,b        Services N2 appelés (budget, patrimoine, financement, cycle, calendar, navigation)
   --ordre <N>           Rang d'inscription (auto-choisi si omis)
   --interface-id <N>    Numéro d'interface M_interfaces (auto-choisi si omis)
+  --suite <famille>     Application de la suite d'exploitation (pilotage, maintenance, mco, supervision, plateforme)
   --sans-sql            Génère une application sans table ni script SQL propre
   --cible <dossier>     Dossier cible (défaut : racine du dépôt)
   --dry-run             Simule la génération sans rien écrire`);

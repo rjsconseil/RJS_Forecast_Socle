@@ -332,7 +332,7 @@ flowchart LR
     M8_2["Dispatcheur Bi-CHUB (:3400)\n& Contrat F_EXT_"] <-->|"Processus autonome :3440\nSchéma Financement (31 tables)"| FN_EXT["MOTEUR AUTONOME F_\n(f_moteur/ · 9 organes F1–F9 :\nFinancement → Facturation)"]
   end
 
-  J1 -.->|"Coexistence V2.0 Bi-CHUB"| AUTO
+  J1 -.->|"Coexistence V3.0 Bi-CHUB"| AUTO
 ```
 
 ### 3.4.1 Pourquoi `FN_` est déjà un « moteur de financement » en devenir
@@ -1118,7 +1118,7 @@ flowchart LR
 
 ## 7.9 Trajectoire accomplie : coexistence Jambe 1 (`FN_`) et Moteur Autonome de Financement `F_` (`:3440` Option 3A)
 
-Parce que `FN_` était déjà rigoureusement isolé en deux étages (`M8` générique en bas, `FN_` spécialisé au-dessus), sans dépendance vers `MP_`/`MB_`/`MQ_`/`PT_`/`CL_` et avec ses 16 routes `/api/financement/*`, l'extraction vers un moteur autonome a été **réalisée et livrée en V2.0** :
+Parce que `FN_` était déjà rigoureusement isolé en deux étages (`M8` générique en bas, `FN_` spécialisé au-dessus), sans dépendance vers `MP_`/`MB_`/`MQ_`/`PT_`/`CL_` et avec ses 16 routes `/api/financement/*`, l'extraction vers un moteur autonome a été **réalisée et livrée en V3.0** :
 - **Sur la Jambe 1 (`:3410`)** : la façade middleware `N2` `FN_` garantit l'atomicité transactionnelle `REPEATABLE READ` (0 latence réseau entre une dépense `BPM`, sa jauge de tâche et son contrôle de dépassement).
 - **En processus autonome (`:3440` · Option 3A · [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md))** : le **Moteur Autonome de Financement `F_`** (`f_moteur/`, 67 fichiers, 9 organes `F1`–`F9`, schéma PostgreSQL dédié `"Financement"` à 31 tables) est détaché de la Jambe 2 et exposé derrière le dispatcheur Bi-CHUB `:3400` pour porter son propre cycle de vie extractible boîte noire (financement, puis facturation).
 
@@ -1289,7 +1289,7 @@ Les **11 batteries automatisées** ont couvert l'ensemble du périmètre SQL et 
 | 9 · Système | `SY_` | Zone technique `N0` | `SY_users`, `SY_credentials`, `SY_creation_requests` | Auth `M5`, idempotence `M3` |
 | *(App `N3`)* Budget Famille | `FB_` | Application `N3` inscrite | 11 tables `FB_*` + `PROC_FB_*` (partition partagée) | Middlewares `N2` Budget & Patrimoine (`ouvrirPartage`) |
 | *(Hors-socle)* 5 AA | `AA_<SEC>_` | Applications autonomes | Stockage isolé par application autonome (ex. 18 tables `AA_MP_*`) | Jonction E/S encadrée ([Tome 8](./Tome8-DOCUMENTATION-CHUB-APPLICATIONS-ET-EVOLUTIONS.md)) |
-| *(V2.0 Bi-Jambe)* Autres schémas | `F_`, `PRG_`, `EP_`, `2IAM` | Moteurs autonomes & Jambe 2 | Schémas `"Financement"` (`f_moteur/` `:3440`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)), `"2IAM"` (`2m_moteur/` `:3430`), `"Program"` / `"Operations"` (Jambe 2 `:3420`) | Routage Bi-CHUB `:3400` |
+| *(V3.0 Bi-Jambe)* Autres schémas | `F_`, `PRG_`, `EP_`, `2IAM` | Moteurs autonomes & Jambe 2 | Schémas `"Financement"` (`f_moteur/` `:3440`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)), `"2IAM"` (`2m_moteur/` `:3430`), `"Program"` / `"Operations"` (Jambe 2 `:3420`) | Routage Bi-CHUB `:3400` |
 
 ## Annexe E — Les 9 flux inter-sections officiels (`shared/sections.json`)
 

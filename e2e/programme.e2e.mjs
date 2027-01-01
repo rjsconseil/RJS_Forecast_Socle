@@ -10,6 +10,13 @@ import { chromium } from 'playwright-core';
 import { createChubClient } from '../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
+/** Ouvre un outil : la barre ne montre que les outils de la famille ouverte, on passe donc d'abord par sa famille. */
+async function ouvrirOutil(page, famille, adresse) {
+  await page.locator('.suite-families a').getByText(famille, { exact: true }).click();
+  await page.locator(`.suite-nav-link[href="${adresse}"]`).click();
+  await page.waitForURL(`**${adresse}`);
+}
+
 const PORTES = ['/api/chub/demande', '/api/chub/flux', '/api/chub/telecharger'];
 
 export async function checkProgramme(site, chrome) {
@@ -60,66 +67,62 @@ export async function checkProgramme(site, chrome) {
     assert.equal(kpiCount, 6, 'Le cockpit 2.0 doit afficher ses 6 cartes KPI SQL');
 
     // 3. Vue Projets V2 (Liste / Kanban / Frise + Fiche Projet dédiée `/programme/projets/:id`).
-    await page.locator('.suite-nav-link[href="/programme/projets"]').click();
-    await page.waitForURL('**/programme/projets');
-    await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
+    await ouvrirOutil(page, 'Pilotage', '/programme/projets');
+    await page.locator('.suite-row-click').first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Kanban' }).click();
-    await page.locator('.prg-kanban-col').first().waitFor({ state: 'visible' });
+    await page.locator('.kanban-col').first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Liste' }).click();
-    await page.locator('tbody tr.prg-row-click').first().click();
+    await page.locator('.suite-row-click').first().click();
     await page.waitForURL('**/programme/projets/**');
     await page.locator('rjs-suite-gauge').waitFor({ state: 'visible' });
 
     // 4. Vue 2.1 : Programme & Livrables (livrables + tiroir sections & Porte 8/8 + Auto-évolution P0 + Risques 5×5).
-    await page.locator('.suite-nav-link[href="/programme/gouvernance"]').click();
-    await page.waitForURL('**/programme/gouvernance');
-    await page.locator('tbody tr.prg-row-click').first().waitFor({ state: 'visible' });
-    await page.locator('tbody tr.prg-row-click').first().click();
-    await page.locator('aside[role="dialog"]').waitFor({ state: 'visible' });
+    await ouvrirOutil(page, 'Pilotage', '/programme/gouvernance');
+    await page.locator('.suite-row-click').first().waitFor({ state: 'visible' });
+    await page.locator('.suite-row-click').first().click();
+    await page.locator('dialog[open]').waitFor({ state: 'visible' });
     await page.locator('#sec-code').fill('§1.1');
     await page.locator('#sec-title').fill('Section E2E vérifiée');
     await page.getByRole('button', { name: 'Ajouter une section' }).click();
     await page.getByText('Section E2E vérifiée').waitFor({ state: 'visible' });
-    await page.locator('aside .suite-drawer-close').click();
+    await page.locator('dialog[open] .suite-drawer-close').click();
     await page.getByRole('tab', { name: 'Auto-évolution P0' }).click();
     await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Risques 5×5' }).click();
-    await page.locator('.prg-risk-grid').waitFor({ state: 'visible' });
+    await page.locator('.matrice').waitFor({ state: 'visible' });
 
     // 5. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
-    await page.locator('.suite-nav-link[href="/programme/tickets"]').click();
-    await page.waitForURL('**/programme/tickets');
+    await ouvrirOutil(page, 'Opérations', '/programme/tickets');
     await page.getByRole('button', { name: 'Ouvrir un ticket' }).click();
     await page.locator('#new-tck-title').fill('Incident E2E Moteur 2');
     await page.locator('#new-tck-desc').fill('Vérification complète workflow ticket -> KB');
-    await page.locator('aside .prg-btn-primary').last().click();
-    await page.getByRole('button', { name: /en_cours/ }).click();
+    await page.locator('dialog[open] .suite-btn-primary').last().click();
+    await page.getByRole('button', { name: /« En cours »/ }).click();
     await page.locator('#tck-root').fill('Cause racine identifiée E2E');
     await page.locator('#tck-res').fill('Correctif validé E2E');
-    await page.getByRole('button', { name: /resolu/ }).click();
+    await page.getByRole('button', { name: /« Résolu »/ }).click();
     await page.getByRole('button', { name: 'Capitaliser en Base de Connaissance' }).click();
     await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
-    await page.locator('aside .suite-drawer-close').click();
+    await page.locator('dialog[open] .suite-drawer-close').click();
 
     // 6. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
-    await page.locator('.suite-nav-link[href="/programme/connaissance"]').click();
-    await page.waitForURL('**/programme/connaissance');
+    await ouvrirOutil(page, 'Opérations', '/programme/connaissance');
     await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
 
     // 7. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
-    await page.locator('.suite-nav-link[href="/programme/exploitation"]').click();
-    await page.waitForURL('**/programme/exploitation');
+    await ouvrirOutil(page, 'Opérations', '/programme/exploitation');
     await page.getByRole('button', { name: 'Capturer une sonde live' }).click();
-    await page.locator('.prg-btn-danger').first().click();
+    await page.locator('.suite-row-click').first().click();
+    await page.getByRole('button', { name: 'Déclarer un échec' }).click();
     await page.getByText('Ticket incident P1 ouvert automatiquement').first().waitFor({ state: 'visible' });
+    await page.locator('dialog[open] .suite-drawer-close').click();
 
-    // 8. Vue 2.5 : Portail des Outils 3 Familles (`1_Maintenance`, `2_MCO`, `3_Supervision`).
-    await page.locator('.suite-nav-link[href="/programme/portail"]').click();
-    await page.waitForURL('**/programme/portail');
+    // 8. Vue 2.5 : Portail des Outils 3 Familles (Maintenance, MCO, Supervision).
+    await ouvrirOutil(page, 'Pilotage', '/programme/portail');
     await page.getByText('OUT-MNT-01').first().waitFor({ state: 'visible' });
-    await page.getByText('1_Maintenance').first().waitFor({ state: 'visible' });
+    await page.getByText('Maintenance', { exact: true }).first().waitFor({ state: 'visible' });
 
-    // 8. Responsive mobile 390 px : rail horizontal sans erreur ni débordement de la page.
+    // 8. Responsive mobile 390 px : sans erreur ni débordement de la page.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${site}/programme`, { waitUntil: 'load' });
     await page.locator('.suite-kpi-card').first().waitFor({ state: 'visible' });

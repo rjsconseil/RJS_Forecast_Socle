@@ -99,7 +99,7 @@ Points factuels à corriger avant toute ouverture en production (`SOCLE_AUTH=req
 
 Règle : pas de changement sans simplification nette ou défaut prouvé. Un « non » garde le code tel quel ; il se rouvre au
 déclencheur indiqué. Mesures sur deux profils d'essai (85 et 799 mouvements) :
-[relevés](releves/lot-6-sql-2026-12-23.md).
+[relevés](archives/releves/lot-6-sql-2026-12-23.md).
 
 | ID | Point examiné | Constat mesuré | Décision |
 | --- | --- | --- | --- |

@@ -305,8 +305,7 @@ test('Pool N2 #1 — Ouverture universelle : introspection, migration exp (0 lie
       assert.equal(verif.anomalies, 0);
       assert.equal(verif.garantiesNonValidees, 0);
       assert.equal(verif.liensCasses, 0);
-      assert.equal(verif.financementBranche, false);
-      assert.equal(verif.financementDetache, true);
+      assert.equal(verif.financement.installe, true);
     } finally {
       await c.end();
     }

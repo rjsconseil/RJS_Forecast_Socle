@@ -1,9 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { SEMANTIC_PAGES } from '../../../../m_moteur/shared/m_targets.mjs';
-import { ChubClient } from '../chub/chub-client.service';
+import { ChubClient, type Jambe } from '../chub/chub-client.service';
 import { adresseDAccueil } from './apparence';
-import { APPLICATIONS, applicationOf, defaultApplicationHome } from '../platform/applications';
+import { APPLICATIONS, APPLICATIONS_JAMBE_2, applicationOf, defaultApplicationHome, estDeLaJambe2 } from '../platform/applications';
 import { BANDE_APPLICATIONS_AUTONOMES } from '../platform/applications-autonomes';
+import { type ApplicationDeclaration } from '../platform/application';
 import { FICHES_SEMANTIQUES, type ResolvedTarget, type SemanticPage, type SemanticTarget } from '../platform/target';
 
 export interface ChubInterfaceInfo {
@@ -29,6 +30,10 @@ export interface ChubInterfaceState {
   exposerEspacesAutonomes?: boolean;
   interfaces: ChubInterfaceInfo[];
 }
+
+/** Les portes d'entrée neutres : une par jambe. Chacune ouvre l'interface choisie dans la base de sa jambe. */
+export const PORTE_JAMBE_1 = 'forecast';
+export const PORTE_JAMBE_2 = 'forecast-jambe-2';
 
 const VALID_PAGES = new Set<string>(SEMANTIC_PAGES);
 
@@ -57,6 +62,8 @@ export function semanticTargetFromSubPath(subPath: string): SemanticTarget | nul
 @Injectable({ providedIn: 'root' })
 export class ChubInterfaceService {
   private readonly chub = inject(ChubClient, { optional: true });
+  /** La jambe dont on lit le réglage ; absente, la façade sert la Jambe 1. */
+  readonly jambe?: Jambe;
   /** Identifiant entier positif (`M_interfaces.id`, >= 1) de l'interface active (nommage canonique Tome 10). */
   readonly interfaceId = signal<number | null>(null);
   /** Code texte canonique de l'interface active (tel que déclaré dans `APPLICATIONS`). */
@@ -109,7 +116,7 @@ export class ChubInterfaceService {
   async load(): Promise<ChubInterfaceState | null> {
     if (!this.chub) return null;
     try {
-      const data = await this.chub.lire<ChubInterfaceState>('CHUB.INTERFACE.RESOUDRE');
+      const data = await this.chub.lire<ChubInterfaceState>('CHUB.INTERFACE.RESOUDRE', undefined, undefined, { jambe: this.jambe });
       this.apply(data);
       return data;
     } catch {
@@ -118,7 +125,7 @@ export class ChubInterfaceService {
   }
 
   /** Déclaration d'application de l'interface active (repli sur le rôle `'standard'` si non chargée). */
-  activeApplication() {
+  activeApplication(): ApplicationDeclaration | null {
     const code = this.interfaceCode() ?? this.defaultInterfaceCode();
     return applicationOf(code) ?? APPLICATIONS.find((a) => a.role === 'standard') ?? APPLICATIONS[0] ?? null;
   }
@@ -156,5 +163,23 @@ export class ChubInterfaceService {
   async loadAndResolveSubPath(subPath: string, accueil?: string | null): Promise<ResolvedTarget> {
     await this.load();
     return this.resolveSubPath(subPath, accueil);
+  }
+}
+
+/**
+ * Le même service pour la Jambe 2 : même table, même réglage et même verrou, lus et tenus dans la base de la Jambe 2.
+ * Une réponse qui ne vient pas d'elle (site lancé sans façade, avec un seul serveur) est écartée : `loaded` reste faux.
+ */
+@Injectable({ providedIn: 'root' })
+export class Jambe2InterfaceService extends ChubInterfaceService {
+  override readonly jambe = 'jambe2';
+
+  override apply(data: Partial<ChubInterfaceState> | null | undefined): void {
+    super.apply(estDeLaJambe2(data?.default) ? data : null);
+  }
+
+  override activeApplication(): ApplicationDeclaration | null {
+    const code = this.interfaceCode();
+    return (estDeLaJambe2(code) ? applicationOf(code) : null) ?? APPLICATIONS_JAMBE_2[0] ?? null;
   }
 }

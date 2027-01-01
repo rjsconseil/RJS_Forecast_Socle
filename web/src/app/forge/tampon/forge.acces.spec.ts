@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import '../../platform/interfaces.gen';
 import { ChubClient } from '../../chub/chub-client.service';
 import type { Rjs2iamActionResult } from '../../suite-cadre';
 import { ForgeAcces } from './forge.acces';
@@ -230,13 +231,13 @@ describe('ForgeStore (zone tampon réactive et statuts 2IAM)', () => {
     expect(store.trouverApplication('inconnue')).toBeNull();
 
     // Navigation Classe A avec séquences numériques et non numériques
-    const nav1 = store.naviguer2iam('41', '40', '/forge/chub');
+    const nav1 = store.naviguer2iam('41', '40', 'forge-chub');
     expect(nav1.triggerSeq).toBe(41);
     expect(nav1.targetSeq).toBe(40);
     expect(store.statutDe('41')).toEqual(nav1);
     expect(router.navigateByUrl).toHaveBeenCalledWith('/forge/chub');
 
-    const nav2 = store.naviguer2iam('invalid-seq', '0', '/forge/autres');
+    const nav2 = store.naviguer2iam('invalid-seq', '0', 'forge-manuel');
     expect(nav2.triggerSeq).toBeNull();
     expect(nav2.targetSeq).toBeNull();
     expect(store.statutDe('invalid-seq')).toEqual(nav2);

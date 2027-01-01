@@ -1,233 +1,167 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteFactsComponent,
+  SuiteFieldComponent,
+  SuiteFilterComponent,
   SuiteKpiStripComponent,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteSubmitComponent,
   SuiteToolbarComponent,
+  suiteStateOptions,
+  type SuiteFact,
   type SuiteKpi,
-  type SuiteTone,
+  type SuitePartTone,
 } from '../../suite-cadre';
+import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
 
-/**
- * Vue 2.5 (V2) : Portail des Outils classé en 3 Familles officielles (`1_Maintenance`, `2_MCO`, `3_Supervision`)
- * + Applications Métier Forecast, connecté en direct à `docs/Documentation_Outils/manifeste-outils.json`
- * avec contrôle SHA-256 PDF ↔ source/*.md, tiroir Fiche Spécification et lancement direct de chaque outil.
- */
+/** La teinte de chaque famille d'outils, la même que dans la Suite Exploitation. */
+const TEINTES: Readonly<Record<ToolFamilyCode, SuitePartTone>> = {
+  maintenance: 'quotidien',
+  mco: 'cycles',
+  supervision: 'patrimoine',
+  metier: 'projets',
+  programme: 'projets',
+};
+
+/** Outil « Portail des Outils » : tous les outils par famille, avec leur fiche officielle et le lien pour les ouvrir. */
 @Component({
   selector: 'programme-portail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, SuiteKpiStripComponent, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent],
-  styleUrls: ['../programme-ui.scss'],
+  imports: [
+    RouterLink,
+    TextePipe,
+    SuiteBadgeComponent,
+    SuiteDrawerComponent,
+    SuiteFactsComponent,
+    SuiteFieldComponent,
+    SuiteFilterComponent,
+    SuiteKpiStripComponent,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteSubmitComponent,
+    SuiteToolbarComponent,
+  ],
   template: `
-    <section class="prg-phase" data-cockpit-phase="state">
-      <p class="prg-phase-tag">{{ 'libelle.programme.phase.etat' | texte }}</p>
-      <rjs-suite-kpi-strip [items]="kpis()" />
-    </section>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        <rjs-suite-kpi-strip [items]="kpis()" />
+      </rjs-suite-phase>
 
-    <section class="prg-phase" data-cockpit-phase="act">
-      <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreation()">
+            {{ 'libelle.programme.portail.enregistrer' | texte }}
+          </button>
+          <button type="button" class="suite-btn" [disabled]="store.actionEnCours()" (click)="store.synchroniserManifesteOutils()">
+            {{ 'libelle.programme.portail.synchroniser' | texte }}
+          </button>
+        </ng-container>
 
-      <rjs-suite-toolbar
-        [search]="recherche()"
-        [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte"
-        (searchChange)="recherche.set($event)"
-      >
-        <select toolbarFilters class="prg-select" [value]="filtreFamille()" (change)="filtreFamille.set(inputValue($event))">
-          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-          @for (opt of famillesFiltres; track opt) {
-            <option [value]="opt" [selected]="opt === filtreFamille()">{{ opt }}</option>
-          }
-        </select>
-        <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="store.synchroniserManifesteOutils()">
-          {{ 'libelle.programme.portail.synchroniser' | texte }}
-        </button>
-        <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
-          {{ 'libelle.programme.portail.enregistrer' | texte }}
-        </button>
-      </rjs-suite-toolbar>
+        <rjs-suite-toolbar [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte" [(search)]="recherche">
+          <rjs-suite-filter toolbarFilters [label]="'libelle.programme.col.categorie' | texte" [options]="familles" [(value)]="filtreFamille" />
+        </rjs-suite-toolbar>
 
-      @for (fam of famillesFiltrees(); track fam.id) {
-        <section class="prg-panel prg-panel-accent">
-          <header class="prg-panel-head">
-            <div>
-              <span class="prg-code">{{ fam.dossier }}</span>
-              <h2 class="prg-panel-title">{{ fam.libelle }}</h2>
-              <p class="prg-muted">{{ fam.description }}</p>
-            </div>
-            <rjs-suite-badge [label]="String(fam.outils.length)" [tone]="toneFamille(fam.id)" />
-          </header>
-
-          <div class="prg-grid-cards">
-            @for (tool of fam.outils; track tool.id) {
-              <article class="prg-card prg-card-famille" [attr.data-famille]="tool.familyCode ?? fam.id">
-                <div class="prg-panel-head">
-                  <span class="prg-code">{{ tool.code }}</span>
-                  <div class="prg-actions">
-                    <rjs-suite-badge [label]="tool.status" [tone]="toneStatut(tool.status)" />
-                    @if (tool.specShaStatus && tool.specShaStatus !== 'inconnu') {
-                      <rjs-suite-badge
-                        [label]="(tool.specShaStatus === 'synchronise' ? 'libelle.programme.portail.sha-sync' : 'libelle.programme.portail.sha-derive') | texte"
-                        [tone]="tool.specShaStatus === 'synchronise' ? 'ok' : 'warn'"
-                      />
-                    }
-                  </div>
-                </div>
-                <strong>{{ tool.title }}</strong>
-                <p class="prg-muted">{{ tool.description }}</p>
-                <dl class="prg-dl">
-                  <div>
-                    <dt>{{ 'libelle.programme.portail.moteur' | texte }}</dt>
-                    <dd>{{ tool.moteur }} · {{ tool.schemaName }}</dd>
-                  </div>
-                  <div>
-                    <dt>{{ 'libelle.programme.portail.protocole' | texte }}</dt>
-                    <dd>
-                      {{ tool.protocolVersion }} ·
-                      @if (tool.specPages) {
-                        {{ 'libelle.programme.portail.pages-info' | texte: { ver: tool.specVersion ?? tool.version, pages: tool.specPages } }}
-                      } @else {
-                        {{ tool.version }}
+        @for (famille of famillesFiltrees(); track famille.id) {
+          <rjs-suite-panel [title]="famille.libelle" accent>
+            <rjs-suite-badge panelActions [label]="'' + famille.outils.length" />
+            <p class="suite-muted">{{ famille.description }}</p>
+            <div class="suite-grid-cards">
+              @for (outil of famille.outils; track outil.id) {
+                <article class="suite-card" [attr.data-hue]="teintes[outil.familyCode ?? 'metier']">
+                  <div class="suite-panel-head">
+                    <span class="suite-code">{{ outil.code }}</span>
+                    <div class="suite-actions">
+                      <rjs-suite-state [of]="etats.outil" [value]="outil.status" />
+                      @if (outil.specShaStatus && outil.specShaStatus !== 'inconnu') {
+                        <rjs-suite-state [of]="etats.ficheOutil" [value]="outil.specShaStatus" />
                       }
-                    </dd>
+                    </div>
                   </div>
-                </dl>
-                <div class="prg-actions">
-                  @if (tool.status === 'operationnel' && tool.routePath) {
-                    <a class="prg-btn prg-btn-primary" [routerLink]="tool.routePath">
-                      {{ 'libelle.programme.portail.ouvrir' | texte }}
-                    </a>
-                  }
-                  <button type="button" class="prg-btn" (click)="specSelectionnee.set(tool)">
-                    {{ 'libelle.programme.portail.spec-bouton' | texte }}
-                  </button>
-                </div>
-              </article>
-            }
-          </div>
-        </section>
-      } @empty {
-        <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
-      }
-    </section>
+                  <strong>{{ outil.title }}</strong>
+                  <p class="suite-muted">{{ outil.description }}</p>
+                  <rjs-suite-facts [items]="outil.reperes" />
+                  <div class="suite-actions">
+                    @if (outil.status === 'operationnel' && outil.routePath) {
+                      <a class="suite-btn suite-btn-primary" [routerLink]="outil.routePath">
+                        {{ 'libelle.programme.portail.ouvrir' | texte }}
+                      </a>
+                    }
+                    <button type="button" class="suite-btn" (click)="fiche.set(outil)">
+                      {{ 'libelle.programme.portail.spec-bouton' | texte }}
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          </rjs-suite-panel>
+        } @empty {
+          <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+        }
+      </rjs-suite-phase>
 
-    <!-- Tiroir Fiche Spécification technique de l'outil (PDF + source/*.md + CHUB) -->
-    <rjs-suite-drawer
-      [open]="specSelectionnee() !== null"
-      [title]="specSelectionnee()?.title ?? ''"
-      [subtitle]="specSelectionnee()?.code ?? ''"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="specSelectionnee.set(null)"
-    >
-      @if (specSelectionnee(); as sp) {
-        <div class="prg-form">
-          <div class="prg-actions">
-            <rjs-suite-badge [label]="sp.familyCode ?? sp.categorie" [tone]="toneFamille(sp.familyCode ?? sp.categorie)" />
-            <rjs-suite-badge [label]="sp.status" [tone]="toneStatut(sp.status)" />
-            @if (sp.specShaStatus) {
-              <rjs-suite-badge [label]="sp.specShaStatus" [tone]="sp.specShaStatus === 'synchronise' ? 'ok' : 'warn'" />
+      <rjs-suite-drawer [open]="fiche() !== null" [title]="fiche()?.title ?? ''" [subtitle]="fiche()?.code ?? ''" (closed)="fiche.set(null)">
+        @if (fiche(); as outil) {
+          <div class="suite-actions">
+            <rjs-suite-state [of]="etats.familleOutil" [value]="outil.familyCode" />
+            <rjs-suite-state [of]="etats.outil" [value]="outil.status" />
+            @if (outil.specShaStatus) {
+              <rjs-suite-state [of]="etats.ficheOutil" [value]="outil.specShaStatus" />
             }
           </div>
-          <p class="prg-muted">{{ sp.description }}</p>
-          <dl class="prg-dl">
-            <div>
-              <dt>{{ 'libelle.programme.portail.moteur' | texte }}</dt>
-              <dd>{{ sp.moteur }} · {{ sp.schemaName }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'libelle.programme.portail.chub' | texte }}</dt>
-              <dd>{{ sp.chubPrefix || sp.capabilities.join(', ') }}</dd>
-            </div>
-            @if (sp.specFolder) {
-              <div>
-                <dt>{{ 'libelle.programme.portail.spec-dossier' | texte }}</dt>
-                <dd><span class="prg-code">{{ sp.specFolder }}</span></dd>
-              </div>
+          <p class="suite-muted">{{ outil.description }}</p>
+          <rjs-suite-facts [items]="specification()" />
+        }
+        <ng-container drawerActions>
+          @if (fiche(); as outil) {
+            @if (outil.status === 'operationnel' && outil.routePath) {
+              <a class="suite-btn suite-btn-primary" [routerLink]="outil.routePath">{{ 'libelle.programme.portail.ouvrir' | texte }}</a>
             }
-            @if (sp.specPdfPath) {
-              <div>
-                <dt>{{ 'libelle.programme.portail.spec-pdf' | texte }}</dt>
-                <dd><span class="prg-code">{{ sp.specPdfPath }}</span></dd>
-              </div>
-            }
-            @if (sp.specSourcePath) {
-              <div>
-                <dt>{{ 'libelle.programme.portail.spec-source' | texte }}</dt>
-                <dd><span class="prg-code">{{ sp.specSourcePath }}</span></dd>
-              </div>
-            }
-          </dl>
-          @if (sp.status === 'operationnel' && sp.routePath) {
-            <a class="prg-btn prg-btn-primary" [routerLink]="sp.routePath" (click)="specSelectionnee.set(null)">
-              {{ 'libelle.programme.portail.ouvrir' | texte }}
-            </a>
           }
-        </div>
-      }
-    </rjs-suite-drawer>
+        </ng-container>
+      </rjs-suite-drawer>
 
-    <!-- Tiroir 2.5.1 : Référencer un nouvel outil autonome dans le registre Operations.EP_OUT_tools -->
-    <rjs-suite-drawer
-      [open]="creationOuverte()"
-      [title]="'libelle.programme.portail.enregistrer' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="creationOuverte.set(false)"
-    >
-      <div class="prg-form">
-        <div class="prg-field">
-          <label class="prg-field-label" for="tol-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-          <input id="tol-code" class="prg-input" [value]="newCode()" (input)="newCode.set(inputValue($event))" />
+      <rjs-suite-drawer
+        [open]="creationOuverte()"
+        [title]="'libelle.programme.portail.enregistrer' | texte"
+        [error]="store.erreur()"
+        (closed)="creationOuverte.set(false)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="tol-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="newCode" />
+          <rjs-suite-field name="tol-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="newTitre" />
+          <rjs-suite-field name="tol-fam" [label]="'libelle.programme.col.categorie' | texte" [options]="familles" [(value)]="newFamily" />
+          <rjs-suite-field name="tol-route" [label]="'libelle.programme.champ.route' | texte" [(value)]="newRoute" />
+          <rjs-suite-field name="tol-desc" kind="longtext" [label]="'libelle.programme.champ.description' | texte" [(value)]="newDesc" />
         </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="tol-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-          <input id="tol-title" class="prg-input" [value]="newTitre()" (input)="newTitre.set(inputValue($event))" />
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="tol-fam">{{ 'libelle.programme.col.categorie' | texte }}</label>
-          <select id="tol-fam" class="prg-select" [value]="newFamily()" (change)="newFamily.set(inputValue($event))">
-            @for (opt of famillesFiltres; track opt) {
-              <option [value]="opt" [selected]="opt === newFamily()">{{ opt }}</option>
-            }
-          </select>
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="tol-route">{{ 'libelle.programme.champ.route' | texte }}</label>
-          <input id="tol-route" class="prg-input" [value]="newRoute()" (input)="newRoute.set(inputValue($event))" />
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="tol-desc">{{ 'libelle.programme.champ.description' | texte }}</label>
-          <textarea id="tol-desc" class="prg-textarea" [value]="newDesc()" (input)="newDesc.set(inputValue($event))"></textarea>
-        </div>
-        <div class="prg-actions">
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!newCode().trim() || !newTitre().trim() || !newRoute().trim()" (click)="creerOutil()">
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="prg-btn" (click)="creationOuverte.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit drawerActions [disabled]="!newCode().trim() || !newTitre().trim() || !newRoute().trim()" (save)="creerOutil()" (cancelled)="creationOuverte.set(false)" />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ProgrammePortailPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
-  protected readonly inputValue = inputValue;
-  protected readonly String = String;
-  protected readonly famillesFiltres = ['maintenance', 'mco', 'supervision', 'metier'] as const;
+  protected readonly etats = PROGRAMME_ETATS;
+  protected readonly teintes = TEINTES;
+  /** Le portail range ses propres outils avec les applications métier : « programme » n'y est pas un rayon. */
+  protected readonly familles = suiteStateOptions(PROGRAMME_ETATS.familleOutil).filter(({ value }) => value !== 'programme');
 
   protected readonly recherche = signal('');
-  protected readonly filtreFamille = signal('');
-  protected readonly specSelectionnee = signal<ToolEntryRow | null>(null);
+  protected readonly filtreFamille = signal<ToolFamilyCode | ''>('');
+  protected readonly fiche = signal<ToolEntryRow | null>(null);
   protected readonly creationOuverte = signal(false);
 
   protected readonly newCode = signal('');
   protected readonly newTitre = signal('');
-  protected readonly newFamily = signal('maintenance');
+  protected readonly newFamily = signal<ToolFamilyCode>('maintenance');
   protected readonly newRoute = signal('');
   protected readonly newDesc = signal('');
 
@@ -260,28 +194,28 @@ export class ProgrammePortailPage implements OnInit {
       .filter((g) => !famFilter || g.id === famFilter)
       .map((g) => ({
         ...g,
-        outils: g.outils.filter(
-          (t) => !q || `${t.code} ${t.title} ${t.description} ${t.schemaName} ${t.chubPrefix ?? ''}`.toLowerCase().includes(q),
-        ),
+        outils: g.outils
+          .filter((t) => !q || `${t.code} ${t.title} ${t.description} ${t.schemaName} ${t.chubPrefix ?? ''}`.toLowerCase().includes(q))
+          .map((t) => ({ ...t, reperes: reperesDe(t) })),
       }))
       .filter((g) => g.outils.length > 0);
   });
 
+  /** Où trouver la fiche officielle de l'outil, et par quelles demandes on lui parle. */
+  protected readonly specification = computed<SuiteFact[]>(() => {
+    const outil = this.fiche();
+    if (!outil) return [];
+    return [
+      ...reperesDe(outil),
+      { label: texteDuSite('libelle.programme.portail.chub'), value: outil.chubPrefix || outil.capabilities.join(', ') },
+      { label: texteDuSite('libelle.programme.portail.spec-dossier'), value: outil.specFolder },
+      { label: texteDuSite('libelle.programme.portail.spec-pdf'), value: outil.specPdfPath },
+      { label: texteDuSite('libelle.programme.portail.spec-source'), value: outil.specSourcePath },
+    ];
+  });
+
   ngOnInit(): void {
     void this.store.chargerOutils();
-  }
-
-  protected toneFamille(id: string): SuiteTone {
-    if (id === 'maintenance') return 'ok';
-    if (id === 'mco') return 'warn';
-    if (id === 'supervision') return 'info';
-    return 'accent';
-  }
-
-  protected toneStatut(st: ToolEntryRow['status']): SuiteTone {
-    if (st === 'operationnel') return 'ok';
-    if (st === 'en_cours') return 'info';
-    return 'neutral';
   }
 
   protected ouvrirCreation(): void {
@@ -298,7 +232,7 @@ export class ProgrammePortailPage implements OnInit {
       code: this.newCode().trim(),
       title: this.newTitre().trim(),
       categorie: this.newFamily() === 'metier' ? 'metier' : 'exploitation',
-      familyCode: this.newFamily() as ToolFamilyCode,
+      familyCode: this.newFamily(),
       moteur: 'exploitation',
       schemaName: 'Operations',
       routePath: this.newRoute().trim(),
@@ -310,4 +244,15 @@ export class ProgrammePortailPage implements OnInit {
     });
     if (ok) this.creationOuverte.set(false);
   }
+}
+
+/** Ce qui situe un outil : le moteur qui le porte, la version de son protocole et celle de sa fiche. */
+function reperesDe(outil: ToolEntryRow): SuiteFact[] {
+  const version = outil.specPages
+    ? texteDuSite('libelle.programme.portail.pages-info', { ver: outil.specVersion ?? outil.version, pages: outil.specPages })
+    : outil.version;
+  return [
+    { label: texteDuSite('libelle.programme.portail.moteur'), value: `${outil.moteur} · ${outil.schemaName}` },
+    { label: texteDuSite('libelle.programme.portail.protocole'), value: `${outil.protocolVersion} · ${version}` },
+  ];
 }

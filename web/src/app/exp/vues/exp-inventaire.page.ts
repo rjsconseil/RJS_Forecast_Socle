@@ -1,48 +1,36 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { PercentPipe } from '../../core/format';
+import { RouterLink } from '@angular/router';
+import { PercentPipe, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
+  SuiteFilterComponent,
   SuiteKpiStripComponent,
+  SuiteLinkPipe,
+  SuiteOpenDirective,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteSubmitComponent,
   SuiteToolbarComponent,
+  suiteState,
+  suiteStateOptions,
   type SuiteKpi,
-  type SuiteTone,
 } from '../../suite-cadre';
+import { EXP_ETATS } from '../exp.etats';
 import { ExpStore } from '../tampon/exp.store';
 import type {
   ExpEnvironment,
   ExpInstallMode,
   ExpInstanceRow,
   ExpInstanceStatus,
-  ExpTopologieSchemaRow,
 } from '../tampon/exp.types';
-
-const OPTIONS_ENV: readonly { value: '' | ExpEnvironment; key: string }[] = [
-  { value: '', key: 'libelle.exp.inv.tous-envs' },
-  { value: 'local', key: 'libelle.exp.inv.env-local' },
-  { value: 'staging', key: 'libelle.exp.inv.env-staging' },
-  { value: 'prod', key: 'libelle.exp.inv.env-prod' },
-];
-
-const OPTIONS_ENV_FORM: readonly { value: ExpEnvironment; key: string }[] = [
-  { value: 'local', key: 'libelle.exp.inv.env-local' },
-  { value: 'staging', key: 'libelle.exp.inv.env-staging' },
-  { value: 'prod', key: 'libelle.exp.inv.env-prod' },
-];
 
 const OPTIONS_MODE: readonly ExpInstallMode[] = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6'];
 
-const OPTIONS_STATUT: readonly { value: ExpInstanceStatus; key: string }[] = [
-  { value: 'actif', key: 'libelle.exp.inv.statut-actif' },
-  { value: 'maintenance', key: 'libelle.exp.inv.statut-maintenance' },
-  { value: 'hors_ligne', key: 'libelle.exp.inv.statut-hors-ligne' },
-  { value: 'archive', key: 'libelle.exp.inv.statut-archive' },
-];
-
-/** Vue `/exploitation` (OUT-MNT-01 & OUT-MNT-03) : synthèse SQL de santé, topologie 4 schémas & parc instances. */
+/** Outil « Inventaire & Santé » : la santé de l'instance choisie, les schémas de la base et le parc des instances. */
 @Component({
   selector: 'exp-inventaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,434 +38,321 @@ const OPTIONS_STATUT: readonly { value: ExpInstanceStatus; key: string }[] = [
     RouterLink,
     PercentPipe,
     TextePipe,
-    SuiteKpiStripComponent,
-    SuiteToolbarComponent,
     SuiteBadgeComponent,
     SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteFilterComponent,
+    SuiteKpiStripComponent,
+    SuiteLinkPipe,
+    SuiteOpenDirective,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteSubmitComponent,
+    SuiteToolbarComponent,
   ],
-  styleUrls: ['../exp-ui.scss'],
   template: `
-    <section class="exp-phase" aria-labelledby="exp-inv-phase-1">
-      <p id="exp-inv-phase-1" class="exp-phase-tag">{{ 'libelle.exp.v2.mnt.phase-etat' | texte }}</p>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        @if (store.syntheseCourante()) {
+          <rjs-suite-kpi-strip [items]="kpis()" />
+        }
 
-      @if (store.syntheseCourante()) {
-        <rjs-suite-kpi-strip [items]="kpis()" (selectKpi)="onKpiClick($event)" />
-      }
+        <rjs-suite-panel [title]="'libelle.exp.v2.mnt.topo-titre' | texte" accent>
+          <ng-container panelActions>
+            <a class="suite-btn" [routerLink]="'admin' | suiteLink">{{ 'libelle.exp.v2.mnt.lien-admin' | texte }}</a>
+            <a class="suite-btn" [routerLink]="'reglages' | suiteLink">{{ 'libelle.exp.v2.mnt.lien-reglages' | texte }}</a>
+            <a class="suite-btn" [routerLink]="'programme-portail' | suiteLink">{{ 'libelle.exp.v2.mnt.lien-portail' | texte }}</a>
+          </ng-container>
 
-      <section class="exp-panel exp-panel-accent" aria-labelledby="exp-topo-heading">
-        <header class="exp-panel-head">
-          <h2 id="exp-topo-heading" class="exp-panel-title">{{ 'libelle.exp.v2.mnt.topo-titre' | texte }}</h2>
-          <div class="exp-actions">
-            @if (store.topologie(); as topo) {
-              @for (lien of topo.liensAdmin; track lien.code) {
-                <a class="exp-btn" [routerLink]="lien.route">{{ libelleLienAdmin(lien.code, lien.label) }}</a>
-              }
-            } @else {
-              <a class="exp-btn" routerLink="/admin">{{ 'libelle.exp.v2.mnt.lien-admin' | texte }}</a>
-              <a class="exp-btn" routerLink="/reglages">{{ 'libelle.exp.v2.mnt.lien-reglages' | texte }}</a>
-              <a class="exp-btn" routerLink="/programme/portail">{{ 'libelle.exp.v2.mnt.lien-portail' | texte }}</a>
-            }
-          </div>
-        </header>
+          @if (store.topologie(); as topo) {
+            <div class="suite-actions">
+              <rjs-suite-badge [label]="topo.pgVersion" tone="info" />
+              <rjs-suite-badge [label]="topo.nodeVersion" tone="neutral" />
+              <rjs-suite-badge
+                [label]="libelleMoteur('principal', topo.moteurPrincipalOk)"
+                [tone]="topo.moteurPrincipalOk ? 'ok' : 'danger'"
+              />
+              <rjs-suite-badge
+                [label]="libelleMoteur('exploitation', topo.moteurExploitationOk)"
+                [tone]="topo.moteurExploitationOk ? 'ok' : 'danger'"
+              />
+              <rjs-suite-badge
+                [label]="topo.sbomPresent ? ('libelle.exp.v2.mnt.topo-sbom-ok' | texte) : ('libelle.exp.v2.mnt.topo-sbom-absent' | texte)"
+                [tone]="topo.sbomPresent ? 'ok' : 'warn'"
+              />
+              <code class="suite-code">{{ topo.sbomPath }}</code>
+            </div>
 
-        @if (store.topologie(); as topo) {
-          <div class="exp-actions">
-            <rjs-suite-badge [label]="topo.pgVersion" tone="info" />
-            <rjs-suite-badge [label]="topo.nodeVersion" tone="neutral" />
-            <rjs-suite-badge
-              [label]="libelleMoteur('principal', topo.moteurPrincipalOk)"
-              [tone]="topo.moteurPrincipalOk ? 'ok' : 'danger'"
-            />
-            <rjs-suite-badge
-              [label]="libelleMoteur('exploitation', topo.moteurExploitationOk)"
-              [tone]="topo.moteurExploitationOk ? 'ok' : 'danger'"
-            />
-            <rjs-suite-badge
-              [label]="topo.sbomPresent ? ('libelle.exp.v2.mnt.topo-sbom-ok' | texte) : ('libelle.exp.v2.mnt.topo-sbom-absent' | texte)"
-              [tone]="topo.sbomPresent ? 'ok' : 'warn'"
-            />
-            <code class="exp-code">{{ topo.sbomPath }}</code>
-          </div>
-
-          <div class="exp-stat-grid">
-            @for (sc of topo.schemas; track sc.nom) {
-              <div class="exp-stat-box">
-                <div class="exp-panel-head">
-                  <span class="exp-code">{{ sc.nom }}</span>
-                  <rjs-suite-badge [label]="libelleStatutSchema(sc.status)" [tone]="toneStatutSchema(sc.status)" />
+            <div class="suite-facts">
+              @for (sc of topo.schemas; track sc.nom) {
+                <div class="suite-fact">
+                  <span class="suite-code">{{ sc.nom }}</span>
+                  <div><rjs-suite-state [of]="etats.schema" [value]="sc.status" /></div>
+                  <strong class="suite-field-label">{{ sc.moteur }}</strong>
+                  <span class="suite-muted">{{ sc.role }}</span>
+                  <span class="suite-muted">{{ 'libelle.exp.v2.mnt.topo-tables' | texte: { nombre: sc.tablesCount } }}</span>
                 </div>
-                <strong class="exp-field-label">{{ sc.moteur }}</strong>
-                <span class="exp-muted">{{ sc.role }}</span>
-                <span class="exp-muted">{{ 'libelle.exp.v2.mnt.topo-tables' | texte: { nombre: sc.tablesCount } }}</span>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="exp-muted">{{ 'libelle.exp.v2.mnt.topo-chargement' | texte }}</p>
-        }
-      </section>
-    </section>
-
-    <section class="exp-phase" aria-labelledby="exp-inv-phase-2">
-      <p id="exp-inv-phase-2" class="exp-phase-tag">{{ 'libelle.exp.v2.mnt.phase-agir' | texte }}</p>
-
-      <rjs-suite-toolbar
-        [search]="recherche()"
-        [searchPlaceholder]="'libelle.exp.inv.recherche' | texte"
-        (searchChange)="recherche.set($event)"
-      >
-        <select
-          toolbarFilters
-          class="exp-select"
-          [value]="filtreEnv()"
-          [attr.aria-label]="'libelle.exp.inv.filtre-env' | texte"
-          (change)="filtreEnv.set(inputValue($event))"
-        >
-          @for (opt of optionsEnv; track opt.value) {
-            <option [value]="opt.value" [selected]="opt.value === filtreEnv()">{{ opt.key | texte }}</option>
+              }
+            </div>
+          } @else {
+            <p class="suite-muted">{{ 'libelle.exp.v2.mnt.topo-chargement' | texte }}</p>
           }
-        </select>
+        </rjs-suite-panel>
+      </rjs-suite-phase>
 
-        <button
-          toolbarActions
-          type="button"
-          class="exp-btn"
-          [disabled]="store.actionEnCours() || !store.instanceId()"
-          (click)="store.executerControleLocal()"
+      <rjs-suite-phase step="agir">
+        <rjs-suite-toolbar
+          [searchPlaceholder]="'libelle.exp.inv.recherche' | texte"
+          [(search)]="recherche"
         >
-          {{ 'libelle.exp.inst.executer-local' | texte }}
-        </button>
-        <button
-          toolbarActions
-          type="button"
-          class="exp-btn"
-          [disabled]="store.actionEnCours() || !store.instanceId()"
-          (click)="store.synchroniserNuits()"
-        >
-          {{ 'libelle.exp.mco.sync-nuits' | texte }}
-        </button>
-        <button
-          toolbarActions
-          type="button"
-          class="exp-btn exp-btn-primary"
-          (click)="ouvrirCreation()"
-        >
-          {{ 'libelle.exp.inv.creer-btn' | texte }}
-        </button>
-      </rjs-suite-toolbar>
+          <rjs-suite-filter toolbarFilters [label]="'libelle.exp.inv.filtre-env' | texte" [options]="optionsEnv" [(value)]="filtreEnv" />
 
-      <section class="exp-panel" aria-labelledby="exp-inv-heading">
-        <header class="exp-panel-head">
-          <h2 id="exp-inv-heading" class="exp-panel-title">{{ 'libelle.exp.inv.titre' | texte }}</h2>
-        </header>
-
-        @if (instancesFiltrees().length === 0) {
-          <p class="exp-muted">{{ 'libelle.exp.aucune-instance' | texte }}</p>
-        } @else {
-          <div class="exp-table-wrap">
-            <table class="exp-table">
-              <thead>
-                <tr>
-                  <th>{{ 'libelle.exp.inv.col-code' | texte }}</th>
-                  <th>{{ 'libelle.commun.libelle' | texte }}</th>
-                  <th>{{ 'libelle.exp.inv.col-env' | texte }}</th>
-                  <th>{{ 'libelle.exp.inv.col-mode' | texte }}</th>
-                  <th>{{ 'libelle.exp.inv.col-versions' | texte }}</th>
-                  <th>{{ 'libelle.exp.inv.col-sante' | texte }}</th>
-                  <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (inst of instancesFiltrees(); track inst.id) {
-                  <tr
-                    class="exp-row-click"
-                    tabindex="0"
-                    (click)="ouvrirFicheInstance(inst)"
-                    (keydown.enter)="ouvrirFicheInstance(inst)"
-                  >
-                    <td>
-                      <span class="exp-code">{{ inst.code }}</span>
-                    </td>
-                    <td>
-                      <strong>{{ inst.label }}</strong>
-                      @if (inst.baseUrl) {
-                        <div class="exp-muted">{{ inst.baseUrl }}</div>
-                      }
-                    </td>
-                    <td><rjs-suite-badge [label]="inst.environment" tone="info" /></td>
-                    <td><rjs-suite-badge [label]="inst.installMode" tone="neutral" /></td>
-                    <td><span class="exp-code">{{ 'libelle.exp.inv.versions-val' | texte: { pg: inst.pgVersion, app: inst.appVersion } }}</span></td>
-                    <td>
-                      @if (inst.synthese; as s) {
-                        <rjs-suite-badge [label]="s.scoreSante + '/100'" [tone]="toneSante(s.niveauSante)" />
-                      } @else {
-                        <rjs-suite-badge [label]="inst.status" tone="neutral" />
-                      }
-                    </td>
-                    <td>
-                      <div class="exp-actions">
-                        @if (inst.id === store.instanceId()) {
-                          <rjs-suite-badge [label]="'libelle.exp.inv.active' | texte" tone="ok" />
-                        } @else {
-                          <button
-                            type="button"
-                            class="exp-btn"
-                            (click)="$event.stopPropagation(); store.selectionnerInstance(inst.id)"
-                          >
-                            {{ 'libelle.exp.inv.selectionner' | texte }}
-                          </button>
-                        }
-                        <button
-                          type="button"
-                          class="exp-btn"
-                          (click)="$event.stopPropagation(); ouvrirEdition(inst)"
-                        >
-                          {{ 'libelle.commun.modifier' | texte }}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
-    </section>
-
-    <rjs-suite-drawer
-      [open]="ficheInstance() !== null"
-      [title]="'libelle.exp.v2.mnt.fiche-titre' | texte"
-      [subtitle]="ficheInstance()?.code ?? ''"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="ficheInstanceId.set(null)"
-    >
-      @if (ficheInstance(); as inst) {
-        <div class="exp-form">
-          <div class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-identite' | texte }}</span>
-            <div class="exp-actions">
-              <rjs-suite-badge [label]="inst.environment" tone="info" />
-              <rjs-suite-badge [label]="inst.installMode" tone="neutral" />
-              <rjs-suite-badge [label]="inst.status" [tone]="inst.status === 'actif' ? 'ok' : 'warn'" />
-              @if (inst.synthese; as s) {
-                <rjs-suite-badge [label]="s.scoreSante + '/100'" [tone]="toneSante(s.niveauSante)" />
-              }
-            </div>
-            <div class="exp-muted">
-              <span class="exp-code">{{ 'libelle.exp.inv.versions-val' | texte: { pg: inst.pgVersion, app: inst.appVersion } }}</span>
-              · {{ 'libelle.exp.v2.mnt.fiche-node' | texte }}
-              <code class="exp-code">{{ inst.nodeVersion }}</code>
-            </div>
-          </div>
-
-          <div class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-resume-ops' | texte }}</span>
-            <div class="exp-stat-grid">
-              <div class="exp-stat-box">
-                <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-manifeste' | texte }}</span>
-                @if (dernierManifesteFiche(); as man) {
-                  <span class="exp-code">{{ man.versionLabel }}</span>
-                  <rjs-suite-badge
-                    [label]="man.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
-                    [tone]="man.validationOk ? 'ok' : 'danger'"
-                  />
-                } @else {
-                  <span class="exp-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
-                }
-              </div>
-
-              <div class="exp-stat-box">
-                <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-deploiement' | texte }}</span>
-                @if (dernierDeploiementFiche(); as dep) {
-                  <span class="exp-code">{{ dep.targetRef }}</span>
-                  <rjs-suite-badge [label]="dep.status" [tone]="dep.status === 'reussi' ? 'ok' : dep.status === 'echec' ? 'danger' : 'warn'" />
-                } @else {
-                  <span class="exp-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
-                }
-              </div>
-
-              <div class="exp-stat-box">
-                <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-nuit' | texte }}</span>
-                @if (derniereNuitFiche(); as nuit) {
-                  <span class="exp-code">{{ nuit.ranAt ?? '—' }}</span>
-                  <rjs-suite-badge [label]="nuit.nightState" [tone]="nuit.nightState === 'ok' ? 'ok' : nuit.nightState === 'anomalies' ? 'warn' : 'danger'" />
-                } @else {
-                  <span class="exp-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
-                }
-              </div>
-
-              <div class="exp-stat-box">
-                <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-slo' | texte }}</span>
-                @if (sloFiche(); as slo) {
-                  <span class="exp-stat-value">{{ slo.disponibilite30jPct | pct }}</span>
-                  <rjs-suite-badge [label]="slo.etatSlo" [tone]="slo.etatSlo === 'ok' ? 'ok' : slo.etatSlo === 'warning' ? 'warn' : 'danger'" />
-                } @else {
-                  <span class="exp-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-raccourcis' | texte }}</span>
-            <div class="exp-actions">
-              <button type="button" class="exp-btn" (click)="naviguerDepuisFiche('/exploitation/installation')">
-                {{ 'libelle.exp.v2.mnt.fiche-aller-install' | texte }}
-              </button>
-              <button type="button" class="exp-btn" (click)="naviguerDepuisFiche('/exploitation/mco')">
-                {{ 'libelle.exp.v2.mnt.fiche-aller-mco' | texte }}
-              </button>
-              <button type="button" class="exp-btn" (click)="naviguerDepuisFiche('/exploitation/supervision')">
-                {{ 'libelle.exp.v2.mnt.fiche-aller-sup' | texte }}
-              </button>
-            </div>
-          </div>
-
-          <div class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.fiche-edition-titre' | texte }}</span>
-          </div>
-
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.commun.libelle' | texte }}</span>
-            <input id="exp-fiche-label" class="exp-input" [value]="ficheLabel()" (input)="ficheLabel.set(inputValue($event))" />
-          </label>
-
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.commun.statut' | texte }}</span>
-            <select id="exp-fiche-status" class="exp-select" [value]="ficheStatus()" (change)="ficheStatus.set(inputValue($event))">
-              @for (st of optionsStatut; track st.value) {
-                <option [value]="st.value" [selected]="st.value === ficheStatus()">{{ st.key | texte }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.inv.champ-url' | texte }}</span>
-            <input id="exp-fiche-url" class="exp-input" [value]="ficheUrl()" (input)="ficheUrl.set(inputValue($event))" />
-          </label>
-
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.inv.champ-notes' | texte }}</span>
-            <textarea id="exp-fiche-notes" class="exp-textarea" [value]="ficheNotes()" (input)="ficheNotes.set(inputValue($event))"></textarea>
-          </label>
-
-          <div class="exp-actions">
-            <button
-              type="button"
-              class="exp-btn exp-btn-primary"
-              [disabled]="store.actionEnCours() || !ficheLabel().trim()"
-              (click)="enregistrerFicheInstance()"
-            >
-              {{ 'libelle.commun.enregistrer' | texte }}
-            </button>
-            <button type="button" class="exp-btn" (click)="ficheInstanceId.set(null)">
-              {{ 'libelle.commun.fermer' | texte }}
-            </button>
-          </div>
-        </div>
-      }
-    </rjs-suite-drawer>
-
-    <rjs-suite-drawer
-      [open]="tiroirOuvert()"
-      [title]="editionId() ? ('libelle.exp.inv.modifier-titre' | texte) : ('libelle.exp.inv.creer-btn' | texte)"
-      [subtitle]="formCode()"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirOuvert.set(false)"
-    >
-      <div class="exp-form">
-        @if (!editionId()) {
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.inv.champ-code' | texte }}</span>
-            <input id="exp-inst-code" class="exp-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </label>
-        }
-
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.commun.libelle' | texte }}</span>
-          <input id="exp-inst-label" class="exp-input" [value]="formLabel()" (input)="formLabel.set(inputValue($event))" />
-        </label>
-
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inv.col-env' | texte }}</span>
-          <select id="exp-inst-env" class="exp-select" [value]="formEnv()" (change)="formEnv.set(inputValue($event))">
-            @for (opt of optionsEnvForm; track opt.value) {
-              <option [value]="opt.value" [selected]="opt.value === formEnv()">{{ opt.key | texte }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inv.col-mode' | texte }}</span>
-          <select id="exp-inst-mode" class="exp-select" [value]="formMode()" (change)="formMode.set(inputValue($event))">
-            @for (m of optionsMode; track m) {
-              <option [value]="m" [selected]="m === formMode()">{{ m }}</option>
-            }
-          </select>
-        </label>
-
-        @if (editionId()) {
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.commun.statut' | texte }}</span>
-            <select id="exp-inst-status" class="exp-select" [value]="formStatus()" (change)="formStatus.set(inputValue($event))">
-              @for (st of optionsStatut; track st.value) {
-                <option [value]="st.value" [selected]="st.value === formStatus()">{{ st.key | texte }}</option>
-              }
-            </select>
-          </label>
-        }
-
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inv.champ-url' | texte }}</span>
-          <input id="exp-inst-url" class="exp-input" [value]="formUrl()" (input)="formUrl.set(inputValue($event))" />
-        </label>
-
-        <div class="exp-grid-2">
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.inv.champ-pg' | texte }}</span>
-            <input id="exp-inst-pg" class="exp-input" [value]="formPg()" (input)="formPg.set(inputValue($event))" />
-          </label>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.inv.champ-app' | texte }}</span>
-            <input id="exp-inst-app" class="exp-input" [value]="formApp()" (input)="formApp.set(inputValue($event))" />
-          </label>
-        </div>
-
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inv.champ-notes' | texte }}</span>
-          <textarea id="exp-inst-notes" class="exp-textarea" [value]="formNotes()" (input)="formNotes.set(inputValue($event))"></textarea>
-        </label>
-
-        <div class="exp-actions">
           <button
+            toolbarActions
             type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours() || !formLabel().trim() || (!editionId() && !formCode().trim())"
-            (click)="soumettreInstance()"
+            class="suite-btn"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="store.executerControleLocal()"
           >
-            {{ 'libelle.commun.enregistrer' | texte }}
+            {{ 'libelle.exp.inst.executer-local' | texte }}
           </button>
-          <button type="button" class="exp-btn" (click)="tiroirOuvert.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
+          <button
+            toolbarActions
+            type="button"
+            class="suite-btn"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="store.synchroniserNuits()"
+          >
+            {{ 'libelle.exp.mco.sync-nuits' | texte }}
           </button>
+          <button
+            toolbarActions
+            type="button"
+            class="suite-btn suite-btn-primary"
+            (click)="ouvrirCreation()"
+          >
+            {{ 'libelle.exp.inv.creer-btn' | texte }}
+          </button>
+        </rjs-suite-toolbar>
+
+        <rjs-suite-panel [title]="'libelle.exp.inv.titre' | texte">
+          @if (instancesFiltrees().length === 0) {
+            <p class="suite-muted">{{ 'libelle.exp.aucune-instance' | texte }}</p>
+          } @else {
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.exp.inv.col-code' | texte }}</th>
+                    <th>{{ 'libelle.commun.libelle' | texte }}</th>
+                    <th>{{ 'libelle.exp.inv.col-env' | texte }}</th>
+                    <th>{{ 'libelle.exp.inv.col-mode' | texte }}</th>
+                    <th>{{ 'libelle.exp.inv.col-versions' | texte }}</th>
+                    <th>{{ 'libelle.exp.inv.col-sante' | texte }}</th>
+                    <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (inst of instancesFiltrees(); track inst.id) {
+                    <tr (suiteOpen)="ouvrirFicheInstance(inst)">
+                      <td>
+                        <span class="suite-code">{{ inst.code }}</span>
+                      </td>
+                      <td>
+                        <strong>{{ inst.label }}</strong>
+                        @if (inst.baseUrl) {
+                          <div class="suite-muted">{{ inst.baseUrl }}</div>
+                        }
+                      </td>
+                      <td><rjs-suite-state [of]="etats.environnement" [value]="inst.environment" /></td>
+                      <td><rjs-suite-badge [label]="inst.installMode" tone="neutral" /></td>
+                      <td><span class="suite-code">{{ 'libelle.exp.inv.versions-val' | texte: { pg: inst.pgVersion, app: inst.appVersion } }}</span></td>
+                      <td>
+                        @if (inst.synthese; as s) {
+                          <rjs-suite-state [of]="etats.sante" [value]="s.niveauSante" [label]="s.scoreSante + '/100'" />
+                        } @else {
+                          <rjs-suite-state [of]="etats.instance" [value]="inst.status" />
+                        }
+                      </td>
+                      <td>
+                        <div class="suite-actions">
+                          @if (inst.id === store.instanceId()) {
+                            <rjs-suite-badge [label]="'libelle.exp.inv.active' | texte" tone="ok" />
+                          } @else {
+                            <button type="button" class="suite-btn" (click)="store.selectionnerInstance(inst.id)">
+                              {{ 'libelle.exp.inv.selectionner' | texte }}
+                            </button>
+                          }
+                          <button type="button" class="suite-btn" (click)="ouvrirEdition(inst)">
+                            {{ 'libelle.commun.modifier' | texte }}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </rjs-suite-panel>
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="ficheInstance() !== null"
+        [title]="'libelle.exp.v2.mnt.fiche-titre' | texte"
+        [subtitle]="ficheInstance()?.code ?? ''"
+        [error]="store.erreur()"
+        (closed)="ficheInstanceId.set(null)"
+      >
+        @if (ficheInstance(); as inst) {
+          <div class="suite-form">
+            <div class="suite-field">
+              <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-identite' | texte }}</span>
+              <div class="suite-actions">
+                <rjs-suite-state [of]="etats.environnement" [value]="inst.environment" />
+                <rjs-suite-badge [label]="inst.installMode" tone="neutral" />
+                <rjs-suite-state [of]="etats.instance" [value]="inst.status" />
+                @if (inst.synthese; as s) {
+                  <rjs-suite-state [of]="etats.sante" [value]="s.niveauSante" [label]="s.scoreSante + '/100'" />
+                }
+              </div>
+              <div class="suite-muted">
+                <span class="suite-code">{{ 'libelle.exp.inv.versions-val' | texte: { pg: inst.pgVersion, app: inst.appVersion } }}</span>
+                · {{ 'libelle.exp.v2.mnt.fiche-node' | texte }}
+                <code class="suite-code">{{ inst.nodeVersion }}</code>
+              </div>
+            </div>
+
+            <div class="suite-field">
+              <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-resume-ops' | texte }}</span>
+              <div class="suite-facts">
+                <div class="suite-fact">
+                  <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-manifeste' | texte }}</span>
+                  @if (dernierManifesteFiche(); as man) {
+                    <span class="suite-code">{{ man.versionLabel }}</span>
+                    <rjs-suite-badge
+                      [label]="man.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
+                      [tone]="man.validationOk ? 'ok' : 'danger'"
+                    />
+                  } @else {
+                    <span class="suite-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
+                  }
+                </div>
+
+                <div class="suite-fact">
+                  <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-deploiement' | texte }}</span>
+                  @if (dernierDeploiementFiche(); as dep) {
+                    <span class="suite-code">{{ dep.targetRef }}</span>
+                    <rjs-suite-state [of]="etats.deploiement" [value]="dep.status" />
+                  } @else {
+                    <span class="suite-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
+                  }
+                </div>
+
+                <div class="suite-fact">
+                  <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-nuit' | texte }}</span>
+                  @if (derniereNuitFiche(); as nuit) {
+                    <span class="suite-code">{{ nuit.ranAt ?? '—' }}</span>
+                    <rjs-suite-state [of]="etats.nuit" [value]="nuit.nightState" />
+                  } @else {
+                    <span class="suite-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
+                  }
+                </div>
+
+                <div class="suite-fact">
+                  <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-slo' | texte }}</span>
+                  @if (sloFiche(); as slo) {
+                    <span class="suite-fact-value">{{ slo.sondes30jTotal > 0 ? (slo.disponibilite30jPct | pct) : '—' }}</span>
+                    <rjs-suite-state [of]="etats.mesure" [value]="slo.etatSlo" />
+                  } @else {
+                    <span class="suite-muted">{{ 'libelle.exp.v2.mnt.fiche-aucune-donnee' | texte }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="suite-field">
+              <span class="suite-field-label">{{ 'libelle.exp.v2.mnt.fiche-raccourcis' | texte }}</span>
+              <div class="suite-actions">
+                <a class="suite-btn" [routerLink]="'exp-installation' | suiteLink">{{ 'libelle.exp.v2.mnt.fiche-aller-install' | texte }}</a>
+                <a class="suite-btn" [routerLink]="'exp-mco' | suiteLink">{{ 'libelle.exp.v2.mnt.fiche-aller-mco' | texte }}</a>
+                <a class="suite-btn" [routerLink]="'exp-supervision' | suiteLink">{{ 'libelle.exp.v2.mnt.fiche-aller-sup' | texte }}</a>
+              </div>
+            </div>
+
+            <h3 class="suite-subtitle">{{ 'libelle.exp.v2.mnt.fiche-edition-titre' | texte }}</h3>
+
+            <rjs-suite-field name="exp-fiche-label" [label]="'libelle.commun.libelle' | texte" [(value)]="ficheLabel" />
+
+            <rjs-suite-field name="exp-fiche-status" [label]="'libelle.commun.statut' | texte" [options]="optionsStatut" [(value)]="ficheStatus" />
+
+            <rjs-suite-field name="exp-fiche-url" [label]="'libelle.exp.inv.champ-url' | texte" [(value)]="ficheUrl" />
+
+            <rjs-suite-field name="exp-fiche-notes" kind="longtext" [label]="'libelle.exp.inv.champ-notes' | texte" [(value)]="ficheNotes" />
+
+          </div>
+        }
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="store.actionEnCours() || !ficheLabel().trim()"
+          (save)="enregistrerFicheInstance()"
+          (cancelled)="ficheInstanceId.set(null)"
+        />
+      </rjs-suite-drawer>
+
+      <rjs-suite-drawer
+        [open]="tiroirOuvert()"
+        [title]="editionId() ? ('libelle.exp.inv.modifier-titre' | texte) : ('libelle.exp.inv.creer-btn' | texte)"
+        [subtitle]="formCode()"
+        [error]="store.erreur()"
+        (closed)="tiroirOuvert.set(false)"
+      >
+        <div class="suite-form">
+          @if (!editionId()) {
+            <rjs-suite-field name="exp-inst-code" [label]="'libelle.exp.inv.champ-code' | texte" [(value)]="formCode" />
+          }
+
+          <rjs-suite-field name="exp-inst-label" [label]="'libelle.commun.libelle' | texte" [(value)]="formLabel" />
+
+          <rjs-suite-field name="exp-inst-env" [label]="'libelle.exp.inv.col-env' | texte" [options]="optionsEnv" [(value)]="formEnv" />
+
+          <rjs-suite-field name="exp-inst-mode" [label]="'libelle.exp.inv.col-mode' | texte" [options]="optionsMode" [(value)]="formMode" />
+
+          @if (editionId()) {
+            <rjs-suite-field name="exp-inst-status" [label]="'libelle.commun.statut' | texte" [options]="optionsStatut" [(value)]="formStatus" />
+          }
+
+          <rjs-suite-field name="exp-inst-url" [label]="'libelle.exp.inv.champ-url' | texte" [(value)]="formUrl" />
+
+          <div class="suite-grid-2">
+            <rjs-suite-field name="exp-inst-pg" [label]="'libelle.exp.inv.champ-pg' | texte" [(value)]="formPg" />
+            <rjs-suite-field name="exp-inst-app" [label]="'libelle.exp.inv.champ-app' | texte" [(value)]="formApp" />
+          </div>
+
+          <rjs-suite-field name="exp-inst-notes" kind="longtext" [label]="'libelle.exp.inv.champ-notes' | texte" [(value)]="formNotes" />
         </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="store.actionEnCours() || !formLabel().trim() || (!editionId() && !formCode().trim())"
+          (save)="soumettreInstance()"
+          (cancelled)="tiroirOuvert.set(false)"
+        />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ExpInventairePage implements OnInit {
   protected readonly store = inject(ExpStore);
-  private readonly router = inject(Router);
-  protected readonly inputValue = inputValue;
 
-  protected readonly optionsEnv = OPTIONS_ENV;
-  protected readonly optionsEnvForm = OPTIONS_ENV_FORM;
+  protected readonly etats = EXP_ETATS;
+
+  protected readonly optionsEnv = suiteStateOptions(EXP_ETATS.environnement);
   protected readonly optionsMode = OPTIONS_MODE;
-  protected readonly optionsStatut = OPTIONS_STATUT;
+  protected readonly optionsStatut = suiteStateOptions(EXP_ETATS.instance);
 
   protected readonly recherche = signal('');
-  protected readonly filtreEnv = signal('');
+  protected readonly filtreEnv = signal<ExpEnvironment | ''>('');
   protected readonly tiroirOuvert = signal(false);
   protected readonly editionId = signal<string | null>(null);
   protected readonly editionRev = signal(0);
@@ -547,8 +422,7 @@ export class ExpInventairePage implements OnInit {
         label: texteDuSite('libelle.exp.kpi.score-sante'),
         value: `${syn.scoreSante}/100`,
         hint: texteDuSite('libelle.exp.kpi.score-hint', { code: syn.code, mode: syn.installMode }),
-        tone: this.toneSante(syn.niveauSante),
-        clickable: false,
+        tone: suiteState(EXP_ETATS.sante, syn.niveauSante).tone,
       },
       {
         id: 'nuit',
@@ -558,7 +432,7 @@ export class ExpInventairePage implements OnInit {
           : texteDuSite('libelle.exp.kpi.nuit-aucune'),
         hint: texteDuSite('libelle.exp.kpi.nuit-hint', { etat: syn.dernierEtatNuit }),
         tone: syn.dernierEtatNuit === 'ok' ? 'ok' : syn.dernierEtatNuit === 'echec' ? 'danger' : 'warn',
-        clickable: true,
+        tool: 'exp-mco',
       },
       {
         id: 'regle321',
@@ -571,7 +445,7 @@ export class ExpInventairePage implements OnInit {
           externes: syn.sauvegardesExternesChiffrees,
         }),
         tone: syn.regle321Conforme ? 'ok' : 'warn',
-        clickable: true,
+        tool: 'exp-mco',
       },
       {
         id: 'rituels',
@@ -579,7 +453,7 @@ export class ExpInventairePage implements OnInit {
         value: syn.rituelsEnRetard,
         hint: texteDuSite('libelle.exp.kpi.rituels-hint', { actifs: syn.rituelsActifs }),
         tone: syn.rituelsEnRetard > 0 ? 'warn' : 'ok',
-        clickable: true,
+        tool: 'exp-mco',
       },
       {
         id: 'incidents',
@@ -587,27 +461,21 @@ export class ExpInventairePage implements OnInit {
         value: syn.incidentsP1P2Ouverts,
         hint: texteDuSite('libelle.exp.kpi.incidents-hint', { ouverts: syn.incidentsOuverts }),
         tone: syn.incidentsP1P2Ouverts > 0 ? 'danger' : 'ok',
-        clickable: true,
+        tool: 'exp-incidents',
       },
       {
         id: 'runbooks',
         label: texteDuSite('libelle.exp.kpi.runbooks-eprouves'),
         value: `${inc?.runbooksEprouves ?? 0}/${inc?.runbooksTotal ?? 12}`,
-        hint: texteDuSite('libelle.exp.kpi.runbooks-hint', { pct: inc?.couvertureRunbooksPct ?? 0 }),
+        hint: texteDuSite('libelle.exp.kpi.runbooks-hint', { pct: percentText(inc?.couvertureRunbooksPct ?? 0) }),
         tone: 'accent',
-        clickable: true,
+        tool: 'exp-incidents',
       },
     ];
   });
 
   ngOnInit(): void {
     void this.store.chargerTopologie();
-  }
-
-  protected toneSante(niveau: string): SuiteTone {
-    if (niveau === 'en_ordre') return 'ok';
-    if (niveau === 'attention') return 'warn';
-    return 'danger';
   }
 
   protected libelleMoteur(cible: 'principal' | 'exploitation', ok: boolean): string {
@@ -620,37 +488,6 @@ export class ExpInventairePage implements OnInit {
     return `${nom} · ${etat}`;
   }
 
-  protected libelleStatutSchema(status: ExpTopologieSchemaRow['status']): string {
-    if (status === 'ok') return texteDuSite('libelle.exp.v2.mnt.topo-schema-ok');
-    if (status === 'warning') return texteDuSite('libelle.exp.v2.mnt.topo-schema-warn');
-    return texteDuSite('libelle.exp.v2.mnt.topo-schema-missing');
-  }
-
-  protected toneStatutSchema(status: ExpTopologieSchemaRow['status']): SuiteTone {
-    if (status === 'ok') return 'ok';
-    if (status === 'warning') return 'warn';
-    return 'danger';
-  }
-
-  protected libelleLienAdmin(code: string, fallback: string): string {
-    if (code === 'ADMIN') return texteDuSite('libelle.exp.v2.mnt.lien-admin');
-    if (code === 'REGLAGES') return texteDuSite('libelle.exp.v2.mnt.lien-reglages');
-    if (code === 'PORTAIL') return texteDuSite('libelle.exp.v2.mnt.lien-portail');
-    return fallback;
-  }
-
-  protected onKpiClick(kpi: SuiteKpi): void {
-    const routes: Record<string, string> = {
-      nuit: '/exploitation/mco',
-      regle321: '/exploitation/mco',
-      rituels: '/exploitation/mco',
-      incidents: '/exploitation/incidents',
-      runbooks: '/exploitation/incidents',
-    };
-    const cible = routes[kpi.id];
-    if (cible) void this.router.navigateByUrl(cible);
-  }
-
   protected ouvrirFicheInstance(inst: ExpInstanceRow): void {
     this.tiroirOuvert.set(false);
     this.ficheInstanceId.set(inst.id);
@@ -659,11 +496,6 @@ export class ExpInventairePage implements OnInit {
     this.ficheUrl.set(inst.baseUrl);
     this.ficheNotes.set(inst.notes);
     void this.store.selectionnerInstance(inst.id);
-  }
-
-  protected naviguerDepuisFiche(route: string): void {
-    this.ficheInstanceId.set(null);
-    void this.router.navigateByUrl(route);
   }
 
   protected async enregistrerFicheInstance(): Promise<void> {

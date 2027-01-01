@@ -60,7 +60,7 @@ interfaces qui le nomment. Dans le doute, il reste commun.
 - Une page de Réglages qui montre les textes d'autres interfaces s'ajoute à `PAGES_DE_TOUS_LES_TEXTES`
   (`web/src/app/reglages/reglages.routes.ts`).
 - La limite de poids à l'ouverture est vérifiée pour chaque interface par `npm run chub:bench -- --verifier`
-  ([relevés](../releves/socle-textes-par-interface-2026-12-24.md)).
+  ([relevés](../archives/releves/socle-textes-par-interface-2026-12-24.md)).
 
 ## Règles pour qui code (humain ou IA)
 

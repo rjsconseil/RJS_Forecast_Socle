@@ -2,6 +2,9 @@
 
 - Langue : français ; tutoyer Roosevelt.
 - Annoncer le mode (socle ou section) avant chaque fonctionnalité ; jamais les deux dans une PR (voir docs/sections/).
+- **Documentation officielle V3** : `docs/Documentation_Officielle/` (onze documents, liste unique dans `99_Sources/outils/corpus.mjs`). Un
+  changement qui rend un document faux corrige son chapitre dans `99_Sources/`, puis `npm run docs:officielle:construire` et
+  `npm run docs:officielle:repertoire` ; aucun autre PDF dans ce dossier. Garde-fou : `npm run docs:officielle:verifier`.
 - PostgreSQL est le seul moteur. Ne jamais lancer de tests, e2e ou seeds contre la vraie base PostgreSQL de Roosevelt :
   ils ouvrent des bases d'essai jetables dans `SOCLE_PG_URL_ESSAIS` (base de test, voir `m_moteur/base-de-donnees/m_test_database.mjs`).
 - **Installation de la base à part** : tout ce qui met en place la base (objets SQL, déclaration du schéma, installateur,
@@ -28,6 +31,10 @@
   [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
 - **Inscrire une application (niveau 3) : une seule fiche**, `shared/applications/<app>.json` ; aucune liste centrale ni aucun test ne la nomme.
   Voir [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
+- **Interfaces d'exploitation en poupées russes** (Programme, Exploitation, Forge) : plateforme, suite, application, famille, outil,
+  bloc ; chacune ne connaît que celle qui la contient. Un écran = un outil dans la fiche `<app>.application.ts` ; un lien nomme
+  l'outil, jamais son adresse. Garde-fou : `npm run controle:poupees -- --verifier`. Voir
+  [docs/socle/POUPEES-RUSSES.md](docs/socle/POUPEES-RUSSES.md).
 - **Plusieurs CHUB** : un CHUB = un lot d'applications sur sa pile complète (services, moteur du site, copie du moteur de
   Financement), déclaré dans `chubs` de la topologie. La jambe 2 ne lit jamais les tables d'un CHUB : elle passe par l'annuaire
   (`shared/exploitation/identity-directory.mjs`). Voir [docs/socle/MULTI-CHUB.md](docs/socle/MULTI-CHUB.md).

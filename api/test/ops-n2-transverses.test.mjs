@@ -75,7 +75,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     for (const svc of ['ops-savoir', 'ops-gouvernance', 'ops-tickets', 'ops-mco']) {
       assert.ok(desc.programme.servicesAppeles.includes(svc), `programme doit déclarer le service N2 ${svc}`);
     }
-    assert.ok(!desc.programme.servicesAppeles.includes('financement'), 'programme ne dépend plus de financement sur Jambe 2');
+    assert.ok(desc.programme.servicesAppeles.includes('financement'), 'programme appelle le Financement de la Jambe 2');
     // Cloisonnement P6 : aucun N2 métier ne voit un autre N2 métier dans sa portée.
     assert.throws(() => expSocle.scopeOf('ops-gouvernance').modules['ops-tickets'], (e) => e.code === 'LAYER_VIOLATION');
     assert.throws(() => expSocle.scopeOf('ops-tickets').modules['ops-gouvernance'], (e) => e.code === 'LAYER_VIOLATION');
@@ -270,7 +270,6 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     const bAvant = await call('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prj.id });
     assert.equal(bAvant.status, 200);
     assert.equal(bAvant.body.hasEnvelope, false);
-    assert.equal(bAvant.body.financementDetache, true);
 
     const envCree = await call('CHUB.PRG.PROJETS.ENVELOPPE.CREER', {
       id: prj.id,
@@ -278,9 +277,13 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       amount: 1500,
       fundingSource: 'cycle',
     });
-    assert.equal(envCree.status, 503, `Financement détaché de la Jambe 2 → 503 SERVICE_UNAVAILABLE attendu (reçu ${envCree.status}: ${JSON.stringify(envCree.body)})`);
+    assert.equal(envCree.status, 201, JSON.stringify(envCree.body));
+    assert.equal(envCree.body.envelope.amountCents, 150_000);
+    const bApres = await call('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prj.id });
+    assert.equal(bApres.body.hasEnvelope, true);
+    assert.equal(bApres.body.target.projectId, prj.id, 'L’enveloppe désigne le projet du programme');
 
-    // 6. Vérification intégrité finale Moteur #2 = 0 anomalie (Financement détaché).
+    // 6. Vérification intégrité finale Moteur #2 = 0 anomalie, copie du moteur de Financement comprise.
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
@@ -288,8 +291,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       assert.equal(verif.anomalies, 0);
       assert.equal(verif.garantiesNonValidees, 0);
       assert.equal(verif.liensCasses, 0);
-      assert.equal(verif.financementBranche, false);
-      assert.equal(verif.financementDetache, true);
+      assert.equal(verif.financement.installe, true);
     } finally {
       await c.end();
     }

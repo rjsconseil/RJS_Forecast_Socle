@@ -1,0 +1,604 @@
+{
+ "cle": "md-01-developpement-parametrage",
+ "code": "MD-01",
+ "reference": "RJSF-MD-01",
+ "titre": "Développement, paramétrage et Forge",
+ "genre": "Guide pratique",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf",
+ "pages": 40,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 6,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Installer un environnement de développement propre",
+   "page": 8,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "Prérequis logiciels",
+     "page": 8
+    },
+    {
+     "num": "1.2",
+     "titre": "Installation initiale pas à pas",
+     "page": 8
+    },
+    {
+     "num": "1.3",
+     "titre": "Démarrer le site en local pour développer",
+     "page": 8
+    },
+    {
+     "num": "1.4",
+     "titre": "Séparation entre dépôt de travail et site exploité",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Règles et interdits du socle",
+   "page": 10,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Les sept interdits absolus (bloquants en CI)",
+     "page": 10
+    },
+    {
+     "num": "2.2",
+     "titre": "Les bonnes pratiques exigées côté Angular 22",
+     "page": 10
+    },
+    {
+     "num": "2.3",
+     "titre": "Choisir la bonne branche selon le mode PR",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Créer une nouvelle application N3 avec app:creer",
+   "page": 13,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Ce que produit l'usine `npm run app:creer`",
+     "page": 13
+    },
+    {
+     "num": "3.2",
+     "titre": "Commande et options disponibles",
+     "page": 14
+    },
+    {
+     "num": "3.3",
+     "titre": "Synchroniser contrats et textes juste après génération",
+     "page": 14
+    },
+    {
+     "num": "3.4",
+     "titre": "Transporter une application",
+     "page": 15
+    },
+    {
+     "num": "3.5",
+     "titre": "La servir par un CHUB",
+     "page": 15
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Ajouter une procédure SQL et une demande CHUB",
+   "page": 16,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "La règle de propagation verticale",
+     "page": 16
+    },
+    {
+     "num": "4.2",
+     "titre": "Étapes détaillées côté serveur et SQL",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "Développer un écran Angular 22 conforme",
+   "page": 18,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "Architecture d'un écran conforme (Frontière #1)",
+     "page": 18
+    },
+    {
+     "num": "5.2",
+     "titre": "Un écran des outils d'exploitation",
+     "page": 18
+    },
+    {
+     "num": "5.3",
+     "titre": "Textes RJSF TM et accessibilité dès la première ligne",
+     "page": 19
+    },
+    {
+     "num": "5.4",
+     "titre": "Déclaration paresseuse et carte des réglages",
+     "page": 19
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "III",
+   "titre": "Paramétrer les modules N2 et les profils N3",
+   "page": 21,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Les trois leviers de paramétrage sans redéploiement",
+     "page": 21
+    },
+    {
+     "num": "6.2",
+     "titre": "Régler un module depuis `/admin/<Module>`",
+     "page": 21
+    },
+    {
+     "num": "6.3",
+     "titre": "Exemple type : les six leviers du module Financement",
+     "page": 22
+    },
+    {
+     "num": "6.4",
+     "titre": "Cinq évolutions à activer",
+     "page": 22
+    },
+    {
+     "num": "6.5",
+     "titre": "Discipline de paramétrage (ce qui va en base vs en N3)",
+     "page": 22
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "partie": "III",
+   "titre": "Gérer les textes RJSF TM, les seuils et la rétention",
+   "page": 24,
+   "sections": [
+    {
+     "num": "7.1",
+     "titre": "RJSF TM : piloter 100 % des textes d'interface",
+     "page": 24
+    },
+    {
+     "num": "7.2",
+     "titre": "Seuils SQL dynamiques (`seuil.jauges`) et formats",
+     "page": 24
+    },
+    {
+     "num": "7.3",
+     "titre": "Rétention maîtrisée du journal (`moteur.journalRetentionJours`)",
+     "page": 25
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "partie": "III",
+   "titre": "Piloter les interfaces actives et les groupes N3",
+   "page": 26,
+   "sections": [
+    {
+     "num": "8.1",
+     "titre": "Sélectionner l'interface active de `/forecast`",
+     "page": 26
+    },
+    {
+     "num": "8.2",
+     "titre": "Sélectionner l'application de la Jambe 2",
+     "page": 26
+    },
+    {
+     "num": "8.3",
+     "titre": "Verrouiller les interfaces inactives et vues middleware",
+     "page": 26
+    },
+    {
+     "num": "8.4",
+     "titre": "Gouverner la coopération N3 ↔ N3 par `M_app_groups`",
+     "page": 27
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "partie": "IV",
+   "titre": "Comprendre et passer les contrôles",
+   "page": 29,
+   "sections": [
+    {
+     "num": "9.1",
+     "titre": "Vue d'ensemble du pipeline de contrôle",
+     "page": 29
+    },
+    {
+     "num": "9.2",
+     "titre": "Diagnostiquer et réparer les refus courants",
+     "page": 29
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "partie": "IV",
+   "titre": "Livrer sur main et exploiter au quotidien",
+   "page": 31,
+   "sections": [
+    {
+     "num": "10.1",
+     "titre": "Le rituel de livraison en cinq temps",
+     "page": 31
+    },
+    {
+     "num": "10.2",
+     "titre": "Vérifications post-déploiement (30 secondes)",
+     "page": 31
+    },
+    {
+     "num": "10.3",
+     "titre": "Exploitation quotidienne, releases `@rjs/*` et manuels officiels",
+     "page": 32
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "partie": "V",
+   "titre": "Fabriquer avec la Forge",
+   "page": 34,
+   "sections": [
+    {
+     "num": "11.1",
+     "titre": "Ce que la Forge sait faire aujourd'hui",
+     "page": 34
+    },
+    {
+     "num": "11.2",
+     "titre": "Trois temps obligatoires",
+     "page": 34
+    },
+    {
+     "num": "11.3",
+     "titre": "Ce qui reste à faire à la main",
+     "page": 35
+    },
+    {
+     "num": "11.4",
+     "titre": "La règle du moule",
+     "page": 35
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Aide-mémoire des commandes npm",
+   "page": 37,
+   "sections": []
+  },
+  {
+   "n": "B",
+   "partie": null,
+   "titre": "Checklist avant ouverture de pull request",
+   "page": 38,
+   "sections": []
+  },
+  {
+   "n": "C",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 39,
+   "sections": []
+  },
+  {
+   "n": "D",
+   "partie": null,
+   "titre": "Index des pièces",
+   "page": 40,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Flux de génération d'une application souveraine N3 avec npm run app:creer.",
+   "chapitre": 3,
+   "page": 13
+  },
+  {
+   "n": 2,
+   "titre": "Parcours complet en sept étapes de la procédure SQL jusqu'au relais Angular.",
+   "chapitre": 4,
+   "page": 16
+  },
+  {
+   "n": 3,
+   "titre": "Les trois canaux de paramétrage dynamique de RJS Forecast.",
+   "chapitre": 6,
+   "page": 21
+  },
+  {
+   "n": 4,
+   "titre": "Les sept étages de contrôle.",
+   "chapitre": 9,
+   "page": 29
+  },
+  {
+   "n": 5,
+   "titre": "Rituel de livraison standard d'un lot RJS Forecast.",
+   "chapitre": 10,
+   "page": 31
+  }
+ ],
+ "branchements": [],
+ "pieces": {
+  "M_app_groups": [
+   {
+    "num": "6.1",
+    "page": 21
+   },
+   {
+    "num": "8",
+    "page": 26
+   },
+   {
+    "num": "8.4",
+    "page": 27
+   }
+  ],
+  "M_app_module_params": [
+   {
+    "num": "3",
+    "page": 13
+   },
+   {
+    "num": "3.2",
+    "page": 14
+   },
+   {
+    "num": "6",
+    "page": 21
+   },
+   {
+    "num": "6.1",
+    "page": 21
+   },
+   {
+    "num": "6.2",
+    "page": 22
+   },
+   {
+    "num": "6.5",
+    "page": 22
+   }
+  ],
+  "M_app_signatures": [
+   {
+    "num": "3",
+    "page": 13
+   },
+   {
+    "num": "4.2",
+    "page": 17
+   },
+   {
+    "num": "6",
+    "page": 21
+   }
+  ],
+  "M_diagnostics": [
+   {
+    "num": "10",
+    "page": 31
+   }
+  ],
+  "M_fingerprints": [
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_FUNC_setting": [
+   {
+    "num": "7",
+    "page": 24
+   },
+   {
+    "num": "7.2",
+    "page": 24
+   }
+  ],
+  "M_interfaces": [
+   {
+    "num": "3",
+    "page": 13
+   },
+   {
+    "num": "3.3",
+    "page": 15
+   },
+   {
+    "num": "6.1",
+    "page": 21
+   },
+   {
+    "num": "8",
+    "page": 26
+   },
+   {
+    "num": "8.1",
+    "page": 26
+   },
+   {
+    "num": "8.2",
+    "page": 26
+   },
+   {
+    "num": "8.4",
+    "page": 27
+   }
+  ],
+  "M_journal": [
+   {
+    "num": "7",
+    "page": 24
+   },
+   {
+    "num": "7.3",
+    "page": 25
+   },
+   {
+    "num": "10",
+    "page": 31
+   },
+   {
+    "num": "10.3",
+    "page": 32
+   }
+  ],
+  "M_PROC_archive_journal": [
+   {
+    "num": "7",
+    "page": 24
+   },
+   {
+    "num": "7.3",
+    "page": 25
+   }
+  ],
+  "M_procedures": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.1",
+    "page": 16
+   },
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_readings": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.1",
+    "page": 16
+   },
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_settings": [
+   {
+    "num": "2.1",
+    "page": 10
+   },
+   {
+    "num": "6.1",
+    "page": 21
+   },
+   {
+    "num": "7",
+    "page": 24
+   },
+   {
+    "num": "7.2",
+    "page": 24
+   }
+  ],
+  "M_states": [
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "M_transitions": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.2",
+    "page": 16
+   }
+  ],
+  "REG_parameters": [
+   {
+    "num": "6",
+    "page": 21
+   },
+   {
+    "num": "6.1",
+    "page": 21
+   },
+   {
+    "num": "6.2",
+    "page": 21
+   },
+   {
+    "num": "8",
+    "page": 26
+   },
+   {
+    "num": "8.2",
+    "page": 26
+   }
+  ],
+  "REG_settings_journal": [
+   {
+    "num": "6",
+    "page": 21
+   },
+   {
+    "num": "6.1",
+    "page": 21
+   }
+  ],
+  "SY_creation_requests": [
+   {
+    "num": "4",
+    "page": 16
+   },
+   {
+    "num": "4.2",
+    "page": 17
+   }
+  ]
+ }
+}

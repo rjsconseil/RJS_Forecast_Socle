@@ -1,14 +1,28 @@
-import { copierTexte } from '../../shared/copier';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, WritableSignal, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputChecked, inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
+  SuiteCheckComponent,
+  SuiteCommandComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
+  SuiteKpiStripComponent,
+  SuiteMomentPipe,
+  SuiteOpenDirective,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  SuiteSubmitComponent,
+  SuiteTabsComponent,
   SuiteTimelineComponent,
+  suiteState,
+  suiteStateOptions,
+  type SuiteKpi,
+  type SuiteTabItem,
   type SuiteTimelineItem,
-  type SuiteTone,
 } from '../../suite-cadre';
+import { EXP_ETATS } from '../exp.etats';
 import { ExpStore } from '../tampon/exp.store';
 import type { ExpDeploymentStatus, ExpInstallMode, ExpManifestRow } from '../tampon/exp.types';
 
@@ -22,18 +36,6 @@ interface ExpYamlDiffLine {
 }
 
 const OPTIONS_MODE_CLI: readonly ExpInstallMode[] = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6'];
-
-const OPTIONS_SOURCE: readonly { value: 'github' | 'local'; key: string }[] = [
-  { value: 'github', key: 'libelle.exp.inst.source-github' },
-  { value: 'local', key: 'libelle.exp.inst.source-local' },
-];
-
-const OPTIONS_DEP_STATUT: readonly { value: ExpDeploymentStatus; key: string }[] = [
-  { value: 'reussi', key: 'libelle.exp.inst.dep-reussi' },
-  { value: 'echec', key: 'libelle.exp.inst.dep-echec' },
-  { value: 'rollback', key: 'libelle.exp.inst.dep-rollback' },
-  { value: 'planifie', key: 'libelle.exp.inst.dep-planifie' },
-];
 
 /** Comparateur pur ligne à ligne de deux révisions texte YAML (LCS sans aucun calcul métier). */
 function calculerDiffLignesYaml(texteA: string, texteB: string): readonly ExpYamlDiffLine[] {
@@ -102,104 +104,49 @@ function calculerDiffLignesYaml(texteA: string, texteB: string): readonly ExpYam
 @Component({
   selector: 'exp-installation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, SuiteBadgeComponent, SuiteDrawerComponent, SuiteTimelineComponent],
-  styleUrls: ['../exp-ui.scss'],
+  imports: [
+    TextePipe,
+    SuiteBadgeComponent,
+    SuiteCheckComponent,
+    SuiteCommandComponent,
+    SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteKpiStripComponent,
+    SuiteMomentPipe,
+    SuiteOpenDirective,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+    SuiteSubmitComponent,
+    SuiteTabsComponent,
+    SuiteTimelineComponent,
+  ],
   template: `
-    <section class="exp-phase" aria-labelledby="exp-inst-phase-1">
-      <p id="exp-inst-phase-1" class="exp-phase-tag">{{ 'libelle.exp.v2.mnt.phase-inst-etat' | texte }}</p>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        @if (store.brouillonYamlCapacite()) {
+          <section class="suite-alert" [attr.aria-label]="'libelle.exp.v2.mnt.cap-brouillon-charger' | texte">
+            <p>{{ 'libelle.exp.v2.mnt.cap-brouillon-msg' | texte }}</p>
+            <div class="suite-actions">
+              <button type="button" class="suite-btn suite-btn-primary" (click)="chargerBrouillonCapacite()">
+                {{ 'libelle.exp.v2.mnt.cap-brouillon-charger' | texte }}
+              </button>
+              <button type="button" class="suite-btn" (click)="ignorerBrouillonCapacite()">
+                {{ 'libelle.exp.v2.mnt.cap-brouillon-ignorer' | texte }}
+              </button>
+            </div>
+          </section>
+        }
 
-      @if (store.brouillonYamlCapacite()) {
-        <section class="exp-alert-info" [attr.aria-label]="'libelle.exp.v2.mnt.cap-brouillon-charger' | texte">
-          <p>{{ 'libelle.exp.v2.mnt.cap-brouillon-msg' | texte }}</p>
-          <div class="exp-actions">
-            <button type="button" class="exp-btn exp-btn-primary" (click)="chargerBrouillonCapacite()">
-              {{ 'libelle.exp.v2.mnt.cap-brouillon-charger' | texte }}
-            </button>
-            <button type="button" class="exp-btn" (click)="ignorerBrouillonCapacite()">
-              {{ 'libelle.exp.v2.mnt.cap-brouillon-ignorer' | texte }}
-            </button>
-          </div>
-        </section>
-      }
+        <rjs-suite-kpi-strip [items]="kpis()" />
+      </rjs-suite-phase>
 
-      <section class="exp-panel exp-panel-accent" aria-labelledby="exp-inst-etat-h">
-        <header class="exp-panel-head">
-          <h2 id="exp-inst-etat-h" class="exp-panel-title">{{ 'libelle.exp.v2.mnt.inst-etat-titre' | texte }}</h2>
-        </header>
-        <div class="exp-stat-grid">
-          <div class="exp-stat-box">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.inst-kpi-manifeste' | texte }}</span>
-            <span class="exp-code">{{ manifesteSelectionne()?.versionLabel ?? '—' }}</span>
-          </div>
-          <div class="exp-stat-box">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.inst-kpi-revisions' | texte }}</span>
-            <span class="exp-stat-value">{{ store.manifestes().length }}</span>
-          </div>
-          <div class="exp-stat-box">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.inst-kpi-deploiement' | texte }}</span>
-            <span class="exp-code">{{ store.deploiements()[0]?.targetRef ?? '—' }}</span>
-          </div>
-          <div class="exp-stat-box">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.inst-kpi-controle' | texte }}</span>
-            @if (store.controles()[0]; as chk) {
-              <rjs-suite-badge [label]="chk.status" [tone]="chk.status === 'ok' ? 'ok' : chk.status === 'warning' ? 'warn' : 'danger'" />
-            } @else {
-              <span class="exp-muted">—</span>
-            }
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <section class="exp-phase" aria-labelledby="exp-inst-phase-2">
-      <p id="exp-inst-phase-2" class="exp-phase-tag">{{ 'libelle.exp.v2.mnt.phase-inst-agir' | texte }}</p>
-
-      <div class="exp-panel-head">
-        <div class="exp-tabs" role="tablist">
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
           <button
             type="button"
-            role="tab"
-            class="exp-tab"
-            [class.exp-tab-active]="onglet() === 'manifestes'"
-            [attr.aria-selected]="onglet() === 'manifestes'"
-            (click)="onglet.set('manifestes')"
-          >
-            {{ 'libelle.exp.inst.onglet-manifestes' | texte }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="exp-tab"
-            [class.exp-tab-active]="onglet() === 'deploiements'"
-            [attr.aria-selected]="onglet() === 'deploiements'"
-            (click)="onglet.set('deploiements')"
-          >
-            {{ 'libelle.exp.inst.onglet-deploiements' | texte }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="exp-tab"
-            [class.exp-tab-active]="onglet() === 'controles'"
-            [attr.aria-selected]="onglet() === 'controles'"
-            (click)="onglet.set('controles')"
-          >
-            {{ 'libelle.exp.inst.onglet-controles' | texte }}
-          </button>
-        </div>
-
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn"
-            [disabled]="store.actionEnCours() || !store.instanceId()"
-            (click)="ouvrirTiroirDeploiement()"
-          >
-            {{ 'libelle.exp.inst.enregistrer-deploiement' | texte }}
-          </button>
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
+            class="suite-btn suite-btn-primary"
             [disabled]="store.actionEnCours() || !store.instanceId()"
             (click)="store.executerControleLocal()"
           >
@@ -207,369 +154,256 @@ function calculerDiffLignesYaml(texteA: string, texteB: string): readonly ExpYam
           </button>
           <button
             type="button"
-            class="exp-btn"
-            [disabled]="store.manifestes().length === 0"
-            (click)="ouvrirTiroirDiff()"
+            class="suite-btn"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="tiroir.set('deploiement')"
           >
+            {{ 'libelle.exp.inst.enregistrer-deploiement' | texte }}
+          </button>
+          <button type="button" class="suite-btn" [disabled]="store.manifestes().length === 0" (click)="tiroir.set('diff')">
             {{ 'libelle.exp.v2.mnt.diff-ouvrir' | texte }}
           </button>
-          <button
-            type="button"
-            class="exp-btn"
-            (click)="ouvrirTiroirCli()"
-          >
+          <button type="button" class="suite-btn" (click)="tiroir.set('cli')">
             {{ 'libelle.exp.v2.mnt.cli-ouvrir' | texte }}
           </button>
-        </div>
-      </div>
+        </ng-container>
 
-      @if (onglet() === 'manifestes') {
-        <div class="exp-grid-2">
-          <section class="exp-panel" aria-labelledby="exp-yaml-editeur-h">
-            <header class="exp-panel-head">
-              <h2 id="exp-yaml-editeur-h" class="exp-panel-title">{{ 'libelle.exp.inst.editeur-titre' | texte }}</h2>
-              @if (manifesteSelectionne(); as sel) {
-                <rjs-suite-badge
-                  [label]="sel.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
-                  [tone]="sel.validationOk ? 'ok' : 'danger'"
-                />
-              }
-            </header>
+        <rjs-suite-tabs [tabs]="onglets" [(active)]="onglet" />
 
-            <div class="exp-form">
-              <label class="exp-field">
-                <span class="exp-field-label">{{ 'libelle.exp.inst.version-label' | texte }}</span>
-                <input
-                  id="exp-yaml-version"
-                  class="exp-input"
-                  [value]="yamlVersion()"
-                  (input)="yamlVersion.set(inputValue($event))"
-                />
-              </label>
-              <label class="exp-field">
-                <span class="exp-field-label">{{ 'libelle.exp.inst.yaml-label' | texte }}</span>
-                <textarea
-                  id="exp-yaml-content"
-                  class="exp-textarea exp-textarea-mono"
-                  [value]="yamlContent()"
-                  (input)="yamlContent.set(inputValue($event))"
-                ></textarea>
-              </label>
-
-              @if (manifesteSelectionne()?.validationErrors?.length) {
-                <ul class="exp-list" role="alert">
-                  @for (err of manifesteSelectionne()!.validationErrors; track $index) {
-                    <li>{{ err }}</li>
-                  }
-                </ul>
-              }
-
-              <div class="exp-actions">
-                <button
-                  type="button"
-                  class="exp-btn exp-btn-primary"
-                  [disabled]="store.actionEnCours() || !store.instanceId() || !yamlVersion().trim() || !yamlContent().trim()"
-                  (click)="enregistrerNouveauManifeste()"
-                >
-                  {{ 'libelle.exp.inst.enregistrer-manifeste' | texte }}
-                </button>
+        @if (onglet() === 'manifestes') {
+          <div class="suite-grid-2">
+            <rjs-suite-panel [title]="'libelle.exp.inst.editeur-titre' | texte">
+              <ng-container panelActions>
                 @if (manifesteSelectionne(); as sel) {
+                  <rjs-suite-badge
+                    [label]="sel.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
+                    [tone]="sel.validationOk ? 'ok' : 'danger'"
+                  />
+                }
+              </ng-container>
+
+              <div class="suite-form">
+                <rjs-suite-field name="exp-yaml-version" [label]="'libelle.exp.inst.version-label' | texte" [(value)]="yamlVersion" />
+                <rjs-suite-field name="exp-yaml-content" kind="code" [label]="'libelle.exp.inst.yaml-label' | texte" [(value)]="yamlContent" />
+
+                @if (manifesteSelectionne()?.validationErrors?.length) {
+                  <ul class="suite-issues" role="alert">
+                    @for (err of manifesteSelectionne()!.validationErrors; track $index) {
+                      <li>{{ err }}</li>
+                    }
+                  </ul>
+                }
+
+                <div class="suite-actions">
                   <button
                     type="button"
-                    class="exp-btn exp-btn-ok"
-                    [disabled]="store.actionEnCours() || !yamlContent().trim()"
-                    (click)="revaliderManifeste(sel)"
+                    class="suite-btn suite-btn-primary"
+                    [disabled]="store.actionEnCours() || !store.instanceId() || !yamlVersion().trim() || !yamlContent().trim()"
+                    (click)="enregistrerNouveauManifeste()"
                   >
-                    {{ 'libelle.exp.inst.valider-manifeste' | texte }}
+                    {{ 'libelle.exp.inst.enregistrer-manifeste' | texte }}
                   </button>
-                }
-              </div>
-            </div>
-          </section>
-
-          <section class="exp-panel" aria-labelledby="exp-yaml-hist-h">
-            <header class="exp-panel-head">
-              <h2 id="exp-yaml-hist-h" class="exp-panel-title">{{ 'libelle.exp.inst.manifestes-historique' | texte }}</h2>
-            </header>
-
-            @if (store.manifestes().length === 0) {
-              <p class="exp-muted">{{ 'libelle.exp.inst.aucun-manifeste' | texte }}</p>
-            } @else {
-              @for (m of store.manifestes(); track m.id) {
-                <div
-                  class="exp-check-row exp-row-click"
-                  role="button"
-                  tabindex="0"
-                  (click)="chargerManifeste(m)"
-                  (keydown.enter)="chargerManifeste(m)"
-                >
-                  <div>
-                    <span class="exp-code">{{ m.versionLabel }}</span>
-                    <div class="exp-muted">{{ m.validatedAt ?? '—' }}</div>
-                  </div>
-                  <rjs-suite-badge
-                    [label]="m.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
-                    [tone]="m.validationOk ? 'ok' : 'danger'"
-                  />
-                </div>
-              }
-            }
-          </section>
-        </div>
-      }
-
-      @if (onglet() === 'deploiements') {
-        <section class="exp-panel" aria-labelledby="exp-dep-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-dep-h" class="exp-panel-title">{{ 'libelle.exp.inst.onglet-deploiements' | texte }}</h2>
-          </header>
-          @if (store.deploiements().length === 0) {
-            <p class="exp-muted">{{ 'libelle.exp.inst.aucun-deploiement' | texte }}</p>
-          } @else {
-            <div class="exp-table-wrap">
-              <table class="exp-table">
-                <thead>
-                  <tr>
-                    <th>{{ 'libelle.exp.inst.dep-col-date' | texte }}</th>
-                    <th>{{ 'libelle.exp.inst.dep-col-ref' | texte }}</th>
-                    <th>{{ 'libelle.exp.inst.dep-col-options' | texte }}</th>
-                    <th>{{ 'libelle.commun.statut' | texte }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (d of store.deploiements(); track d.id) {
-                    <tr>
-                      <td><span class="exp-code">{{ d.startedAt ?? '—' }}</span></td>
-                      <td>
-                        <strong>{{ d.targetRef }}</strong>
-                        <div class="exp-muted">{{ d.source }} · {{ d.commitSha || '—' }}</div>
-                      </td>
-                      <td>
-                        <div class="exp-actions">
-                          @if (d.dryRun) {
-                            <rjs-suite-badge [label]="'libelle.exp.inst.dep-dryrun' | texte" tone="info" />
-                          }
-                          @if (d.dbMigrated) {
-                            <rjs-suite-badge [label]="'libelle.exp.inst.dep-db' | texte" tone="accent" />
-                          }
-                        </div>
-                      </td>
-                      <td>
-                        <rjs-suite-badge [label]="d.status" [tone]="toneDeploiement(d.status)" />
-                      </td>
-                    </tr>
+                  @if (manifesteSelectionne(); as sel) {
+                    <button
+                      type="button"
+                      class="suite-btn suite-btn-ok"
+                      [disabled]="store.actionEnCours() || !yamlContent().trim()"
+                      (click)="revaliderManifeste(sel)"
+                    >
+                      {{ 'libelle.exp.inst.valider-manifeste' | texte }}
+                    </button>
                   }
-                </tbody>
-              </table>
-            </div>
-          }
-        </section>
-      }
+                </div>
+              </div>
+            </rjs-suite-panel>
 
-      @if (onglet() === 'controles') {
-        <section class="exp-panel" aria-labelledby="exp-chk-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-chk-h" class="exp-panel-title">{{ 'libelle.exp.inst.onglet-controles' | texte }}</h2>
-          </header>
-          <rjs-suite-timeline
-            [items]="timelineControles()"
-            [emptyText]="'libelle.exp.inst.aucun-controle' | texte"
-          />
-        </section>
-      }
-    </section>
-
-    <rjs-suite-drawer
-      [open]="tiroirDeploiement()"
-      [title]="'libelle.exp.inst.enregistrer-deploiement' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirDeploiement.set(false)"
-    >
-      <div class="exp-form">
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inst.dep-source' | texte }}</span>
-          <select id="exp-dep-source" class="exp-select" [value]="depSource()" (change)="depSource.set(inputValue($event))">
-            @for (opt of optionsSource; track opt.value) {
-              <option [value]="opt.value" [selected]="opt.value === depSource()">{{ opt.key | texte }}</option>
-            }
-          </select>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inst.dep-ref' | texte }}</span>
-          <input id="exp-dep-ref" class="exp-input" [value]="depRef()" (input)="depRef.set(inputValue($event))" />
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inst.dep-sha' | texte }}</span>
-          <input id="exp-dep-sha" class="exp-input" [value]="depSha()" (input)="depSha.set(inputValue($event))" />
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.commun.statut' | texte }}</span>
-          <select id="exp-dep-status" class="exp-select" [value]="depStatus()" (change)="depStatus.set(inputValue($event))">
-            @for (opt of optionsDepStatut; track opt.value) {
-              <option [value]="opt.value" [selected]="opt.value === depStatus()">{{ opt.key | texte }}</option>
-            }
-          </select>
-        </label>
-        <label class="exp-checkbox">
-          <input type="checkbox" [checked]="depDryRun()" (change)="depDryRun.set(inputChecked($event))" />
-          <span>{{ 'libelle.exp.inst.dep-dryrun' | texte }}</span>
-        </label>
-        <label class="exp-checkbox">
-          <input type="checkbox" [checked]="depDbMigrated()" (change)="depDbMigrated.set(inputChecked($event))" />
-          <span>{{ 'libelle.exp.inst.dep-db' | texte }}</span>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.inst.dep-resume' | texte }}</span>
-          <textarea id="exp-dep-summary" class="exp-textarea" [value]="depSummary()" (input)="depSummary.set(inputValue($event))"></textarea>
-        </label>
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours() || !depRef().trim()"
-            (click)="soumettreDeploiement()"
-          >
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="exp-btn" (click)="tiroirDeploiement.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
-
-    <rjs-suite-drawer
-      [open]="tiroirDiff()"
-      [title]="'libelle.exp.v2.mnt.diff-titre' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirDiff.set(false)"
-    >
-      <div class="exp-form">
-        @if (store.manifestes().length < 2) {
-          <p class="exp-alert-warn">{{ 'libelle.exp.v2.mnt.diff-besoin-deux' | texte }}</p>
+            <rjs-suite-panel [title]="'libelle.exp.inst.manifestes-historique' | texte">
+              @if (store.manifestes().length === 0) {
+                <p class="suite-muted">{{ 'libelle.exp.inst.aucun-manifeste' | texte }}</p>
+              } @else {
+                @for (m of store.manifestes(); track m.id) {
+                  <div class="suite-row" (suiteOpen)="chargerManifeste(m)">
+                    <div>
+                      <span class="suite-code">{{ m.versionLabel }}</span>
+                      <div class="suite-muted">{{ m.validatedAt | suiteMoment }}</div>
+                    </div>
+                    <rjs-suite-badge
+                      [label]="m.validationOk ? ('libelle.exp.inst.manifeste-valide' | texte) : ('libelle.exp.inst.manifeste-invalide' | texte)"
+                      [tone]="m.validationOk ? 'ok' : 'danger'"
+                    />
+                  </div>
+                }
+              }
+            </rjs-suite-panel>
+          </div>
         }
 
-        <div class="exp-grid-2">
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.diff-rev-a' | texte }}</span>
-            <select id="exp-diff-rev-a" class="exp-select" [value]="diffRevAId()" (change)="diffRevASel.set(inputValue($event))">
-              @for (m of store.manifestes(); track m.id) {
-                <option [value]="m.id" [selected]="m.id === diffRevAId()">{{ m.versionLabel }}</option>
-              }
-            </select>
-          </label>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.diff-rev-b' | texte }}</span>
-            <select id="exp-diff-rev-b" class="exp-select" [value]="diffRevBId()" (change)="diffRevBSel.set(inputValue($event))">
-              @for (m of store.manifestes(); track m.id) {
-                <option [value]="m.id" [selected]="m.id === diffRevBId()">{{ m.versionLabel }}</option>
-              }
-            </select>
-          </label>
-        </div>
-
-        <p class="exp-muted">
-          {{ 'libelle.exp.v2.mnt.diff-resume' | texte: {
-            ajouts: diffCompteurs().ajouts,
-            retraits: diffCompteurs().retraits,
-            communes: diffCompteurs().communes
-          } }}
-        </p>
-
-        @if (diffIdentiques()) {
-          <p class="exp-muted">{{ 'libelle.exp.v2.mnt.diff-identiques' | texte }}</p>
+        @if (onglet() === 'deploiements') {
+          <rjs-suite-panel [title]="'libelle.exp.inst.onglet-deploiements' | texte">
+            @if (store.deploiements().length === 0) {
+              <p class="suite-muted">{{ 'libelle.exp.inst.aucun-deploiement' | texte }}</p>
+            } @else {
+              <div class="suite-table-wrap">
+                <table class="suite-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'libelle.exp.inst.dep-col-date' | texte }}</th>
+                      <th>{{ 'libelle.exp.inst.dep-col-ref' | texte }}</th>
+                      <th>{{ 'libelle.exp.inst.dep-col-options' | texte }}</th>
+                      <th>{{ 'libelle.commun.statut' | texte }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of store.deploiements(); track d.id) {
+                      <tr>
+                        <td>{{ d.startedAt | suiteMoment }}</td>
+                        <td>
+                          <strong>{{ d.targetRef }}</strong>
+                          <div class="suite-muted">{{ d.source | suiteState: etats.source }} · {{ d.commitSha || '—' }}</div>
+                        </td>
+                        <td>
+                          <div class="suite-actions">
+                            @if (d.dryRun) {
+                              <rjs-suite-badge [label]="'libelle.exp.inst.dep-dryrun' | texte" tone="info" />
+                            }
+                            @if (d.dbMigrated) {
+                              <rjs-suite-badge [label]="'libelle.exp.inst.dep-db' | texte" tone="accent" />
+                            }
+                          </div>
+                        </td>
+                        <td><rjs-suite-state [of]="etats.deploiement" [value]="d.status" /></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </rjs-suite-panel>
         }
 
-        <div class="exp-diff-list">
-          @for (ligne of lignesDiff(); track $index) {
-            <div class="exp-diff-line" [attr.data-kind]="ligne.kind"><code>{{ ligne.prefix }} {{ ligne.text }}</code></div>
+        @if (onglet() === 'controles') {
+          <rjs-suite-panel [title]="'libelle.exp.inst.onglet-controles' | texte">
+            <rjs-suite-timeline
+              [items]="timelineControles()"
+              [emptyText]="'libelle.exp.inst.aucun-controle' | texte"
+            />
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="tiroir() === 'deploiement'"
+        [title]="'libelle.exp.inst.enregistrer-deploiement' | texte"
+        [error]="store.erreur()"
+        (closed)="tiroir.set(null)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="exp-dep-source" [label]="'libelle.exp.inst.dep-source' | texte" [options]="optionsSource" [(value)]="depSource" />
+          <rjs-suite-field name="exp-dep-ref" [label]="'libelle.exp.inst.dep-ref' | texte" [(value)]="depRef" />
+          <rjs-suite-field name="exp-dep-sha" [label]="'libelle.exp.inst.dep-sha' | texte" [(value)]="depSha" />
+          <rjs-suite-field name="exp-dep-status" [label]="'libelle.commun.statut' | texte" [options]="optionsDepStatut" [(value)]="depStatus" />
+          <rjs-suite-check [label]="'libelle.exp.inst.dep-dryrun' | texte" [(checked)]="depDryRun" />
+          <rjs-suite-check [label]="'libelle.exp.inst.dep-db' | texte" [(checked)]="depDbMigrated" />
+          <rjs-suite-field name="exp-dep-summary" kind="longtext" [label]="'libelle.exp.inst.dep-resume' | texte" [(value)]="depSummary" />
+        </div>
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="store.actionEnCours() || !depRef().trim()"
+          (save)="soumettreDeploiement()"
+          (cancelled)="tiroir.set(null)"
+        />
+      </rjs-suite-drawer>
+
+      <rjs-suite-drawer
+        [open]="tiroir() === 'diff'"
+        [title]="'libelle.exp.v2.mnt.diff-titre' | texte"
+        (closed)="tiroir.set(null)"
+      >
+        <div class="suite-form">
+          @if (store.manifestes().length < 2) {
+            <p class="suite-alert suite-alert-warn">{{ 'libelle.exp.v2.mnt.diff-besoin-deux' | texte }}</p>
           }
-        </div>
-      </div>
-    </rjs-suite-drawer>
 
-    <rjs-suite-drawer
-      [open]="tiroirCli()"
-      [title]="'libelle.exp.v2.mnt.cli-titre' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirCli.set(false)"
-    >
-      <div class="exp-form">
-        <p class="exp-muted">
-          {{ 'libelle.exp.v2.mnt.cli-contexte' | texte: {
-            code: instanceCodeCli(),
-            version: manifesteSelectionne()?.versionLabel ?? 'v1.3.0',
-            mode: cliModeActif()
-          } }}
-        </p>
+          <div class="suite-grid-2">
+            <rjs-suite-field name="exp-diff-rev-a" [label]="'libelle.exp.v2.mnt.diff-rev-a' | texte" [options]="revisions()" [(value)]="diffRevAId" />
+            <rjs-suite-field name="exp-diff-rev-b" [label]="'libelle.exp.v2.mnt.diff-rev-b' | texte" [options]="revisions()" [(value)]="diffRevBId" />
+          </div>
 
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.cli-mode-label' | texte }}</span>
-          <select id="exp-cli-mode" class="exp-select" [value]="cliModeActif()" (change)="cliModeSel.set(asInstallMode(inputValue($event)))">
-            @for (m of optionsModeCli; track m) {
-              <option [value]="m" [selected]="m === cliModeActif()">{{ m }}</option>
+          <p class="suite-muted">
+            {{ 'libelle.exp.v2.mnt.diff-resume' | texte: { ajouts: diffCompteurs().ajouts, retraits: diffCompteurs().retraits, communes: diffCompteurs().communes } }}
+          </p>
+
+          @if (diffIdentiques()) {
+            <p class="suite-muted">{{ 'libelle.exp.v2.mnt.diff-identiques' | texte }}</p>
+          }
+
+          <div class="diff">
+            @for (ligne of lignesDiff(); track $index) {
+              <div class="diff-line" [attr.data-kind]="ligne.kind"><code>{{ ligne.prefix }} {{ ligne.text }}</code></div>
             }
-          </select>
-        </label>
-
-        <div class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.cli-setup-label' | texte }}</span>
-          <pre class="exp-pre"><code>{{ commandesCli().setup }}</code></pre>
-          <div class="exp-actions">
-            <button type="button" class="exp-btn" (click)="copierCommande(commandesCli().setup)">
-              {{ 'libelle.exp.v2.mnt.cli-copier' | texte }}
-            </button>
           </div>
         </div>
+      </rjs-suite-drawer>
 
-        <div class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.cli-mode-cmd' | texte: { mode: cliModeActif() } }}</span>
-          <pre class="exp-pre"><code>{{ commandesCli().modeSpecifique }}</code></pre>
-          <div class="exp-actions">
-            <button type="button" class="exp-btn" (click)="copierCommande(commandesCli().modeSpecifique)">
-              {{ 'libelle.exp.v2.mnt.cli-copier' | texte }}
-            </button>
-          </div>
-        </div>
+      <rjs-suite-drawer
+        [open]="tiroir() === 'cli'"
+        [title]="'libelle.exp.v2.mnt.cli-titre' | texte"
+        (closed)="tiroir.set(null)"
+      >
+        <div class="suite-form">
+          <p class="suite-muted">
+            {{ 'libelle.exp.v2.mnt.cli-contexte' | texte: { code: instanceCodeCli(), version: versionCli(), mode: cliMode() } }}
+          </p>
 
-        <div class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.cli-ansible-label' | texte }}</span>
-          <pre class="exp-pre"><code>{{ commandesCli().ansible }}</code></pre>
-          <div class="exp-actions">
-            <button type="button" class="exp-btn" (click)="copierCommande(commandesCli().ansible)">
-              {{ 'libelle.exp.v2.mnt.cli-copier' | texte }}
-            </button>
-          </div>
+          <rjs-suite-field name="exp-cli-mode" [label]="'libelle.exp.v2.mnt.cli-mode-label' | texte" [options]="optionsModeCli" [(value)]="cliMode" />
+          <rjs-suite-command [label]="'libelle.exp.v2.mnt.cli-setup-label' | texte" [text]="commandesCli().setup" />
+          <rjs-suite-command [label]="titreDuMode()" [text]="commandesCli().modeSpecifique" />
+          <rjs-suite-command [label]="'libelle.exp.v2.mnt.cli-ansible-label' | texte" [text]="commandesCli().ansible" />
+          <rjs-suite-command [label]="'libelle.exp.v2.mnt.cli-helm-label' | texte" [text]="commandesCli().helm" />
         </div>
-
-        <div class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.v2.mnt.cli-helm-label' | texte }}</span>
-          <pre class="exp-pre"><code>{{ commandesCli().helm }}</code></pre>
-          <div class="exp-actions">
-            <button type="button" class="exp-btn" (click)="copierCommande(commandesCli().helm)">
-              {{ 'libelle.exp.v2.mnt.cli-copier' | texte }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+      </rjs-suite-drawer>
+    </div>
+  `,
+  styles: `
+    .diff {
+      overflow: hidden;
+      border: var(--trait-1) solid var(--bpm-line);
+      border-radius: var(--a-radius-sm);
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+    }
+    .diff-line {
+      padding: var(--ecart-4) var(--ecart-10);
+      border-bottom: var(--trait-1) solid var(--bpm-line);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .diff-line:last-child { border-bottom: 0; }
+    .diff-line[data-kind='add'] { background: var(--status-success-surface); color: var(--status-success); }
+    .diff-line[data-kind='del'] { background: var(--status-danger-surface); color: var(--status-danger); }
   `,
 })
 export class ExpInstallationPage {
   protected readonly store = inject(ExpStore);
-  protected readonly inputValue = inputValue;
-  protected readonly inputChecked = inputChecked;
 
-  protected readonly optionsSource = OPTIONS_SOURCE;
-  protected readonly optionsDepStatut = OPTIONS_DEP_STATUT;
+  protected readonly etats = EXP_ETATS;
+  protected readonly optionsSource = suiteStateOptions(EXP_ETATS.source);
+  protected readonly optionsDepStatut = suiteStateOptions(EXP_ETATS.deploiement);
   protected readonly optionsModeCli = OPTIONS_MODE_CLI;
 
+  protected readonly onglets: readonly SuiteTabItem<OngletInstall>[] = [
+    { id: 'manifestes', key: 'libelle.exp.inst.onglet-manifestes' },
+    { id: 'deploiements', key: 'libelle.exp.inst.onglet-deploiements' },
+    { id: 'controles', key: 'libelle.exp.inst.onglet-controles' },
+  ];
   protected readonly onglet = signal<OngletInstall>('manifestes');
   protected readonly manifesteActifId = signal<string | null>(null);
   protected readonly yamlVersion = signal('v1.3.0-custom');
   protected readonly yamlContent = signal('');
 
-  protected readonly tiroirDeploiement = signal(false);
+  /** Le tiroir ouvert : un seul à la fois. */
+  protected readonly tiroir = signal<'deploiement' | 'diff' | 'cli' | null>(null);
+
   protected readonly depSource = signal<'github' | 'local'>('github');
   protected readonly depRef = signal('v1.3.0');
   protected readonly depSha = signal('');
@@ -578,31 +412,19 @@ export class ExpInstallationPage {
   protected readonly depDbMigrated = signal(false);
   protected readonly depSummary = signal('');
 
-  // V2 : Diff visuel ligne à ligne & Assistant CLI M1–M6
-  protected readonly tiroirDiff = signal(false);
-  protected readonly diffRevASel = signal<string>('');
-  protected readonly diffRevBSel = signal<string>('');
-  protected readonly tiroirCli = signal(false);
-  protected readonly cliModeSel = signal<ExpInstallMode | null>(null);
+  // Comparer deux révisions : la plus récente et la précédente, tant qu'on n'en choisit pas d'autres.
+  protected readonly revisions = computed(() => this.store.manifestes().map((m) => ({ value: m.id, label: m.versionLabel })));
+  protected readonly diffRevAId = this.revisionChoisie((liste) => liste[1] ?? liste[0]);
+  protected readonly diffRevBId = this.revisionChoisie((liste) => liste[0]);
+
+  // Commandes d'installation : le mode de l'instance choisie, tant qu'on n'en choisit pas un autre.
+  protected readonly cliMode = linkedSignal<ExpInstallMode>(() => this.store.instanceCourante()?.installMode ?? 'M3');
+  protected readonly versionCli = computed(() => this.manifesteSelectionne()?.versionLabel ?? 'v1.3.0');
 
   protected readonly manifesteSelectionne = computed<ExpManifestRow | null>(() => {
     const id = this.manifesteActifId();
     const list = this.store.manifestes();
     return (id ? list.find((m) => m.id === id) : list[0]) ?? null;
-  });
-
-  protected readonly diffRevAId = computed(() => {
-    const sel = this.diffRevASel();
-    const list = this.store.manifestes();
-    if (sel && list.some((m) => m.id === sel)) return sel;
-    return list[1]?.id ?? list[0]?.id ?? '';
-  });
-
-  protected readonly diffRevBId = computed(() => {
-    const sel = this.diffRevBSel();
-    const list = this.store.manifestes();
-    if (sel && list.some((m) => m.id === sel)) return sel;
-    return list[0]?.id ?? '';
   });
 
   protected readonly lignesDiff = computed<readonly ExpYamlDiffLine[]>(() => {
@@ -628,15 +450,13 @@ export class ExpInstallationPage {
 
   protected readonly instanceCodeCli = computed(() => this.store.instanceCourante()?.code ?? 'MAC-LOCAL');
 
-  protected readonly cliModeActif = computed<ExpInstallMode>(
-    () => this.cliModeSel() ?? this.store.instanceCourante()?.installMode ?? 'M3',
-  );
+  protected readonly titreDuMode = computed(() => texteDuSite('libelle.exp.v2.mnt.cli-mode-cmd', { mode: this.cliMode() }));
 
   protected readonly commandesCli = computed(() => {
     const code = this.instanceCodeCli();
     const slug = code.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     const ref = this.manifesteSelectionne()?.versionLabel || this.store.instanceCourante()?.appVersion || 'v1.3.0';
-    const mode = this.cliModeActif();
+    const mode = this.cliMode();
 
     const setup = [
       `npm run instance:setup -- --valider forecast-instance.yaml`,
@@ -665,15 +485,33 @@ export class ExpInstallationPage {
     return { setup, modeSpecifique, ansible, helm };
   });
 
+  protected readonly kpis = computed<SuiteKpi[]>(() => {
+    const controle = suiteState(EXP_ETATS.controle, this.store.controles()[0]?.status);
+    return [
+      { id: 'manifeste', label: texteDuSite('libelle.exp.v2.mnt.inst-kpi-manifeste'), value: this.manifesteSelectionne()?.versionLabel ?? '—' },
+      { id: 'revisions', label: texteDuSite('libelle.exp.v2.mnt.inst-kpi-revisions'), value: this.store.manifestes().length },
+      { id: 'deploiement', label: texteDuSite('libelle.exp.v2.mnt.inst-kpi-deploiement'), value: this.store.deploiements()[0]?.targetRef ?? '—' },
+      {
+        id: 'controle',
+        label: texteDuSite('libelle.exp.v2.mnt.inst-kpi-controle'),
+        value: controle.label,
+        tone: controle.tone,
+      },
+    ];
+  });
+
   protected readonly timelineControles = computed<SuiteTimelineItem[]>(() =>
-    this.store.controles().map((c) => ({
-      id: c.id,
-      at: c.checkedAt ?? '—',
-      title: c.summary,
-      detail: texteDuSite('libelle.exp.inst.controle-score', { ok: c.passedCount, ko: c.failedCount }),
-      badge: `${c.checkType} · ${c.status}`,
-      tone: c.status === 'ok' ? 'ok' : c.status === 'warning' ? 'warn' : 'danger',
-    })),
+    this.store.controles().map((c) => {
+      const { label, tone } = suiteState(EXP_ETATS.controle, c.status);
+      return {
+        id: c.id,
+        at: c.checkedAt,
+        title: c.summary,
+        detail: texteDuSite('libelle.exp.inst.controle-score', { ok: c.passedCount, ko: c.failedCount }),
+        badge: `${suiteState(EXP_ETATS.natureControle, c.checkType).label} · ${label}`,
+        tone,
+      };
+    }),
   );
 
   constructor() {
@@ -692,8 +530,12 @@ export class ExpInstallationPage {
     });
   }
 
-  protected asInstallMode(val: string): ExpInstallMode {
-    return (OPTIONS_MODE_CLI as readonly string[]).includes(val) ? (val as ExpInstallMode) : 'M3';
+  /** La révision choisie pour la comparaison ; quand la liste change, elle reste si elle existe encore. */
+  private revisionChoisie(parDefaut: (liste: readonly ExpManifestRow[]) => ExpManifestRow | undefined): WritableSignal<string> {
+    return linkedSignal<readonly ExpManifestRow[], string>({
+      source: this.store.manifestes,
+      computation: (liste, avant) => (liste.some((m) => m.id === avant?.value) ? avant?.value : parDefaut(liste)?.id) ?? '',
+    });
   }
 
   protected chargerBrouillonCapacite(): void {
@@ -707,29 +549,6 @@ export class ExpInstallationPage {
 
   protected ignorerBrouillonCapacite(): void {
     this.store.definirBrouillonYamlCapacite(null);
-  }
-
-  protected ouvrirTiroirDeploiement(): void {
-    this.tiroirDiff.set(false);
-    this.tiroirCli.set(false);
-    this.tiroirDeploiement.set(true);
-  }
-
-  protected ouvrirTiroirDiff(): void {
-    this.tiroirDeploiement.set(false);
-    this.tiroirCli.set(false);
-    this.tiroirDiff.set(true);
-  }
-
-  protected ouvrirTiroirCli(): void {
-    this.tiroirDeploiement.set(false);
-    this.tiroirDiff.set(false);
-    this.tiroirCli.set(true);
-  }
-
-  protected async copierCommande(cmd: string): Promise<void> {
-    if (!(await copierTexte(cmd))) return;
-    this.store.notifier({ text: texteDuSite('libelle.exp.v2.mnt.cli-copie') });
   }
 
   protected chargerManifeste(m: ExpManifestRow): void {
@@ -768,15 +587,8 @@ export class ExpInstallationPage {
       summary: this.depSummary().trim(),
     });
     if (ok) {
-      this.tiroirDeploiement.set(false);
+      this.tiroir.set(null);
       this.onglet.set('deploiements');
     }
-  }
-
-  protected toneDeploiement(status: string): SuiteTone {
-    if (status === 'reussi') return 'ok';
-    if (status === 'echec') return 'danger';
-    if (status === 'rollback') return 'warn';
-    return 'info';
   }
 }

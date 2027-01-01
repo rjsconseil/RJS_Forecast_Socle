@@ -256,11 +256,11 @@ export interface TicketRow {
 export interface TicketEventRow {
   id: string;
   ticketId: string;
-  eventType: string;
+  eventType: 'creation' | 'commentaire' | 'statut' | 'diagnostic' | 'capitalisation_kb';
   author: string;
   message: string;
-  fromStatus: string | null;
-  toStatus: string | null;
+  fromStatus: TicketRow['status'] | null;
+  toStatus: TicketRow['status'] | null;
   at: string;
 }
 
@@ -553,14 +553,6 @@ export interface KbSuggestionItem {
   summary: string;
   tags: string[];
   score: number;
-}
-
-export interface OpsEventEmissionResult {
-  schema: string;
-  deduplique: boolean;
-  ticketId: string;
-  ticket: TicketRow;
-  suggestionsKb: KbSuggestionItem[];
 }
 
 export interface DecisionMarkdownExport {

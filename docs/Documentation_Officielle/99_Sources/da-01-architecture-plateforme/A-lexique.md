@@ -1,0 +1,25 @@
+---
+titre: Lexique
+chapeau: Les mots de la plateforme, définis simplement. Le même mot a le même sens dans les onze documents.
+---
+- **Annuaire** : la réponse signée par laquelle un CHUB dit à la jambe 2 qui est une personne.
+- **Application (N3)** : un ensemble d'écrans et de règles inscrit par une seule fiche, `shared/applications/<id>.json`.
+- **Bus CHUB** : la partie du serveur qui reçoit une demande nommée, la contrôle et l'exécute.
+- **CHUB** : l'ensemble qui pilote un lot d'applications avec toute sa pile, et le passage unique de leurs demandes.
+- **CHUB principal** : le CHUB présent par défaut, ancienne « jambe 1 » ; son nom de code reste `jambe1` dans la topologie.
+- **Coquille** : la page `/forecast`, qui charge l'interface active sans en nommer aucune.
+- **Demande** : une intention nommée `CHUB.<DOMAINE>.<OBJET>.<ACTION>`.
+- **Espace autonome (`AA_`)** : un espace de travail par section, bâti sur le noyau, avec ses propres tables.
+- **Façade** : l'adresse unique du site, qui choisit le CHUB puis le service.
+- **Frontière n° 1** : la règle qui interdit à un composant d'appeler le réseau ; seul son relais le fait.
+- **Groupe d'applications** : l'autorisation, en base, donnée à deux applications de s'appeler.
+- **Jambe 2** : le serveur de l'exploitation (Programme, Exploitation, Forge), indépendant de tout CHUB.
+- **Lot** : la liste des applications servies par un CHUB.
+- **Moteur** : un ensemble autonome de base et de code, qui ne connaît aucune application.
+- **Partition** : les données d'un compte, tenues à part de celles des autres.
+- **Pile** : tout ce qu'un CHUB possède : services, moteur du site, copie du moteur de Financement, comptes et données.
+- **Prise (piston)** : un point de branchement d'un moteur, `M_EXT_*`, `F_EXT_*` ou `2M_EXT_*`.
+- **Réplique** : une copie en marche du même CHUB, qui partage sa base et sa charge.
+- **Service (N2)** : un module que les applications appellent, et qui ne les nomme jamais.
+- **Signature** : ce qui dit à un service quelle application l'appelle.
+- **Topologie** : le fichier qui déclare tous les programmes et tous les CHUB.

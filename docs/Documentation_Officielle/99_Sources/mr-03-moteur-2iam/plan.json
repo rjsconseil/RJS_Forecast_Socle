@@ -1,0 +1,192 @@
+{
+ "cle": "mr-03-moteur-2iam",
+ "code": "MR-03",
+ "reference": "RJSF-MR-03",
+ "titre": "Moteur 2IAM",
+ "genre": "Manuel de référence",
+ "version": "3.0",
+ "date": "31 décembre 2026",
+ "fichier": "2_Moteurs/RJSF-MR-03_Moteur-2IAM.pdf",
+ "pages": 18,
+ "chapitres": [
+  {
+   "n": null,
+   "partie": null,
+   "titre": "Avant de commencer",
+   "page": 4,
+   "sections": []
+  },
+  {
+   "n": 1,
+   "partie": "I",
+   "titre": "Dix organes en deux parties",
+   "page": 6,
+   "sections": [
+    {
+     "num": "1.1",
+     "titre": "La vue d'ensemble",
+     "page": 6
+    },
+    {
+     "num": "1.2",
+     "titre": "Les étages de lecture",
+     "page": 6
+    },
+    {
+     "num": "1.3",
+     "titre": "Les prises",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "partie": "I",
+   "titre": "Numéros et identifiants",
+   "page": 8,
+   "sections": [
+    {
+     "num": "2.1",
+     "titre": "Un attribut, rien d'autre",
+     "page": 8
+    },
+    {
+     "num": "2.2",
+     "titre": "Lire un identifiant",
+     "page": 8
+    },
+    {
+     "num": "2.3",
+     "titre": "Deux garanties",
+     "page": 8
+    },
+    {
+     "num": "2.4",
+     "titre": "Ajouter un contrôle",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "partie": "II",
+   "titre": "Comprendre un site",
+   "page": 11,
+   "sections": [
+    {
+     "num": "3.1",
+     "titre": "Trois axes",
+     "page": 11
+    },
+    {
+     "num": "3.2",
+     "titre": "Quatre lectures pour démarrer",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "partie": "II",
+   "titre": "Agir",
+   "page": 12,
+   "sections": [
+    {
+     "num": "4.1",
+     "titre": "Le trajet d'une action",
+     "page": 12
+    },
+    {
+     "num": "4.2",
+     "titre": "Une action",
+     "page": 12
+    },
+    {
+     "num": "4.3",
+     "titre": "Un parcours",
+     "page": 13
+    },
+    {
+     "num": "4.4",
+     "titre": "Ce que le moteur refuse",
+     "page": 13
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "partie": "II",
+   "titre": "Les quatorze demandes",
+   "page": 14,
+   "sections": [
+    {
+     "num": "5.1",
+     "titre": "La liste",
+     "page": 14
+    },
+    {
+     "num": "5.2",
+     "titre": "Un moteur pour tous les CHUB",
+     "page": 14
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "partie": "II",
+   "titre": "Installer et exploiter",
+   "page": 15,
+   "sections": [
+    {
+     "num": "6.1",
+     "titre": "Les commandes",
+     "page": 15
+    },
+    {
+     "num": "6.2",
+     "titre": "Charger les numéros",
+     "page": 15
+    },
+    {
+     "num": "6.3",
+     "titre": "Sa base",
+     "page": 16
+    },
+    {
+     "num": "6.4",
+     "titre": "Les réglages",
+     "page": 16
+    }
+   ]
+  },
+  {
+   "n": "A",
+   "partie": null,
+   "titre": "Table des figures",
+   "page": 18,
+   "sections": []
+  }
+ ],
+ "figures": [
+  {
+   "n": 1,
+   "titre": "Les dix organes du moteur 2IAM.",
+   "chapitre": 1,
+   "page": 6
+  },
+  {
+   "n": 2,
+   "titre": "Un identifiant 2IAM, morceau par morceau.",
+   "chapitre": 2,
+   "page": 8
+  },
+  {
+   "n": 3,
+   "titre": "Le trajet d'une action.",
+   "chapitre": 4,
+   "page": 12
+  }
+ ],
+ "branchements": [],
+ "pieces": {}
+}

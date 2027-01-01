@@ -1,29 +1,31 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PercentPipe } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputChecked, inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
+  SuiteCheckComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
   SuiteKpiStripComponent,
+  SuiteLinkPipe,
+  SuiteMomentPipe,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  SuiteSubmitComponent,
+  SuiteTabsComponent,
   SuiteTimelineComponent,
+  suiteRate,
+  suiteState,
+  suiteStateOptions,
   type SuiteKpi,
+  type SuiteTabItem,
   type SuiteTimelineItem,
 } from '../../suite-cadre';
+import { EXP_ETATS } from '../exp.etats';
 import { ExpStore } from '../tampon/exp.store';
-import type {
-  ExpBackupLocation,
-  ExpRitualCadence,
-  ExpSecretCategory,
-  ExpSecretRotationRow,
-} from '../tampon/exp.types';
-
-const OPTIONS_LOCATION: readonly { value: ExpBackupLocation; key: string }[] = [
-  { value: 'local', key: 'libelle.exp.mco.loc-local' },
-  { value: 'external_disk', key: 'libelle.exp.mco.loc-external' },
-  { value: 's3', key: 'libelle.exp.mco.loc-s3' },
-];
+import type { ExpBackupLocation, ExpSecretCategory, ExpSecretRotationRow } from '../tampon/exp.types';
 
 const OPTIONS_SECRET_CAT: readonly ExpSecretCategory[] = [
   'SOCLE_AUTH_SECRET',
@@ -32,414 +34,321 @@ const OPTIONS_SECRET_CAT: readonly ExpSecretCategory[] = [
   'PG_PASSWORD',
 ];
 
-const CADENCES_MCO: readonly { value: ExpRitualCadence; key: string }[] = [
-  { value: 'quotidien', key: 'libelle.exp.v2.mco.cadence-quotidien' },
-  { value: 'hebdomadaire', key: 'libelle.exp.v2.mco.cadence-hebdomadaire' },
-  { value: 'mensuel', key: 'libelle.exp.v2.mco.cadence-mensuel' },
-  { value: 'trimestriel', key: 'libelle.exp.v2.mco.cadence-trimestriel' },
-];
-
-/** Vue `/exploitation/mco` (OUT-MCO-01 V2) : nuits + runbook I-11, sauvegardes 3-2-1, Liste/Calendrier MCO & double-secret. */
+/** Outil « MCO & Sauvegardes » : les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets. */
 @Component({
   selector: 'exp-mco-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     TextePipe,
-    PercentPipe,
-    SuiteKpiStripComponent,
     SuiteBadgeComponent,
-    SuiteTimelineComponent,
+    SuiteCheckComponent,
     SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteKpiStripComponent,
+    SuiteLinkPipe,
+    SuiteMomentPipe,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+    SuiteSubmitComponent,
+    SuiteTabsComponent,
+    SuiteTimelineComponent,
   ],
-  styleUrls: ['../exp-ui.scss'],
   template: `
-    <section class="exp-phase" data-cockpit-phase="state">
-      <p class="exp-phase-tag">{{ 'libelle.exp.v2.mco.phase-etat' | texte }}</p>
-      @if (store.etatMco(); as mco) {
-        <rjs-suite-kpi-strip [items]="kpis()" />
-      }
-    </section>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        @if (store.etatMco(); as mco) {
+          <rjs-suite-kpi-strip [items]="kpis()" />
+        }
 
-    <div class="exp-actions">
-      <button
-        type="button"
-        class="exp-btn exp-btn-primary"
-        [disabled]="store.actionEnCours() || !store.instanceId()"
-        (click)="store.synchroniserNuits()"
-      >
-        {{ 'libelle.exp.mco.sync-nuits' | texte }}
-      </button>
-      <button
-        type="button"
-        class="exp-btn"
-        [disabled]="store.actionEnCours() || !store.instanceId()"
-        (click)="tiroirSauvegarde.set(true)"
-      >
-        {{ 'libelle.exp.mco.enregistrer-sauvegarde' | texte }}
-      </button>
-      <button
-        type="button"
-        class="exp-btn"
-        [disabled]="store.actionEnCours() || !store.instanceId()"
-        (click)="tiroirSecret.set(true)"
-      >
-        {{ 'libelle.exp.mco.noter-rotation' | texte }}
-      </button>
-      <div class="exp-tabs" role="tablist" [attr.aria-label]="'libelle.exp.v2.mco.mode-affichage' | texte">
-        <button
-          type="button"
-          role="tab"
-          class="exp-tab"
-          [class.exp-tab-active]="modeVue() === 'liste'"
-          [attr.aria-selected]="modeVue() === 'liste'"
-          (click)="modeVue.set('liste')"
-        >
-          {{ 'libelle.exp.v2.mco.vue-liste' | texte }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="exp-tab"
-          [class.exp-tab-active]="modeVue() === 'calendrier'"
-          [attr.aria-selected]="modeVue() === 'calendrier'"
-          (click)="modeVue.set('calendrier')"
-        >
-          {{ 'libelle.exp.v2.mco.vue-calendrier' | texte }}
-        </button>
-      </div>
-      <a class="exp-btn" routerLink="/programme/exploitation">
-        {{ 'libelle.exp.v2.mco.lien-prg-mco' | texte }}
-      </a>
-      <a class="exp-btn" routerLink="/programme/tickets">
-        {{ 'libelle.exp.v2.mco.lien-prg-tickets' | texte }}
-      </a>
-    </div>
-
-    <section class="exp-phase" data-cockpit-phase="act">
-      <p class="exp-phase-tag">{{ 'libelle.exp.v2.mco.phase-agir' | texte }}</p>
-
-      <div class="exp-grid-2">
-        <section class="exp-panel exp-panel-accent" aria-labelledby="exp-mco-nuits-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-mco-nuits-h" class="exp-panel-title">{{ 'libelle.exp.mco.nuits-titre' | texte }}</h2>
-            @if (store.etatMco(); as mco) {
-              <rjs-suite-badge [label]="mco.etat.tauxReussiteNuits30jPct | pct" [tone]="mco.etat.tauxReussiteNuits30jPct >= 90 ? 'ok' : 'warn'" />
-            }
-          </header>
-
-          @if (nuitsEnIncident().length > 0) {
-            <div class="exp-alert-banner">
-              <strong class="exp-panel-title">{{ 'libelle.exp.v2.mco.nuits-incident-titre' | texte }}</strong>
-              @for (n of nuitsEnIncident(); track n.id) {
-                <div class="exp-alert-item">
-                  <div>
-                    <span class="exp-code">{{ n.ranAt ?? '—' }}</span>
-                    <div class="exp-muted">
-                      {{ 'libelle.exp.mco.nuit-detail' | texte: { fichier: n.backupFile || '—', anomalies: n.anomaliesCount, duree: n.durationMs } }}
-                    </div>
-                  </div>
-                  <div class="exp-actions">
-                    <rjs-suite-badge [label]="n.nightState" [tone]="n.nightState === 'echec' ? 'danger' : 'warn'" />
-                    <a
-                      class="exp-btn"
-                      [class.exp-btn-danger]="n.nightState === 'echec'"
-                      [class.exp-btn-warn]="n.nightState !== 'echec'"
-                      [routerLink]="['/exploitation/incidents']"
-                      [queryParams]="{ runbook: 'I-11' }"
-                    >
-                      {{ 'libelle.exp.v2.mco.ouvrir-runbook-i11' | texte }}
-                    </a>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-
-          <rjs-suite-timeline
-            [items]="timelineNuits()"
-            [emptyText]="'libelle.exp.mco.aucune-nuit' | texte"
-          />
-        </section>
-
-        <section class="exp-panel" aria-labelledby="exp-mco-bkp-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-mco-bkp-h" class="exp-panel-title">{{ 'libelle.exp.mco.sauvegardes-titre' | texte }}</h2>
-            @if (store.etatMco(); as mco) {
-              <rjs-suite-badge
-                [label]="mco.etat.regle321Conforme ? ('libelle.exp.kpi.conforme' | texte) : ('libelle.exp.kpi.incomplete' | texte)"
-                [tone]="mco.etat.regle321Conforme ? 'ok' : 'warn'"
-              />
-            }
-          </header>
-          @if (store.sauvegardes().length === 0) {
-            <p class="exp-muted">{{ 'libelle.exp.mco.aucune-sauvegarde' | texte }}</p>
-          } @else {
-            @for (b of store.sauvegardes(); track b.id) {
-              <div class="exp-check-row">
+        @if (nuitsEnIncident().length > 0) {
+          <rjs-suite-panel [title]="'libelle.exp.v2.mco.nuits-incident-titre' | texte" accent>
+            <a panelActions class="suite-btn suite-btn-warn" [routerLink]="'exp-incidents' | suiteLink" [queryParams]="{ runbook: 'I-11' }">
+              {{ 'libelle.exp.v2.mco.ouvrir-runbook-i11' | texte }}
+            </a>
+            @for (n of nuitsEnIncident(); track n.id) {
+              <div class="suite-row">
                 <div>
-                  <span class="exp-code">{{ b.fileName }}</span>
-                  <div class="exp-muted">{{ b.location }} · {{ b.capturedAt ?? '—' }}</div>
+                  <strong>{{ n.ranAt | suiteMoment }}</strong>
+                  <div class="suite-muted">
+                    {{ 'libelle.exp.mco.nuit-detail' | texte: { fichier: n.backupFile || '—', anomalies: n.anomaliesCount, duree: n.durationMs } }}
+                  </div>
                 </div>
-                <div class="exp-actions">
-                  @if (b.encrypted) {
-                    <rjs-suite-badge [label]="'libelle.exp.mco.bkp-chiffree' | texte" tone="info" />
-                  }
-                  @if (b.verifiedRestore) {
-                    <rjs-suite-badge [label]="'libelle.exp.mco.bkp-verifiee' | texte" tone="ok" />
-                  }
-                </div>
+                <rjs-suite-state [of]="etats.nuit" [value]="n.nightState" />
               </div>
             }
-          }
-        </section>
-      </div>
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
 
-      @if (modeVue() === 'liste') {
-        <div class="exp-grid-2">
-          <section class="exp-panel" aria-labelledby="exp-mco-rituels-h">
-            <header class="exp-panel-head">
-              <h2 id="exp-mco-rituels-h" class="exp-panel-title">{{ 'libelle.exp.mco.rituels-titre' | texte }}</h2>
-            </header>
-            @for (r of store.rituels(); track r.id) {
-              <div class="exp-check-row">
-                <div>
-                  <span class="exp-code">{{ r.code }}</span>
-                  <strong>{{ r.title }}</strong>
-                  <div class="exp-muted">
-                    {{ 'libelle.exp.mco.prochaine-echeance' | texte: { date: r.nextDueAt ?? '—' } }}
-                  </div>
-                </div>
-                <div class="exp-actions">
-                  <rjs-suite-badge [label]="r.cadence" tone="neutral" />
-                  <button
-                    type="button"
-                    class="exp-btn exp-btn-ok"
-                    [disabled]="store.actionEnCours()"
-                    (click)="store.acquitterRituel(r.id, r.revision)"
-                  >
-                    {{ 'libelle.exp.mco.acquitter' | texte }}
-                  </button>
-                </div>
-              </div>
-            }
-          </section>
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button
+            type="button"
+            class="suite-btn suite-btn-primary"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="store.synchroniserNuits()"
+          >
+            {{ 'libelle.exp.mco.sync-nuits' | texte }}
+          </button>
+          <button
+            type="button"
+            class="suite-btn"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="tiroirSauvegarde.set(true)"
+          >
+            {{ 'libelle.exp.mco.enregistrer-sauvegarde' | texte }}
+          </button>
+          <button
+            type="button"
+            class="suite-btn"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="tiroirSecret.set(true)"
+          >
+            {{ 'libelle.exp.mco.noter-rotation' | texte }}
+          </button>
+        </ng-container>
 
-          <section class="exp-panel" aria-labelledby="exp-mco-secrets-h">
-            <header class="exp-panel-head">
-              <h2 id="exp-mco-secrets-h" class="exp-panel-title">{{ 'libelle.exp.mco.secrets-titre' | texte }}</h2>
-            </header>
-            <p class="exp-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
-            @if (store.secrets().length === 0) {
-              <p class="exp-muted">{{ 'libelle.exp.mco.aucune-rotation' | texte }}</p>
-            } @else {
-              @for (s of store.secrets(); track s.id) {
-                <div class="exp-check-row">
-                  <div>
-                    <span class="exp-code">{{ s.secretCategory }}</span>
-                    <div class="exp-muted">{{ s.rotatedAt ?? '—' }} · {{ s.owner }}</div>
-                    @if (s.notes) {
-                      <div class="exp-muted">{{ s.notes }}</div>
-                    }
-                  </div>
-                  <div class="exp-actions">
-                    <rjs-suite-badge
-                      [label]="s.previousRemovedAt ? ('libelle.exp.v2.mco.secret-clos-badge' | texte) : ('libelle.exp.v2.mco.secret-double-fenetre' | texte)"
-                      [tone]="s.previousRemovedAt ? 'ok' : 'warn'"
-                    />
-                    <rjs-suite-badge
-                      [label]="s.nextDueAt ?? '—'"
-                      [tone]="s.previousRemovedAt ? 'ok' : 'warn'"
-                    />
-                    @if (!s.previousRemovedAt) {
-                      <button
-                        type="button"
-                        class="exp-btn exp-btn-warn"
-                        [disabled]="store.actionEnCours()"
-                        (click)="cloreAncienSecret(s)"
-                      >
-                        {{ 'libelle.exp.v2.mco.clore-ancien-secret' | texte }}
-                      </button>
-                    }
-                  </div>
-                </div>
+        <div class="suite-grid-2">
+          <rjs-suite-panel [title]="'libelle.exp.mco.nuits-titre' | texte" accent>
+            <ng-container panelActions>
+              @if (store.etatMco(); as mco) {
+                @let nuits = taux(mco.etat.tauxReussiteNuits30jPct, mco.etat.nuitsTotal30j, 90);
+                <rjs-suite-badge [label]="nuits.value" [tone]="nuits.tone" />
               }
-            }
-          </section>
-        </div>
-      } @else {
-        <!-- Mode Calendrier MCO : regroupement par cadence + bloc dédié échéances de rotation de secrets -->
-        <div class="exp-grid-2">
-          @for (groupe of calendrierRituels(); track groupe.cadence) {
-            <section class="exp-panel exp-panel-accent">
-              <header class="exp-panel-head">
-                <h2 class="exp-panel-title">{{ groupe.key | texte }}</h2>
+            </ng-container>
+
+            <rjs-suite-timeline [items]="timelineNuits()" [emptyText]="'libelle.exp.mco.aucune-nuit' | texte" />
+          </rjs-suite-panel>
+
+          <rjs-suite-panel [title]="'libelle.exp.mco.sauvegardes-titre' | texte">
+            <ng-container panelActions>
+              @if (store.etatMco(); as mco) {
                 <rjs-suite-badge
-                  [label]="'libelle.exp.v2.mco.nb-rituels-cadence' | texte: { nombre: groupe.items.length }"
-                  tone="info"
+                  [label]="mco.etat.regle321Conforme ? ('libelle.exp.kpi.conforme' | texte) : ('libelle.exp.kpi.incomplete' | texte)"
+                  [tone]="mco.etat.regle321Conforme ? 'ok' : 'warn'"
                 />
-              </header>
-              @if (groupe.items.length === 0) {
-                <p class="exp-muted">{{ 'libelle.exp.v2.mco.calendrier-vide' | texte }}</p>
-              } @else {
-                @for (r of groupe.items; track r.id) {
-                  <div class="exp-check-row">
-                    <div>
-                      <span class="exp-code">{{ r.code }}</span>
-                      <strong>{{ r.title }}</strong>
-                      <div class="exp-muted">
-                        {{ 'libelle.exp.mco.prochaine-echeance' | texte: { date: r.nextDueAt ?? '—' } }}
-                      </div>
+              }
+            </ng-container>
+            @if (store.sauvegardes().length === 0) {
+              <p class="suite-muted">{{ 'libelle.exp.mco.aucune-sauvegarde' | texte }}</p>
+            } @else {
+              @for (b of store.sauvegardes(); track b.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ b.fileName }}</span>
+                    <div class="suite-muted">{{ b.location | suiteState: etats.support }} · {{ b.capturedAt | suiteMoment }}</div>
+                  </div>
+                  <div class="suite-actions">
+                    @if (b.encrypted) {
+                      <rjs-suite-badge [label]="'libelle.exp.mco.bkp-chiffree' | texte" tone="info" />
+                    }
+                    @if (b.verifiedRestore) {
+                      <rjs-suite-badge [label]="'libelle.exp.mco.bkp-verifiee' | texte" tone="ok" />
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </rjs-suite-panel>
+        </div>
+
+        <rjs-suite-tabs [tabs]="modesVue" [label]="'libelle.exp.v2.mco.mode-affichage' | texte" [(active)]="modeVue" />
+
+        @if (modeVue() === 'liste') {
+          <div class="suite-grid-2">
+            <rjs-suite-panel [title]="'libelle.exp.mco.rituels-titre' | texte">
+              @for (r of store.rituels(); track r.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ r.code }}</span>
+                    <strong>{{ r.title }}</strong>
+                    <div class="suite-muted">
+                      {{ 'libelle.exp.mco.prochaine-echeance' | texte: { date: (r.nextDueAt | suiteMoment) } }}
                     </div>
+                  </div>
+                  <div class="suite-actions">
+                    <rjs-suite-state [of]="etats.cadence" [value]="r.cadence" />
                     <button
                       type="button"
-                      class="exp-btn exp-btn-ok"
+                      class="suite-btn suite-btn-ok"
                       [disabled]="store.actionEnCours()"
                       (click)="store.acquitterRituel(r.id, r.revision)"
                     >
                       {{ 'libelle.exp.mco.acquitter' | texte }}
                     </button>
                   </div>
+                </div>
+              }
+            </rjs-suite-panel>
+
+            <rjs-suite-panel [title]="'libelle.exp.mco.secrets-titre' | texte">
+              <p class="suite-alert suite-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
+              @if (store.secrets().length === 0) {
+                <p class="suite-muted">{{ 'libelle.exp.mco.aucune-rotation' | texte }}</p>
+              } @else {
+                @for (s of store.secrets(); track s.id) {
+                  <div class="suite-row">
+                    <div>
+                      <span class="suite-code">{{ s.secretCategory }}</span>
+                      <div class="suite-muted">{{ s.rotatedAt | suiteMoment }} · {{ s.owner }}</div>
+                      @if (s.notes) {
+                        <div class="suite-muted">{{ s.notes }}</div>
+                      }
+                    </div>
+                    <div class="suite-actions">
+                      <rjs-suite-badge
+                        [label]="s.previousRemovedAt ? ('libelle.exp.v2.mco.secret-clos-badge' | texte) : ('libelle.exp.v2.mco.secret-double-fenetre' | texte)"
+                        [tone]="s.previousRemovedAt ? 'ok' : 'warn'"
+                      />
+                      <rjs-suite-badge [label]="s.nextDueAt | suiteMoment" [tone]="s.previousRemovedAt ? 'ok' : 'warn'" />
+                      @if (!s.previousRemovedAt) {
+                        <button
+                          type="button"
+                          class="suite-btn suite-btn-warn"
+                          [disabled]="store.actionEnCours()"
+                          (click)="cloreAncienSecret(s)"
+                        >
+                          {{ 'libelle.exp.v2.mco.clore-ancien-secret' | texte }}
+                        </button>
+                      }
+                    </div>
+                  </div>
                 }
               }
-            </section>
-          }
-        </div>
-
-        <section class="exp-panel exp-panel-accent" aria-labelledby="exp-mco-cal-secrets-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-mco-cal-secrets-h" class="exp-panel-title">{{ 'libelle.exp.v2.mco.calendrier-secrets-titre' | texte }}</h2>
-          </header>
-          <p class="exp-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
-          @if (secretsParEcheance().length === 0) {
-            <p class="exp-muted">{{ 'libelle.exp.mco.aucune-rotation' | texte }}</p>
-          } @else {
-            @for (s of secretsParEcheance(); track s.id) {
-              <div class="exp-check-row">
-                <div>
-                  <span class="exp-code">{{ s.secretCategory }}</span>
-                  <div class="exp-muted">{{ s.rotatedAt ?? '—' }} · {{ s.owner }}</div>
-                  @if (s.notes) {
-                    <div class="exp-muted">{{ s.notes }}</div>
+            </rjs-suite-panel>
+          </div>
+        } @else {
+          <!-- Calendrier : les rituels par cadence, puis les secrets à tourner, du plus pressé au moins pressé. -->
+          <div class="suite-grid-2">
+            @for (groupe of calendrierRituels(); track groupe.cadence) {
+              <rjs-suite-panel [title]="groupe.cadence | suiteState: etats.cadence" accent>
+                <rjs-suite-badge panelActions
+                  [label]="'libelle.exp.v2.mco.nb-rituels-cadence' | texte: { nombre: groupe.items.length }"
+                  tone="info"
+                />
+                @if (groupe.items.length === 0) {
+                  <p class="suite-muted">{{ 'libelle.exp.v2.mco.calendrier-vide' | texte }}</p>
+                } @else {
+                  @for (r of groupe.items; track r.id) {
+                    <div class="suite-row">
+                      <div>
+                        <span class="suite-code">{{ r.code }}</span>
+                        <strong>{{ r.title }}</strong>
+                        <div class="suite-muted">
+                          {{ 'libelle.exp.mco.prochaine-echeance' | texte: { date: (r.nextDueAt | suiteMoment) } }}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="suite-btn suite-btn-ok"
+                        [disabled]="store.actionEnCours()"
+                        (click)="store.acquitterRituel(r.id, r.revision)"
+                      >
+                        {{ 'libelle.exp.mco.acquitter' | texte }}
+                      </button>
+                    </div>
                   }
-                </div>
-                <div class="exp-actions">
-                  <rjs-suite-badge
-                    [label]="'libelle.exp.v2.mco.secret-echeance-badge' | texte: { date: s.nextDueAt ?? '—' }"
-                    [tone]="s.previousRemovedAt ? 'ok' : 'warn'"
-                  />
-                  @if (!s.previousRemovedAt) {
-                    <button
-                      type="button"
-                      class="exp-btn exp-btn-warn"
-                      [disabled]="store.actionEnCours()"
-                      (click)="cloreAncienSecret(s)"
-                    >
-                      {{ 'libelle.exp.v2.mco.clore-ancien-secret' | texte }}
-                    </button>
-                  } @else {
-                    <rjs-suite-badge [label]="'libelle.exp.v2.mco.secret-clos-badge' | texte" tone="ok" />
-                  }
-                </div>
-              </div>
+                }
+              </rjs-suite-panel>
             }
-          }
-        </section>
-      }
-    </section>
+          </div>
 
-    <rjs-suite-drawer
-      [open]="tiroirSauvegarde()"
-      [title]="'libelle.exp.mco.enregistrer-sauvegarde' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirSauvegarde.set(false)"
-    >
-      <div class="exp-form">
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.mco.bkp-support' | texte }}</span>
-          <select id="exp-bkp-loc" class="exp-select" [value]="bkpLocation()" (change)="bkpLocation.set(inputValue($event))">
-            @for (opt of optionsLocation; track opt.value) {
-              <option [value]="opt.value" [selected]="opt.value === bkpLocation()">{{ opt.key | texte }}</option>
+          <rjs-suite-panel [title]="'libelle.exp.v2.mco.calendrier-secrets-titre' | texte" accent>
+            <p class="suite-alert suite-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
+            @if (secretsParEcheance().length === 0) {
+              <p class="suite-muted">{{ 'libelle.exp.mco.aucune-rotation' | texte }}</p>
+            } @else {
+              @for (s of secretsParEcheance(); track s.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ s.secretCategory }}</span>
+                    <div class="suite-muted">{{ s.rotatedAt | suiteMoment }} · {{ s.owner }}</div>
+                    @if (s.notes) {
+                      <div class="suite-muted">{{ s.notes }}</div>
+                    }
+                  </div>
+                  <div class="suite-actions">
+                    <rjs-suite-badge
+                      [label]="'libelle.exp.v2.mco.secret-echeance-badge' | texte: { date: (s.nextDueAt | suiteMoment) }"
+                      [tone]="s.previousRemovedAt ? 'ok' : 'warn'"
+                    />
+                    @if (!s.previousRemovedAt) {
+                      <button
+                        type="button"
+                        class="suite-btn suite-btn-warn"
+                        [disabled]="store.actionEnCours()"
+                        (click)="cloreAncienSecret(s)"
+                      >
+                        {{ 'libelle.exp.v2.mco.clore-ancien-secret' | texte }}
+                      </button>
+                    } @else {
+                      <rjs-suite-badge [label]="'libelle.exp.v2.mco.secret-clos-badge' | texte" tone="ok" />
+                    }
+                  </div>
+                </div>
+              }
             }
-          </select>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.mco.bkp-fichier' | texte }}</span>
-          <input id="exp-bkp-file" class="exp-input" [value]="bkpFileName()" (input)="bkpFileName.set(inputValue($event))" />
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.mco.bkp-sha' | texte }}</span>
-          <input id="exp-bkp-sha" class="exp-input" [value]="bkpSha()" (input)="bkpSha.set(inputValue($event))" />
-        </label>
-        <label class="exp-checkbox">
-          <input type="checkbox" [checked]="bkpEncrypted()" (change)="bkpEncrypted.set(inputChecked($event))" />
-          <span>{{ 'libelle.exp.mco.bkp-chiffree' | texte }}</span>
-        </label>
-        <label class="exp-checkbox">
-          <input type="checkbox" [checked]="bkpVerified()" (change)="bkpVerified.set(inputChecked($event))" />
-          <span>{{ 'libelle.exp.mco.bkp-verifiee' | texte }}</span>
-        </label>
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours() || !bkpFileName().trim()"
-            (click)="soumettreSauvegarde()"
-          >
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="exp-btn" (click)="tiroirSauvegarde.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
 
-    <rjs-suite-drawer
-      [open]="tiroirSecret()"
-      [title]="'libelle.exp.mco.noter-rotation' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirSecret.set(false)"
-    >
-      <div class="exp-form">
-        <p class="exp-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.mco.secret-famille' | texte }}</span>
-          <select id="exp-sec-cat" class="exp-select" [value]="secCategory()" (change)="secCategory.set(inputValue($event))">
-            @for (c of optionsSecretCat; track c) {
-              <option [value]="c" [selected]="c === secCategory()">{{ c }}</option>
-            }
-          </select>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.mco.secret-notes' | texte }}</span>
-          <textarea id="exp-sec-notes" class="exp-textarea" [value]="secNotes()" (input)="secNotes.set(inputValue($event))"></textarea>
-        </label>
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours()"
-            (click)="soumettreRotation()"
-          >
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="exp-btn" (click)="tiroirSecret.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
+      <rjs-suite-drawer
+        [open]="tiroirSauvegarde()"
+        [title]="'libelle.exp.mco.enregistrer-sauvegarde' | texte"
+        [error]="store.erreur()"
+        (closed)="tiroirSauvegarde.set(false)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="exp-bkp-loc" [label]="'libelle.exp.mco.bkp-support' | texte" [options]="optionsLocation" [(value)]="bkpLocation" />
+          <rjs-suite-field name="exp-bkp-file" [label]="'libelle.exp.mco.bkp-fichier' | texte" [(value)]="bkpFileName" />
+          <rjs-suite-field name="exp-bkp-sha" [label]="'libelle.exp.mco.bkp-sha' | texte" [(value)]="bkpSha" />
+          <rjs-suite-check [label]="'libelle.exp.mco.bkp-chiffree' | texte" [(checked)]="bkpEncrypted" />
+          <rjs-suite-check [label]="'libelle.exp.mco.bkp-verifiee' | texte" [(checked)]="bkpVerified" />
         </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="store.actionEnCours() || !bkpFileName().trim()"
+          (save)="soumettreSauvegarde()"
+          (cancelled)="tiroirSauvegarde.set(false)"
+        />
+      </rjs-suite-drawer>
+
+      <rjs-suite-drawer
+        [open]="tiroirSecret()"
+        [title]="'libelle.exp.mco.noter-rotation' | texte"
+        [error]="store.erreur()"
+        (closed)="tiroirSecret.set(false)"
+      >
+        <div class="suite-form">
+          <p class="suite-alert suite-alert-warn">{{ 'libelle.exp.mco.secret-avertissement' | texte }}</p>
+          <rjs-suite-field name="exp-sec-cat" [label]="'libelle.exp.mco.secret-famille' | texte" [options]="optionsSecretCat" [(value)]="secCategory" />
+          <rjs-suite-field name="exp-sec-notes" kind="longtext" [label]="'libelle.exp.mco.secret-notes' | texte" [(value)]="secNotes" />
+        </div>
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="store.actionEnCours()"
+          (save)="soumettreRotation()"
+          (cancelled)="tiroirSecret.set(false)"
+        />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ExpMcoPage {
   protected readonly store = inject(ExpStore);
-  protected readonly inputValue = inputValue;
-  protected readonly inputChecked = inputChecked;
 
-  protected readonly optionsLocation = OPTIONS_LOCATION;
+  protected readonly etats = EXP_ETATS;
+  protected readonly taux = suiteRate;
+  protected readonly optionsLocation = suiteStateOptions(EXP_ETATS.support);
   protected readonly optionsSecretCat = OPTIONS_SECRET_CAT;
 
+  protected readonly modesVue: readonly SuiteTabItem<'liste' | 'calendrier'>[] = [
+    { id: 'liste', key: 'libelle.exp.v2.mco.vue-liste' },
+    { id: 'calendrier', key: 'libelle.exp.v2.mco.vue-calendrier' },
+  ];
   protected readonly modeVue = signal<'liste' | 'calendrier'>('liste');
 
   protected readonly tiroirSauvegarde = signal(false);
@@ -468,9 +377,8 @@ export class ExpMcoPage {
       {
         id: 'nuits30j',
         label: texteDuSite('libelle.exp.mco.kpi-nuits'),
-        value: `${etat.tauxReussiteNuits30jPct} %`,
+        ...suiteRate(etat.tauxReussiteNuits30jPct, etat.nuitsTotal30j, 90),
         hint: texteDuSite('libelle.exp.mco.kpi-nuits-hint', { ok: etat.nuitsOk30j, total: etat.nuitsTotal30j }),
-        tone: etat.tauxReussiteNuits30jPct >= 90 ? 'ok' : 'warn',
       },
       {
         id: 'regle321',
@@ -495,27 +403,29 @@ export class ExpMcoPage {
   );
 
   protected readonly timelineNuits = computed<SuiteTimelineItem[]>(() =>
-    (this.store.etatMco()?.nuits ?? []).map((n) => ({
-      id: n.id,
-      at: n.ranAt ?? '—',
-      title: n.nightState,
-      detail: texteDuSite('libelle.exp.mco.nuit-detail', {
-        fichier: n.backupFile || '—',
-        anomalies: n.anomaliesCount,
-        duree: n.durationMs,
-      }),
-      badge: n.restoreOk ? texteDuSite('libelle.exp.mco.bkp-verifiee') : n.nightState,
-      tone: n.nightState === 'ok' ? 'ok' : n.nightState === 'anomalies' ? 'warn' : 'danger',
-    })),
+    (this.store.etatMco()?.nuits ?? []).map((n) => {
+      const { label, tone } = suiteState(EXP_ETATS.nuit, n.nightState);
+      return {
+        id: n.id,
+        at: n.ranAt,
+        title: label,
+        detail: texteDuSite('libelle.exp.mco.nuit-detail', {
+          fichier: n.backupFile || '—',
+          anomalies: n.anomaliesCount,
+          duree: n.durationMs,
+        }),
+        badge: n.restoreOk ? texteDuSite('libelle.exp.mco.bkp-verifiee') : undefined,
+        tone,
+      };
+    }),
   );
 
   protected readonly calendrierRituels = computed(() => {
     const rituels = this.store.rituels();
-    return CADENCES_MCO.map((cad) => ({
-      cadence: cad.value,
-      key: cad.key,
+    return suiteStateOptions(EXP_ETATS.cadence).map(({ value: cadence }) => ({
+      cadence,
       items: rituels
-        .filter((r) => r.cadence === cad.value)
+        .filter((r) => r.cadence === cadence)
         .sort((a, b) => String(a.nextDueAt ?? '').localeCompare(String(b.nextDueAt ?? ''))),
     }));
   });

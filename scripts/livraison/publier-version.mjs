@@ -21,6 +21,11 @@ export function decrireVersion(version) {
   return { etiquette: `v${version}`, titre: `RJS Forecast ${courte}`, notes: `docs/VERSION-${courte}.md` };
 }
 
+/** Fichier de notes présent dans le dépôt : `docs/` pour la version en cours, `docs/archives/versions/` pour les anciennes ; null s'il manque. */
+export function trouverNotes(notes, existe) {
+  return [notes, `docs/archives/versions/${posix.basename(notes)}`].find(existe) ?? null;
+}
+
 /** Notes prêtes pour GitHub : sans le titre (la page a le sien), liens du dépôt rendus absolus sur l'étiquette. */
 export function preparerNotes(texte, { depot, etiquette, fichier }) {
   return texte.replace(/^# .*\n+/, '').replace(/\]\((?!https?:|mailto:|#)([^)\s]+)\)/g, (_, cible) =>
@@ -28,7 +33,7 @@ export function preparerNotes(texte, { depot, etiquette, fichier }) {
 }
 
 /** Publie la version si son étiquette n'existe pas encore. Rend « publiee » ou « existante ». */
-export async function publier({ version, texte, depot, commit, jeton, appeler = fetch }) {
+export async function publier({ version, texte, fichier, depot, commit, jeton, appeler = fetch }) {
   const { etiquette, titre, notes } = decrireVersion(version);
   const demander = (chemin, options = {}) => appeler(`https://api.github.com/repos/${depot}/${chemin}`, {
     ...options,
@@ -39,7 +44,7 @@ export async function publier({ version, texte, depot, commit, jeton, appeler = 
   if (trouvee.status !== 404) throw new Error(`Lecture de l'étiquette ${etiquette} refusée par GitHub (${trouvee.status}).`);
   const reponse = await demander('releases', {
     method: 'POST',
-    body: JSON.stringify({ tag_name: etiquette, target_commitish: commit, name: titre, body: preparerNotes(texte, { depot, etiquette, fichier: notes }) }),
+    body: JSON.stringify({ tag_name: etiquette, target_commitish: commit, name: titre, body: preparerNotes(texte, { depot, etiquette, fichier: fichier ?? notes }) }),
   });
   if (!reponse.ok) throw new Error(`Publication de ${etiquette} refusée par GitHub (${reponse.status}) : ${await reponse.text()}`);
   return 'publiee';
@@ -48,11 +53,12 @@ export async function publier({ version, texte, depot, commit, jeton, appeler = 
 async function principal() {
   const { version } = JSON.parse(readFileSync(join(racine, 'package.json'), 'utf8'));
   const { etiquette, notes } = decrireVersion(version);
-  if (!existsSync(join(racine, notes))) throw new Error(`La version ${version} n'a pas de notes : écrire ${notes}.`);
-  if (process.argv.includes('--verifier')) return console.log(`✓ Version ${version} : notes dans ${notes}.`);
+  const fichier = trouverNotes(notes, (f) => existsSync(join(racine, f)));
+  if (!fichier) throw new Error(`La version ${version} n'a pas de notes : écrire ${notes}.`);
+  if (process.argv.includes('--verifier')) return console.log(`✓ Version ${version} : notes dans ${fichier}.`);
   const { GH_TOKEN: jeton, GITHUB_REPOSITORY: depot, GITHUB_SHA: commit } = process.env;
   if (!jeton || !depot || !commit) throw new Error('La publication se fait sur GitHub, après la fusion dans main (GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA).');
-  const resultat = await publier({ version, texte: readFileSync(join(racine, notes), 'utf8'), depot, commit, jeton });
+  const resultat = await publier({ version, texte: readFileSync(join(racine, fichier), 'utf8'), fichier, depot, commit, jeton });
   console.log(resultat === 'publiee' ? `✓ ${etiquette} publiée sur ${commit}.` : `✓ ${etiquette} existe déjà : rien à publier.`);
 }
 

@@ -6,7 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ForecastHostPage } from './forecast-host.page';
 import { forecastMatcher } from './chub-route.guard';
 import { expectChub, flushChub } from './chub-testing';
-import { ChubInterfaceService } from '../core/chub-interface';
+import { ChubInterfaceService, Jambe2InterfaceService } from '../core/chub-interface';
 
 @Component({ template: '' })
 class BlankTarget {}
@@ -31,6 +31,8 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
           { path: 'mon-projet-de-vie/bilans', component: BlankTarget },
           { path: 'mon-projet-de-vie/projets/:id', component: BlankTarget },
           { path: 'famille', component: BlankTarget },
+          { path: 'programme', component: BlankTarget },
+          { path: 'forge', component: BlankTarget },
         ]),
       ],
     });
@@ -117,6 +119,26 @@ describe('Coquille neutre CHUB (ForecastHostPage /forecast et /forecast/**)', ()
     await fixture2.whenStable();
     await new Promise((r) => setTimeout(r, 0));
     expect(router.url).toBe('/mon-projet-de-vie/projets/prj_42');
+  });
+
+  it('/forecast-jambe-2 ouvre l’application choisie sur la Jambe 2, sans toucher au choix de la Jambe 1', async () => {
+    const ouvrir = async (active: string, parDefaut = 'programme') => {
+      await router.navigateByUrl('/forecast-jambe-2');
+      const fixture = TestBed.createComponent(ForecastHostPage);
+      fixture.detectChanges();
+      const requete = expectChub(http, 'CHUB.INTERFACE.RESOUDRE');
+      expect(requete.request.headers.get('x-rjs-jambe')).toBe('jambe2');
+      flushChub(requete, { activeId: 7, active, defaultId: 5, default: parDefaut, origin: 'administration', interfaces: [] });
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r, 0));
+      return router.url;
+    };
+    expect(await ouvrir('forge')).toBe('/forge');
+    expect(TestBed.inject(Jambe2InterfaceService).interfaceCode()).toBe('forge');
+    expect(TestBed.inject(ChubInterfaceService).interfaceCode()).toBeNull();
+    // Une réponse de la Jambe 1 (site à un seul serveur) est écartée : la première application de la Jambe 2 s'ouvre.
+    expect(await ouvrir('mon-projet-de-vie', 'mon-projet-de-vie')).toBe('/programme');
+    expect(TestBed.inject(Jambe2InterfaceService).loaded()).toBe(false);
   });
 
   it('se replie sur l’interface standard si le back-office est injoignable', async () => {

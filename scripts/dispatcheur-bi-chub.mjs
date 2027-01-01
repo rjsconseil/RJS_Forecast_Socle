@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dispatcheur Bi-CHUB (Façade de routage Jambe 1 ↔ Jambe 2) — Plateforme RJS Forecast V2.0.
+// Dispatcheur Bi-CHUB (Façade de routage Jambe 1 ↔ Jambe 2) — Plateforme RJS Forecast V3.0.
 // Utilisé à la fois :
 //   1. dans `scripts/site-server.mjs` en production (port 4300, même origine que le bundle Angular) ;
 //   2. en processus léger de développement (port 3400) derrière le proxy d'Angular `ng serve` → parité 100 % dev/prod.

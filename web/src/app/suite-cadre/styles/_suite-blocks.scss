@@ -1,0 +1,564 @@
+// Poupée 6 · le vocabulaire commun des écrans de la suite : panneaux, tableaux, boutons, champs, messages.
+//
+// Une seule feuille pour toutes les applications : un écran choisit un mot (`suite-btn`), il ne redessine jamais un bouton.
+// Aucune couleur écrite ici : les teintes viennent de la famille ouverte (`--astra-*`) et des états (`--status-*`).
+@use '../../presentation/styles/tokens' as *;
+
+[data-interface-frame] {
+  // ---------- Phases, panneaux et grilles ----------
+  .suite-phase,
+  .suite-panel,
+  .suite-card,
+  .suite-stack,
+  .suite-form {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .suite-phase {
+    gap: var(--ecart-16);
+  }
+
+  .suite-phase-head,
+  .suite-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-8) var(--ecart-12);
+  }
+
+  .suite-phase-tag {
+    margin: 0;
+    color: var(--astra-link);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .suite-panel,
+  .suite-card {
+    border: var(--trait-1) solid var(--bpm-line);
+    background: var(--bpm-surface);
+    box-shadow: var(--bpm-shadow);
+  }
+
+  .suite-panel {
+    gap: var(--ecart-14);
+    padding: var(--a-pad-y) var(--a-pad-x);
+    border-radius: var(--a-radius);
+  }
+
+  .suite-panel-accent {
+    box-shadow: inset 0 3px 0 var(--astra-iris), var(--bpm-shadow);
+  }
+
+  .suite-panel-title {
+    margin: 0;
+    color: var(--bpm-text);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .suite-subtitle {
+    margin: 0;
+    color: var(--bpm-text);
+    font-size: var(--fs-sm);
+    font-weight: 650;
+  }
+
+  .suite-panel-actions:empty,
+  .suite-phase-actions:empty {
+    display: none;
+  }
+
+  .suite-card {
+    gap: var(--ecart-8);
+    padding: var(--ecart-12) var(--a-tile-x);
+    border-radius: var(--a-radius-sm);
+    font-size: var(--fs-sm);
+
+    // Les gestes restent en bas : d'une carte à l'autre, ils se trouvent à la même hauteur.
+    > .suite-actions:last-child:not(:first-child) {
+      margin-top: auto;
+    }
+  }
+
+  // Une carte peut porter la teinte d'une famille d'outils (portail des outils).
+  .suite-card[data-hue] {
+    box-shadow: inset 3px 0 var(--hue), var(--bpm-shadow);
+  }
+
+  @each $hue in (quotidien, projets, budget, patrimoine, cycles) {
+    [data-hue='#{$hue}'] {
+      --hue: var(--teinte-#{$hue});
+    }
+  }
+
+  // Deux colonnes : chaque panneau garde sa hauteur, un panneau court ne traîne pas de vide à côté d'un long.
+  .suite-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    align-items: start;
+    gap: var(--a-gap);
+  }
+
+  .suite-grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: var(--ecart-14);
+  }
+
+  // ---------- Lignes et tableaux ----------
+  // Une ligne : à gauche ce que c'est, à droite son état et ses gestes, qui passent dessous quand la place manque.
+  .suite-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-6) var(--ecart-10);
+    min-width: 0;
+    padding: var(--ecart-8) var(--ecart-12);
+    border: var(--trait-1) solid var(--bpm-line);
+    border-radius: var(--a-radius-sm);
+    background: var(--bpm-soft);
+    color: inherit;
+    font-size: var(--fs-sm);
+    text-decoration: none;
+
+    > :first-child {
+      flex: 1 1 min(240px, 55%);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    > :last-child:not(:first-child) {
+      flex: 0 1 auto;
+      max-width: 100%;
+      justify-content: flex-end;
+    }
+  }
+
+  .suite-row-click {
+    cursor: pointer;
+    transition: background var(--ease-fast), border-color var(--ease-fast);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--astra-keyline);
+      background: var(--astra-wash);
+    }
+  }
+
+  .suite-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .suite-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+
+    th,
+    td {
+      padding: var(--ecart-8) var(--ecart-10);
+      border-bottom: var(--trait-1) solid var(--bpm-line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--bpm-soft);
+      color: var(--bpm-muted);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-semibold);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    // Un code ou un bouton garde sa largeur : c'est la zone du tableau qui défile, pas le mot qui se coupe.
+    .suite-code,
+    .suite-btn,
+    .suite-figure {
+      white-space: nowrap;
+    }
+
+    // Sauf un identifiant ou une valeur de longueur libre, qui passe à la ligne.
+    .suite-code.suite-code-long {
+      white-space: normal;
+    }
+  }
+
+  .suite-code-long {
+    overflow-wrap: anywhere;
+  }
+
+  // ---------- Textes ----------
+  .suite-muted {
+    color: var(--bpm-muted);
+    font-size: var(--fs-xs);
+  }
+
+  p.suite-muted {
+    margin: 0;
+  }
+
+  .suite-code {
+    color: var(--astra-link);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .suite-figure {
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Le code se lit avant le nom : il s'en détache, sauf là où la rangée porte déjà son écart.
+  .suite-code:not(:last-child) {
+    margin-inline-end: var(--ecart-6);
+  }
+
+  :is(.suite-row, .suite-chips, .suite-actions, .suite-stack, .suite-card, .suite-fact, .suite-command-head, .suite-panel-head)
+    > .suite-code:not(:last-child) {
+    margin-inline-end: 0;
+  }
+
+  .suite-chips,
+  .suite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .suite-chips {
+    gap: var(--ecart-6);
+  }
+
+  .suite-actions {
+    gap: var(--ecart-8);
+  }
+
+  .suite-pre {
+    max-height: 420px;
+    margin: 0;
+    padding: var(--ecart-12);
+    overflow: auto;
+    border: var(--trait-1) solid var(--bpm-line);
+    border-radius: var(--a-radius-sm);
+    background: var(--bpm-soft);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .suite-command {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ecart-4);
+    min-width: 0;
+  }
+
+  .suite-command-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-10);
+  }
+
+  .suite-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: var(--ecart-10);
+    margin: 0;
+  }
+
+  .suite-fact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ecart-2);
+    min-width: 0;
+    padding: var(--ecart-10) var(--ecart-12);
+    border: var(--trait-1) solid var(--bpm-line);
+    border-radius: var(--a-radius-sm);
+    background: var(--bpm-soft);
+
+    dt {
+      color: var(--bpm-muted);
+      font-size: var(--fs-xs);
+    }
+
+    dd,
+    > .suite-fact-value {
+      margin: 0;
+      color: var(--bpm-text);
+      font-size: var(--fs-sm);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      display: block;
+      color: var(--bpm-muted);
+      font-size: var(--fs-xs);
+      font-weight: 400;
+    }
+  }
+
+  .suite-fact[data-tone='ok'] .suite-fact-value {
+    color: var(--status-success);
+  }
+
+  .suite-fact[data-tone='warn'] .suite-fact-value {
+    color: var(--status-warning);
+  }
+
+  .suite-fact[data-tone='danger'] .suite-fact-value {
+    color: var(--status-danger);
+  }
+
+  .suite-progress {
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--astra-wash);
+
+    > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--astra-iris);
+    }
+  }
+
+  // ---------- Boutons et onglets ----------
+  .suite-btn,
+  .suite-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ecart-6);
+    max-width: 100%;
+    min-height: var(--control-compact-height);
+    padding: var(--ecart-4) var(--ecart-12);
+    border: var(--trait-1) solid var(--control-line);
+    border-radius: 8px;
+    background: var(--bpm-surface);
+    color: var(--bpm-text);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--ease-fast), border-color var(--ease-fast);
+
+    &:hover:not(:disabled) {
+      border-color: var(--astra-keyline);
+      background: var(--astra-wash);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .suite-btn-primary {
+    border-color: var(--astra-iris);
+    background: var(--astra-iris);
+    color: var(--white);
+
+    &:hover:not(:disabled) {
+      border-color: var(--astra-iris-hover);
+      background: var(--astra-iris-hover);
+    }
+  }
+
+  .suite-btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--astra-link);
+  }
+
+  .suite-btn-ok {
+    border-color: color-mix(in srgb, var(--status-success) 35%, transparent);
+    background: var(--status-success-surface);
+    color: var(--status-success);
+  }
+
+  .suite-btn-warn {
+    border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+    background: var(--status-warning-surface);
+    color: var(--status-warning);
+  }
+
+  .suite-btn-danger {
+    border-color: color-mix(in srgb, var(--status-danger) 35%, transparent);
+    background: var(--status-danger-surface);
+    color: var(--status-danger);
+  }
+
+  .suite-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ecart-6);
+  }
+
+  .suite-tab {
+    color: var(--bpm-muted);
+  }
+
+  .suite-tab-active {
+    border-color: var(--astra-iris);
+    background: var(--astra-wash);
+    color: var(--astra-link);
+  }
+
+  .suite-tab-count {
+    padding: 0 var(--ecart-6);
+    border-radius: var(--radius-pill);
+    background: var(--bpm-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // ---------- Saisie ----------
+  .suite-stack,
+  .suite-form {
+    gap: var(--ecart-12);
+  }
+
+  .suite-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ecart-4);
+    min-width: 0;
+  }
+
+  .suite-field > label,
+  .suite-field-label {
+    color: var(--bpm-muted);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+  }
+
+  .suite-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ecart-10);
+  }
+
+  .suite-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ecart-8);
+    color: var(--bpm-text);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+
+    input {
+      flex: none;
+      min-height: 0;
+    }
+  }
+
+  // ---------- Messages ----------
+  .suite-alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-10) var(--ecart-12);
+    margin: 0;
+    padding: var(--ecart-12) var(--ecart-16);
+    border: var(--trait-1) solid var(--astra-keyline);
+    border-radius: var(--a-radius-sm);
+    background: var(--astra-wash);
+    color: var(--bpm-text);
+    font-size: var(--fs-sm);
+
+    p {
+      flex: 1 1 320px;
+      margin: 0;
+    }
+  }
+
+  .suite-alert-ok {
+    border-color: color-mix(in srgb, var(--status-success) 35%, transparent);
+    background: var(--status-success-surface);
+    color: var(--status-success);
+  }
+
+  .suite-alert-warn {
+    border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+    background: var(--status-warning-surface);
+    color: var(--status-warning);
+  }
+
+  .suite-alert-error {
+    border-color: color-mix(in srgb, var(--status-danger) 35%, transparent);
+    background: var(--status-danger-surface);
+    color: var(--status-danger);
+  }
+
+  // La liste de ce qui bloque un envoi ou une installation.
+  .suite-issues {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ecart-4);
+    margin: 0;
+    padding-left: var(--ecart-20);
+    color: var(--status-danger);
+    font-size: var(--fs-xs);
+  }
+}
+
+// ---------- Ce qui passe devant les règles natives ----------
+// Les formulaires (`styles/composants/_interactions.scss`) et les tableaux (`presentation/styles/_screens.scss`) du site ont
+// une portée forte : la suite reprend ici, avec celle du cadre, les seules mesures qu'un écran dense change.
+#{$frame} {
+  .suite-input {
+    max-width: 100%;
+    min-height: var(--control-compact-height);
+    padding: var(--ecart-6) var(--ecart-10);
+    border-color: var(--control-line);
+    border-radius: 8px;
+    font-size: var(--fs-sm);
+  }
+
+  textarea.suite-input {
+    min-height: 92px;
+  }
+
+  .suite-input-mono {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+
+  textarea.suite-input-mono {
+    min-height: 220px;
+  }
+
+  // Un en-tête passe à la ligne entre deux mots, jamais au milieu d'un mot.
+  .astra-screen .suite-table th {
+    hyphens: none;
+  }
+}

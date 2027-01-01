@@ -17,6 +17,24 @@ import { totpCode } from '../../m_moteur/api/m_services/m_totp.mjs';
 
 /** Jour du scénario : fixe, pour que la photo ne dépende pas du jour où elle est prise. */
 const JOUR = '2026-12-10';
+
+/**
+ * Fait tourner l'horloge du processus au jour du scénario, à l'heure réelle et en avançant normalement. `SOCLE_TODAY` ne fixe que
+ * le jour lu par le socle : les heures d'écriture, elles, suivaient l'horloge réelle, et les actions du cycle de décembre
+ * disparaissaient de la photo dès le 1er janvier. Rend la fonction qui remet l'horloge réelle.
+ */
+function mettreALHeureDuScenario() {
+  const Reelle = globalThis.Date;
+  const [annee, mois, jour] = JOUR.split('-').map(Number);
+  const cible = new Reelle();
+  cible.setFullYear(annee, mois - 1, jour);
+  const ecart = cible.getTime() - Reelle.now();
+  globalThis.Date = class Date extends Reelle {
+    constructor(...args) { super(...(args.length ? args : [Reelle.now() + ecart])); }
+    static now() { return Reelle.now() + ecart; }
+  };
+  return () => { globalThis.Date = Reelle; };
+}
 /** Les applications qui apportent leur propre scénario (`essais.champs` de leur fiche d'inscription). */
 const AVEC_SCENARIO = FICHES.filter((f) => f.essais.champs);
 const NUIT_D_EXEMPLE = {
@@ -112,9 +130,8 @@ export async function photoDesChampsChub({ essayer } = {}) {
   const parDemande = new Map(CHUB_CATALOGUE.map((e) => [e.demande, e]));
   const releves = new Map(CHUB_CATALOGUE.map((e) => [e.demande, { entree: new Map(), lus: new Set(), sortie: new Map(), appelee: false }]));
 
-  const estDetacheFinancementJ2 = (reponse) => reponse.status === 503 && reponse.body?.error?.details?.codeDetail === 'FINANCEMENT_DETACHE_JAMBE2';
   const noter = (demande, entree, contexte, reponse) => {
-    if (reponse.status >= 400 && !estDetacheFinancementJ2(reponse)) return;
+    if (reponse.status >= 400) return;
     const r = releves.get(demande);
     r.appelee = true;
     releverChamps({ ...entree, ...contexte }, r.entree);
@@ -160,10 +177,12 @@ export async function photoDesChampsChub({ essayer } = {}) {
   writeFileSync(process.env.SOCLE_ETAT_NUIT, JSON.stringify({ version: 1, nuits: [NUIT_D_EXEMPLE] }));
   const avant = process.env.SOCLE_TODAY;
   process.env.SOCLE_TODAY = JOUR;
+  const remettreLHeure = mettreALHeureDuScenario();
   let ecritures;
   try {
     ecritures = await apiWriteContracts(crochets);
   } finally {
+    remettreLHeure();
     if (avant === undefined) delete process.env.SOCLE_TODAY;
     else process.env.SOCLE_TODAY = avant;
     if (avantNuit === undefined) delete process.env.SOCLE_ETAT_NUIT;
@@ -358,7 +377,6 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   const { cookie: cookieInvite } = await call(base, 'POST', '/api/auth/login', { email: 'membre@example.test', password: 'PasswordMembre123!' });
   const parler = (qui) => async (methode, adresse, corps) => {
     const r = await call(base, methode, adresse, corps, qui);
-    if (r.status === 503 && r.body?.error?.details?.codeDetail === 'FINANCEMENT_DETACHE_JAMBE2') return r.body;
     if (r.status >= 400) throw new Error(`Photo des champs CHUB : ${methode} ${adresse} en échec (HTTP ${r.status}) : ${JSON.stringify(r.body)}`);
     return r.body;
   };

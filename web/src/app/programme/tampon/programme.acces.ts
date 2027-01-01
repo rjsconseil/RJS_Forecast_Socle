@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
 import { ChubClient } from '../../chub/chub-client.service';
-import type { SuiteSearchResult } from '../../suite-cadre';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
@@ -17,7 +16,6 @@ import type {
   KbSuggestionItem,
   McoRunRow,
   McoTaskRow,
-  OpsEventEmissionResult,
   ProgramCockpitData,
   ProgramItem,
   ProjectBudgetData,
@@ -443,10 +441,6 @@ export class ProgrammeAcces {
   }
 
   // ---------- Middlewares N2 transverses (`CHUB.OPS.*`) & orchestrations N3 ----------
-  rechercherGlobal(q: string, limite = 20): Promise<{ query: string; total: number; items: SuiteSearchResult[] }> {
-    return this.chub.lireDonnees('CHUB.OPS.RECHERCHE.LIRE', { q, limite: String(limite) });
-  }
-
   suggererKb(q: string, limite = 4): Promise<{ query: string; items: KbSuggestionItem[] }> {
     return this.chub.lireDonnees('CHUB.OPS.KB.SUGGERER', { q, limite: String(limite) });
   }
@@ -468,22 +462,6 @@ export class ProgrammeAcces {
 
   statistiquesSlaTickets(): Promise<TicketSlaData> {
     return this.chub.lireDonnees('CHUB.OPS.TICKETS.SLA.LIRE');
-  }
-
-  emettreEvenementOps(input: {
-    sourceOutil: string;
-    famille: 'pilotage' | 'maintenance' | 'mco' | 'supervision' | 'plateforme';
-    categorie: 'bug' | 'incident' | 'evolution' | 'preuve_terrain' | 'alerte_mco' | 'demande';
-    severite: 'P1' | 'P2' | 'P3' | 'P4';
-    titre: string;
-    description?: string;
-    composant?: string;
-    cleDeduplication?: string;
-    programId?: string | null;
-    acteur?: { type: 'humain' | 'outil' | 'agent_ia'; nom?: string };
-    contexte?: Record<string, unknown>;
-  }): Promise<OpsEventEmissionResult> {
-    return this.chub.executerDonnees('CHUB.OPS.EMETTRE', { schema: 'rjsf-ops-event/v1', ...input });
   }
 
   budgetProjet(id: string): Promise<ProjectBudgetData> {

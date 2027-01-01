@@ -1,11 +1,11 @@
-// Preuve PG 17 + HTTP bout-en-bout de la Jambe 2 en autonomie complète (coupée de la Jambe 1 et SANS Moteur de Financement) :
-//   - Base PostgreSQL 17 SANS AUCUN schéma Jambe 1 (`public` / `hostSchema` absent) NI schéma `"Financement"` ;
-//   - 3 schémas seulement : `"Program_<id>"`, `"Operations_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
+// Preuve PG 17 + HTTP bout-en-bout de la Jambe 2 en autonomie complète (coupée de la Jambe 1, avec sa propre copie du moteur de Financement) :
+//   - Base PostgreSQL 17 SANS AUCUN schéma Jambe 1 (`public` / `hostSchema` absent) ni son schéma `"Financement"` ;
+//   - 4 schémas seulement : `"Program_<id>"`, `"Operations_<id>"`, sa copie `"Financement_Program_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
 //   - Serveur HTTP/CHUB complet monté avec `filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME)` et `{ authMode: 'required', moteurUnique: 'exploitation' }` ;
 //   - Preuve réelle via HTTP/CHUB : `/api/health`, `CHUB.INTERFACE.RESOUDRE` (`programme`), inscription & connexion
-//     locales dans `"Program"` (scrypt + cookie HttpOnly), rejet `404` des demandes N3 Jambe 1 ET Financement/Budget/Patrimoine,
-//     `/admin` (modules Jambe 2 non-financiers, `0` app Jambe 1, `0` Financement/Budget/Patrimoine), `CHUB.PRG.*`, `CHUB.EXP.*`,
-//     `financementBranche = false`, `financementDetache = true` et `anomalies = 0`.
+//     locales dans `"Program"` (scrypt + cookie HttpOnly), les demandes BPM et Financement servies ici, `404` pour celles que seule la Jambe 1 sert,
+//     `/admin` (modules Jambe 2, services financiers et BPM compris), `CHUB.PRG.*`, `CHUB.EXP.*`,
+//     moteur de Financement hermétique et `anomalies = 0`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -22,12 +22,13 @@ import {
   schemasExploitationDe,
   verifierMoteurExploitation,
 } from '../../base-de-donnees/installation/programme-exploitation.mjs';
+import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
 import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 
-test('Jambe 2 autonome (coupée de la Jambe 1, Financement détaché) : installation sans Jambe 1 ni F_ + serveur HTTP/CHUB + Auth', async () => {
+test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec sa copie du moteur F_ + serveur HTTP/CHUB + Auth', async () => {
   const pgUrl = adresseDesEssais();
   const suffixe = `j2solo_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
   const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(suffixe);
@@ -48,33 +49,33 @@ test('Jambe 2 autonome (coupée de la Jambe 1, Financement détaché) : installa
     );
     assert.equal(avant.length, 0, 'Aucun schéma Jambe 1 ne doit exister pour ce test autonome');
 
-    // 2. Installer UNIQUEMENT la Jambe 2 (`Program` + `Operations`) + `2IAM` unique (SANS Financement ni Jambe 1).
+    // 2. Installer UNIQUEMENT la Jambe 2 (`Program` + `Operations`) + `2IAM` unique (sans Jambe 1), avec sa copie du moteur de Financement.
     const cr = await installerMoteurExploitation(pgUrl, { hostSchema: suffixe });
     assert.equal(cr.schema, schemaProgram);
     assert.equal(cr.garantiesNonValidees, 0);
-    assert.equal(cr.financement, null);
-    assert.equal(cr.financementDetache, true);
+    const schemaFinancement = schemaFinancementDe(schemaProgram);
+    assert.equal(cr.financement.schema, schemaFinancement);
+    assert.equal(cr.financement.hermetique, true);
 
-    // Vérifier qu'exactement 3 schémas ont été créés : Jambe 2 (`Program`, `Operations`) + `2IAM` unique (0 Jambe 1, 0 Financement !).
+    // Vérifier qu'exactement 4 schémas ont été créés : Jambe 2 (`Program`, `Operations`, sa copie de Financement) + `2IAM` unique (0 Jambe 1).
     const { rows: crees } = await adminClient.query(
       'SELECT nspname FROM pg_namespace WHERE nspname LIKE $1 ORDER BY nspname',
       [`%${suffixe}%`],
     );
     assert.deepEqual(
       crees.map((r) => r.nspname),
-      [schema2iam, schemaOperations, schemaProgram].sort(),
-      'Seuls les 3 schémas de la Jambe 2 + 2IAM unique doivent exister (0 Jambe 1, 0 Financement)',
+      [schema2iam, schemaFinancement, schemaOperations, schemaProgram].sort(),
+      'Seuls les schémas de la Jambe 2 + 2IAM unique doivent exister (0 Jambe 1)',
     );
 
     const verif = await verifierMoteurExploitation(adminClient, suffixe);
     assert.equal(verif.installe, true);
-    assert.equal(verif.financementBranche, false);
-    assert.equal(verif.financementDetache, true);
+    assert.equal(verif.financement.installe, true);
     assert.equal(verif.anomalies, 0);
     assert.ok(verif.tables >= 75, `Attendu >= 75 tables M_tables sur Jambe 2 seule (reçu ${verif.tables})`);
     assert.ok(verif.lectures >= 20, `Attendu >= 20 lectures SQL sur Jambe 2 seule (reçu ${verif.lectures})`);
 
-    // 3. Démarrer le vrai serveur HTTP/CHUB en mode autonome Jambe 2 (zéro Jambe 1 et zéro Financement montés !).
+    // 3. Démarrer le vrai serveur HTTP/CHUB en mode autonome Jambe 2 (zéro Jambe 1).
     socle = await createSocle({
       pgUrl,
       schema: schemaProgram,
@@ -142,25 +143,46 @@ test('Jambe 2 autonome (coupée de la Jambe 1, Financement détaché) : installa
     assert.equal(modsRes.status, 200);
     const idsMods = (modsRes.body?.modules ?? modsRes.body ?? []).map((m) => m.id);
     assert.ok(idsMods.includes('programme') && idsMods.includes('exp') && idsMods.includes('forge') && idsMods.includes('core'));
-    for (const exclu of ['mon-projet-de-vie', 'famille', 'financer', 'financement', 'budget', 'patrimoine']) {
-      assert.ok(!idsMods.includes(exclu), `Module ${exclu} ne doit pas figurer en mode Jambe 2 autonome (Financement dédié Jambe 1)`);
+    for (const repris of ['mon-projet-de-vie', 'famille', 'financement', 'budget', 'patrimoine']) {
+      assert.ok(idsMods.includes(repris), `Module ${repris} attendu sur la Jambe 2`);
     }
+    assert.ok(!idsMods.includes('financer'), 'La vitrine Financement reste une application de la Jambe 1');
 
-    // 8. Une demande N3 de la Jambe 1 OU du Moteur de Financement est bloquée (`404 NOT_FOUND`) ET absente du catalogue / OpenAPI Jambe 2.
-    const j1Rejet = await appeler('CHUB.COMPOSITION.PREPARATION.LIRE');
-    assert.equal(j1Rejet.status, 404, `Une demande N3 Jambe 1 doit être refusée en 404 (reçu ${j1Rejet.status})`);
-    const finRejet = await appeler('CHUB.FINANCEMENT.ENVELOPPES.LISTER');
-    assert.equal(finRejet.status, 404, `Une demande Financement doit être refusée en 404 sur Jambe 2 (reçu ${finRejet.status})`);
+    // 7 bis. Le choix de l'application ouverte : même réglage que la Jambe 1, parmi les seules applications de la Jambe 2 (BPM et l'équipe s'ouvrent par Programme).
+    const lireChoix = async () => (await appeler('CHUB.INTERFACE.RESOUDRE')).body;
+    const choixInitial = await lireChoix();
+    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'exploitation', 'forge']);
+    assert.equal(choixInitial.default, 'programme');
+    const horsJambe = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 2 }, { expectedRevision: 0 });
+    assert.equal(horsJambe.status, 400, 'Une application de la Jambe 1 ne se choisit pas ici');
+    const choisie = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 7 }, { expectedRevision: 0 });
+    assert.equal(choisie.status, 200);
+    assert.deepEqual([(await lireChoix()).active, (await lireChoix()).origin], ['forge', 'administration']);
+    const { rows: enBase } = await adminClient.query(`SELECT i.code FROM ${q(schemaProgram)}."M_interfaces" i WHERE i.actif`);
+    assert.deepEqual(enBase, [{ code: 'forge' }], 'Le choix est tenu dans la base de la Jambe 2');
+    const verrou = await appeler('CHUB.ADMIN.PARAMETRE.MODIFIER', { key: 'chub.verrouillerInterfacesInactives', value: true }, { expectedRevision: 0 });
+    assert.equal(verrou.status, 200);
+    assert.equal((await lireChoix()).verrouillerInterfacesInactives, true);
+    const rendue = await appeler('CHUB.INTERFACE.REINITIALISER', undefined, { expectedRevision: choisie.body.parameter.revision });
+    assert.equal(rendue.status, 200);
+    assert.deepEqual([(await lireChoix()).active, (await lireChoix()).origin], ['programme', 'défaut du code']);
+
+    // 8. Les demandes de BPM et du Financement sont servies ici ; celles d'une application restée en Jambe 1 sont refusées.
+    for (const demande of ['CHUB.COMPOSITION.PREPARATION.LIRE', 'CHUB.FINANCEMENT.ENVELOPPES.LISTER']) {
+      const servie = await appeler(demande);
+      assert.equal(servie.status, 200, `${demande} doit être servie par la Jambe 2 (reçu ${servie.status})`);
+    }
     const catJ2 = await appeler('CHUB.CATALOGUE.LIRE');
     assert.equal(catJ2.status, 200);
     const acteursCat = new Set((catJ2.body?.demandes ?? []).map((d) => d.acteur));
-    for (const exclu of ['mon-projet-de-vie', 'famille', 'financer', 'financement', 'budget', 'patrimoine']) {
-      assert.ok(!acteursCat.has(exclu), `Catalogue CHUB Jambe 2 ne doit exposer aucune demande de ${exclu}`);
+    for (const repris of ['mon-projet-de-vie', 'famille', 'financement', 'budget', 'patrimoine']) {
+      assert.ok(acteursCat.has(repris), `Le catalogue CHUB de la Jambe 2 expose les demandes de ${repris}`);
     }
+    assert.ok(!acteursCat.has('financer'), 'Le catalogue de la Jambe 2 ignore les applications restées en Jambe 1');
     const openApiJ2 = await appeler('CHUB.CATALOGUE.OPENAPI.LIRE');
     assert.equal(openApiJ2.status, 200);
     const openApiTxt = JSON.stringify(openApiJ2.body ?? {});
-    assert.ok(!openApiTxt.includes('CHUB.COMPOSITION.PREPARATION.LIRE'), 'OpenAPI Jambe 2 ne doit contenir aucune demande Jambe 1');
+    assert.ok(openApiTxt.includes('CHUB.COMPOSITION.PREPARATION.LIRE'), 'OpenAPI Jambe 2 décrit les demandes de BPM');
 
     // 9. Applications N3 de la Jambe 2 (`programme` + `exp`) opérationnelles par CHUB.
     const prgInit = await appeler('CHUB.PRG.EXPLOITATION.INITIALISER', {}, { requestKey: `prg-init-${suffixe}` });
@@ -175,26 +197,25 @@ test('Jambe 2 autonome (coupée de la Jambe 1, Financement détaché) : installa
     const syntheseExp = await appeler('CHUB.EXP.CORE.SYNTHESE.LIRE');
     assert.equal(syntheseExp.status, 200);
 
-    // 10. Vérification du détachement propre côté `programme` (`budgetProjet` signale `financementDetache: true`, création d'enveloppe refusée 503).
+    // 10. Un projet de Programme reçoit son enveloppe sans Jambe 1.
     const prjs = await appeler('CHUB.PRG.PROJETS.LISTER', { programId: prgInit.body?.programId });
     assert.equal(prjs.status, 200);
     const premierPrj = prjs.body?.items?.[0];
     assert.ok(premierPrj?.id);
     const budPrj = await appeler('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: premierPrj.id });
     assert.equal(budPrj.status, 200);
-    assert.equal(budPrj.body?.financementDetache, true);
-    const envRefus = await appeler('CHUB.PRG.PROJETS.ENVELOPPE.CREER', { id: premierPrj.id, amount: 1000 }, { requestKey: `env-refus-${suffixe}` });
-    assert.equal(envRefus.status, 503, `La création d'enveloppe sur Jambe 2 doit répondre 503 SERVICE_UNAVAILABLE (reçu ${envRefus.status})`);
+    assert.equal(budPrj.body?.hasEnvelope, false);
+    const enveloppe = await appeler('CHUB.PRG.PROJETS.ENVELOPPE.CREER', { id: premierPrj.id, amount: 1000 }, { requestKey: `env-prg-${suffixe}` });
+    assert.equal(enveloppe.status, 201, JSON.stringify(enveloppe.body));
 
-    // Intégrité finale 0 anomalie sur les 3 schémas Jambe 2 (`Program`, `Operations`, `2IAM`).
+    // Intégrité finale 0 anomalie sur les schémas de la Jambe 2.
     const verifFinale = await verifierMoteurExploitation(adminClient, suffixe);
     assert.equal(verifFinale.anomalies, 0);
-    assert.equal(verifFinale.financementBranche, false);
-    assert.equal(verifFinale.financementDetache, true);
   } finally {
     if (server) await new Promise((r) => server.close(r));
     if (socle) await socle.close().catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schema2iam)} CASCADE`).catch(() => {});
+    await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaFinancementDe(schemaProgram))} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaOperations)} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaProgram)} CASCADE`).catch(() => {});
     await adminClient.end().catch(() => {});

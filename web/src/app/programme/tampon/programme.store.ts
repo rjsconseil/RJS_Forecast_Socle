@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
-import type { SuiteSearchResult, SuiteToastNotice } from '../../suite-cadre';
+import type { SuiteToastNotice } from '../../suite-cadre';
 import { ProgrammeAcces } from './programme.acces';
 import type {
   AutoEvolutionData,
@@ -17,7 +17,6 @@ import type {
   KbSuggestionItem,
   McoRunRow,
   McoTaskRow,
-  OpsEventEmissionResult,
   ProgramCockpitData,
   ProjectBudgetData,
   ProjectDetailData,
@@ -62,8 +61,6 @@ export class ProgrammeStore {
   readonly catalogueFamilles = signal<ToolCatalogueFamillesData | null>(null);
   readonly gantt = signal<GanttData | null>(null);
   readonly ticketsSla = signal<TicketSlaData | null>(null);
-  readonly rechercheGlobaleResultats = signal<SuiteSearchResult[]>([]);
-  readonly rechercheGlobaleEnCours = signal(false);
   readonly kbSuggestions = signal<KbSuggestionItem[]>([]);
 
   readonly chargement = signal(false);
@@ -489,28 +486,6 @@ export class ProgrammeStore {
     }
   }
 
-  private derniereRecherche = '';
-
-  async rechercherGlobal(q: string): Promise<void> {
-    const clean = q.trim();
-    if (!clean) {
-      this.derniereRecherche = '';
-      this.rechercheGlobaleResultats.set([]);
-      return;
-    }
-    this.rechercheGlobaleEnCours.set(true);
-    try {
-      this.derniereRecherche = clean;
-      const res = await this.acces.rechercherGlobal(clean);
-      if (this.derniereRecherche !== clean) return;
-      this.rechercheGlobaleResultats.set(res.items);
-    } catch (e) {
-      this.erreur.set(traduireErreurTampon(e).messageUtilisateur);
-    } finally {
-      this.rechercheGlobaleEnCours.set(false);
-    }
-  }
-
   async suggererKb(q: string): Promise<void> {
     const clean = q.trim();
     if (clean.length < 3) {
@@ -534,12 +509,9 @@ export class ProgrammeStore {
     }
   }
 
-  async emettreEvenementOps(input: Parameters<ProgrammeAcces['emettreEvenementOps']>[0]): Promise<OpsEventEmissionResult | null> {
-    const res = await this.executer(() => this.acces.emettreEvenementOps(input));
-    if (res) {
-      await Promise.all([this.chargerTickets(), this.chargerTicketsSla(), this.chargerCockpit(), this.chargerGouvernance()]);
-    }
-    return res;
+  /** Un signalement parti du cadre commun a ouvert ou complété un ticket : on relit ce qu'il a changé. */
+  async relireApresSignalement(): Promise<void> {
+    await Promise.all([this.chargerTickets(), this.chargerTicketsSla(), this.chargerCockpit(), this.chargerGouvernance()]);
   }
 
   async lireBudgetProjet(id: string): Promise<ProjectBudgetData | null> {

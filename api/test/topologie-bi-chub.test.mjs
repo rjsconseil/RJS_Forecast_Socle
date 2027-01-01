@@ -1,4 +1,4 @@
-// Preuve bout-en-bout PostgreSQL 17 de la Configuration Nominale V2.0 Bi-CHUB (RJSF-DA-00 · Mode C `bi-jambe`) :
+// Preuve bout-en-bout PostgreSQL 17 de la Configuration Nominale V3.0 Bi-CHUB (RJSF-DA-00 · Mode C `bi-jambe`) :
 //   1. Validation de la topologie déclarative JSON (`plateforme-topologie.json`) et règles de routage ;
 //   2. Démarrage simultané de CHUB #1 (Jambe 1 pure : Moteur #1 + F_) et CHUB #2 (Jambe 2 pure : Moteur #2 + F_)
 //      derrière la Façade Bi-CHUB (`scripts/site-server.mjs`), zéro doublon de Moteur #2 ;
@@ -23,7 +23,7 @@ import { demarrerServeurJambe1 } from '../../scripts/serveur-jambe1.mjs';
 import { demarrerServeurJambe2 } from '../../scripts/serveur-jambe2.mjs';
 import { createSiteServer } from '../../scripts/site-server.mjs';
 
-test('Topologie déclarative V2.0 : validation JSON, refus des conflits et résolution de routage Bi-CHUB', () => {
+test('Topologie déclarative V3.0 : validation JSON, refus des conflits et résolution de routage Bi-CHUB', () => {
   const topo = chargerTopologie();
   assert.equal(topo.versionPlateforme, VERSION_PLATEFORME);
   assert.equal(topo.mode, 'bi-jambe');
@@ -51,11 +51,11 @@ test('Topologie déclarative V2.0 : validation JSON, refus des conflits et réso
   // Vue publique sans secret
   const pub = topologiePublique(topo);
   assert.equal(pub.biChubActif, true);
-  assert.equal(pub.versionPlateforme, '2.0.0');
+  assert.equal(pub.versionPlateforme, '3.0.0');
   assert.equal('pgUrlEnv' in pub.jambe2, false);
 });
 
-test('Configuration Nominale V2.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultanées, SSO unique sans double connexion, F_ symétrique, isolation de panne & mode nue', async () => {
+test('Configuration Nominale V3.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultanées, SSO unique sans double connexion, F_ symétrique, isolation de panne & mode nue', async () => {
   const secretAvant = process.env.SOCLE_AUTH_SECRET;
   const authSecretTest = randomBytes(32).toString('hex');
   process.env.SOCLE_AUTH_SECRET = authSecretTest;
@@ -92,7 +92,7 @@ test('Configuration Nominale V2.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultan�
       silencieux: true,
     });
 
-    // Étanchéité stricte des deux instances CHUB : 0 doublon de Moteur #2 sur CHUB #1, 0 app Jambe 1 sur CHUB #2
+    // Étanchéité stricte des deux instances CHUB : 0 doublon de Moteur #2 sur CHUB #1, BPM et l’équipe repris sur CHUB #2
     const modsJ1 = j1.socle.registry.describe().map((m) => m.id);
     const modsJ2 = j2.socle.registry.describe().map((m) => m.id);
     assert.ok(modsJ1.includes('mon-projet-de-vie'), 'CHUB #1 en mode demo porte les apps Jambe 1');
@@ -100,7 +100,8 @@ test('Configuration Nominale V2.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultan�
     assert.ok(!modsJ1.includes('ops-mco'), 'CHUB #1 ne monte jamais l’ordonnanceur MCO');
     assert.ok(modsJ2.includes('ops-etats-outils'), 'CHUB #2 monte le Pool N2 #1');
     assert.ok(modsJ2.includes('programme'), 'CHUB #2 monte Pilotage Programme');
-    assert.ok(!modsJ2.includes('mon-projet-de-vie'), 'CHUB #2 ne monte jamais les apps N3 Jambe 1');
+    assert.ok(modsJ2.includes('mon-projet-de-vie') && modsJ2.includes('budget'), 'CHUB #2 monte sa propre copie de BPM, reprise par Programme');
+    assert.ok(!modsJ2.includes('financer'), 'CHUB #2 ne monte pas les autres applications de la Jambe 1');
 
     // 2. Monter la Façade Bi-CHUB (`createSiteServer({ topologie })`) pointant sur les 2 instances CHUB
     const { ok, topologie } = validerTopologie({
@@ -118,7 +119,7 @@ test('Configuration Nominale V2.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultan�
     const topoRes = await fetch(`${facadeUrl}/api/topologie`);
     assert.equal(topoRes.status, 200);
     const topoBody = await topoRes.json();
-    assert.equal(topoBody.versionPlateforme, '2.0.0');
+    assert.equal(topoBody.versionPlateforme, '3.0.0');
     assert.equal(topoBody.biChubActif, true);
 
     const hzRes = await fetch(`${facadeUrl}/healthz`);

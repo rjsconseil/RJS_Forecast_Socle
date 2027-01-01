@@ -2,12 +2,13 @@
 //
 // Orchestrateur N3 mince branché sur les middlewares N2 transverses & métier de la Jambe 2
 // (`ops-savoir`, `ops-etats-outils`, `ops-gouvernance`, `ops-tickets`, `ops-mco`).
-// Le Moteur de Financement est détaché de la Jambe 2 (dédié Jambe 1 en attendant son autonomisation hors-jambe).
+// Ses projets sont financés par le middleware Financement, sur la copie du moteur `F_` propre à la Jambe 2.
 //   - Zéro table propre (100 % des 18 tables portées par les 4 N2 propriétaires en P2/P6) ;
 //   - Zéro calcul métier en JavaScript (100 % PostgreSQL 17 via les 9 lectures nommées et 3 fonctions SQL lecture seule) ;
 //   - 100 % des appels N3 → N2 signés (`sig:app:programme` + profils `M_app_module_params`).
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { today } from '../../../../m_moteur/api/m_clock.mjs';
+import { PROJET_DE_PROGRAMME, programmeCibles, programmeFinancementSql } from './financement.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
 
 const LECTURES_CONSOMMEES = [
@@ -21,6 +22,8 @@ const LECTURES_CONSOMMEES = [
   'prgProjetsGantt',
   'epTckSla',
 ];
+/** Les chiffres d'une enveloppe, calculés par le moteur de Financement. */
+const LECTURES_FINANCEMENT = ['fnEnveloppes', 'fnVentilations', 'fnSources', 'fnAbandon'];
 const PAGES = ['/api/programme'];
 const LOTS_PROGRAMME = [
   'prgCockpit',
@@ -34,16 +37,23 @@ const LOTS_PROGRAMME = [
   'epTckSla',
 ];
 const LOTS_APRES = { lotsApres: LOTS_PROGRAMME };
+const LOTS_ENVELOPPE = { lotsApres: [...LOTS_PROGRAMME, ...LECTURES_FINANCEMENT] };
 
 export default {
   id: 'programme',
   label: 'Pilotage Programme & Exploitation',
   level: 3,
-  dependsOn: ['ops-savoir', 'ops-etats-outils', 'ops-gouvernance', 'ops-tickets', 'ops-mco'],
-  servicesAppeles: ['ops-savoir', 'ops-etats-outils', 'ops-gouvernance', 'ops-tickets', 'ops-mco'],
+  dependsOn: ['ops-savoir', 'ops-etats-outils', 'ops-gouvernance', 'ops-tickets', 'ops-mco', 'financement'],
+  servicesAppeles: ['ops-savoir', 'ops-etats-outils', 'ops-gouvernance', 'ops-tickets', 'ops-mco', 'financement'],
   signature: 'sig:app:programme',
   profilServices: {},
-  consommationsLectures: LECTURES_CONSOMMEES.map((nom) => ({ nom, pages: PAGES })),
+  consommationsLectures: [
+    ...LECTURES_CONSOMMEES.map((nom) => ({ nom, pages: PAGES })),
+    ...LECTURES_FINANCEMENT.map((nom) => ({ nom, pages: ['/api/programme/projets'] })),
+  ],
+  reads: [PROJET_DE_PROGRAMME],
+  M_EXT_sql: programmeFinancementSql,
+  extensions: { financementTargets: programmeCibles },
   parameters: [
     {
       key: 'programme.autoTicketSurEchecMco',
@@ -72,7 +82,7 @@ export default {
     const etatsOutils = () => socle.modules['ops-etats-outils'];
     const tickets = () => socle.modules['ops-tickets'];
     const mco = () => socle.modules['ops-mco'];
-    const financement = () => socle.modules.financement ?? null;
+    const financement = () => socle.modules.financement;
 
     const exige = (ctx) => {
       if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Un utilisateur actif est requis.');
@@ -148,21 +158,10 @@ export default {
       creerProjet: (ctx, input) => gouv().creerProjet(ctx, input),
       modifierProjet: (ctx, id, input) => gouv().modifierProjet(ctx, id, input),
 
-      /** Lit le suivi financier d'un projet Programme (indisponible tant que Financement est détaché de Jambe 2). */
+      /** Lit le suivi financier d'un projet Programme. */
       async budgetProjet(ctx, id) {
         exige(ctx);
         const { project } = gouv().detailProjet(ctx, id);
-        if (!financement()) {
-          return {
-            projectId: project.id,
-            projectCode: project.code,
-            hasEnvelope: false,
-            envelope: null,
-            figures: null,
-            financementDetache: true,
-            message: 'Le moteur de Financement est détaché de la Jambe 2 (dédié Jambe 1 en attente de son autonomisation sur le Pivot).',
-          };
-        }
         if (!project.envelopeId) {
           return { projectId: project.id, projectCode: project.code, hasEnvelope: false, envelope: null, figures: null };
         }
@@ -178,16 +177,9 @@ export default {
         };
       },
 
-      /** Crée une enveloppe de financement pour un projet Programme (détaché de Jambe 2 jusqu'à autonomisation de F_). */
+      /** Crée une enveloppe de financement pour un projet Programme (une seule par projet). */
       async creerEnveloppeProjet(ctx, id, input = {}) {
         exige(ctx);
-        if (!financement()) {
-          fail(
-            'DATA_ENGINE_UNAVAILABLE',
-            'Le moteur de Financement est détaché de la Jambe 2 et dédié à la Jambe 1 (en attente de son autonomisation hors-jambe).',
-            { codeDetail: 'FINANCEMENT_DETACHE_JAMBE2' },
-          );
-        }
         const { project } = gouv().detailProjet(ctx, id);
         if (project.envelopeId) {
           const detail = await financement().readEnvelope(ctx, project.envelopeId);
@@ -202,7 +194,7 @@ export default {
         }
         const created = await financement().createEnvelope(ctx, {
           ...(input.requestKey ? { requestKey: input.requestKey } : {}),
-          targetType: 'prgProject',
+          targetType: PROJET_DE_PROGRAMME,
           funderType: 'programme',
           funderId: project.programId,
           fundingSource: input.fundingSource ?? 'cycle',
@@ -397,7 +389,7 @@ export default {
       ['GET', '/api/programme/projets/chemin-critique', ({ ctx, query }) => s().cheminCritique(ctx, Object.fromEntries(query))],
       ['GET', '/api/programme/projets/:id', ({ ctx, params }) => s().detailProjet(ctx, params.id)],
       ['GET', '/api/programme/projets/:id/budget', ({ ctx, params }) => s().budgetProjet(ctx, params.id)],
-      ['POST', '/api/programme/projets/:id/enveloppe', ({ ctx, params, body }) => s().creerEnveloppeProjet(ctx, params.id, body), LOTS_APRES],
+      ['POST', '/api/programme/projets/:id/enveloppe', ({ ctx, params, body }) => s().creerEnveloppeProjet(ctx, params.id, body), LOTS_ENVELOPPE],
       ['POST', '/api/programme/projets', ({ ctx, body }) => s().creerProjet(ctx, body), LOTS_APRES],
       ['PUT', '/api/programme/projets/:id', ({ ctx, params, body }) => s().modifierProjet(ctx, params.id, body), LOTS_APRES],
 

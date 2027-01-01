@@ -1,0 +1,111 @@
+:host {
+  display: contents;
+}
+
+.suite-drawer-panel {
+  width: min(640px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: var(--trait-1) solid var(--outline);
+  background: var(--raised-surface);
+  color: var(--ink);
+  box-shadow: var(--card-shadow);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: suite-drawer-in var(--duree-240) ease-out;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--slate-950) 42%, transparent);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@keyframes suite-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suite-drawer-panel[open] {
+    animation: none;
+  }
+}
+
+.suite-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ecart-12);
+  padding: var(--ecart-16) var(--ecart-20);
+  border-bottom: var(--trait-1) solid var(--line);
+  background: var(--soft);
+}
+
+.suite-drawer-titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-2);
+  min-width: 0;
+}
+
+.suite-drawer-sub {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--board-card-muted);
+}
+
+.suite-drawer-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--ink);
+}
+
+.suite-drawer-close {
+  flex: none;
+  width: var(--control-compact-height);
+  height: var(--control-compact-height);
+  border: var(--trait-1) solid var(--control-line);
+  border-radius: var(--radius-md);
+  background: var(--raised-surface);
+  color: var(--ink);
+  font-size: var(--fs-xl);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover-surface);
+  }
+}
+
+.suite-drawer-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ecart-16);
+  padding: var(--ecart-20);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.suite-drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-8);
+  padding: var(--ecart-12) var(--ecart-20);
+  border-top: var(--trait-1) solid var(--line);
+  background: var(--soft);
+
+  &:empty {
+    display: none;
+  }
+}

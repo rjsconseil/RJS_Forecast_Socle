@@ -12,6 +12,7 @@ import { createSocle } from '../../m_moteur/api/m_index.mjs';
 import { createHttpHandler } from '../../m_moteur/api/m_services/m_http.mjs';
 import { SOCLE_MODULES } from '../src/modules/index.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
+import { fixerJour } from './helpers/jour-fixe.mjs';
 
 async function startServer(t, { authMode = 'local' } = {}) {
   const essai = await ouvrirBaseEssai();
@@ -225,6 +226,7 @@ test('CHUB P1.1 + P1.2 · Auth/Session via CHUB (Set-Cookie), parité GET /api/u
 });
 
 test('CHUB P1.3 (U2) · séparation stricte entree/contexte et projection contextuelle (interfaces[].code, capAlerts, AA)', async (t) => {
+  fixerJour(t, '2026-12-10'); // Un mouvement de décembre est refusé une fois le mois passé et pas encore clôturé.
   const { chub } = await startServer(t);
   const rUser = await chub({
     demande: 'CHUB.PROFILS.CREER',

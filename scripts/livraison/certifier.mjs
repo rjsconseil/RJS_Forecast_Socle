@@ -47,7 +47,7 @@ export function verifierLiensDocs(racine = RACINE) {
       const p = join(dossier, e.name);
       const rel = relative(racine, p).split('\\').join('/');
       if (e.isDirectory()) {
-        if (rel === 'docs/archives' || rel === 'docs/reference/dossier-codex-v0.1') continue;
+        if (rel === 'docs/archives') continue;
         parcourir(p);
       } else if (e.name.endsWith('.md')) {
         fichiers.push(p);

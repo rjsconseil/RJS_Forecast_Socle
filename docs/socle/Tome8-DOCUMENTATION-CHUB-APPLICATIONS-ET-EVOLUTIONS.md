@@ -1,7 +1,7 @@
 # Bible `CHUB` — Tome 8 : Ouverture Multi-Applications `N3`, Jonction Applications Autonomes & Évolutions de Modélisation
 
 > **Statut** : Référence d'extension & propositions d'évolution (Série C · Tome 8/9) — Complément de [Tome0-DOCUMENTATION-CHUB.md](./Tome0-DOCUMENTATION-CHUB.md) (Socle `00`) et du [Tome 7](./Tome7-DOCUMENTATION-CHUB-FABRIQUE-FONCTIONNELLE.md).
-> **Périmètre** : **100 % architecture fonctionnelle et technique — zéro code**. Distingue explicitement ce qui est **`[En place]`** (inscription déclarative multi-applications `N3`, jonction `CHUB` des 5 applications autonomes hors-socle, moteurs autonomes hors-jambe V2.0 et **5 évolutions métier paramétrables `A`–`E` désormais livrées**) des options futures additives. Toutes les matrices synthétiques figurent en **Annexes**.
+> **Périmètre** : **100 % architecture fonctionnelle et technique — zéro code**. Distingue explicitement ce qui est **`[En place]`** (inscription déclarative multi-applications `N3`, jonction `CHUB` des 5 applications autonomes hors-socle, moteurs autonomes hors-jambe V3.0 et **5 évolutions métier paramétrables `A`–`E` désormais livrées**) des options futures additives. Toutes les matrices synthétiques figurent en **Annexes**.
 
 ---
 
@@ -96,7 +96,7 @@ Face à tout nouveau besoin produit, l'architecture offre quatre réponses nette
 - **Nouvelle Interface (`id = 8..N`) sur `BPM`** : à privilégier dès que le moteur métier est identique à `BPM` et que seule l'expérience ou le parcours utilisateur change (`0` table SQL ajoutée, débranchable en 1 SQL).
 - **Nouvelle Application `N3` parallèle (`<APP>`)** : à choisir pour un nouveau métier complet qui capitalise sur les middlewares `N2` et le moteur `M_` (tables propres `<APP>_*`, demandes `CHUB.<APP>.*`, voir §1.3).
 - **Application Autonome hors-socle (`AA_<SEC>_*`)** : à choisir pour un métier pro ou semi-pro prolongeant l'une des 5 sections sans jamais contraindre le socle (jonction E/S pure).
-- **Moteur Autonome Hors-Jambe (V2.0)** : à choisir pour un cœur transverse extractible doté de son propre schéma PostgreSQL et de son processus dédié derrière le dispatcheur Bi-CHUB `:3400` — à l'image du **Moteur Autonome de Financement `F_`** (`f_moteur/`, `:3440`, schéma `"Financement"`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) et du **Moteur 2IAM** (`2m_moteur/`, `:3430`, schéma `"2IAM"`).
+- **Moteur Autonome Hors-Jambe (V3.0)** : à choisir pour un cœur transverse extractible doté de son propre schéma PostgreSQL et de son processus dédié derrière le dispatcheur Bi-CHUB `:3400` — à l'image du **Moteur Autonome de Financement `F_`** (`f_moteur/`, `:3440`, schéma `"Financement"`, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)) et du **Moteur 2IAM** (`2m_moteur/`, `:3430`, schéma `"2IAM"`).
 
 ---
 
@@ -160,7 +160,7 @@ Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` /
 
 ## Annexe C — Matrice de décision entre les 4 formes d'extension
 
-| Critère | 1 · Nouvelle Interface (`id = 8..N`) sur `BPM` | 2 · Nouvelle Application `N3` parallèle | 3 · Application Autonome hors-socle (`AA_`) | 4 · Moteur Autonome Hors-Jambe (V2.0) |
+| Critère | 1 · Nouvelle Interface (`id = 8..N`) sur `BPM` | 2 · Nouvelle Application `N3` parallèle | 3 · Application Autonome hors-socle (`AA_`) | 4 · Moteur Autonome Hors-Jambe (V3.0) |
 | --- | --- | --- | --- | --- |
 | Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section | Cœur transverse extractible (`f_moteur/` `:3440`, `2m_moteur/` `:3430`) |
 | Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` | Schéma PostgreSQL dédié (`"Financement"`, `"2IAM"`) |

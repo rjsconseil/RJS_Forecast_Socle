@@ -1,6 +1,6 @@
 {
   "schema": "rjs-plateforme-topologie-v2",
-  "versionPlateforme": "2.0.0",
+  "versionPlateforme": "3.0.0",
   "mode": "bi-jambe",
   "facade": {
     "host": "127.0.0.1",

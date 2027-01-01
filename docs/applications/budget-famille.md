@@ -17,7 +17,7 @@ sans le lire ni l'écrire. Tout échange réseau passe par CHUB.
 | Épargne et objectifs du foyer | N2 Patrimoine (`PT_`) | Une épargne tenue à plusieurs | **N2** : `patrimoine.ouvrirPartage`, mêmes tables |
 | Rôles, vue du budget, poids du vote | Aucun | Tout | **N3** : `FB_membres`, une ligne par participant du budget |
 | Projets et tâches | N1 (`MP_core_projects`, `MP_tasks`) | Votes, lots, plusieurs financements | **N3** : tables propres. Écrire dans N1 ferait apparaître les projets de la famille dans le BPM du compte fondateur |
-| Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared` (Jambe 1 ; le service Financement est en revanche détaché de la Jambe 2 Exploitation en Option 3A, moteur autonome `:3440`). `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
+| Enveloppe d'un projet, dépassements | N2 Financement (`M_envelopes`, `FN_`) | Plusieurs sources, plusieurs demandes à la fois | **N2** : `financement.ouvrirPartage`, mêmes tables, lignes `shared` (chaque jambe a sa copie du moteur de Financement). `FB_projets` et `FB_lots` gardent ce qui est propre au projet |
 | Cycle ancré, échéances | M6 : `M_FUNC_period_*`, `M_FUNC_occurrences` | Rien | Réutilisés tels quels |
 | Clôture figée, photo à date | M7 : instantané d'une entité | Comparer deux photos ligne à ligne | **N3** : `FB_photos` et `FB_photo_lignes`, copies exactes des lignes calculées en base |
 | Aperçu avant validation | `om.simulate` (écriture annulée) | Rien | Réutilisé pour les mouvements, l'arbitrage et la simulation d'un effort |
@@ -146,7 +146,7 @@ demandes existantes (accueil, votes, projets, tâches) et garde ce qui est reten
 
 7. **Version 1.3** : budget et patrimoine du foyer confiés aux middlewares, copies supprimées, données reprises.
 8. **Interface au modèle visuel Forecast (historiquement BPM-Astra, désormais retirée)** : toutes les pages refaites, plafonds, tâches et votes sur leur propre page.
-9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../releves/socle-financement-partage-2026-12-24.md)).
+9. **Enveloppes confiées au Financement** : `FB_depassements` supprimée, données reprises ([relevés](../archives/releves/socle-financement-partage-2026-12-24.md)).
 
 Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régression complète du mode socle.
 
@@ -189,6 +189,6 @@ Les lots 2 à 5 forment une seconde PR : une application N3 suit la non-régress
 | Règles, droits, votes simultanés, isolement, exports | `api/test/famille-*.test.mjs` |
 | « Voyage au Japon » à quatre fenêtres, 0 appel hors CHUB | `npm run e2e:famille` (aussi dans `e2e:ci`) |
 | Écrans et gestes | `web/src/app/famille/*.spec.ts` |
-| Mise à jour sans effet sur l'existant, durées | [relevés SQL](../releves/v1-2-budget-famille-2026-12-23.md) |
-| Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
-| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../releves/famille-interface-2026-12-23.md), [argent](../releves/famille-interface-argent-2026-12-24.md), [projets](../releves/famille-interface-projets-2026-12-24.md), [épargne](../releves/famille-interface-epargne-2026-12-24.md) |
+| Mise à jour sans effet sur l'existant, durées | [relevés SQL](../archives/releves/v1-2-budget-famille-2026-12-23.md) |
+| Même résultat qu'en 1.2.0 après le passage aux middlewares | [relevés 1.3](../archives/releves/v1-3-budget-patrimoine-partages-2026-12-23.md), `api/test/budget-partage.test.mjs`, `api/test/migration-budget-partage.test.mjs` |
+| Mêmes chiffres après la refonte des pages | [relevés de l'interface](../archives/releves/famille-interface-2026-12-23.md), [argent](../archives/releves/famille-interface-argent-2026-12-24.md), [projets](../archives/releves/famille-interface-projets-2026-12-24.md), [épargne](../archives/releves/famille-interface-epargne-2026-12-24.md) |

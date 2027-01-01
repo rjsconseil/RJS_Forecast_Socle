@@ -31,6 +31,8 @@ export interface AppNavigationSubpage {
 export interface AppNavigationPage {
   link: string;
   label: string;
+  /** Pictogramme du menu ; absent, le dernier mot de l'adresse. */
+  icon?: string;
   step?: string;
   /** Page parente affichée dans le menu, même quand elle est fermée. */
   menuParent?: string;
