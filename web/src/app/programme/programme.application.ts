@@ -4,6 +4,9 @@ import { avecGestion } from './gestion/gestion.declaration';
 
 export const PROGRAMME_ID = 'programme';
 
+/** L'hôte des écrans repris de *Mon projet de vie* (bloc `gestion/`). */
+const ecranRepris = () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote);
+
 /**
  * La fiche de Pilotage Programme : ses familles et leurs outils. Le menu, les onglets, les titres, les adresses et la
  * recherche en sont tirés (docs/socle/POUPEES-RUSSES.md) ; ajouter un écran, c'est ajouter un outil ici.
@@ -121,7 +124,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           label: 'libelle.mpv.quotidien.accueil',
           help: 'libelle.mpv.quotidien.accueil.aide',
           icon: 'quotidien',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-previsions',
@@ -130,7 +133,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.previsions.aide',
           icon: 'meteo',
           under: 'gestion-quotidien',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-budget',
@@ -139,7 +142,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.preparer.budget.aide',
           icon: 'budget',
           under: 'gestion-quotidien',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-mouvements',
@@ -148,7 +151,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.vivre.mouvements.aide',
           icon: 'mouvements',
           under: 'gestion-quotidien',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-patrimoine',
@@ -156,7 +159,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           label: 'libelle.commun.patrimoine',
           help: 'libelle.patrimoine.situation.ce-que-vos-cycles-ont-construit-constate',
           icon: 'patrimoine',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-objectif',
@@ -165,7 +168,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.patrimoine.objectif.aide',
           icon: 'objectif',
           under: 'gestion-patrimoine',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-echeances',
@@ -174,7 +177,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.patrimoine.objectifs-dates.aide',
           icon: 'objectifs',
           under: 'gestion-patrimoine',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-calendrier',
@@ -182,7 +185,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           label: 'libelle.mpv.vivre.calendrier',
           help: 'libelle.mpv.vivre.calendrier.aide',
           icon: 'calendrier',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-taches',
@@ -191,7 +194,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.projets.taches.aide',
           icon: 'taches',
           under: 'gestion-calendrier',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
       ],
     },
@@ -207,11 +210,11 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           label: 'libelle.quotidien.gestion.projets-de-la-vie',
           help: 'libelle.mpv.projets.projets.aide',
           icon: 'projets',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
           details: [
-            { path: 'gestion/projets/:id', label: 'libelle.navigation.ecrans.fiche-du-projet', load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote) },
-            { path: 'gestion/projets/:id/budget', label: 'libelle.navigation.ecrans.budget-du-projet', load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote) },
-            { path: 'gestion/projets/:id/taches', label: 'libelle.projets.fiche.taches-du-projet', load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote) },
+            { path: 'gestion/projets/:id', label: 'libelle.navigation.ecrans.fiche-du-projet', load: ecranRepris },
+            { path: 'gestion/projets/:id/budget', label: 'libelle.navigation.ecrans.budget-du-projet', load: ecranRepris },
+            { path: 'gestion/projets/:id/taches', label: 'libelle.projets.fiche.taches-du-projet', load: ecranRepris },
           ],
         },
         {
@@ -221,7 +224,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.projets.reglements.aide',
           icon: 'reglements',
           under: 'gestion-projets',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
       ],
     },
@@ -238,7 +241,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           label: 'libelle.mpv.cloturer.cloture',
           help: 'libelle.mpv.cloturer.cloture.aide',
           icon: 'cloture',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-cycle-reglages',
@@ -247,7 +250,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.cloturer.reglages-du-cycle.aide',
           icon: 'reglages',
           under: 'gestion-cloture',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
         {
           id: 'gestion-bilans',
@@ -256,7 +259,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           help: 'libelle.mpv.cloturer.bilans.aide',
           icon: 'bilans',
           under: 'gestion-cloture',
-          load: () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote),
+          load: ecranRepris,
         },
       ],
     },

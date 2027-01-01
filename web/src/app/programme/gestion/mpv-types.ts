@@ -29,8 +29,6 @@ export interface MpvPage {
   source?: string;
   /** Chaque route possède son propre écran chargé à la demande. */
   ecran: MpvEcranCharge;
-  /** Données de route propres à la page (lues par l'écran). */
-  donnees?: Readonly<Record<string, unknown>>;
 }
 
 /** Un écran secondaire, ouvert depuis une page du menu : il en suit les onglets. */

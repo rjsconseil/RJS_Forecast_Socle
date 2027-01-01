@@ -5,21 +5,19 @@ import { ETAPE_VIVRE } from './parcours/vivre';
 import { ETAPE_PROJETS } from './parcours/projets';
 import { ETAPE_CLOTURER } from './parcours/cloturer';
 import { ETAPE_PATRIMOINE } from './parcours/patrimoine';
-import type { MpvEcranSecondaire, MpvEtape, MpvEtapeCle, MpvFiche, MpvPage, MpvTeinte } from './mpv-types';
+import { MPV_BASE, mpvUrl } from './mpv-url';
+import type { MpvEcranCharge, MpvEcranSecondaire, MpvEtape, MpvEtapeCle, MpvFiche, MpvPage, MpvTeinte } from './mpv-types';
 
 // Mon projet de vie : le parcours de bout en bout, autour de la page principale « Mon quotidien ».
 // Une déclaration par étape (parcours/<etape>.ts) ; ce fichier les assemble et en tire le menu, les onglets, l'ordre de
 // lecture (précédent / suivant) et la traduction des adresses métier de BPM vers les adresses de l'interface.
 
-/** Adresse de base des écrans repris, dans Programme. */
-export const MPV_BASE = '/programme/gestion';
+export { MPV_BASE, mpvUrl };
 
 /** Les étapes dans l'ordre du parcours : la page principale, puis les cinq étapes du cycle. */
 export const MPV_ETAPES: readonly MpvEtape[] = [ETAPE_QUOTIDIEN, ETAPE_PREPARER, ETAPE_VIVRE, ETAPE_PROJETS, ETAPE_CLOTURER, ETAPE_PATRIMOINE];
 /** Les cinq étapes du cycle (sans la page principale). */
 export const MPV_ETAPES_DU_CYCLE: readonly MpvEtape[] = MPV_ETAPES.filter(e => e.numero > 0);
-
-export const mpvUrl = (slug: string): string => (slug ? MPV_BASE + '/' + slug : MPV_BASE);
 
 // La navigation regroupe les usages quotidiens. Le bandeau conserve les cinq étapes métier du cycle.
 // Chaque ligne commence par la page principale, suivie de ses sous-pages.
@@ -60,6 +58,9 @@ export const mpvLibelle = (slug: string): string => declarationDe(slug)?.label ?
 
 /** Clé de la phrase d'aide d'une adresse. */
 export const mpvAide = (slug: string): string | null => declarationDe(slug)?.aide ?? null;
+
+/** L'écran d'une adresse, chargé à la demande. */
+export const mpvEcran = (slug: string): MpvEcranCharge => (declarationDe(slug) ?? MPV_PAGES[0]).ecran;
 
 /** Le nom d'une étape tel qu'il s'affiche, numéro compris (« 1. Préparer le cycle »). */
 export const mpvNomDEtape = (etape: MpvEtape): string =>

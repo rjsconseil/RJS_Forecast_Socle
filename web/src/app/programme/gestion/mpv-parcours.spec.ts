@@ -5,10 +5,11 @@ import { TEXTES_DE_TOUT_LE_SITE as TEXTES_D_ORIGINE, texteDuSite } from '../../c
 import { auditApplication, checkApplication } from '../../platform/install-application';
 import {
   MPV_BASE, MPV_ECRANS, MPV_ETAPES, MPV_ETAPES_DU_CYCLE, MPV_FICHES, MPV_ORDRE, MPV_PAGES,
-  mpvAide, mpvEtapeOf, mpvLibelle, mpvMenuSlug, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl,
+  mpvAide, mpvEcran, mpvEtapeOf, mpvLibelle, mpvMenuSlug, mpvNomDEtape, mpvOngletsDe, mpvPagePath, mpvUrl,
 } from './mpv-parcours';
 import { PROGRAMME_APPLICATION, PROGRAMME_SUITE } from '../programme.application';
 import type { SemanticTarget } from '../../platform/target';
+import { guidance } from './cadre/mpv-lecture';
 import { resoudreCible } from './gestion.declaration';
 
 const toutes = [...MPV_PAGES, ...MPV_ECRANS, ...MPV_FICHES];
@@ -47,8 +48,7 @@ describe('Écrans repris · le parcours', () => {
       const route = routes.find(r => '/programme/' + r.path === mpvUrl(d.slug));
       expect(route, d.slug).toBeTruthy();
       expect(route!.data!['mpvSlug']).toBe(d.slug);
-      expect(typeof route!.data!['mpvScreen'], d.slug).toBe('function');
-      expect(route!.data!['mpvScreen']).toBe(d.ecran);
+      expect(mpvEcran(d.slug)).toBe(d.ecran);
     }
     expect(MPV_ORDRE.length).toBe(toutes.length);
   });
@@ -113,10 +113,9 @@ describe('Écrans repris · la déclaration', () => {
   });
 
   it('chaque page dit où continuer : la page suivante du parcours', () => {
-    const route = routes.find(r => r.path === 'gestion/budget')!;
-    const guidance = (route.providers as { provide: unknown; useValue: { nextPath: string; lead: string } }[]).find(p => p.useValue && 'nextPath' in p.useValue)!.useValue;
-    expect(guidance.nextPath).toBe(mpvUrl('mouvements'));
-    expect(guidance.lead).toBe(texteDuSite('libelle.mpv.preparer.budget.aide'));
+    const lecture = guidance('budget');
+    expect(lecture.nextPath).toBe(mpvUrl('mouvements'));
+    expect(lecture.lead).toBe(texteDuSite('libelle.mpv.preparer.budget.aide'));
   });
 
   it('ce que le serveur désigne sans adresse s’ouvre dans Programme', () => {

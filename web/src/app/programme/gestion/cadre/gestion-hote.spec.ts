@@ -12,6 +12,7 @@ import { PAGE_TOOLBAR_SLOT } from '../../../shared/page-toolbar.component';
 import { ApiError } from '../../../core/api-error';
 import { mpvUrl } from '../mpv-parcours';
 import { GestionHote } from './gestion-hote';
+import { MPV_ECRAN } from './mpv-lecture';
 import { SERVICES_DE_LA_JAMBE_2 } from './gestion-hote.controller';
 
 /** Un écran du parcours réduit à ses liens : ceux qui créent, ceux qui naviguent. */
@@ -55,10 +56,11 @@ describe('hôte des écrans repris dans Programme', () => {
     };
     version.set(0);
     chub.finir = vi.fn(); chub.orienter = vi.fn().mockReturnValue(chub.finir); chub.executerDonnees = vi.fn().mockResolvedValue({});
-    const data = { mpvSlug: slug, mpvScreen: () => Promise.resolve(EcranEssai) };
+    const data = { mpvSlug: slug };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'programme/gestion/' + slug, component: GestionHote, data }, { path: '**', component: EcranEssai }]),
+        { provide: MPV_ECRAN, useValue: () => () => Promise.resolve(EcranEssai) },
         { provide: MpvAcces, useValue: api }, SuiteScreenSlot, { provide: ChubClient, useValue: chub },
         { provide: PAGE_TOOLBAR_SLOT, useValue: { claim: (p: { host: HTMLElement }) => { rangee.push(p.host); return () => { rangee.pop(); }; } } },
         { provide: DataChanges, useValue: { localVersion: version, version, remoteVersion: signal(0) } },

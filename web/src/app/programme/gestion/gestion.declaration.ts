@@ -5,10 +5,8 @@ import type { TabLink } from '../../plan/tab-links';
 import type { QuickLink } from '../../plan/quick-nav';
 import { openAction, type ApplicationActionContext, type ApplicationDeclaration } from '../../platform/application';
 import type { ResolvedTarget, SemanticPage, SemanticTarget } from '../../platform/target';
-import { PAGE_GUIDANCE, type PageGuidance } from '../../shared/page-guidance';
-import { BPM_CORE_LINKS, BPM_PAGE_PATH, BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES } from './contrats/declaration';
-import { MPV_BASE, MPV_ECRANS, MPV_FICHES, MPV_PAGES, mpvAide, mpvLibelle, mpvOngletsDe, mpvPagePath, mpvUrl } from './mpv-parcours';
-import type { MpvEcranSecondaire, MpvPage } from './mpv-types';
+import { MPV_DONNEES, MPV_SECTIONS, MPV_VUES } from './contrats/declaration';
+import { MPV_BASE, mpvUrl } from './mpv-url';
 
 /**
  * Les écrans de *Mon projet de vie* repris dans Programme, sur les données de la Jambe 2. Un bloc provisoire : il sert d'appui
@@ -22,41 +20,14 @@ import type { MpvEcranSecondaire, MpvPage } from './mpv-types';
 const t = texteDuSite;
 const PREFIXE = MPV_BASE.slice('/programme/'.length);
 
-/** Lecture de chaque page : son titre (le nom de son entrée de menu), sa phrase d'aide et la page qui la suit. */
-function guidance(slug: string): PageGuidance {
-  const { suivant } = mpvOngletsDe(slug);
-  const suivantCle = mpvLibelle(suivant);
-  const out = textesALaLecture({
-    ...(slug.includes(':') ? {} : { title: mpvLibelle(slug) }),
-    lead: mpvAide(slug) || '',
-    nextPath: mpvUrl(suivant),
-    ...(slug === 'bilans' ? { periodParam: 'cycle' } : {}),
-  }) as PageGuidance;
-  Object.defineProperty(out, 'nextLabel', { enumerable: true, get: () => t('libelle.mpv.cadre.continuer', { page: t(suivantCle) }) });
-  return out;
-}
-
-const ECRANS = new Map<string, MpvPage | MpvEcranSecondaire>([...MPV_PAGES, ...MPV_ECRANS, ...MPV_FICHES].map((e) => [e.slug, e]));
-
-/** L'adresse d'un outil du bloc, avec ce que son écran lit : la vue, ses données et la traduction des adresses métier. */
+/** L'adresse d'un outil du bloc, avec ce que son écran lit : la vue et ses données. Le reste (aide, traduction des adresses métier)
+ *  vient avec l'hôte, au premier écran ouvert. */
 function completer(route: Route): Route {
   const path = route.path ?? '';
-  if (path !== PREFIXE && !path.startsWith(PREFIXE + '/')) return route;
+  if (!route.loadComponent || (path !== PREFIXE && !path.startsWith(PREFIXE + '/'))) return route;
   const slug = path.slice(PREFIXE.length + 1);
-  const ecran = ECRANS.get(slug);
-  if (!ecran || !route.loadComponent) return route;
-  const vue = BPM_SCREEN_WORKSPACES.find((view) => view.path === ecran.source);
-  const metier = BPM_SCREEN_ROUTES.find((r) => r.path === ecran.source);
-  const parent = BPM_SCREEN_ROUTES.find((r) => '/' + r.path === vue?.parent);
-  return {
-    ...route,
-    providers: [{ provide: BPM_PAGE_PATH, useValue: mpvPagePath }, { provide: BPM_CORE_LINKS, useValue: false }, { provide: PAGE_GUIDANCE, useValue: guidance(slug) }],
-    data: {
-      ...parent?.data, ...metier?.data, mpvSlug: slug, mpvScreen: ecran.ecran,
-      ...(vue ? { workspace: { ...vue, parent: mpvPagePath(vue.parent) } } : {}),
-      ...ecran.donnees,
-    },
-  };
+  const vue = MPV_VUES[slug];
+  return { ...route, data: { ...MPV_DONNEES[slug], mpvSlug: slug, ...(vue ? { workspace: vue } : {}) } };
 }
 
 /** Une ancienne adresse de création mène à la page qui porte la saisie, fenêtre ouverte. */
@@ -117,16 +88,11 @@ const actions: TabLink[] = [
 ];
 
 /** Les vues d'une fiche projet (budget, tâches), déclarées comme sous-pages : onglets et fil d'Ariane. */
-const workspaces = textesALaLecture(MPV_ECRANS.filter((e) => e.slug.includes(':')).map((e) => ({
-  ...BPM_SCREEN_WORKSPACES.find((v) => v.path === e.source)!,
-  title: e.label, label: e.label, path: mpvUrl(e.slug).slice(1), parent: mpvUrl(e.parent), existing: true, menu: false as const,
-})));
+const workspaces = textesALaLecture(Object.entries(MPV_VUES).filter(([slug]) => slug.includes(':'))
+  .map(([slug, vue]) => ({ ...vue, path: mpvUrl(slug).slice(1), existing: true, menu: false as const })));
 
 /** Les sections de contenu des écrans, à leurs adresses dans Programme. */
-const destinations = new Set([...ECRANS.keys()].map(mpvUrl));
-const contentSections = Object.fromEntries(Object.entries(BPM_SCREEN_SECTIONS)
-  .map(([key, sections]): [string, typeof sections] => [key.startsWith('/app/gestion-projet/:id') ? key.replace('/app/gestion-projet/:id', mpvUrl('projets/:id')) : mpvPagePath(key), sections])
-  .filter(([link]) => destinations.has(link)));
+const contentSections = Object.fromEntries(Object.entries(MPV_SECTIONS).map(([slug, sections]) => [mpvUrl(slug), sections]));
 
 const PAGE_DE: Record<SemanticPage, [slug: string, volet?: string]> = {
   home: [''], mouvements: ['mouvements'], echeances: ['mouvements'], calendrier: ['calendrier'], projets: ['projets'], financement: ['projets'],

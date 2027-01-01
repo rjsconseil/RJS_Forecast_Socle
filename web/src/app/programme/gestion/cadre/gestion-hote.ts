@@ -6,6 +6,7 @@ import { PAGE_TOOLBAR_SLOT } from '../../../shared/page-toolbar.component';
 import { TamponContextePage } from '../contrats/connexion';
 import { BPM_GOAL_CREATOR, BpmGoalEditor, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor } from '../contrats/cadre';
 import { MpvActions } from './mpv-actions';
+import { LECTURE_DES_ECRANS } from './mpv-lecture';
 import { GestionHoteController } from './gestion-hote.controller';
 
 @Component({
@@ -14,7 +15,7 @@ import { GestionHoteController } from './gestion-hote.controller';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextePipe, NgComponentOutlet, RouterLink, BpmOperationEditor, BpmProjectEditor, BpmTaskEditor, BpmGoalEditor],
   providers: [
-    TamponContextePage, MpvActions,
+    TamponContextePage, MpvActions, LECTURE_DES_ECRANS,
     { provide: PAGE_TOOLBAR_SLOT, useFactory: () => inject(GestionHote).slot },
     { provide: BPM_GOAL_CREATOR, useFactory: () => { const a = inject(MpvActions); return () => a.create('goal'); } },
   ],

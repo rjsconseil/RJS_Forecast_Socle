@@ -8,5 +8,5 @@
  * `astra/`, et seule la couche `connexion` parle HTTP (`api/test/application-isolation.test.mjs`). Le seul invariant
  * partagé entre interfaces est le contrat HTTP additif (`npm run contrat`, `api/scripts/contrat-additif.mjs`).
  */
-export { BPM_SCREEN_ROUTES, BPM_SCREEN_SECTIONS, BPM_SCREEN_WORKSPACES, projectLink } from '../mpv-ecrans';
+export { MPV_DONNEES, MPV_SECTIONS, MPV_VUES, projectLink } from '../mpv-ecrans';
 export { BPM_CORE_LINKS, BPM_PAGE_PATH } from '../ui/bpm-page-path';

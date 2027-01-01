@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bpmCompanion, companionQuery, BPM_COMPANIONS } from './compass-model';
-import { BPM_SCREEN_WORKSPACES } from '../mpv-ecrans';
+import { MPV_VUES } from '../mpv-ecrans';
 import { postingCycle } from './posting-impact';
 
 describe('repères transverses BPM', () => {
   it('couvre chaque sous-page de travail, sans ajouter de commande aux liens de lecture', () => {
-    for (const w of BPM_SCREEN_WORKSPACES) {
-      if (w.path.startsWith('creer/')) continue;
+    for (const w of Object.values(MPV_VUES)) {
       expect(bpmCompanion('/' + w.path.replace(':id', 'prj_test')), w.path).toBeTruthy();
     }
     for (const c of Object.values(BPM_COMPANIONS)) expect(c.links.length).toBeGreaterThan(0);

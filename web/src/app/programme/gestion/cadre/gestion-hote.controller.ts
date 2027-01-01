@@ -14,6 +14,7 @@ import { PAGE_TOOLBAR_SLOT, type PageToolbarSlot } from '../../../shared/page-to
 import { injectCurrentUrl, PageObjectLabels } from '../../../plan/plan-context';
 import { mpvEtapeOf, mpvMenuSlug, mpvOngletsDe, mpvUrl } from '../mpv-parcours';
 import type { MpvEtapeCle } from '../mpv-types';
+import { MPV_ECRAN } from './mpv-lecture';
 import { mpvPonts } from './mpv-ponts';
 import { MPV_CREATIONS, MpvActions, mpvLienDoubleUnOnglet, type MpvCreation } from './mpv-actions';
 
@@ -164,8 +165,7 @@ export abstract class GestionHoteController {
       commands: this.commandes(), carry: this.ctx.carry(),
     }));
     inject(DestroyRef).onDestroy(() => this.cadre.parts.set(null));
-    const load = this.route.snapshot.data['mpvScreen'] as () => Promise<Type<unknown>>;
-    void load().then(type => this.screen.set(type), (err: unknown) => this.actions.notify({ text: toApiError(err).message }));
+    void inject(MPV_ECRAN)(untracked(this.slug))().then(type => this.screen.set(type), (err: unknown) => this.actions.notify({ text: toApiError(err).message }));
     // Le nom de la fiche projet, publié par l'écran à son adresse d'origine, vaut aussi pour l'adresse de l'interface.
     effect(() => {
       const id = this.ctx.params().get('id'), name = this.objectName();
