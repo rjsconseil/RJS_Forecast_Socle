@@ -1,11 +1,12 @@
 // CODE D'INSTALLATION DE LA BASE — mise à jour SUR PLACE de la jambe 2 (`npm run base:mettre-a-jour -- --jambe2`).
 //
 // `base:mettre-a-jour` recopie toute la base dans une neuve : juste, mais sans intérêt quand seule la jambe 2 a changé et que le
-// reste pèse plusieurs Go. Ici, seuls ses trois schémas sont réinstallés et rechargés. Une base modèle, installée à côté par les
+// reste pèse plusieurs Go. Ici, seuls ses quatre schémas sont réinstallés et rechargés. Une base modèle, installée à côté par les
 // scripts à jour, donne la structure attendue du reste : au premier écart, rien n'est changé.
 import { installer } from '../../m_moteur/base-de-donnees/m_installer.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { schemaFinancementDe } from '../installation/financement.mjs';
+import { schemaGenealogieDe } from '../installation/ops-genealogie.mjs';
 import { installerMoteurExploitation, schemasExploitationDe } from '../installation/programme-exploitation.mjs';
 import { structure, structureGaps } from '../installation/rename-engine.mjs';
 import { installChub } from './chubs.mjs';
@@ -17,7 +18,7 @@ const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
 
 const { program: PROGRAM, operations: OPERATIONS } = schemasExploitationDe('public');
 /** Les schémas de la jambe 2. 2IAM n'en est pas : il sert les deux jambes et garde son journal en place. */
-export const LEG2_SCHEMAS = Object.freeze([PROGRAM, OPERATIONS, schemaFinancementDe(PROGRAM)]);
+export const LEG2_SCHEMAS = Object.freeze([PROGRAM, OPERATIONS, schemaFinancementDe(PROGRAM), schemaGenealogieDe()]);
 const KEPT = new RegExp(`^(?:${LEG2_SCHEMAS.join('|')})_avant_\\d{8}_\\d{6}$`);
 const outsideLeg2 = (schema) => !LEG2_SCHEMAS.includes(schema) && !KEPT.test(schema);
 

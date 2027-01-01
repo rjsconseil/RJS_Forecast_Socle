@@ -360,7 +360,7 @@ flowchart TB
   F0["3 · FRONTIÈRE HERMÉTIQUE (Premier étage M_EXT_0_*)\nPrise standard du Moteur · Vues vides typées si moteur nu"]
   TG["4 · TRANSMISSION GÉNÉRALE (M_EXT_1..2 & C/G/H/T/L)\nPipeline DAG SQL j < k + Contrats, Gardes, Hooks, Traducteurs, Leviers"]
   SEC["5 · ZONES TECHNIQUES (SY_, REG_, FN_) & 5 SECTIONS (MQ_, MP_, MB_, PT_, CL_)\nLogique métier N0 → N1 Core → N2 Middlewares → N3 BPM"]
-  CHUB["6 · GOULET CHUB (S4 · Tome 0)\n564 demandes au catalogue, dont 94 du cœur BPM · 4 classes (1/2/3/4a..4f) · M_interfaces"]
+  CHUB["6 · GOULET CHUB (S4 · Tome 0)\n565 demandes au catalogue, dont 94 du cœur BPM · 4 classes (1/2/3/4a..4f) · M_interfaces"]
   UI["7 · COQUILLE /forecast (S5) & INTERFACE ACTIVE (S6)\nMon projet de vie (id=2, standard) + 5 interfaces spécifiques (id=3..7) — 0 logique métier en dur"]
 
   MG --> MF --> F0 --> TG --> SEC --> CHUB --> UI

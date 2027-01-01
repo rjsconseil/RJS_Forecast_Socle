@@ -24,7 +24,7 @@ test('Jambe 2 mise à jour sur place : données gardées, reste de la base intac
 
   const one = (sql, values) => avecClient(url, async (c) => Object.values((await c.query(sql, values)).rows[0])[0]);
   const run = (sql) => avecClient(url, (c) => c.query(sql));
-  const schemas = () => one(`SELECT array_agg(nspname::text ORDER BY nspname) FROM pg_namespace WHERE nspname ~ '^(Program|Operations|Financement_Program)'`);
+  const schemas = () => one(`SELECT array_agg(nspname::text ORDER BY nspname) FROM pg_namespace WHERE nspname ~ '^(${LEG2_SCHEMAS.join('|')})'`);
   const publicOids = () => one(`SELECT md5(string_agg(c.oid || ':' || c.relfilenode, ',' ORDER BY c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname IN ('public', 'Financement', '2IAM')`);
 

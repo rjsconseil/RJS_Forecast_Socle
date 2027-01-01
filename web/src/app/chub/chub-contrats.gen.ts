@@ -198,6 +198,7 @@ export type ChubDemande =
   | 'CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER'
   | 'CHUB.OPS.ETATS_OUTILS.BATTEMENT'
   | 'CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER'
+  | 'CHUB.OPS.GENEALOGIE.LIRE'
   | 'CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER'
   | 'CHUB.OPS.GOUVERNANCE.PROGRAMMES.STATUT'
   | 'CHUB.OPS.GOUVERNANCE.PROJETS.LISTER'
@@ -786,6 +787,7 @@ const ECARTS: Readonly<Record<ChubDemande, Ecart>> = {
   'CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER': {"domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:idOuCode/phase","paramsChemin":["idOuCode"]},
   'CHUB.OPS.ETATS_OUTILS.BATTEMENT': {"domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:toolCode/battement","paramsChemin":["toolCode"]},
   'CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER': {"domaine":"ops-etats-outils","acteur":"ops-etats-outils","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/etats-outils/:toolCode/blocages","paramsChemin":["toolCode"]},
+  'CHUB.OPS.GENEALOGIE.LIRE': {"domaine":"ops-genealogie","acteur":"ops-genealogie","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/genealogie"},
   'CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER': {"domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/programmes"},
   'CHUB.OPS.GOUVERNANCE.PROGRAMMES.STATUT': {"domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/gouvernance/programmes/:id/statut","paramsChemin":["id"]},
   'CHUB.OPS.GOUVERNANCE.PROJETS.LISTER': {"domaine":"ops-gouvernance","acteur":"ops-gouvernance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/gouvernance/projets"},
