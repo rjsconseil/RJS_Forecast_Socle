@@ -82,7 +82,7 @@ export class ProgrammeAcces {
 
   creerProjet(input: {
     programId: string;
-    streamId: string;
+    streamId?: string | null;
     code: string;
     title: string;
     priority: ProjectRow['priority'];
@@ -94,7 +94,7 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.CREER', { ...input });
   }
 
-  modifierProjet(id: string, expectedRevision: number, patch: Partial<ProjectRow>): Promise<{ project: ProjectRow }> {
+  modifierProjet(id: string, expectedRevision: number, patch: Partial<Omit<ProjectRow, 'id' | 'programId' | 'status' | 'revision' | 'cheminCritique'>>): Promise<{ project: ProjectRow }> {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.MODIFIER', { id, ...patch }, { expectedRevision });
   }
 
@@ -116,7 +116,7 @@ export class ProgrammeAcces {
     weight?: number;
     isMilestone?: boolean;
     dependsOnTaskId?: string | null;
-    notes?: string;
+    description?: string;
   }): Promise<{ taskId: string; task: ProjectTaskRow }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.CREER', { ...input });
   }
@@ -124,7 +124,7 @@ export class ProgrammeAcces {
   modifierTacheProjet(
     id: string,
     expectedRevision: number,
-    patch: Partial<Pick<ProjectTaskRow, 'title' | 'owner' | 'priority' | 'dueDate' | 'weight' | 'isMilestone' | 'notes' | 'status'>>,
+    patch: Partial<Pick<ProjectTaskRow, 'title' | 'owner' | 'priority' | 'dueDate' | 'weight' | 'isMilestone' | 'description' | 'status'>>,
   ): Promise<{ task: ProjectTaskRow }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.MODIFIER', { id, ...patch }, { expectedRevision });
   }
@@ -133,12 +133,13 @@ export class ProgrammeAcces {
     id: string,
     expectedRevision: number,
     status: ProjectTaskRow['status'],
-    notes?: string,
+    description?: string,
   ): Promise<{ task: ProjectTaskRow }> {
-    return this.chub.executerDonnees('CHUB.PRG.TACHES.TRANSITIONNER', { id, status, ...(notes !== undefined ? { notes } : {}) }, { expectedRevision });
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.TRANSITIONNER', { id, status, ...(description !== undefined ? { description } : {}) }, { expectedRevision });
   }
 
-  supprimerTacheProjet(id: string, expectedRevision: number): Promise<{ task: ProjectTaskRow; deleted: boolean }> {
+  /** Sort la tâche du projet : elle reste au noyau, sans projet. */
+  supprimerTacheProjet(id: string, expectedRevision: number): Promise<{ task: ProjectTaskRow; detached: boolean }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.SUPPRIMER', { id }, { expectedRevision });
   }
 

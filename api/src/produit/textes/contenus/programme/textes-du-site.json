@@ -522,14 +522,14 @@
       "texte": "Terminer"
     },
     {
-      "cle": "libelle.programme.projets.tache-bloquer",
+      "cle": "libelle.programme.projets.tache-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquer"
+      "texte": "Remettre à prioriser"
     },
     {
-      "cle": "libelle.programme.projets.tache-annuler",
+      "cle": "libelle.programme.projets.tache-retirer",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annuler la tâche"
+      "texte": "Retirer du projet"
     },
     {
       "cle": "libelle.programme.projets.col-planifie",
@@ -612,9 +612,9 @@
       "texte": "En cours"
     },
     {
-      "cle": "libelle.programme.etat.tache.bloque",
+      "cle": "libelle.programme.etat.tache.a-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquée"
+      "texte": "À prioriser"
     },
     {
       "cle": "libelle.programme.etat.tache.termine",
@@ -622,9 +622,9 @@
       "texte": "Terminée"
     },
     {
-      "cle": "libelle.programme.etat.tache.annule",
+      "cle": "libelle.programme.etat.projet.a-finir",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annulée"
+      "texte": "À finir"
     },
     {
       "cle": "libelle.programme.etat.categorie-risque.technique",
@@ -1347,14 +1347,9 @@
       "texte": "Nouvel arbitrage"
     },
     {
-      "cle": "libelle.programme.gouv.demarrer-projet",
+      "cle": "libelle.programme.projets.sans-vague",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer en cours"
-    },
-    {
-      "cle": "libelle.programme.gouv.terminer-projet",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Marquer terminé"
+      "texte": "Sans vague"
     },
     {
       "cle": "libelle.programme.gouv.valider-decision",

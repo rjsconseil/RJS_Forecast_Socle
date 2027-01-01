@@ -20,6 +20,9 @@ import type {
   ToolFamilyCode,
 } from './tampon/programme.types';
 
+/** Comment un projet se nomme : son code puis son titre ; un projet ouvert ailleurs que dans Programme n'a pas encore de code. */
+export const nomProjet = (p: { code: string; title: string }): string => (p.code ? `${p.code} · ${p.title}` : p.title);
+
 /** Les états de Pilotage Programme : comment chacun se dit et se colore, une fois pour tous ses écrans. */
 export const PROGRAMME_ETATS = {
   nuit: SUITE_NIGHTS,
@@ -34,18 +37,27 @@ export const PROGRAMME_ETATS = {
     infra: { key: 'libelle.programme.etat.nature-vague.infra' },
     documentation: { key: 'libelle.programme.etat.nature-vague.documentation' },
   } satisfies SuiteStates<'gouvernance' | 'app_n3' | 'infra' | 'documentation'>,
-  projet: {
+  vague: {
     planifie: { key: 'libelle.programme.projets.col-planifie', tone: 'neutral' },
     en_cours: { key: 'libelle.programme.projets.col-en-cours', tone: 'info' },
     bloque: { key: 'libelle.programme.projets.col-bloque', tone: 'danger' },
     termine: { key: 'libelle.programme.projets.col-termine', tone: 'ok' },
+  } satisfies SuiteStates<'planifie' | 'en_cours' | 'bloque' | 'termine'>,
+  /** L'état d'un projet se déduit de ses tâches ; les mots sont ceux du noyau. */
+  projet: {
+    planned: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
+    onHold: { key: 'libelle.programme.etat.programme.en-pause', tone: 'neutral' },
+    active: { key: 'libelle.programme.projets.col-en-cours', tone: 'info' },
+    toFinish: { key: 'libelle.programme.etat.projet.a-finir', tone: 'info' },
+    paused: { key: 'libelle.programme.etat.tache.a-prioriser', tone: 'warn' },
+    toResume: { key: 'libelle.programme.etat.validation.a-reprendre', tone: 'warn' },
+    done: { key: 'libelle.programme.projets.col-termine', tone: 'ok' },
   } satisfies SuiteStates<ProjectRow['status']>,
-  /** L'ordre de passage d'un projet ou d'une tâche : P0 passe avant tout. */
+  /** L'ordre de passage d'un projet ou d'une tâche. */
   priorite: {
-    P0: { tone: 'accent' },
-    P1: { tone: 'info' },
-    P2: { tone: 'neutral' },
-    P3: { tone: 'neutral' },
+    high: { key: 'libelle.bpm.project-editors.elevee', tone: 'accent' },
+    medium: { key: 'libelle.bpm.project-editors.moyenne', tone: 'info' },
+    low: { key: 'libelle.bpm.project-editors.basse', tone: 'neutral' },
   } satisfies SuiteStates<ProjectRow['priority']>,
   sante: {
     sain: { key: 'libelle.programme.etat.sante.sain', tone: 'ok' },
@@ -53,11 +65,10 @@ export const PROGRAMME_ETATS = {
     critique: { key: 'libelle.programme.etat.sante.critique', tone: 'danger' },
   } satisfies SuiteStates<CriticalPathRow['santeProjet']>,
   tache: {
-    a_faire: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
-    en_cours: { key: 'libelle.programme.etat.tache.en-cours', tone: 'info' },
-    bloque: { key: 'libelle.programme.etat.tache.bloque', tone: 'danger' },
-    termine: { key: 'libelle.programme.etat.tache.termine', tone: 'ok' },
-    annule: { key: 'libelle.programme.etat.tache.annule', tone: 'neutral' },
+    todo: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
+    blocked: { key: 'libelle.programme.etat.tache.a-prioriser', tone: 'warn' },
+    doing: { key: 'libelle.programme.etat.tache.en-cours', tone: 'info' },
+    done: { key: 'libelle.programme.etat.tache.termine', tone: 'ok' },
   } satisfies SuiteStates<ProjectTaskRow['status']>,
   categorieRisque: {
     technique: { key: 'libelle.programme.etat.categorie-risque.technique' },

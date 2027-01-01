@@ -170,4 +170,65 @@ describe('Connaissance Forecast · espaces wiki et articles révisés', () => {
       Object.assign(URL, { createObjectURL, revokeObjectURL });
     }
   });
+
+  it('modifie un espace existant, le cherche, et ouvre la création demandée par le menu « Nouveau »', async () => {
+    const { acces, store, ecran } = await ouvrir(ConnaissanceEspacesPage);
+    await ecran.appuyer('libelle.connaissance.btn.editer-espace');
+    await ecran.remplir('esp-title', 'Runbooks');
+    await ecran.enregistrer();
+    expect(acces.modifierEspace).toHaveBeenCalledWith('kbs_1', 1, expect.objectContaining({ title: 'Runbooks', status: 'actif', tags: ['exploitation'] }));
+    await ecran.chercher('introuvable');
+    expect(ecran.tous('.suite-card')).toHaveLength(0);
+    store.demandeCreation.set('espace');
+    await ecran.pret();
+    expect(store.demandeCreation()).toBeNull();
+    expect(ecran.tiroir).not.toBeNull();
+  });
+
+  it('crée un article, puis archive et modifie celui qui est ouvert', async () => {
+    const { acces, ecran } = await ouvrir(ConnaissanceArticlesPage);
+    await ecran.appuyer('libelle.connaissance.btn.creer-article');
+    await ecran.remplir('art-title', 'Guide');
+    await ecran.remplir('art-sum', 'Résumé');
+    await ecran.remplir('art-body', '## Corps');
+    await ecran.enregistrer();
+    expect(acces.creerArticle).toHaveBeenCalledWith(expect.objectContaining({ title: 'Guide', spaceId: null }));
+    await ecran.ouvrir('.suite-row-click');
+    await ecran.appuyer('libelle.connaissance.btn.archiver');
+    expect(acces.modifierArticle).toHaveBeenCalledWith('kba_1', 2, { status: 'archive' });
+    await ecran.appuyer('libelle.commun.modifier');
+    await ecran.remplir('art-note', 'Relecture');
+    await ecran.enregistrer();
+    expect(acces.modifierArticle).toHaveBeenLastCalledWith('kba_1', 2, expect.objectContaining({ spaceId: 'kbs_1', changeNote: 'Relecture' }));
+  });
+
+  it('un refus du serveur se lit et ne laisse jamais une action en cours', async () => {
+    const { acces, store } = await ouvrir(ConnaissanceArticlesPage);
+    for (const geste of Object.values(acces)) geste.mockRejectedValue(new Error('refus'));
+    const espace = { title: 'E', description: 'D', tone: 'projets' as const };
+    const article = { title: 'A', category: 'runbook' as const, summary: 'R', content: 'C' };
+    const gestes: (() => Promise<unknown>)[] = [
+      () => store.chargerTout(),
+      () => store.chargerEspaces(),
+      () => store.chargerArticles(),
+      () => store.rechercherArticlesSql({ q: 'x' }),
+      () => store.lireDetailEspace('kbs_1'),
+      () => store.lireDetailArticle('kba_1'),
+      () => store.listerRevisions('kba_1'),
+      () => store.comparerRevisions('kba_1'),
+      () => store.creerEspace(espace),
+      () => store.modifierEspace('kbs_1', 1, espace),
+      () => store.creerArticle(article),
+      () => store.modifierArticle('kba_1', 2, article),
+      () => store.restaurerRevision('kba_1', 2, 'kbr_1'),
+      () => store.exporter(),
+    ];
+    for (const geste of gestes) {
+      store.erreur.set('');
+      await geste();
+      expect(store.erreur()).not.toBe('');
+      expect(store.actionEnCours() || store.chargement()).toBe(false);
+    }
+    expect(store.articles()).toHaveLength(1);
+  });
 });

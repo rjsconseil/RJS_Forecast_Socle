@@ -8,7 +8,7 @@
 //   - 100 % des appels N3 → N2 signés (`sig:app:programme` + profils `M_app_module_params`).
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { today } from '../../../../m_moteur/api/m_clock.mjs';
-import { PROJET_DE_PROGRAMME, programmeCibles, programmeFinancementSql } from './financement.mjs';
+import { programmeFinancementSql } from './financement.mjs';
 import { PROGRAMME_EXPLOITATION_INITIAL } from './seed-exploitation.mjs';
 
 const LECTURES_CONSOMMEES = [
@@ -53,9 +53,7 @@ export default {
     ...LECTURES_CONSOMMEES.map((nom) => ({ nom, pages: PAGES })),
     ...LECTURES_FINANCEMENT.map((nom) => ({ nom, pages: ['/api/programme/projets'] })),
   ],
-  reads: [PROJET_DE_PROGRAMME],
   M_EXT_sql: programmeFinancementSql,
-  extensions: { financementTargets: programmeCibles },
   parameters: [
     {
       key: 'programme.autoTicketSurEchecMco',
@@ -164,7 +162,8 @@ export default {
       async budgetProjet(ctx, id) {
         exige(ctx);
         const { project } = gouv().detailProjet(ctx, id);
-        if (!project.envelopeId) {
+        // Une enveloppe sans montant n'est pas encore un budget.
+        if (project.envelopeAmountCents === null) {
           return { projectId: project.id, projectCode: project.code, hasEnvelope: false, envelope: null, figures: null };
         }
         const detail = await financement().readEnvelope(ctx, project.envelopeId);
@@ -179,41 +178,25 @@ export default {
         };
       },
 
-      /** Crée une enveloppe de financement pour un projet Programme (une seule par projet). */
+      /** Donne son budget à un projet : un montant sur l'enveloppe qu'il porte déjà. Un projet déjà doté n'est pas modifié. */
       async creerEnveloppeProjet(ctx, id, input = {}) {
         exige(ctx);
-        const { project } = gouv().detailProjet(ctx, id);
-        if (project.envelopeId) {
-          const detail = await financement().readEnvelope(ctx, project.envelopeId);
-          return {
-            projectId: project.id,
-            envelopeId: project.envelopeId,
-            envelope: detail.envelope,
-            figures: detail.figures,
-            project,
-            replayed: true,
+        let { project } = gouv().detailProjet(ctx, id);
+        const replayed = project.envelopeAmountCents !== null;
+        if (!replayed) {
+          const dotation = {
+            funderType: 'programme',
+            funderId: project.programId,
+            fundingSource: input.fundingSource ?? 'cycle',
+            amount: input.amount,
+            allocationDate: input.allocationDate || today(),
           };
+          const enveloppe = (await financement().readEnvelope(ctx, project.envelopeId)).envelope;
+          await financement().updateEnvelope(ctx, enveloppe.id, { ...dotation, expectedRevision: enveloppe.revision });
+          project = gouv().detailProjet(ctx, id).project;
         }
-        const created = await financement().createEnvelope(ctx, {
-          ...(input.requestKey ? { requestKey: input.requestKey } : {}),
-          targetType: PROJET_DE_PROGRAMME,
-          funderType: 'programme',
-          funderId: project.programId,
-          fundingSource: input.fundingSource ?? 'cycle',
-          amount: input.amount,
-          allocationDate: input.allocationDate || today(),
-        });
-        const envelopeId = created.envelope?.id ?? created.envelopeId ?? created.id;
-        const { project: updatedProject } = await gouv().associerEnveloppeProjet(ctx, project.id, envelopeId);
-        const detail = await financement().readEnvelope(ctx, envelopeId);
-        return {
-          projectId: project.id,
-          envelopeId,
-          envelope: detail.envelope,
-          figures: detail.figures,
-          project: updatedProject,
-          replayed: Boolean(created.replayed),
-        };
+        const detail = await financement().readEnvelope(ctx, project.envelopeId);
+        return { projectId: project.id, envelopeId: project.envelopeId, envelope: detail.envelope, figures: detail.figures, project, replayed };
       },
 
       listerTachesProjet: (ctx, query) => gouv().listerTachesProjet(ctx, query),

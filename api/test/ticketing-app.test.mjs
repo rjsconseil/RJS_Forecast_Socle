@@ -124,6 +124,20 @@ test('Ticketing Forecast (N3 autonome) : chaque ticket s’ouvre comme une tâch
     const tacheFaite = await appeler('CHUB.NOYAU.TACHES.DETAIL.LIRE', { id: ticket.taskId });
     assert.equal(tacheFaite.body.task.status, 'done');
 
+    // Le ticket et sa tâche s'écrivent ensemble : une tâche refusée laisse le ticket comme il était.
+    const avant = (await appeler('CHUB.TCK.TICKETS.DETAIL.LIRE', { id: ticket.id })).body;
+    const refusee = await appeler('CHUB.TCK.TICKETS.PLANIFIER_TACHE', { id: ticket.id, startDate: '2026-12-30', dueDate: '2026-12-01' }, { expectedRevision: avant.ticket.revision });
+    assert.ok(refusee.status >= 400, JSON.stringify(refusee.body));
+    const apres = (await appeler('CHUB.TCK.TICKETS.DETAIL.LIRE', { id: ticket.id })).body;
+    assert.equal(apres.ticket.revision, avant.ticket.revision);
+    assert.equal(apres.events.length, avant.events.length);
+
+    // Une tâche ne sert qu'à un ticket, et à son propriétaire ; aucun ticket ne s'ouvre sans tâche.
+    const autre = (taskId, n, plus = {}) => appeler('CHUB.TCK.TICKETS.CREER', { title: 'Autre', component: 'x', ...(taskId ? { taskId } : {}), ...plus }, { requestKey: `tck-app-autre${n}` });
+    assert.equal((await autre(ticket.taskId, 1)).body.error?.code, 'UNIQUENESS_VIOLATION');
+    assert.equal((await autre('tsk_inconnue', 2)).body.error?.code, 'NOT_FOUND');
+    assert.ok((await autre(null, 3)).body.ticket.taskId);
+
     // 5. Capitalisation en KB + détail + SLA SQL + Bus OPS-EVENT.
     const kb = await appeler('CHUB.TCK.TICKETS.CAPITALISER_KB', { id: ticket.id }, { requestKey: 'tck-app-kb1' });
     assert.equal(kb.status, 201);

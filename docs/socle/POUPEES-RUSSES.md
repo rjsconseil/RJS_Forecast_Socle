@@ -16,6 +16,8 @@ Chaque poupée ne connaît que celle qui la contient.
 | 5 | **Outil** | Un écran, avec son code officiel (`OUT-MNT-01`) s'il est au manifeste | dans la fiche, puis un fichier de `vues/` |
 | 6 | **Bloc** | Panneau, onglets, tableau, tiroir, chiffre clé | `web/src/app/suite-cadre/blocs/` |
 
+Qui hérite de qui entre les applications est écrit à part, dans [l'arbre de la suite](GENEALOGIE.md).
+
 ## La fiche d'une application
 
 `web/src/app/<app>/<app>.application.ts` décrit les poupées 3, 4 et 5, une seule fois :
@@ -53,28 +55,19 @@ Elle donne la teinte, la même dans toutes les applications, et classe ce qu'on 
 
 ## La généalogie de la suite
 
-La généalogie est décrite dans `shared/suite/genealogie-source.mjs` et compilée à chaque livraison d'application par
-`npm run genealogie:suite` (à partir de `CHANGELOG.md` et des fiches `shared/applications/*.json`) vers :
+Il n'y a qu'un arbre : celui de la base, tiré des notes de version ([GENEALOGIE.md](GENEALOGIE.md)).
+`npm run genealogie:suite` en donne une copie au site (`web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts`), pour que le menu
+et le portail n'attendent pas le serveur. `controle:poupees` refuse une copie qui ne suit plus les notes, et un outil officiel rangé
+hors de sa famille.
 
-- `shared/suite/genealogie-suite.gen.json` : un objet-table par personne portant son niveau hiérarchique et son prénom
-  dans son nom (`N0_InterfaceProgramme`, `N1_Programme`, `N1_Ticketing`, `N1_Connaissance`, `N1_Forge`, `N2_Installation`, …)
-  et comme attribut (`niveau`), avec un `personneId` constant par table, un `relationId` distinct par lien, l'`autreId`
-  et le `lienParente` portés en attribut ; suivi de `tableResultat` qui pousse en une fois toutes les relations compilées ;
-- `web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts` : sa projection TypeScript lue par `suite-genealogie.ts`,
-  le cadre commun (`rjs-suite-application`), le portail et `controle:poupees`.
+`suite-genealogie.ts` n'ajoute que ce qui se voit, par nom de famille :
 
-| Lignée | Nom de famille | Teinte | Air de famille | Membres |
-| --- | --- | --- | --- | --- |
-| Mère (N0) | `Forecast` | `projets` | `cadre` (cadre commun) | `N0_InterfaceProgramme` |
-| Fratrie (N1) | `Forecast` | `projets` | `cadre` (cadre commun) | `N1_Programme` (aîné), `N1_Ticketing`, `N1_Connaissance`, `N1_Forge` |
-| 1re union · Maintenance (N2) | `Forecast-Maintenance` | `quotidien` | `colonne` (colonne verte à gauche) | `N2_Installation` (`OUT-MNT-01`), `N2_Catalogue` (`OUT-MNT-02`), `N2_Administration` (`OUT-MNT-03`) |
-| 2e union · MCO (N2) | `Forecast-MCO` | `cycles` | `chapelet` (chapelet d'étapes framboise) | `N2_Sauvegarde` (`OUT-MCO-01`), `N2_Incidents` (`OUT-MCO-02`), `N2_Ordonnanceur` (`OUT-MCO-03`) |
-| 3e union · Supervision (N2) | `Forecast-Supervision` | `patrimoine` | `bandeau` (bandeau de mesures ambre) | `N2_Alertes` (`OUT-SUP-01`), `N2_Disponibilite` (`OUT-SUP-02`), `N2_Performances` (`OUT-SUP-03`) |
-
-Le cadre commun (`rjs-suite-application`) lit directement cette table compilée : il ordonne les applications du bandeau
-selon la généalogie, affiche le nom de famille et le lien de parenté, et pose l'air de famille (`data-air-famille`) sur
-la coquille. Le contrôle `controle:poupees` vérifie l'intégrité des 14 tables personne, de `tableResultat` et de chaque
-outil officiel du manifeste.
+| Nom de famille | Teinte | Air de famille |
+| --- | --- | --- |
+| `Forecast` | `projets` | le cadre commun |
+| `Forecast-Maintenance` | `quotidien` | une colonne verte à gauche |
+| `Forecast-MCO` | `cycles` | un chapelet d'étapes framboise |
+| `Forecast-Supervision` | `patrimoine` | un bandeau de mesures ambre |
 
 ## Le cadre d'une application
 

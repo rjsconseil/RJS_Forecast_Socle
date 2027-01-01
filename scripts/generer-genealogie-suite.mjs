@@ -1,150 +1,64 @@
 #!/usr/bin/env node
-// Générateur de livraison de l'arbre généalogique de la suite Forecast.
-// S'appuie sur la note de livraison (`CHANGELOG.md`), les fiches `shared/applications/*.json` et `shared/suite/genealogie-source.mjs`
-// pour produire :
-//   1. `shared/suite/genealogie-suite.gen.json` (tables éclatées par personne + table de résultat compilée en une fois) ;
-//   2. `web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts` (projection TypeScript lue par le cadre commun et le portail).
-//
-// Usage :
-//   npm run genealogie:suite                 régénère les deux fichiers
-//   npm run genealogie:suite -- --verifier   vérifie que les fichiers sont à jour (code 1 si dérive)
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// Donne au site l'arbre de la suite, tel que l'installation le pose en base : mêmes notes de version, même calcul des liens
+// (`base-de-donnees/installation/ops-genealogie/`). Le menu et le portail le lisent sans attendre le serveur.
+//   npm run genealogie:suite                 réécrit web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts
+//   npm run genealogie:suite -- --verifier   échoue si le fichier ne suit plus les notes (`controle:poupees` le vérifie aussi)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compilerGenealogieSuite } from '../shared/suite/genealogie-source.mjs';
+import { NOTES_FAMILLE } from '../base-de-donnees/installation/ops-genealogie.mjs';
+import { LIENS, dresserArbre } from '../base-de-donnees/installation/ops-genealogie/parente.mjs';
 
-const ROOT = resolve(import.meta.dirname, '..');
-const JSON_TARGET = join(ROOT, 'shared/suite/genealogie-suite.gen.json');
-const TS_TARGET = join(ROOT, 'web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts');
+const CIBLE = resolve(import.meta.dirname, '../web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts');
 
-function lireApplicationsExploitation(racine = ROOT) {
-  const dir = join(racine, 'shared/applications');
-  if (!existsSync(dir)) return [];
-  const ids = [];
-  for (const nom of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
-    const fiche = JSON.parse(readFileSync(join(dir, nom), 'utf8'));
-    if (fiche.moteur === 'exploitation') ids.push(fiche.id);
-  }
-  return ids;
-}
+export const arbreDuSite = (notes = NOTES_FAMILLE) => dresserArbre(notes);
 
-export function construireGenealogie(racine = ROOT) {
-  const changelogPath = join(racine, 'CHANGELOG.md');
-  const releaseNote = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf8') : '';
-  const applicationsInstallees = lireApplicationsExploitation(racine);
-  return compilerGenealogieSuite({ releaseNote, applicationsInstallees });
-}
+const cite = (valeur) => (typeof valeur === 'string' ? `'${valeur.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'` : String(valeur));
+const personne = (p) => `  {
+    id: ${cite(p.id)}, table: ${cite(p.table)}, prenom: ${cite(p.prenom)}, nom: ${cite(p.nom)},
+    niveau: ${p.niveau}, parente: ${cite(p.parente)}, ordre: ${p.ordre}, mere: ${cite(p.mere)}, pere: ${cite(p.pere)}, conjoint: ${cite(p.conjoint)}, heriteDe: ${cite(p.heriteDe)},
+    application: ${cite(p.application)}, ecran: ${cite(p.ecran)}, code: ${cite(p.codeOutil)},
+    relations: { ${p.relations.map((r) => `${r.relationId}: ${cite(r.lien)}`).join(', ')} },
+  },`;
 
-export function formaterGenealogieJson(compile) {
-  return JSON.stringify(compile, null, 2) + '\n';
-}
+export const ecrireArbre = (arbre = arbreDuSite()) => `// Fichier généré par \`npm run genealogie:suite\` depuis les notes de version de la base (docs/socle/GENEALOGIE.md). Ne pas l'éditer.
 
-export function formaterGenealogieTs(compile) {
-  return `// Fichier généré automatiquement par \`npm run genealogie:suite\` depuis \`shared/suite/genealogie-source.mjs\`,
-// \`CHANGELOG.md\` et \`shared/applications/*.json\`. Ne pas éditer à la main.
-import type { SuiteAirDeFamille, SuiteText } from './suite-display';
+/** Ce que l'autre est pour une personne : les mêmes mots que la table \`GEN_liens\`. */
+export type SuiteLien =
+${Object.keys(LIENS).map((lien) => `  | '${lien}'`).join('\n')};
 
-/** Type de lien de parenté porté en attribut par la personne qui reçoit l'identifiant de l'autre. */
-export type SuiteTypeRelationParente =
-  | 'mere'
-  | 'pere'
-  | 'fils_aine'
-  | 'fille'
-  | 'enfant'
-  | 'grand_mere'
-  | 'petit_enfant'
-  | 'frere_aine'
-  | 'soeur'
-  | 'frere_soeur_union'
-  | 'demi_frere_soeur'
-  | 'tante'
-  | 'neveu_niece';
-
-/** Une ligne d'une table personne (et de la table de résultat compilée) : même \`personneId\` par personne, \`relationId\` distinct par lien. */
-export interface SuiteRelationCompilee {
-  readonly relationId: string;
-  readonly personneId: string;
-  readonly nomTable: string;
-  readonly niveau: 0 | 1 | 2;
-  readonly niveauCode: 'N0' | 'N1' | 'N2';
+/** Une personne de la suite : sa table en base, ses liens directs, l'écran qui l'ouvre et ce que chacun est pour elle. */
+export interface SuiteMembre {
+  readonly id: string;
+  readonly table: string;
   readonly prenom: string;
-  readonly nomFamille: string;
-  readonly lignee: 'fratrie' | 'maintenance' | 'mco' | 'supervision';
-  readonly airDeFamille: SuiteAirDeFamille;
-  readonly autreId: string;
-  readonly autreMembreId: string;
-  readonly autreTable: string;
-  readonly autreNiveau: 0 | 1 | 2;
-  readonly autrePrenom: string;
-  readonly autreNomFamille: string;
-  readonly lienParente: SuiteTypeRelationParente;
-  readonly union: 'maintenance' | 'mco' | 'supervision' | null;
-}
-
-/** Objet-table propre à une personne de l'arbre généalogique (\`N0_InterfaceProgramme\`, \`N1_Programme\`, …, \`N2_Performances\`). */
-export interface SuiteTablePersonne {
-  readonly nomTable: string;
-  readonly personneId: string;
-  readonly membreId: string;
-  readonly niveau: 0 | 1 | 2;
-  readonly niveauCode: 'N0' | 'N1' | 'N2';
+  readonly nom: string;
+  readonly niveau: number;
+  readonly parente: 'mere' | 'pere' | 'frere_aine' | 'soeur_ainee' | 'frere' | 'soeur' | 'union' | 'enfant';
   readonly ordre: number;
-  readonly prenom: string;
-  readonly prenomCle: SuiteText;
-  readonly nomFamille: string;
-  readonly lignee: 'fratrie' | 'maintenance' | 'mco' | 'supervision';
-  readonly parente: 'mere' | 'aine' | 'soeur' | 'enfant';
-  readonly parentId: string | null;
-  readonly appId: string | null;
-  readonly outilId: string | null;
-  readonly code: \`OUT-\${string}\` | null;
-  readonly airDeFamille: SuiteAirDeFamille;
-  readonly fecond: true;
-  readonly applicationAutonomeActive: boolean;
-  readonly lignes: readonly SuiteRelationCompilee[];
+  readonly mere: string | null;
+  readonly pere: string | null;
+  readonly conjoint: string | null;
+  /** De qui elle tient son cadre. */
+  readonly heriteDe: string | null;
+  readonly application: string | null;
+  readonly ecran: string | null;
+  readonly code: string | null;
+  readonly relations: Readonly<Record<string, SuiteLien>>;
 }
 
-export interface SuiteLivraisonGenealogie {
-  readonly note: string;
-  readonly applicationsSuite: readonly string[];
-  readonly totalPersonnes: number;
-  readonly totalRelations: number;
-}
-
-/** Livraison à l'origine de la compilation généalogique (issue de la note de livraison). */
-export const SUITE_LIVRAISON_GENEALOGIE: SuiteLivraisonGenealogie = ${JSON.stringify(compile.livraison, null, 2)} as const;
-
-/** Les 14 objets-tables éclatés, un par personne (niveau + prénom dans le nom ET en attribut). */
-export const SUITE_TABLES_PAR_PERSONNE: Readonly<Record<string, SuiteTablePersonne>> = ${JSON.stringify(compile.tablesParPersonne, null, 2).replace(/"((?:aide|libelle)\.[A-Za-z0-9.-]+)"/g, "'$1'")} as const;
-
-/** Table de résultat compilée : pousse en une seule fois toutes les relations possibles de la famille. */
-export const SUITE_TABLE_RESULTAT: readonly SuiteRelationCompilee[] = Object.values(SUITE_TABLES_PAR_PERSONNE)
-  .flatMap((table) => table.lignes);
+/** Toute la famille, dans l'ordre des naissances. */
+export const SUITE_GENEALOGIE: readonly SuiteMembre[] = [
+${arbre.map(personne).join('\n')}
+];
 `;
-}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const verifier = process.argv.includes('--verifier');
-  const compile = construireGenealogie(ROOT);
-  const jsonContenu = formaterGenealogieJson(compile);
-  const tsContenu = formaterGenealogieTs(compile);
-
-  if (verifier) {
-    const ecarts = [];
-    if (!existsSync(JSON_TARGET) || readFileSync(JSON_TARGET, 'utf8') !== jsonContenu) {
-      ecarts.push('shared/suite/genealogie-suite.gen.json est désynchronisé');
-    }
-    if (!existsSync(TS_TARGET) || readFileSync(TS_TARGET, 'utf8') !== tsContenu) {
-      ecarts.push('web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts est désynchronisé');
-    }
-    if (ecarts.length) {
-      console.error(`✗ Généalogie de la suite pas à jour (${ecarts.join(' ; ')}) : lancer « npm run genealogie:suite ».`);
-      process.exit(1);
-    }
-    console.log(`✓ Généalogie de la suite à jour : ${compile.livraison.totalPersonnes} tables personne, ${compile.livraison.totalRelations} relations compilées.`);
-  } else {
-    writeFileSync(JSON_TARGET, jsonContenu, 'utf8');
-    writeFileSync(TS_TARGET, tsContenu, 'utf8');
-    console.log(`✓ Généalogie de la suite compilée : ${compile.livraison.totalPersonnes} tables personne, ${compile.livraison.totalRelations} relations (${compile.livraison.note}).`);
+  const arbre = arbreDuSite();
+  if (!process.argv.includes('--verifier')) writeFileSync(CIBLE, ecrireArbre(arbre));
+  else if (readFileSync(CIBLE, 'utf8') !== ecrireArbre(arbre)) {
+    console.error('✗ L’arbre de la suite ne suit plus les notes de version : lancer « npm run genealogie:suite ».');
+    process.exit(1);
   }
+  console.log(`✓ Arbre de la suite : ${arbre.length} personnes, ${arbre.reduce((n, p) => n + p.relations.length, 0)} relations.`);
 }
