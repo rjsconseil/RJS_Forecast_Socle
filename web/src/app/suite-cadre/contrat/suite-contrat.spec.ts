@@ -42,6 +42,8 @@ const OUTILS_OFFICIELS = ['OUT-MNT-01', 'OUT-MNT-02', 'OUT-MNT-03', 'OUT-MCO-01'
 describe('Poupées russes · les fiches', () => {
   it('la suite compte ses cinq applications, et chaque outil un nom et une adresse à lui', () => {
     expect(suiteApplications().map((application) => application.id).sort()).toEqual(['connaissance', 'exploitation', 'forge', 'programme', 'ticketing']);
+    expect(FORGE_SUITE.genealogie).toBe('forge');
+    expect(FORGE_SUITE.tone).toBe(PROGRAMME_SUITE.tone);
     const places = suiteApplications().flatMap((application) => suiteTools(application));
     const noms = places.map(({ tool }) => tool.id);
     const adresses = noms.map((id) => suiteAddress(id));

@@ -904,6 +904,61 @@
       "cle": "libelle.forge.chub.origine.bdd",
       "famille": "chub",
       "texte": "Base PG 17 (REG)"
+    },
+    {
+      "cle": "libelle.forge.nav.portail",
+      "famille": "navigation",
+      "texte": "Portail des outils"
+    },
+    {
+      "cle": "libelle.forge.aide.portail",
+      "famille": "navigation",
+      "texte": "Ouvrir le portail généalogique de la suite et ses trois unions."
+    },
+    {
+      "cle": "libelle.forge.nav.connaissance",
+      "famille": "navigation",
+      "texte": "Connaissance"
+    },
+    {
+      "cle": "libelle.forge.aide.connaissance",
+      "famille": "navigation",
+      "texte": "Consulter la base de connaissance en petits sites."
+    },
+    {
+      "cle": "libelle.forge.pont.ticketing",
+      "famille": "navigation",
+      "texte": "Ticketing"
+    },
+    {
+      "cle": "libelle.forge.cadre.note",
+      "famille": "navigation",
+      "texte": "{applications} application(s) · {ids} ID(s) 2IAM"
+    },
+    {
+      "cle": "libelle.forge.alerte.voir",
+      "famille": "navigation",
+      "texte": "Synchroniser"
+    },
+    {
+      "cle": "libelle.forge.alerte.sync-titre",
+      "famille": "navigation",
+      "texte": "IDs 2IAM à synchroniser"
+    },
+    {
+      "cle": "libelle.forge.alerte.sync-texte",
+      "famille": "navigation",
+      "texte": "{nombre} identifiant(s) 2IAM attendent une mise à jour dans le code."
+    },
+    {
+      "cle": "libelle.forge.focus.ok-titre",
+      "famille": "navigation",
+      "texte": "Fabrique alignée sur la suite"
+    },
+    {
+      "cle": "libelle.forge.focus.ok-detail",
+      "famille": "navigation",
+      "texte": "{applications} application(s) N3 et {transverses} service(s) transverses recensés."
     }
   ]
 }

@@ -347,7 +347,11 @@
     "libelle.forge.aide.creer": "Le N3 pilote ses Lignes de Service (1 module N2 unique par ligne) et déclare les transverses avec budget performance.",
     "libelle.forge.aide.manuel": "Source unique serveur (JSON RAM) partagée entre le manuel utilisateur, les routes et les identifiants 2IAM.",
     "libelle.forge.aide.chub": "Pilotage multi-instances CHUB (Dry-Run → Appliquer) et inventaire complet Amont / Aval / Nom / Valeur de tous les paramètres CHUB.",
-    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId."
+    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId.",
+    "libelle.forge.nav.portail": "Portail des outils",
+    "libelle.forge.aide.portail": "Ouvrir le portail généalogique de la suite et ses trois unions.",
+    "libelle.forge.nav.connaissance": "Connaissance",
+    "libelle.forge.aide.connaissance": "Consulter la base de connaissance en petits sites."
    },
    "mots": {}
   },

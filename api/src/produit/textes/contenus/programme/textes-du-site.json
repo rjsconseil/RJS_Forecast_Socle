@@ -1597,6 +1597,131 @@
       "texte": "Docs Outils SHA-256"
     },
     {
+      "cle": "libelle.programme.portail.famille-fratrie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{tables} tables · {relations} liens"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast · cadre commun"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-desc",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Issue de {mere} ({tableMere}), chaque application partage le même cadre commun avant de spécialiser ses vues."
+    },
+    {
+      "cle": "libelle.programme.portail.autonome",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autonome"
+    },
+    {
+      "cle": "libelle.programme.portail.liens-bouton",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.genealogie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Généalogie & liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.table-personne",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Table personne"
+    },
+    {
+      "cle": "libelle.programme.portail.nom-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nom de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.air-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Air de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.parente",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.berceau-pret",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Berceau prêt : peut fonder sa propre descendance"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.fils-aine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fils aîné"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.fille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fille"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.grand-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.petit-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Petit-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere-aine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère aîné"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere-soeur-union",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie d’union"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.demi-frere-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demi-frère / sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.tante",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tante"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.neveu-niece",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Neveu / nièce"
+    },
+    {
       "cle": "libelle.programme.cadre.filtrer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Filtrer la vue courante…"

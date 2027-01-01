@@ -446,13 +446,21 @@ describe('Pilotage Programme · la famille Pilotage', () => {
     for (const creation of [acces.creerRisque, acces.creerDecision, acces.creerChantier, acces.creerLacune]) expect(creation).toHaveBeenCalledTimes(1);
   });
 
-  it('le portail range les outils par famille, ouvre leur fiche et en enregistre un', async () => {
+  it('le portail range la fratrie et les outils par famille, ouvre leur fiche généalogique et en enregistre un', async () => {
     const { acces, ecran } = await ouvrir(ProgrammePortailPage);
+    expect(ecran.texte).toContain('N1_Programme');
+    expect(ecran.texte).toContain('N1_Ticketing');
+    expect(ecran.texte).toContain('N1_Connaissance');
+    expect(ecran.texte).toContain('N1_Forge');
     expect(ecran.texte).toContain('OUT-MNT-01');
+    await ecran.appuyer('libelle.programme.portail.liens-bouton');
+    expect(ecran.tiroir?.textContent).toContain('N0_InterfaceProgramme');
+    await ecran.fermer();
     await ecran.filtrer(0, 'maintenance');
     expect(ecran.tous('.suite-card')).toHaveLength(1);
     await ecran.appuyer('libelle.programme.portail.spec-bouton');
     expect(ecran.tiroir?.textContent).toContain('docs/a.pdf');
+    expect(ecran.tiroir?.textContent).toContain('N2_Installation');
     await ecran.fermer();
     await ecran.appuyer('libelle.programme.portail.synchroniser');
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();

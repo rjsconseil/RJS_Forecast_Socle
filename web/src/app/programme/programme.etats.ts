@@ -1,4 +1,4 @@
-import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteStates } from '../suite-cadre';
+import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteStates, type SuiteTypeRelationParente } from '../suite-cadre';
 import type { niveauRisque } from './tampon/niveau-risque';
 import type {
   CriticalPathRow,
@@ -237,4 +237,19 @@ export const PROGRAMME_ETATS = {
     pdf_manquant: { key: 'libelle.programme.etat.fiche-outil.pdf-manquant', tone: 'danger' },
     absent_local: { key: 'libelle.programme.etat.fiche-outil.absent-local', tone: 'danger' },
   } satisfies SuiteStates<NonNullable<ToolEntryRow['specShaStatus']>>,
+  relationParente: {
+    mere: { key: 'libelle.programme.portail.rel.mere', tone: 'accent' },
+    pere: { key: 'libelle.programme.portail.rel.pere', tone: 'accent' },
+    fils_aine: { key: 'libelle.programme.portail.rel.fils-aine', tone: 'info' },
+    fille: { key: 'libelle.programme.portail.rel.fille', tone: 'info' },
+    enfant: { key: 'libelle.programme.portail.rel.enfant', tone: 'ok' },
+    grand_mere: { key: 'libelle.programme.portail.rel.grand-mere', tone: 'accent' },
+    petit_enfant: { key: 'libelle.programme.portail.rel.petit-enfant', tone: 'ok' },
+    frere_aine: { key: 'libelle.programme.portail.rel.frere-aine', tone: 'info' },
+    soeur: { key: 'libelle.programme.portail.rel.soeur', tone: 'info' },
+    frere_soeur_union: { key: 'libelle.programme.portail.rel.frere-soeur-union', tone: 'ok' },
+    demi_frere_soeur: { key: 'libelle.programme.portail.rel.demi-frere-soeur', tone: 'neutral' },
+    tante: { key: 'libelle.programme.portail.rel.tante', tone: 'warn' },
+    neveu_niece: { key: 'libelle.programme.portail.rel.neveu-niece', tone: 'neutral' },
+  } satisfies SuiteStates<SuiteTypeRelationParente>,
 } as const;

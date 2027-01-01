@@ -10,9 +10,10 @@ export const FORGE_ID = 'forge';
 export const FORGE_SUITE = defineSuiteApplication({
   id: FORGE_ID,
   module: 'forge',
+  genealogie: 'forge',
   basePath: '/forge',
   source: 'forge-forecast',
-  tone: 'nav-iris',
+  tone: 'nav-navy',
   icon: 'parametres',
   texts: {
     title: 'libelle.forge.titre',
@@ -84,6 +85,10 @@ export const FORGE_SUITE = defineSuiteApplication({
           icon: 'reglages',
           load: () => import('./vues/forge-chub.page').then((m) => m.ForgeChubPage),
         },
+      ],
+      linked: [
+        { id: 'programme-portail', label: 'libelle.forge.nav.portail', help: 'libelle.forge.aide.portail' },
+        { id: 'connaissance-espaces', label: 'libelle.forge.nav.connaissance', help: 'libelle.forge.aide.connaissance' },
       ],
     },
   ],

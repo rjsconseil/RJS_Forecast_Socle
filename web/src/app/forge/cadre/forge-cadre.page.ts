@@ -5,10 +5,12 @@ import {
   Rjs2iamStatusForDirective,
   SuiteApplicationComponent,
   SuiteBadgeComponent,
+  type SuiteAlert,
   type SuiteBadges,
   type SuiteBridge,
   type SuiteCreation,
   type SuiteEngineStatus,
+  type SuiteRailFocus,
   suiteState,
 } from '../../suite-cadre';
 import { FORGE_SUITE } from '../forge.application';
@@ -28,8 +30,11 @@ import { ForgeStore } from '../tampon/forge.store';
     <rjs-suite-application
       [application]="fiche"
       [badges]="pastilles()"
+      [note]="note()"
       [creations]="creations()"
       [bridges]="ponts()"
+      [alert]="alerte()"
+      [focus]="priorite()"
       [engines]="moteurs()"
       [toast]="store.toast()"
       [busy]="store.chargement()"
@@ -99,6 +104,48 @@ export class ForgeCadrePage implements OnInit {
     'forge-chub': { value: this.store.chubParams()?.synthese.nbInstancesTotal, tone: 'info' },
   }));
 
+  protected readonly note = computed(() => {
+    const vue = this.store.vue();
+    const ids = this.store.idsBase();
+    if (!vue && !ids) return '';
+    return texteDuSite('libelle.forge.cadre.note', {
+      applications: vue?.applications.length ?? 0,
+      ids: ids?.total ?? vue?.manuel2iam.validation.totalElements ?? 0,
+    });
+  });
+
+  protected readonly alerte = computed((): SuiteAlert | null => {
+    const enAttente = this.store.idsBase()?.enAttenteSync ?? 0;
+    if (enAttente <= 0) return null;
+    return {
+      tool: 'forge-manuel',
+      action: texteDuSite('libelle.forge.alerte.voir'),
+      title: texteDuSite('libelle.forge.alerte.sync-titre'),
+      text: texteDuSite('libelle.forge.alerte.sync-texte', { nombre: enAttente }),
+    };
+  });
+
+  protected readonly priorite = computed((): SuiteRailFocus | null => {
+    const enAttente = this.store.idsBase()?.enAttenteSync ?? 0;
+    if (enAttente > 0) {
+      return {
+        title: texteDuSite('libelle.forge.alerte.sync-titre'),
+        detail: texteDuSite('libelle.forge.alerte.sync-texte', { nombre: enAttente }),
+        tone: 'warn',
+      };
+    }
+    const vue = this.store.vue();
+    if (!vue) return null;
+    return {
+      title: texteDuSite('libelle.forge.focus.ok-titre'),
+      detail: texteDuSite('libelle.forge.focus.ok-detail', {
+        applications: vue.applications.length,
+        transverses: vue.transverses.length,
+      }),
+      tone: 'ok',
+    };
+  });
+
   protected readonly creations = computed((): SuiteCreation[] => [
     { kind: 'nouvelle-app', key: 'A', tool: 'forge-creer', label: texteDuSite('libelle.forge.btn.nouvelle') },
     { kind: 'synchro-ids', key: 'S', tool: 'forge-manuel', label: texteDuSite('libelle.forge.creation.synchro-ids') },
@@ -121,6 +168,9 @@ export class ForgeCadrePage implements OnInit {
         tool: 'forge-chub', label: texteDuSite('libelle.forge.chub.kpi.parametres'), value: chub?.synthese.totalParametres ?? '—',
         hint: chub ? suiteState(FORGE_ETATS.mode, chub.synthese.modeActif).label : undefined,
       },
+      { tool: 'programme-portail', label: texteDuSite('libelle.forge.nav.portail'), value: '→' },
+      { tool: 'ticketing-file', label: texteDuSite('libelle.forge.pont.ticketing'), value: '→' },
+      { tool: 'connaissance-espaces', label: texteDuSite('libelle.forge.nav.connaissance'), value: '→' },
     ];
   });
 
