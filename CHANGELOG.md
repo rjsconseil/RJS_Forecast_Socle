@@ -3,6 +3,29 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Chaque écran de la suite dit sa famille — 1er janvier 2027
+
+- **Le cadre commun montre le lien de parenté** : sous le titre, le nom de famille et la place de l'application (« Petite sœur », « Enfant de Programme »). Le menu range les applications dans l'ordre de la famille.
+- **Trois airs de famille** : colonne verte pour Maintenance, chapelet d'étapes framboise pour MCO, bandeau de mesures ambre pour Supervision.
+- **Un seul arbre** : le site reçoit une copie de celui de la base (`npm run genealogie:suite`), et `controle:poupees` refuse une copie en retard.
+- Aucun changement de la base.
+
+## Socle — L’arbre de la suite devient un modèle de données — 1er janvier 2027
+
+- **Une table par personne** : l’interface Programme, Programme, ses sœurs, les trois unions et leurs neuf enfants ont chacun leur table. Son nom porte le niveau, la parenté et le prénom (`GEN_2_frere_aine_programme`). Une ligne par relation, avec l’id de l’autre et le lien de parenté.
+- **Une table de résultat** (`GEN_res_famille`) réunit toutes les relations. Le site ne lit qu’elle.
+- **La note de version fait naître les applications** : elle ne dit que la mère, le père ou le conjoint. L’installation calcule le reste, des deux côtés à la fois. Ajouter une application à l’arbre, c’est une entrée ([notice](docs/socle/GENEALOGIE.md)).
+- **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
+- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
+- **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
+## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
+
+- **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
+- **Refus avant d'écrire** si autre chose a changé (structure ou catalogues) : il faut alors la mise à jour complète. `--sans-bascule` fait l'essai à blanc.
+- **Un échec rend la base d'avant.** Les schémas remplacés sont gardés jusqu'à la mise à jour suivante.
+- Aucun changement des tables.
+
 ## Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027
 
 - **Articles lus à la demande** : ouvrir un profil ou clôturer un cycle ne charge plus les articles de la base de connaissance ni leurs anciennes versions. Avec 3 000 articles, ouvrir un profil passe de 358 à 117 ms, et clôturer un cycle de 457 à 259 ms : autant que sans article.

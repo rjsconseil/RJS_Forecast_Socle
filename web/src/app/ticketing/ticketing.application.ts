@@ -11,7 +11,6 @@ export const TICKETING_ID = 'ticketing';
 export const TICKETING_SUITE = defineSuiteApplication({
   id: TICKETING_ID,
   module: 'ticketing',
-  genealogie: 'ticketing',
   basePath: '/ticketing',
   source: 'ticketing-forecast',
   tone: 'nav-cyan',

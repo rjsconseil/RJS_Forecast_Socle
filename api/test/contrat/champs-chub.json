@@ -14765,6 +14765,38 @@
       "toolStateId": "texte"
     }
   },
+  "CHUB.OPS.GENEALOGIE.LIRE": {
+    "entree": {},
+    "sortie": {
+      "personnes": "liste",
+      "personnes[]": "objet",
+      "personnes[].application": "texte | vide",
+      "personnes[].codeOutil": "texte | vide",
+      "personnes[].ecran": "texte | vide",
+      "personnes[].enfants": "liste",
+      "personnes[].enfants[]": "texte",
+      "personnes[].fratrie": "liste",
+      "personnes[].fratrie[]": "texte",
+      "personnes[].herite": "liste",
+      "personnes[].heriteDe": "texte | vide",
+      "personnes[].herite[]": "texte",
+      "personnes[].id": "texte",
+      "personnes[].livraison": "texte",
+      "personnes[].niveau": "nombre",
+      "personnes[].nom": "texte",
+      "personnes[].objet": "texte",
+      "personnes[].ordre": "nombre",
+      "personnes[].parente": "texte",
+      "personnes[].prenom": "texte",
+      "personnes[].relations": "liste",
+      "personnes[].relations[]": "objet",
+      "personnes[].relations[].id": "texte",
+      "personnes[].relations[].lien": "texte",
+      "personnes[].unions": "liste",
+      "personnes[].unions[]": "texte",
+      "racine": "texte"
+    }
+  },
   "CHUB.OPS.GOUVERNANCE.PROGRAMMES.LISTER": {
     "entree": {},
     "sortie": {
