@@ -3,6 +3,13 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027
+
+- **Articles lus à la demande** : ouvrir un profil ou clôturer un cycle ne charge plus les articles de la base de connaissance ni leurs anciennes versions. Avec 3 000 articles, ouvrir un profil passe de 358 à 117 ms, et clôturer un cycle de 457 à 259 ms : autant que sans article.
+- **Pour toute autre nature au volume sans limite** : `onDemand: true` dans sa déclaration ([manuel technique](docs/socle/MANUEL-TECHNIQUE-MOTEUR.md), 3.4). Lire de telles données là où elles ne sont pas chargées est refusé, au lieu de rendre une liste vide.
+- **Corrigé** : après un redémarrage, l'historique des échanges d'état des outils se relisait vide (ni identifiant, ni outil, ni date). Les données étaient bien en base.
+- Aucun écran ne change, aucune table non plus. La fiche de Programme entre dans la version de la base : lancer `npm run base:mettre-a-jour`.
+
 ## Socle — Mon Projet de Vie dans Programme — 1er janvier 2027
 
 - **Trois familles de plus dans Programme**, après Opérations : Quotidien, Mes projets et Cycles. Ce sont les écrans de Mon Projet de Vie, avec toutes leurs fonctions, sur les données de la jambe 2. La jambe 1 ne change pas.

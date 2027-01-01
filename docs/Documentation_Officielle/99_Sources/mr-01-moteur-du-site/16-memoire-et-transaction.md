@@ -14,6 +14,14 @@ Le serveur garde en mémoire jusqu'à soixante-quatre partitions. Quand une nouv
 
 À chaque demande, le m_shell vérifie d'abord que sa copie est la dernière, en comparant les numéros de révision. Si un autre serveur a écrit entre-temps, il relit. Une copie en mémoire n'est donc jamais plus ancienne que la base.
 
+## Ce qui ne se charge que sur demande
+
+Certaines données grossissent sans limite et n'entrent dans aucun calcul : les articles d'une base de connaissance, et toutes leurs anciennes versions. Les charger avec chaque profil ralentirait tout le reste, jusqu'à la clôture d'un cycle qui n'en a pas besoin.
+
+Une nature peut donc se déclarer **lue à la demande** (`onDemand: true`). Ses objets restent dans la base. Un écran qui en a besoin les demande (`om.fetch`, `om.fetchList`), et une commande nomme ceux qu'elle modifie (`load`). Dix articles ou dix mille : ouvrir un profil et clôturer un cycle prennent le même temps.
+
+Les chercher dans une vue qui ne les a pas est refusé. Une liste vide ferait croire qu'il n'y en a aucun.
+
 ## Une vue que personne ne peut abîmer
 
 Ce que le m_shell donne à lire est **figé**. Un module qui essaierait de modifier un objet reçu recevrait une erreur au lieu de changer, sans le savoir, la mémoire commune. Pour modifier, il n'y a qu'un chemin : une commande.
@@ -74,5 +82,5 @@ La mémoire sert à lire vite, la base fait foi. Une écriture passe entière ou
 :::
 
 :::detail
-**Dans le code :** `m_moteur/api/m_storage/`, en particulier `m_manager.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_changes.mjs` (différences paresseuses) et `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site) ; `m_moteur/api/m_readings/m_reread.mjs` pour la relecture (`planRelecture`). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
+**Dans le code :** `m_moteur/api/m_storage/`, en particulier `m_manager.mjs` (partitions, reprises, aperçus, `lotsApres`), `m_changes.mjs` (différences paresseuses) et `m_on_demand.mjs` (natures lues à la demande), `m_sgbd.mjs` (`lireLotsDansUnite`, la seule écriture en base du site) ; `m_moteur/api/m_readings/m_reread.mjs` pour la relecture (`planRelecture`). **Dans la base :** `M_partitions` garde une ligne par profil, avec sa révision. **Empaquetage :** `@rjs/moteur-site` (`npm run moteurs:empaqueter`).
 :::

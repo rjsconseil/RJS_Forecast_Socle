@@ -340,6 +340,12 @@ function creerHarnaisOpsSavoir({ initialKb = [], initialAttachments = [], failNe
       if (!found) throw Object.assign(new Error(`Introuvable : ${kind}#${id}`), { code: 'NOT_FOUND' });
       return found;
     },
+    async fetchOwned(_ctx, kind, id) {
+      return this.owned(state, kind, id);
+    },
+    async fetchList(_ctx, kind, { where = {} } = {}) {
+      return (state.collections[kind] ?? []).filter((o) => Object.entries(where).every(([champ, valeur]) => o[champ] === valeur));
+    },
     checkRevision(cur, expected) {
       if (expected !== undefined && cur.revision !== expected) {
         throw Object.assign(new Error('Révision obsolète'), { code: 'STALE_VERSION' });
@@ -360,7 +366,7 @@ function creerHarnaisOpsSavoir({ initialKb = [], initialAttachments = [], failNe
       }
       return updated;
     },
-    async command(_action, ctx, _input, fn) {
+    async command(_action, ctx, _input, fn, { load } = {}) {
       if (shouldFail) {
         shouldFail = false;
         throw Object.assign(new Error('Rollback DB simulé'), { code: 'PERSISTENCE_CONFLICT' });
@@ -370,7 +376,7 @@ function creerHarnaisOpsSavoir({ initialKb = [], initialAttachments = [], failNe
         const att = collections.opsAttachment[0] ?? null;
         return { removedId: att?.id, attachment: att, replayed: true };
       }
-      const tx = { draft: state, userId: ctx.userId, now: '2026-12-31T10:00:00.000Z', unchanged: false };
+      const tx = { draft: state, userId: ctx.userId, now: '2026-12-31T10:00:00.000Z', unchanged: false, loaded: load ? await load() : {} };
       const res = fn(tx);
       return { ...res, replayed: false };
     },
@@ -430,13 +436,13 @@ test('ops-savoir · RBAC modifierKb bloque agent_ia sur article publié et autor
   const adminCtx = { userId: 'u_ia', opsRole: 'admin_programme' };
 
   // agent_ia bloqué sur modification d'un article déjà publié (même sans passer input.status !)
-  assert.throws(
+  await assert.rejects(
     () => svc.modifierKb(iaCtx, 'kb_pub', { expectedRevision: 1, content: 'Altération interdite' }),
     (err) => err.code === 'FORBIDDEN' && err.details?.permission === 'kb.publier',
   );
 
   // agent_ia bloqué sur publication d'un brouillon
-  assert.throws(
+  await assert.rejects(
     () => svc.modifierKb(iaCtx, 'kb_draft', { expectedRevision: 1, status: 'publie' }),
     (err) => err.code === 'FORBIDDEN' && err.details?.permission === 'kb.publier',
   );

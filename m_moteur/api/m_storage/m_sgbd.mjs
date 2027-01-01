@@ -355,12 +355,14 @@ export class SgbdEngine {
     }
   }
 
-  constructor({ url = process.env.SOCLE_PG_URL, schema = null } = {}) {
+  constructor({ url = process.env.SOCLE_PG_URL, schema = null, onDemand = [] } = {}) {
     if (schema !== null && schema !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(schema)) {
       throw new DomainError('VALIDATION', `Schéma PostgreSQL invalide : « ${schema} ».`, { schema });
     }
     this.url = url;
     this.schema = schema || null;
+    /** Collections lues à la demande : absentes du chargement des partitions (m_on_demand.mjs). */
+    this.onDemand = new Set(onDemand);
     this.pool = null;
     this.tables = new Map();
     /** Catalogues `M_*` chargés en une passe lecture seule à l'ouverture (`chargerCataloguesBase`). */
@@ -482,20 +484,25 @@ export class SgbdEngine {
       // sur l'index `(user_id, ord)` avec fenêtre bornée (`SOCLE_RECEIPT_WINDOW`, défaut 20). `this.tables` le conserve
       // intégralement pour `findObject` (idempotence O(1) sur `#fastPool`), `findAll`, `readPartition(SYSTEM_PARTITION)`, `commit`.
       this.#stmtTag = `rjs_${++nextStmtSeq}_${schema.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 's'}`;
-      this.#userTables = new Map([...this.tables].filter(([c]) => !this.#systeme.has(c) && c !== 'creationRequests'));
+      this.#userTables = new Map([...this.tables].filter(([c]) => !this.#systeme.has(c) && c !== 'creationRequests' && !this.onDemand.has(c)));
       const buildUnionWithMeta = (tbls, whereClause) => [...tbls].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t))} FROM ${this.#tableRef(t)} t LEFT JOIN "M_object_meta" m ON m.table_name = ${pgText(t)} AND m.object_id = t.id WHERE ${whereClause}`).join(' UNION ALL ');
       // Partition utilisateur : zéro LEFT JOIN M_object_meta dans les branches (remplacé par 1 seul scan indexé M_object_meta_user).
       const buildUserUnionSansMeta = (tbls) => [...tbls].map(([c, t]) =>
         `SELECT ${pgText(c)} AS c, t.id, t.ord, ${payloadProjection(this.#schemas.get(t), 't', '')} FROM ${this.#tableRef(t)} t WHERE t.user_id = $1`).join(' UNION ALL ');
       const userUnion = buildUserUnionSansMeta(this.#userTables);
-      const sysUnion = buildUnionWithMeta(this.tables, 't.user_id IS NULL');
+      const sysUnion = buildUnionWithMeta([...this.tables].filter(([c]) => !this.onDemand.has(c)), 't.user_id IS NULL');
       this.#sqlReadUserObjects = userUnion ? `SELECT c, id, fields FROM (${userUnion}) x ORDER BY c, ord` : '';
       const rcpTable = this.tables.get('creationRequests');
       this.#sqlReadUserReceipts = rcpTable
         ? `SELECT t.id, ${payloadProjection(this.#schemas.get(rcpTable), 't', '')} FROM ${this.#tableRef(rcpTable)} t WHERE t.user_id = $1 ORDER BY t.ord DESC LIMIT $2`
         : '';
-      this.#sqlReadUserMeta = 'SELECT table_name, object_id, provenance, "lastChange", null_fields FROM "M_object_meta" WHERE user_id = $1';
+      // Provenance des objets chargés, servie par l'index (user_id, table_name) : celle des collections lues à la demande
+      // n'est pas lue, sinon leur nombre pèserait encore sur chaque ouverture de profil.
+      const sansMeta = [...this.onDemand].map((c) => this.tables.get(c)).filter(Boolean);
+      const tablesLues = [...this.tables.values()].filter((t) => !sansMeta.includes(t));
+      this.#sqlReadUserMeta = `SELECT table_name, object_id, provenance, "lastChange", null_fields FROM "M_object_meta" WHERE user_id = $1${
+        sansMeta.length ? ` AND table_name IN (${tablesLues.map(pgText).join(', ')})` : ''}`;
       this.#sqlReadSysObjects = sysUnion ? `SELECT c, id, fields, null_fields FROM (${sysUnion}) x ORDER BY c, ord` : '';
       const jrnProj = payloadProjection(this.#schemas.get('M_journal'));
       this.#sqlReadUserJournal = `SELECT seq, fields, null_fields FROM (
@@ -769,6 +776,34 @@ export class SgbdEngine {
     return this.#withPayload(table, async (client, schema) => {
       const { rows } = await client.query(`SELECT ${payloadProjection(schema)} FROM ${this.#fromAvecMeta(table)} ORDER BY t.ord`);
       return rows.map((r) => decodePayload(r, schema));
+    });
+  }
+
+  /**
+   * Objets d'une collection lue à la demande, pour un user (`undefined` : tous), dans l'ordre de leur création.
+   * `where` : champs dont la valeur est imposée ; `fields` : seuls champs rendus (avec l'identité de l'objet), pour ne
+   * pas transporter un long contenu quand on n'en a pas besoin ; `limit` : nombre de lignes au plus.
+   * @param {string} collection
+   * @param {{ userId?: string, where?: Record<string, string>, fields?: string[] | null, limit?: number | null }} [options]
+   */
+  async findOnDemand(collection, { userId, where = {}, fields = null, limit = null } = {}) {
+    const table = this.#tableDe(collection);
+    return this.#withPayload(table, async (client, schema) => {
+      const conditions = [];
+      const values = [];
+      if (userId !== undefined) { values.push(userId); conditions.push(`t.user_id = $${values.length}::text`); }
+      for (const [field, value] of Object.entries(where)) {
+        const column = schema.fields.get(field);
+        if (field !== 'id' && (!column || ['constante', 'meta', 'detail'].includes(column.stockage))) throw new Error(`Champ de recherche invalide : ${collection}.${field}`);
+        values.push(value);
+        conditions.push(`${field === 'id' ? 't.id' : lookupExpression(column, 't')} = $${values.length}::text`);
+      }
+      const kept = fields && new Set(['id', 'kind', 'userId', 'revision', ...fields]);
+      const read = kept ? { ...schema, fields: new Map([...schema.fields].filter(([key]) => kept.has(key))) } : schema;
+      if (limit !== null) values.push(limit);
+      const { rows } = await client.query(`SELECT ${payloadProjection(read)} FROM ${this.#fromAvecMeta(table)}
+        ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''} ORDER BY t.ord${limit !== null ? ` LIMIT $${values.length}::integer` : ''}`, values);
+      return rows.map((r) => decodePayload(r, read));
     });
   }
 
