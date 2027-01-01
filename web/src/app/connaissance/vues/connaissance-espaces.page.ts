@@ -57,7 +57,7 @@ import type { KbSpaceRow, KbSpaceStatus, KbSpaceTone } from '../tampon/connaissa
         </ng-container>
 
         <rjs-suite-toolbar [searchPlaceholder]="'libelle.connaissance.recherche.placeholder' | texte" [(search)]="recherche">
-          <rjs-suite-filter toolbarFilters [label]="'libelle.connaissance.filtre.statut' | texte" [options]="statutsEspace" [(value)]="filtreStatut" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.site.calc-trace.statut' | texte" [options]="statutsEspace" [(value)]="filtreStatut" />
         </rjs-suite-toolbar>
 
         <section class="suite-grid-cards">
@@ -105,9 +105,9 @@ import type { KbSpaceRow, KbSpaceStatus, KbSpaceTone } from '../tampon/connaissa
           <rjs-suite-field name="esp-slug" [label]="'libelle.connaissance.champ.slug' | texte" [(value)]="formSlug" />
           <rjs-suite-field name="esp-tone" [label]="'libelle.connaissance.champ.teinte' | texte" [options]="teintes" [(value)]="formTeinte" />
           @if (saisie() !== 'nouveau') {
-            <rjs-suite-field name="esp-status" [label]="'libelle.connaissance.champ.statut' | texte" [options]="statutsEspace" [(value)]="formStatut" />
+            <rjs-suite-field name="esp-status" [label]="'libelle.site.calc-trace.statut' | texte" [options]="statutsEspace" [(value)]="formStatut" />
           }
-          <rjs-suite-field name="esp-desc" kind="longtext" [label]="'libelle.connaissance.champ.description' | texte" [(value)]="formDescription" />
+          <rjs-suite-field name="esp-desc" kind="longtext" [label]="'libelle.astra.calculs-saisis.description' | texte" [(value)]="formDescription" />
           <rjs-suite-field name="esp-tags" [label]="'libelle.connaissance.champ.tags' | texte" [(value)]="formTags" />
         </div>
         <rjs-suite-submit

@@ -80,8 +80,8 @@ import type {
           (searchChange)="changerRecherche($event)"
         >
           <rjs-suite-filter toolbarFilters [label]="'libelle.connaissance.filtre.espace' | texte" [options]="optionsEspacesFiltre()" [(value)]="filtreEspace" />
-          <rjs-suite-filter toolbarFilters [label]="'libelle.connaissance.filtre.categorie' | texte" [options]="categories" [(value)]="filtreCat" />
-          <rjs-suite-filter toolbarFilters [label]="'libelle.connaissance.filtre.statut' | texte" [options]="statuts" [(value)]="filtreStatut" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.object-management.object-management.categorie' | texte" [options]="categories" [(value)]="filtreCat" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.site.calc-trace.statut' | texte" [options]="statuts" [(value)]="filtreStatut" />
           <button toolbarActions type="button" class="suite-btn" (click)="rechercherSql()">
             {{ 'libelle.connaissance.btn.chercher-sql' | texte }}
           </button>
@@ -187,7 +187,7 @@ import type {
         <ng-container drawerActions>
           @if (detail(); as det) {
             <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirSaisie(det.article)">
-              {{ 'libelle.connaissance.btn.editer-article' | texte }}
+              {{ 'libelle.commun.modifier' | texte }}
             </button>
             @if (det.article.status !== 'publie') {
               <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatut(det.article, 'publie')">
@@ -205,15 +205,15 @@ import type {
 
       <rjs-suite-drawer
         [open]="saisie() !== null"
-        [title]="(saisie() === 'nouveau' ? 'libelle.connaissance.btn.creer-article' : 'libelle.connaissance.btn.editer-article') | texte"
+        [title]="(saisie() === 'nouveau' ? 'libelle.connaissance.btn.creer-article' : 'libelle.commun.modifier') | texte"
         [error]="store.erreur()"
         (closed)="saisie.set(null)"
       >
         <div class="suite-form">
           <rjs-suite-field name="art-space" [label]="'libelle.connaissance.champ.espace' | texte" [options]="optionsEspacesSaisie()" [(value)]="formEspaceId" />
           <rjs-suite-field name="art-title" [label]="'libelle.connaissance.champ.titre' | texte" [(value)]="formTitre" />
-          <rjs-suite-field name="art-cat" [label]="'libelle.connaissance.champ.categorie' | texte" [options]="categories" [(value)]="formCat" />
-          <rjs-suite-field name="art-status" [label]="'libelle.connaissance.champ.statut' | texte" [options]="statuts" [(value)]="formStatut" />
+          <rjs-suite-field name="art-cat" [label]="'libelle.object-management.object-management.categorie' | texte" [options]="categories" [(value)]="formCat" />
+          <rjs-suite-field name="art-status" [label]="'libelle.site.calc-trace.statut' | texte" [options]="statuts" [(value)]="formStatut" />
           <rjs-suite-field name="art-sum" [label]="'libelle.connaissance.champ.resume' | texte" [(value)]="formResume" />
           <rjs-suite-field name="art-body" kind="longtext" [label]="'libelle.connaissance.champ.contenu' | texte" [(value)]="formContenu" />
           <rjs-suite-field name="art-tags" [label]="'libelle.connaissance.champ.tags' | texte" [(value)]="formTags" />

@@ -9,7 +9,7 @@ export const CONNAISSANCE_ETATS = {
   } satisfies SuiteStates<KbSpaceStatus>,
 
   article: {
-    brouillon: { key: 'libelle.connaissance.etat.article.brouillon', tone: 'warn' },
+    brouillon: { key: 'libelle.navigation.navigation-settings.brouillon', tone: 'warn' },
     publie: { key: 'libelle.connaissance.etat.article.publie', tone: 'ok' },
     archive: { key: 'libelle.connaissance.etat.article.archive', tone: 'neutral' },
   } satisfies SuiteStates<KbArticleStatus>,

@@ -62,6 +62,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       'ep_out_tool',
       'kbArticle',
       'kbRevision',
+      'kbSpace',
       'opsAttachment',
       'opsRoleAssignment',
     ]);
