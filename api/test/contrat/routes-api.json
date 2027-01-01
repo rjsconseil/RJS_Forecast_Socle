@@ -593,6 +593,22 @@
     "POST /api/forge/maj-code-ids/simuler",
     "PUT /api/forge/apps/:code"
   ],
+  "ticketing": [
+    "GET /api/ticketing/sla",
+    "GET /api/ticketing/suggestions-kb",
+    "GET /api/ticketing/tickets",
+    "GET /api/ticketing/tickets/:id",
+    "GET /api/ticketing/unifies",
+    "POST /api/ticketing/events",
+    "POST /api/ticketing/synchroniser-incidents",
+    "POST /api/ticketing/tickets",
+    "POST /api/ticketing/tickets/:id/capitaliser-kb",
+    "POST /api/ticketing/tickets/:id/commentaires",
+    "POST /api/ticketing/tickets/:id/lier-incident",
+    "POST /api/ticketing/tickets/:id/statut",
+    "POST /api/ticketing/tickets/:id/tache",
+    "PUT /api/ticketing/tickets/:id"
+  ],
   "couche HTTP": [
     "GET /api/admin/runtime",
     "GET /api/auth/status",

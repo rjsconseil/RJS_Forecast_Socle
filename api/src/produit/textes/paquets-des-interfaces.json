@@ -6,7 +6,8 @@
   "financement",
   "forge",
   "mon-projet-de-vie",
-  "programme"
+  "programme",
+  "ticketing"
  ],
  "communs": [
   "libelle.exp.aide.admin",
@@ -183,7 +184,24 @@
   "libelle.programme.sigle",
   "libelle.programme.surtitre",
   "libelle.programme.titre",
-  "libelle.programme.titre-court"
+  "libelle.programme.titre-court",
+  "libelle.ticketing.aide.connaissance",
+  "libelle.ticketing.aide.ecoute",
+  "libelle.ticketing.aide.file",
+  "libelle.ticketing.aide.incidents",
+  "libelle.ticketing.aide.sla",
+  "libelle.ticketing.famille.suivi",
+  "libelle.ticketing.famille.suivi-aide",
+  "libelle.ticketing.intro",
+  "libelle.ticketing.nav.connaissance",
+  "libelle.ticketing.nav.ecoute",
+  "libelle.ticketing.nav.file",
+  "libelle.ticketing.nav.incidents",
+  "libelle.ticketing.nav.sla",
+  "libelle.ticketing.sigle",
+  "libelle.ticketing.surtitre",
+  "libelle.ticketing.titre",
+  "libelle.ticketing.titre-court"
  ],
  "groupes": [
   {
@@ -192,7 +210,8 @@
     "famille",
     "forge",
     "mon-projet-de-vie",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.navigation.cadre.aller-vers",
@@ -206,7 +225,8 @@
     "exploitation",
     "forge",
     "mon-projet-de-vie",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.navigation.cadre.action-principale-de-la-page",
@@ -219,7 +239,8 @@
    "interfaces": [
     "exploitation",
     "forge",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.programme.etat.article.publie",

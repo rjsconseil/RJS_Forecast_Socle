@@ -169,7 +169,7 @@ export class ExpCadrePage implements OnInit {
         tool: 'exp-disponibilite', label: texteDuSite('libelle.exp.v2.cadre.pont-slo'), value: disponibilite && disponibilite.sondes30jTotal > 0 ? percentText(disponibilite.disponibilite30jPct) : '—',
         hint: texteDuSite('libelle.exp.v2.cadre.pont-slo-hint'), state: !disponibilite || disponibilite.etatSlo === 'ok' ? 'ok' : 'watch',
       },
-      { tool: 'programme-tickets', label: texteDuSite('libelle.exp.v2.cadre.pont-tickets'), hint: texteDuSite('libelle.exp.v2.cadre.pont-tickets-hint') },
+      { tool: 'ticketing-file', label: texteDuSite('libelle.exp.v2.cadre.pont-tickets'), hint: texteDuSite('libelle.exp.v2.cadre.pont-tickets-hint') },
       { tool: 'programme-portail', label: texteDuSite('libelle.exp.v2.cadre.pont-portail-outils'), hint: texteDuSite('libelle.exp.v2.cadre.pont-portail-hint') },
     ];
   });

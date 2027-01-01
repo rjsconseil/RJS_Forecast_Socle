@@ -115,7 +115,7 @@ export const PERSONNES_SUITE = Object.freeze([
     parente: 'soeur',
     parentId: 'interface-programme',
     appId: 'ticketing',
-    outilId: 'programme-tickets',
+    outilId: 'ticketing-file',
     code: null,
     fecond: true,
   }),

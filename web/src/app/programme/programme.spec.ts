@@ -17,7 +17,6 @@ import { ProgrammeKbPage } from './vues/programme-kb.page';
 import { ProgrammePortailPage } from './vues/programme-portail.page';
 import { ProgrammeProjetDetailPage } from './vues/programme-projet-detail.page';
 import { ProgrammeProjetsPage } from './vues/programme-projets.page';
-import { ProgrammeTicketsPage } from './vues/programme-tickets.page';
 
 const COCKPIT_MOCK: ProgramCockpitData = {
   initialise: true,
@@ -242,7 +241,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
     expect(ecran.tous('.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
     expect(ecran.tous('.suite-engines li')).toHaveLength(1);
-    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/tickets');
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/ticketing');
     await ecran.appuyer('libelle.programme.synchroniser-corpus');
     expect(acces.synchroniserCorpus).toHaveBeenCalled();
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -257,7 +256,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
       await ecran.remplir('qc-title', `Rapide ${lettre}`);
       await ecran.enregistrer();
       expect(ecran.tiroir).toBeNull();
-      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/programme\//);
+      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/(?:programme\/|ticketing)/);
     }
     for (const creation of [acces.creerProjet, acces.creerTacheProjet, acces.creerRisque, acces.creerTicket, acces.creerKb, acces.creerTacheMco]) {
       expect(creation).toHaveBeenCalledTimes(1);
@@ -294,7 +293,7 @@ describe('Pilotage Programme · la famille Pilotage', () => {
   it('le cockpit mène à l’outil de chaque chiffre, montre le chemin critique et crée un programme', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCockpitPage);
     expect(ecran.tous('.suite-kpi-card')).toHaveLength(6);
-    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/programme/tickets');
+    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/ticketing');
     expect(ecran.texte).toContain('PRG-00');
     await ecran.appuyer('libelle.programme.cockpit.creer-programme');
     expect(ecran.geste('libelle.commun.enregistrer').disabled).toBe(true);
@@ -468,21 +467,6 @@ describe('Pilotage Programme · la famille Pilotage', () => {
 });
 
 describe('Pilotage Programme · la famille Opérations', () => {
-  it('un ticket s’ouvre, se commente, se range dans la base de connaissance et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeTicketsPage);
-    await ecran.ouvrir('tbody tr');
-    await ecran.remplir('tck-comment', 'Diagnostic confirmé');
-    await ecran.appuyer('libelle.programme.tickets.commenter');
-    expect(acces.commenterTicket).toHaveBeenCalled();
-    await ecran.appuyer('libelle.programme.tickets.capitaliser');
-    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
-    if (ecran.tiroir) await ecran.fermer();
-    await ecran.appuyer('libelle.programme.tickets.creer');
-    await ecran.remplir('new-tck-title', 'Incident disque');
-    await ecran.enregistrer();
-    expect(acces.creerTicket).toHaveBeenCalled();
-  });
-
   it('un article se lit mis en forme, se corrige, s’archive et se crée', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeKbPage);
     await ecran.ouvrir('.suite-row-click');

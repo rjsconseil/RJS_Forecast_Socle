@@ -5,7 +5,8 @@
     "applicationsSuite": [
       "exp",
       "forge",
-      "programme"
+      "programme",
+      "ticketing"
     ],
     "totalPersonnes": 14,
     "totalRelations": 182
@@ -605,11 +606,11 @@
       "parente": "soeur",
       "parentId": "interface-programme",
       "appId": "ticketing",
-      "outilId": "programme-tickets",
+      "outilId": "ticketing-file",
       "code": null,
       "airDeFamille": "cadre",
       "fecond": true,
-      "applicationAutonomeActive": false,
+      "applicationAutonomeActive": true,
       "lignes": [
         {
           "relationId": "rel_n1_ticketing__n0_interface_programme",

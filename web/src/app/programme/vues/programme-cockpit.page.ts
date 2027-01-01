@@ -108,7 +108,7 @@ import { ProgrammeStore } from '../tampon/programme.store';
             </rjs-suite-panel>
 
             <rjs-suite-panel [title]="'libelle.programme.cockpit.tickets-recents' | texte">
-              <a panelActions class="suite-btn" [routerLink]="'programme-tickets' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
+              <a panelActions class="suite-btn" [routerLink]="'ticketing-file' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
               @if (c.derniersTickets.length === 0) {
                 <p class="suite-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</p>
               } @else {
@@ -214,7 +214,7 @@ export class ProgrammeCockpitPage {
         value: exp.ticketsOuverts,
         hint: texteDuSite('libelle.programme.kpi.p1-hint', { nombre: exp.ticketsP1Ouverts }),
         tone: exp.ticketsP1Ouverts > 0 ? 'danger' : exp.ticketsOuverts > 0 ? 'warn' : 'ok',
-        tool: 'programme-tickets',
+        tool: 'ticketing-file',
       },
       {
         id: 'risques',

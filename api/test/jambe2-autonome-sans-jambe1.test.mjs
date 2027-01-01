@@ -142,7 +142,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     const modsRes = await appeler('CHUB.ADMIN.MODULES.LISTER');
     assert.equal(modsRes.status, 200);
     const idsMods = (modsRes.body?.modules ?? modsRes.body ?? []).map((m) => m.id);
-    assert.ok(idsMods.includes('programme') && idsMods.includes('exp') && idsMods.includes('forge') && idsMods.includes('core'));
+    assert.ok(idsMods.includes('programme') && idsMods.includes('exp') && idsMods.includes('forge') && idsMods.includes('ticketing') && idsMods.includes('core'));
     for (const repris of ['mon-projet-de-vie', 'famille', 'financement', 'budget', 'patrimoine']) {
       assert.ok(idsMods.includes(repris), `Module ${repris} attendu sur la Jambe 2`);
     }
@@ -151,7 +151,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     // 7 bis. Le choix de l'application ouverte : même réglage que la Jambe 1, parmi les seules applications de la Jambe 2 (BPM et l'équipe s'ouvrent par Programme).
     const lireChoix = async () => (await appeler('CHUB.INTERFACE.RESOUDRE')).body;
     const choixInitial = await lireChoix();
-    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'exploitation', 'forge']);
+    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'exploitation', 'forge', 'ticketing']);
     assert.equal(choixInitial.default, 'programme');
     const horsJambe = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 2 }, { expectedRevision: 0 });
     assert.equal(horsJambe.status, 400, 'Une application de la Jambe 1 ne se choisit pas ici');

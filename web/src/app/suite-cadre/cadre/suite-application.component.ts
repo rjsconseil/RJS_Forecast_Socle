@@ -306,7 +306,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
     const code = receipt.ticket?.code ?? '';
     this.ownToast.set({
       text: receipt.deduplique ? texteDuSite('libelle.suite.signaler.rattache', { code }) : texteDuSite('libelle.suite.signaler.envoye', { code }),
-      link: this.links.link('programme-tickets'),
+      link: this.links.link('ticketing-file'),
       linkLabel: texteDuSite('libelle.suite.signaler.voir'),
     });
     this.reported.emit();

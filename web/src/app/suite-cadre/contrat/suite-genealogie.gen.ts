@@ -75,7 +75,8 @@ export const SUITE_LIVRAISON_GENEALOGIE: SuiteLivraisonGenealogie = {
   "applicationsSuite": [
     "exp",
     "forge",
-    "programme"
+    "programme",
+    "ticketing"
   ],
   "totalPersonnes": 14,
   "totalRelations": 182
@@ -635,11 +636,11 @@ export const SUITE_TABLES_PAR_PERSONNE: Readonly<Record<string, SuiteTablePerson
     "parente": "soeur",
     "parentId": "interface-programme",
     "appId": "ticketing",
-    "outilId": "programme-tickets",
+    "outilId": "ticketing-file",
     "code": null,
     "airDeFamille": "cadre",
     "fecond": true,
-    "applicationAutonomeActive": false,
+    "applicationAutonomeActive": true,
     "lignes": [
       {
         "relationId": "rel_n1_ticketing__n0_interface_programme",

@@ -1,0 +1,289 @@
+import { type Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it, vi } from 'vitest';
+import '../platform/interfaces.gen';
+import { SuiteEcran } from '../suite-cadre/essais/suite-ecran';
+import { TICKETING_SUITE } from './ticketing.application';
+import { TicketingCadrePage } from './cadre/ticketing-cadre.page';
+import { TicketingAcces } from './tampon/ticketing.acces';
+import { TicketingStore } from './tampon/ticketing.store';
+import type {
+  TicketingDetailData,
+  TicketingOpsReceipt,
+  TicketingRow,
+  TicketingSlaData,
+  TicketingUnifiedData,
+} from './tampon/ticketing.types';
+import { TicketingEcoutePage } from './vues/ticketing-ecoute.page';
+import { TicketingFilePage } from './vues/ticketing-file.page';
+import { TicketingSlaPage } from './vues/ticketing-sla.page';
+
+const TICKET_MOCK: TicketingRow = {
+  id: 'tck_1',
+  programId: null,
+  deliverableId: null,
+  kbArticleId: null,
+  code: 'TCK-001',
+  ticketType: 'incident',
+  severity: 'P1',
+  status: 'resolu',
+  component: 'postgresql',
+  title: 'Latence sur le verrou',
+  description: 'Symptôme constaté en exploitation',
+  rootCause: 'Index absent',
+  resolution: 'Index créé',
+  runbookCode: 'I-03',
+  assignee: 'sre@rjs.local',
+  watchers: ['pilote@rjs.local'],
+  tags: ['pg17'],
+  firstResponseAt: '2026-12-10T09:05:00Z',
+  externalIncidentId: null,
+  externalIncidentCode: null,
+  instanceId: null,
+  sourceToolCode: null,
+  taskId: 'tsk_1',
+  openedAt: '2026-12-10T09:00:00Z',
+  resolvedAt: '2026-12-10T09:30:00Z',
+  closedAt: null,
+  revision: 1,
+};
+
+const TICKET_OUVERT: TicketingRow = {
+  ...TICKET_MOCK,
+  id: 'tck_2',
+  code: 'TCK-002',
+  severity: 'P1',
+  status: 'en_cours',
+  title: 'Saturation mémoire',
+  resolvedAt: null,
+};
+
+const DETAIL_MOCK: TicketingDetailData = {
+  ticket: TICKET_MOCK,
+  events: [
+    {
+      id: 'tev_1',
+      ticketId: 'tck_1',
+      eventType: 'creation',
+      author: 'sre@rjs.local',
+      message: 'Ticket ouvert',
+      fromStatus: null,
+      toStatus: 'nouveau',
+      at: '2026-12-10T09:00:00Z',
+    },
+  ],
+  kbArticle: null,
+  task: {
+    id: 'tsk_1',
+    title: '[TCK-001] Latence sur le verrou',
+    status: 'done',
+    projectId: null,
+    projectTitle: null,
+    startDate: '2026-12-10',
+    dueDate: '2026-12-12',
+    plannedHours: 2,
+    spentHours: 0,
+    revision: 1,
+  },
+};
+
+const SLA_MOCK: TicketingSlaData = {
+  global: {
+    id: 'global',
+    severity: 'ALL',
+    slaCibleHeures: 24,
+    total: 2,
+    ouverts: 1,
+    resolus: 1,
+    horsSlaOuverts: 1,
+    conformiteSlaPct: 50,
+    mttaMinutes: 5,
+    mttrMinutes: 30,
+    evenementsOpsTotal: 3,
+    evenementsIa: 1,
+    evenementsOutil: 1,
+    evenementsHumain: 1,
+  },
+  severites: [
+    {
+      id: 'P1',
+      severity: 'P1',
+      slaCibleHeures: 4,
+      total: 2,
+      ouverts: 1,
+      resolus: 1,
+      horsSlaOuverts: 1,
+      conformiteSlaPct: 50,
+      mttaMinutes: 5,
+      mttrMinutes: 30,
+      evenementsOpsTotal: 2,
+      evenementsIa: 1,
+      evenementsOutil: 1,
+      evenementsHumain: 0,
+    },
+  ],
+};
+
+const UNIFIES_MOCK: TicketingUnifiedData = {
+  total: 2,
+  ticketsCount: 1,
+  incidentsCount: 1,
+  unsyncedIncidentsCount: 1,
+  items: [
+    {
+      sourceTable: 'EP_TCK_tickets',
+      id: 'tck_1',
+      code: 'TCK-001',
+      severity: 'P1',
+      status: 'resolu',
+      title: 'Latence sur le verrou',
+      component: 'postgresql',
+      runbookCode: 'I-03',
+      assignee: 'sre@rjs.local',
+      linkedTicketId: 'tck_1',
+      linkedIncidentId: null,
+      linkedIncidentCode: '',
+      isSynced: false,
+      openedAt: '2026-12-10T09:00:00Z',
+      resolvedAt: '2026-12-10T09:30:00Z',
+    },
+    {
+      sourceTable: 'EP_INC_tickets',
+      id: 'inc_1',
+      code: 'INC-001',
+      severity: 'P2',
+      status: 'ouvert',
+      title: 'Sauvegarde lente',
+      component: 'backup',
+      runbookCode: 'I-02',
+      assignee: '',
+      linkedTicketId: null,
+      linkedIncidentId: 'inc_1',
+      linkedIncidentCode: 'INC-001',
+      isSynced: false,
+      openedAt: '2026-12-10T08:00:00Z',
+      resolvedAt: null,
+    },
+  ],
+};
+
+const RECU_OPS_MOCK: TicketingOpsReceipt = {
+  schema: 'rjsf-ops-event/v1',
+  nature: 'bug',
+  categorie: 'bug',
+  deduplique: false,
+  ticketId: 'tck_3',
+  ticket: { ...TICKET_OUVERT, id: 'tck_3', code: 'TCK-003', title: 'Erreur bus OPS' },
+  suggestionsKb: [{ id: 'kba_1', code: 'KB-001', title: 'Runbook intégrité', category: 'runbook', summary: 'Procédure', tags: ['mco'] }],
+  reactions: [],
+  replayed: false,
+};
+
+function makeMockAcces() {
+  return {
+    listerTickets: vi.fn().mockResolvedValue({ items: [TICKET_MOCK, TICKET_OUVERT] }),
+    detailTicket: vi.fn().mockResolvedValue(DETAIL_MOCK),
+    creerTicket: vi.fn().mockResolvedValue({ ticketId: 'tck_3', ticket: { ...TICKET_OUVERT, id: 'tck_3', code: 'TCK-003' } }),
+    modifierTicket: vi.fn().mockResolvedValue({ ticket: { ...TICKET_MOCK, revision: 2, assignee: 'lead@rjs.local' } }),
+    transitionnerTicket: vi.fn().mockResolvedValue({ ticket: { ...TICKET_MOCK, status: 'clos', revision: 2 } }),
+    commenterTicket: vi.fn().mockResolvedValue({ eventId: 'tev_2' }),
+    capitaliserTicketEnKb: vi.fn().mockResolvedValue({
+      kbArticleId: 'kba_1',
+      article: { id: 'kba_1', code: 'KB-001', title: 'TCK-001', category: 'incident_resolu', summary: 'OK', tags: [] },
+      ticket: { ...TICKET_MOCK, kbArticleId: 'kba_1' },
+    }),
+    lierIncident: vi.fn().mockResolvedValue({ ticket: { ...TICKET_MOCK, externalIncidentId: 'inc_1', externalIncidentCode: 'INC-001', revision: 2 } }),
+    planifierTache: vi.fn().mockResolvedValue({ ticket: { ...TICKET_MOCK, revision: 2 }, task: DETAIL_MOCK.task! }),
+    statistiquesSla: vi.fn().mockResolvedValue(SLA_MOCK),
+    listerUnifies: vi.fn().mockResolvedValue(UNIFIES_MOCK),
+    synchroniserIncidents: vi.fn().mockResolvedValue({ checked: 1, createdCount: 1, created: [] }),
+    suggererKb: vi.fn().mockResolvedValue({ query: 'verrou', items: RECU_OPS_MOCK.suggestionsKb }),
+    emettreEvenementOps: vi.fn().mockResolvedValue(RECU_OPS_MOCK),
+  };
+}
+
+async function ouvrir<T>(page: Type<T>, acces = makeMockAcces()) {
+  TestBed.configureTestingModule({
+    imports: [page],
+    providers: [
+      provideRouter([]),
+      TicketingStore,
+      { provide: TicketingAcces, useValue: acces },
+    ],
+  });
+  await TestBed.inject(TicketingStore).chargerTout();
+  const ecran = new SuiteEcran(TestBed.createComponent(page));
+  await ecran.pret();
+  return { acces, ecran };
+}
+
+describe('Ticketing Forecast · le cadre autonome de la petite sœur', () => {
+  it('montre sa lignée Forecast, ses onglets, son alerte P1 et synchronise les incidents', async () => {
+    const { acces, ecran } = await ouvrir(TicketingCadrePage);
+    expect(acces.listerTickets).toHaveBeenCalled();
+    expect(ecran.tous('.suite-nav-link')).toHaveLength(TICKETING_SUITE.families[0].tools.length + (TICKETING_SUITE.families[0].linked?.length ?? 0));
+    expect(ecran.un('.suite-lineage').textContent?.trim()).toBe('Forecast');
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/ticketing');
+    await ecran.appuyer('libelle.ticketing.btn.synchroniser');
+    expect(acces.synchroniserIncidents).toHaveBeenCalled();
+  });
+});
+
+describe('Ticketing Forecast · la file des tickets', () => {
+  it('ouvre un ticket, met à jour sa qualification, sa tâche commune, son incident lié et le capitalise en KB', async () => {
+    const { acces, ecran } = await ouvrir(TicketingFilePage);
+    await ecran.ouvrir('tbody tr');
+    expect(acces.detailTicket).toHaveBeenCalledWith('tck_1');
+    expect(ecran.tiroir?.textContent).toContain('tsk_1');
+
+    await ecran.remplir('tck-task-due', '2026-12-20');
+    await ecran.appuyer('libelle.ticketing.detail.maj-tache');
+    expect(acces.planifierTache).toHaveBeenCalledWith('tck_1', 1, expect.objectContaining({ dueDate: '2026-12-20' }));
+
+    await ecran.remplir('tck-assignee', 'lead@rjs.local');
+    await ecran.appuyer('libelle.ticketing.detail.enregistrer-suivi');
+    expect(acces.modifierTicket).toHaveBeenCalledWith('tck_1', 1, expect.objectContaining({ assignee: 'lead@rjs.local' }));
+
+    await ecran.remplir('tck-inc-id', 'inc_1');
+    await ecran.appuyer('libelle.ticketing.detail.lier-incident-btn');
+    expect(acces.lierIncident).toHaveBeenCalledWith('tck_1', 1, expect.objectContaining({ incidentId: 'inc_1' }));
+
+    await ecran.remplir('tck-comment', 'Diagnostic validé');
+    await ecran.appuyer('libelle.ticketing.detail.commenter');
+    expect(acces.commenterTicket).toHaveBeenCalledWith('tck_1', 'Diagnostic validé', 'commentaire');
+
+    await ecran.appuyer('libelle.ticketing.detail.capitaliser');
+    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
+  });
+
+  it('crée un ticket avec suggestions KB et échéance de tâche', async () => {
+    const { acces, ecran } = await ouvrir(TicketingFilePage);
+    await ecran.appuyer('libelle.ticketing.file.creer');
+    await ecran.remplir('new-tck-title', 'Panne verrou PG');
+    await ecran.remplir('new-tck-due', '2026-12-25');
+    await ecran.enregistrer();
+    expect(acces.suggererKb).toHaveBeenCalled();
+    expect(acces.creerTicket).toHaveBeenCalledWith(expect.objectContaining({ title: 'Panne verrou PG', dueDate: '2026-12-25' }));
+  });
+});
+
+describe('Ticketing Forecast · SLA & Écoute OPS-EVENT', () => {
+  it('affiche les objectifs SLA, filtre la vue unifiée et synchronise les incidents', async () => {
+    const { acces, ecran } = await ouvrir(TicketingSlaPage);
+    expect(ecran.texte).toContain('INC-001');
+    await ecran.filtrer(0, 'EP_INC_tickets');
+    expect(ecran.tous('tbody tr')).toHaveLength(2); // 1 ligne P1 SLA + 1 ligne unifiée INC-001
+    await ecran.appuyer('libelle.ticketing.btn.synchroniser');
+    expect(acces.synchroniserIncidents).toHaveBeenCalled();
+  });
+
+  it('émet une enveloppe RJSF-OPS-EVENT v1.0 et affiche le reçu et les suggestions KB', async () => {
+    const { acces, ecran } = await ouvrir(TicketingEcoutePage);
+    await ecran.remplir('ops-titre', 'Erreur bus OPS');
+    await ecran.appuyer('libelle.ticketing.ecoute.envoyer');
+    expect(acces.emettreEvenementOps).toHaveBeenCalledWith(expect.objectContaining({ titre: 'Erreur bus OPS' }));
+    expect(ecran.texte).toContain('TCK-003');
+    expect(ecran.texte).toContain('KB-001');
+  });
+});
