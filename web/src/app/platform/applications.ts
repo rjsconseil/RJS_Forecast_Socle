@@ -34,6 +34,10 @@ const MPV_AVEC_ESPACES_APPLICATION: ApplicationDeclaration = {
 // La première interface inscrite reste celle qui s'ouvre par défaut.
 export const APPLICATIONS: ApplicationDeclaration[] = INTERFACES_INSCRITES.map((a) => (a === MPV_APPLICATION ? MPV_AVEC_ESPACES_APPLICATION : a));
 
+/** Les applications de la Jambe 2 : celles dont la fiche nomme un autre moteur que le principal. */
+export const APPLICATIONS_JAMBE_2: readonly ApplicationDeclaration[] = APPLICATIONS.filter((a) => !!a.moteur && a.moteur !== 'principal');
+export const estDeLaJambe2 = (id: string | null | undefined): boolean => APPLICATIONS_JAMBE_2.some((a) => a.id === id);
+
 export const applicationOf = (id: string | null | undefined): ApplicationDeclaration | null => APPLICATIONS.find((application) => application.id === id) ?? null;
 /** Un lien direct vers la zone partagée garde un menu même dans un nouvel onglet. */
 export function settingsMenuApplication(id?: string | null): ApplicationDeclaration {

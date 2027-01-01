@@ -19,7 +19,7 @@ import {
 import { ChubContextService } from './chub-context.service';
 import { ChubFileHorsLigneService } from './chub-file-hors-ligne.service';
 import { chubInterfaceGuard, chubMiddlewareGuard, espacesAutonomesGuard } from './chub-route.guard';
-import { ChubInterfaceService } from '../core/chub-interface';
+import { ChubInterfaceService, Jambe2InterfaceService } from '../core/chub-interface';
 import { DataChanges, dataChangesInterceptor, SILENT_WRITE } from '../core/data-changes';
 
 describe('ChubClient et gardes de routage CHUB', () => {
@@ -202,6 +202,16 @@ describe('ChubClient et gardes de routage CHUB', () => {
     const redirected = TestBed.runInInjectionContext(() => chubInterfaceGuard('bpm-astra')({} as any, {} as any));
     expect(redirected instanceof UrlTree).toBe(true);
     expect(String(redirected)).toBe('/forecast');
+  });
+
+  it('une application de la Jambe 2 suit le verrou de la Jambe 2, jamais celui de la Jambe 1', async () => {
+    const jambe2 = TestBed.inject(Jambe2InterfaceService);
+    const garde = async (code: string) => String(await TestBed.runInInjectionContext(() => chubInterfaceGuard(code)({} as any, {} as any)));
+    chub.apply({ active: 'mon-projet-de-vie', default: 'mon-projet-de-vie', verrouillerInterfacesInactives: true });
+    jambe2.apply({ active: 'programme', default: 'programme', verrouillerInterfacesInactives: false });
+    expect([await garde('programme'), await garde('forge')]).toEqual(['true', 'true']);
+    jambe2.apply({ active: 'programme', default: 'programme', verrouillerInterfacesInactives: true });
+    expect([await garde('programme'), await garde('forge')]).toEqual(['true', '/forecast-jambe-2']);
   });
 
   it('chubMiddlewareGuard débranche les vues middleware quand chub.exposerVuesMiddleware vaut false', () => {

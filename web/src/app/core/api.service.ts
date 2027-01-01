@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { throwError } from 'rxjs';
 import { ChubFileHorsLigneService } from '../chub/chub-file-hors-ligne.service';
-import { ChubClient, CHUB_DEMANDE_URL, estUrlChub, separerEntreeContexte } from '../chub/chub-client.service';
+import { ChubClient, CHUB_DEMANDE_URL, type Jambe, estUrlChub, separerEntreeContexte } from '../chub/chub-client.service';
 import { ChubContextService } from '../chub/chub-context.service';
 import { estDemandeLectureUtilisateur } from '../chub/chub-contrats.gen';
 import { ApiError, newRequestKey, toApiError } from './api-error';
@@ -282,37 +282,37 @@ export class Api {
   resetAppParameter(moduleId: string, appId: string, key: string, expectedRevision: number) {
     return this.chub.executerDonnees<{ parameter: ReglageDApplication }>('CHUB.ADMIN.MODULE.APP_PARAM.REINITIALISER', { moduleId, appId, key }, { expectedRevision }, { autoKey: false });
   }
-  /** Active une interface (`id` de `M_interfaces`) : c'est elle qu'ouvre « RJS Forecast ». */
-  activerInterface(id: number, expectedRevision: number) {
-    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.CONFIGURER', { value: id }, { expectedRevision }, { autoKey: false });
+  /** Active une interface (`id` de `M_interfaces`) : c'est elle qu'ouvre la porte d'entrée de la jambe. */
+  activerInterface(id: number, expectedRevision: number, jambe?: Jambe) {
+    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.CONFIGURER', { value: id }, { expectedRevision }, { autoKey: false, jambe });
   }
   /** Revient à l'interface standard. */
-  reinitialiserInterface(expectedRevision: number) {
-    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.REINITIALISER', {}, { expectedRevision }, { autoKey: false });
+  reinitialiserInterface(expectedRevision: number, jambe?: Jambe) {
+    return this.chub.executerDonnees<{ parameter: EffectiveParameter }>('CHUB.INTERFACE.REINITIALISER', {}, { expectedRevision }, { autoKey: false, jambe });
   }
   /** Paramètres hors formules (les formules sont servies par le catalogue des métriques). */
   adminParameters() {
     return this.chub.lireDonnees<EffectiveParameter[]>('CHUB.ADMIN.PARAMETRES.LISTER');
   }
-  adminParameter(key: string) {
-    return this.chub.lireDonnees<EffectiveParameter>('CHUB.ADMIN.PARAMETRE.LIRE', { key });
+  adminParameter(key: string, jambe?: Jambe) {
+    return this.chub.lireDonnees<EffectiveParameter>('CHUB.ADMIN.PARAMETRE.LIRE', { key }, undefined, { jambe });
   }
   /** `expectedRevision` vaut 0 pour un paramètre jamais administré. */
-  setParameter(key: string, body: { value: unknown; expectedRevision: number; note?: string }) {
+  setParameter(key: string, body: { value: unknown; expectedRevision: number; note?: string }, jambe?: Jambe) {
     const { entree, contexte } = separerEntreeContexte(body);
     return this.chub.executerDonnees<{ written: boolean; parameter: EffectiveParameter }>(
       'CHUB.ADMIN.PARAMETRE.MODIFIER',
       { key, ...(entree ?? {}) },
       contexte,
-      { autoKey: false },
+      { autoKey: false, jambe },
     );
   }
-  resetParameter(key: string, expectedRevision: number) {
+  resetParameter(key: string, expectedRevision: number, jambe?: Jambe) {
     return this.chub.executerDonnees<{ written: boolean; parameter: EffectiveParameter }>(
       'CHUB.ADMIN.PARAMETRE.REINITIALISER',
       { key },
       { expectedRevision },
-      { autoKey: false },
+      { autoKey: false, jambe },
     );
   }
   /** Mes droits sur chaque famille de réglages (aucun, voir, régler). */

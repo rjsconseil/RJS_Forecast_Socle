@@ -18,6 +18,8 @@ L'entrée du site, `/forecast`, ne nomme aucune interface. Elle demande au serve
 
 Le numéro 1 était celui de BPM-Astra, retirée de la plateforme le 25 décembre 2026 ; il n'est pas réutilisé. L'interface active se choisit dans `/admin/interfaces`. Les autres restent accessibles par leur adresse, sauf si le réglage `chub.verrouillerInterfacesInactives` les ferme.
 
+La Jambe 2 a la même porte, `/forecast-jambe-2`, ouverte sur l'accueil par « Forecast_Jambe_2 ». Elle demande à la base de la Jambe 2 laquelle de ses trois applications ouvrir, réglée dans `/admin/interfaces-jambe-2`.
+
 {{figure: coquille | La coquille, la Frontière n° 1 et les interfaces chargées à la demande. :: Une interface inactive ne pèse rien au démarrage.}}
 
 ## La Frontière n° 1

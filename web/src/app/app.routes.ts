@@ -21,7 +21,7 @@ const mainRoutes: Routes = [
   // Mon compte : adresse e-mail et mot de passe du profil actif (et déconnexion de toutes les sessions).
   { path: 'compte', title: 'Mon compte · RJS Forecast', loadComponent: () => import('./core/account.page').then(m => m.AccountPage) },
   { path: 'navigation', canDeactivate: [navigationSettingsGuard], title: 'Navigation system — RJS Forecast', loadComponent: () => import('./navigation/navigation-settings.page').then(m => m.NavigationSettingsPage) },
-  // Porte d'entrée neutre (coquille vide CHUB — `/forecast` et `/forecast/**`) : consulte le back-office pour charger
+  // Porte d'entrée neutre (coquille vide CHUB — `/forecast`, `/forecast-jambe-2` et leurs sous-chemins) : consulte le back-office pour charger
   // l'interface active configurée en base (`M_interfaces`) ou en administration (repli automatique sur l'interface standard).
   { matcher: forecastMatcher, title: 'RJS Forecast', loadComponent: () => import('./chub/forecast-host.page').then((m) => m.ForecastHostPage) },
   // Racine du site : ouvre l'interface active résolue via CHUB (défaut back-office : interface standard) en gardant la lecture.
@@ -97,6 +97,8 @@ const mainRoutes: Routes = [
   { path: 'admin/calculs', title: 'Calculs — Administration', loadComponent: () => import('./admin/metrics').then((m) => m.AdminMetrics) },
   { path: 'admin/calculs/:key', title: 'Formule — Administration', loadComponent: () => import('./admin/metric-editor').then((m) => m.MetricEditor) },
   { path: 'admin/interfaces', title: 'Interfaces Forecast — Administration', loadComponent: () => import('./admin/admin-interfaces.page').then((m) => m.AdminInterfacesPage) },
+  // Le même choix pour la Jambe 2, tenu dans sa base.
+  { path: 'admin/interfaces-jambe-2', title: 'Interfaces Forecast_Jambe_2 — Administration', data: { jambe2: true }, loadComponent: () => import('./admin/admin-interfaces.page').then((m) => m.AdminInterfacesPage) },
   { path: 'admin/chub-api', title: 'Contrat CHUB OpenAPI — Administration', loadComponent: () => import('./admin/admin-chub-api.page').then((m) => m.AdminChubApiPage) },
   // La page de chaque module, par son identifiant, son nom ou un alias : après toutes les autres adresses de /admin.
   { path: 'admin/:module', title: 'Module — Administration', loadComponent: () => import('./admin/admin-module.page').then((m) => m.AdminModulePage) },

@@ -146,6 +146,25 @@ test('Jambe 2 autonome (coupée de la Jambe 1, Financement détaché) : installa
       assert.ok(!idsMods.includes(exclu), `Module ${exclu} ne doit pas figurer en mode Jambe 2 autonome (Financement dédié Jambe 1)`);
     }
 
+    // 7 bis. Le choix de l'application ouverte : même réglage que la Jambe 1, parmi les seules applications de la Jambe 2.
+    const lireChoix = async () => (await appeler('CHUB.INTERFACE.RESOUDRE')).body;
+    const choixInitial = await lireChoix();
+    assert.deepEqual(choixInitial.interfaces.map((i) => i.code), ['programme', 'exploitation', 'forge']);
+    assert.equal(choixInitial.default, 'programme');
+    const horsJambe = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 2 }, { expectedRevision: 0 });
+    assert.equal(horsJambe.status, 400, 'Une application de la Jambe 1 ne se choisit pas ici');
+    const choisie = await appeler('CHUB.INTERFACE.CONFIGURER', { value: 7 }, { expectedRevision: 0 });
+    assert.equal(choisie.status, 200);
+    assert.deepEqual([(await lireChoix()).active, (await lireChoix()).origin], ['forge', 'administration']);
+    const { rows: enBase } = await adminClient.query(`SELECT i.code FROM ${q(schemaProgram)}."M_interfaces" i WHERE i.actif`);
+    assert.deepEqual(enBase, [{ code: 'forge' }], 'Le choix est tenu dans la base de la Jambe 2');
+    const verrou = await appeler('CHUB.ADMIN.PARAMETRE.MODIFIER', { key: 'chub.verrouillerInterfacesInactives', value: true }, { expectedRevision: 0 });
+    assert.equal(verrou.status, 200);
+    assert.equal((await lireChoix()).verrouillerInterfacesInactives, true);
+    const rendue = await appeler('CHUB.INTERFACE.REINITIALISER', undefined, { expectedRevision: choisie.body.parameter.revision });
+    assert.equal(rendue.status, 200);
+    assert.deepEqual([(await lireChoix()).active, (await lireChoix()).origin], ['programme', 'défaut du code']);
+
     // 8. Une demande N3 de la Jambe 1 OU du Moteur de Financement est bloquée (`404 NOT_FOUND`) ET absente du catalogue / OpenAPI Jambe 2.
     const j1Rejet = await appeler('CHUB.COMPOSITION.PREPARATION.LIRE');
     assert.equal(j1Rejet.status, 404, `Une demande N3 Jambe 1 doit être refusée en 404 (reçu ${j1Rejet.status})`);

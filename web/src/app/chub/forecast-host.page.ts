@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApparenceService } from '../core/apparence';
-import { ChubInterfaceService } from '../core/chub-interface';
+import { ChubInterfaceService, Jambe2InterfaceService, PORTE_JAMBE_1, PORTE_JAMBE_2 } from '../core/chub-interface';
 import { TextePipe } from '../core/textes';
 
 /**
@@ -9,6 +9,7 @@ import { TextePipe } from '../core/textes';
  * Elle ne connaît aucune interface spécifique ; à son ouverture, elle consulte le back-office (`GET /api/chub/interface`)
  * pour charger l'interface active configurée en base (`M_interfaces`) ou en administration, y compris les sous-chemins
  * sémantiques neutres (`/forecast/bilans`, `/forecast/projets/:id`, etc.).
+ * `/forecast-jambe-2` fait de même pour la Jambe 2, avec le choix tenu dans sa base.
  */
 @Component({
   selector: 'rjs-forecast-host',
@@ -21,7 +22,8 @@ import { TextePipe } from '../core/textes';
   `,
 })
 export class ForecastHostPage implements OnInit {
-  private readonly chub = inject(ChubInterfaceService);
+  private readonly jambe1 = inject(ChubInterfaceService);
+  private readonly jambe2 = inject(Jambe2InterfaceService);
   private readonly apparence = inject(ApparenceService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -31,8 +33,9 @@ export class ForecastHostPage implements OnInit {
     const segments = snap.url.length
       ? snap.url.map((s) => s.path)
       : this.router.url.split(/[?#]/)[0].split('/').filter(Boolean);
-    const subPath = segments[0] === 'forecast' ? segments.slice(1).join('/') : segments.join('/');
-    const resolved = await this.chub.loadAndResolveSubPath(subPath, this.apparence.accueil());
+    const chub = segments[0] === PORTE_JAMBE_2 ? this.jambe2 : this.jambe1;
+    const subPath = [PORTE_JAMBE_1, PORTE_JAMBE_2].includes(segments[0]) ? segments.slice(1).join('/') : segments.join('/');
+    const resolved = await chub.loadAndResolveSubPath(subPath, this.apparence.accueil());
     const mergedQuery = { ...(resolved.query ?? {}), ...snap.queryParams };
     await this.router.navigateByUrl(
       this.router.createUrlTree([resolved.link], {

@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Forecast_Jambe_2 sur l'accueil — 1er janvier 2027
+
+- **Accueil** : une carte « Forecast_Jambe_2 » (`/forecast-jambe-2`) ouvre l'application choisie pour la Jambe 2. Les liens directs vers Programme, Exploitation et la Forge y sont rangés.
+- **Même mécanisme que la Jambe 1** : `/admin/interfaces-jambe-2` choisit l'application et le verrou. Tout est tenu dans la base de la Jambe 2, sans effet sur la Jambe 1.
+- **La Jambe 2 ne propose que ses applications** : elle listait aussi celles de la Jambe 1, et revenir à la valeur livrée y désignait Mon projet de vie. Sa valeur livrée est maintenant Programme.
+- **Verrou** : une application de la Jambe 2 suit le verrou de la Jambe 2, et non plus celui de la Jambe 1.
+- Aucun changement de la base.
+
 ## Socle — Les interfaces d'exploitation en poupées russes — 1er janvier 2027
 
 - **Six poupées** : plateforme, suite, application, famille, outil, bloc. Chacune ne connaît que celle qui la contient. Programme, Exploitation et la Forge suivent toutes les trois ce modèle ([notice](docs/socle/POUPEES-RUSSES.md)).
