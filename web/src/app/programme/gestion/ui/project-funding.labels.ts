@@ -54,7 +54,7 @@ export const FUNDING_RESULTS = textesALaLecture({
   released: (amountCents: number, task: string, paidCents: number) =>
     texteDuSite('libelle.bpm.project-funding.montant-rendus-a-lenveloppe-la-part', { montant: cents(amountCents), nombre: task, montantB: cents(paidCents) }),
   awaitingLife: (task: string, amountCents: number, overrunCents: number | null) =>
-    `La part demandée pour « ${task} » (${cents(amountCents)}) dépasse l’enveloppe : ${overrunCents === null ? 'un dépassement attend' : `${cents(overrunCents)} de dépassement attendent`} l’accord du projet de vie, dans « Décisions attendues ».`,
+    `La part demandée pour « ${task} » (${cents(amountCents)}) dépasse l’enveloppe : ${overrunCents === null ? 'un dépassement attend' : `${cents(overrunCents)} de dépassement attendent`} l’accord du programme, dans « Décisions attendues ».`,
   granted: (task: string, shareCents: number, overrunCents: number) =>
     `Part de « ${task} » portée à ${cents(shareCents)}${overrunCents ? `, dont ${cents(overrunCents)} autorisés en dépassement` : ''}.`,
 } as const);

@@ -84,17 +84,17 @@ describe('Mon projet de vie · page canonique des projets de Mon projet de vie',
     const { fixture, page, params, bpm } = setup({ editProject: 'p1', q: 'cuisine' });
     fixture.detectChanges();
     expect(page.visible().map((p: any) => p.project.id)).toEqual(['p1']);
-    expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier le projet de la vie"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier le projet"]')).toBeTruthy();
     params.next(convertToParamMap({}));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('bpm-project-editor')).toBeNull();
 
     const create = [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
-    create.find((button) => button.textContent?.includes('Créer un projet de la vie'))!.click();
+    create.find((button) => button.textContent?.includes('Créer un projet'))!.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog[aria-label="Créer un projet de la vie"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('dialog[aria-label="Créer un projet"]')).toBeTruthy();
     // Le choix du calcul du budget restant fait partie de la fenêtre (selon temps restant par défaut).
-    const dialog = fixture.nativeElement.querySelector('dialog[aria-label="Créer un projet de la vie"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog[aria-label="Créer un projet"]') as HTMLElement;
     expect(dialog.querySelector('fieldset.bpm-choice-group legend')!.textContent).toContain('Choix du calcul du budget restant');
     expect(dialog.querySelectorAll('input[type=radio][name="taskCostMode"]').length).toBe(2);
     const editor = fixture.debugElement.query(By.directive(BpmProjectEditor)).componentInstance as any;

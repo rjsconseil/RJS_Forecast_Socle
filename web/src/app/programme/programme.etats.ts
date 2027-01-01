@@ -1,4 +1,5 @@
 import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteStates } from '../suite-cadre';
+import type { PresenceEquipe, RoleEquipe } from './tampon/equipe.acces';
 import type { niveauRisque } from './tampon/niveau-risque';
 import type {
   AttentionRow,
@@ -27,6 +28,18 @@ export const nomProjet = (p: { code: string; title: string }): string => (p.code
 
 /** Les états de Pilotage Programme : comment chacun se dit et se colore, une fois pour tous ses écrans. */
 export const PROGRAMME_ETATS = {
+  /** Le rôle d'un membre de l'équipe, avec les mots d'une équipe projet. */
+  roleEquipe: {
+    parent_pilote: { key: 'libelle.programme.equipe.role.pilote', tone: 'accent' },
+    co_pilote: { key: 'libelle.programme.equipe.role.co-pilote', tone: 'info' },
+    membre_contributeur: { key: 'libelle.programme.equipe.role.contributeur', tone: 'neutral' },
+    observateur: { key: 'libelle.programme.equipe.role.observateur', tone: 'neutral' },
+  } satisfies SuiteStates<RoleEquipe>,
+  presence: {
+    actif: { key: 'libelle.programme.equipe.presence.actif', tone: 'ok' },
+    invite: { key: 'libelle.programme.equipe.presence.invite', tone: 'warn' },
+    retire: { key: 'libelle.programme.equipe.presence.retire', tone: 'neutral' },
+  } satisfies SuiteStates<PresenceEquipe>,
   nuit: SUITE_NIGHTS,
   programme: {
     actif: { key: 'libelle.programme.etat.programme.actif', tone: 'ok' },

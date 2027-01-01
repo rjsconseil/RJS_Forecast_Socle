@@ -57,7 +57,7 @@ const quickActions = (zone: string) => ({ location, reading, tone, connected, ob
     action('gestion-entry:income', 'libelle.mpv.actions.saisir-une-entree', 'mouvements', { entry: 'new', entryDirection: 'income' }, 'libelle.quotidien.apercu.mouvements', 'opération revenu ajouter nouveau'),
     action('gestion-create:project', 'libelle.quotidien.indicateurs.creer-un-projet-de-la-vie', 'projets', { editProject: 'new' }, 'libelle.quotidien.gestion.projets-de-la-vie', 'projet nouveau enveloppe'),
     action('gestion-create:task', 'libelle.mpv.actions.creer-une-tache', 'taches', { editTask: 'new' }, 'libelle.site.tasks-board.taches', 'tâche nouvelle'),
-    action('gestion-goal:new', 'libelle.quotidien.indicateurs.creer-un-objectif-date', 'objectif', { goal: 'new' }, 'libelle.patrimoine.projection.objectif-et-projection', 'objectif date épargne'),
+    action('gestion-goal:new', 'libelle.quotidien.indicateurs.creer-un-objectif-date', 'objectif', { goal: 'new' }, 'libelle.patrimoine.projection.objectif-et-projection', 'objectif date réserve'),
   ];
   if (location.object) {
     const nom = objectLabel || location.object.fallback;
@@ -140,7 +140,6 @@ const page = (slug: string, query?: Record<string, string>) => () => ({ link: mp
 export function avecGestion(application: ApplicationDeclaration): ApplicationDeclaration {
   return {
     ...application,
-    menuReglages: 'detail',
     routes: application.routes.map((route) => (route.children ? { ...route, children: [...redirections, ...route.children.map(completer)] } : route)),
     quickActions: quickActions(application.id),
     actions, contentSections, workspaces,

@@ -83,8 +83,7 @@ test('Jambe 2 : BPM complet et à plusieurs, sur la copie du moteur de Financeme
   // 2. Une équipe s'ouvre ; la personne invitée rejoint l'espace avec son code.
   await faire(pilote, 'CHUB.FAMILLE.FOYER.CREER', { nom: 'DSI', pilote: { nom: 'Pilote' } });
   const invitation = await faire(pilote, 'CHUB.FAMILLE.MEMBRES.INVITER', { nom: 'Collègue', role: 'membre_contributeur' });
-  const { rows: [{ code }] } = await sql.query(
-    `SELECT "invitationCode" AS code FROM "${program}"."MB_budget_participants" WHERE id = $1`, [invitation.membreId]);
+  const code = (await lire(pilote, 'CHUB.FAMILLE.MEMBRES.LIRE')).membres.find((m) => m.id === invitation.membreId).codeInvitation;
   await faire(collegue, 'CHUB.FAMILLE.MEMBRES.REJOINDRE', { code });
 
   const vus = JSON.stringify(await lire(collegue, 'CHUB.PROJETS.VUE_ENSEMBLE.LIRE'));
@@ -189,6 +188,47 @@ test('Jambe 2 : BPM complet et à plusieurs, sur la copie du moteur de Financeme
   assert.equal(await compter(schemaFinancementDe(base.schema), 'F_envelopes'), 0);
   assert.equal(await compter(base.schema, 'MP_core_projects'), 0);
   assert.equal((await verifierMoteurExploitation(sql, base.schema)).anomalies, 0);
+});
+
+test('Jambe 2 : l’écran Équipe part d’un compte neuf, et les Règles ne changent que cette jambe', async (t) => {
+  const { base, program, socle, sql, dire, faire, lire } = await servirJambe2(t);
+  const [cheffe, arrivant] = ['usr_cheffe', 'usr_arrivant'];
+  for (const [id, label] of [[cheffe, 'Cheffe'], [arrivant, 'Arrivant']]) await socle.modules.users.assurerProfilSso({ id, label, userType: 'individuel' });
+
+  // 1. Un compte qui n'a encore rien préparé voit « pas d'équipe », puis en ouvre une.
+  assert.equal((await lire(cheffe, 'CHUB.FAMILLE.FOYER.LIRE')).foyer, null);
+  await faire(cheffe, 'CHUB.FAMILLE.FOYER.CREER', { nom: 'Équipe plateforme', pilote: { nom: 'Cheffe' } });
+  const espace = await lire(cheffe, 'CHUB.FAMILLE.FOYER.LIRE');
+  assert.deepEqual([espace.foyer.nom, espace.droits.configurer], ['Équipe plateforme', true]);
+
+  // 2. Le code se lit dans la liste des membres, par les seuls pilotes, tant que la personne n'est pas arrivée.
+  await faire(cheffe, 'CHUB.FAMILLE.MEMBRES.INVITER', { nom: 'Arrivant', role: 'observateur' });
+  const membreDe = async (userId) => (await lire(userId, 'CHUB.FAMILLE.MEMBRES.LIRE')).membres.find((m) => m.nom === 'Arrivant');
+  const invite = await membreDe(cheffe);
+  assert.equal(invite.statut, 'invite');
+  await faire(arrivant, 'CHUB.FAMILLE.MEMBRES.REJOINDRE', { code: invite.codeInvitation });
+  const present = await membreDe(arrivant);
+  assert.deepEqual([present.statut, present.moi, present.codeInvitation], ['actif', true, null]);
+  assert.equal((await lire(arrivant, 'CHUB.FAMILLE.FOYER.LIRE')).droits.configurer, false);
+
+  // 3. Retirée, la personne ne voit plus l'équipe ; réinvitée, elle reçoit un nouveau code.
+  const modifier = async (statut) => faire(cheffe, 'CHUB.FAMILLE.MEMBRES.MODIFIER', { id: invite.id, statut }, { expectedRevision: (await membreDe(cheffe)).revision });
+  await modifier('retire');
+  assert.equal((await lire(arrivant, 'CHUB.FAMILLE.FOYER.LIRE')).foyer, null);
+  await modifier('invite');
+  const nouveau = (await membreDe(cheffe)).codeInvitation;
+  assert.ok(nouveau && nouveau !== invite.codeInvitation);
+
+  // 4. Une règle se change dans la base de la Jambe 2, et seulement là.
+  const regles = await lire(cheffe, 'CHUB.ADMIN.PARAMETRES.LISTER');
+  const regle = regles.find((p) => p.type === 'boolean' && p.key.startsWith('financement.'));
+  assert.ok(regle, 'Programme a des règles d’argent à régler');
+  const reglee = await faire(cheffe, 'CHUB.ADMIN.PARAMETRE.MODIFIER', { key: regle.key, value: !regle.value }, { expectedRevision: regle.revision });
+  assert.equal(reglee.parameter.value, !regle.value);
+  const compter = async (schema) => (await sql.query(`SELECT count(*)::int AS n FROM "${schema}"."REG_parameters" WHERE id = $1 OR key = $1`, [regle.key])).rows[0].n;
+  assert.deepEqual([await compter(program), await compter(base.schema)], [1, 0]);
+  const perimee = await dire(cheffe, 'CHUB.ADMIN.PARAMETRE.MODIFIER', { key: regle.key, value: regle.value }, { expectedRevision: regle.revision });
+  assert.equal(perimee.status, 409, 'Deux personnes ne s’écrasent pas');
 });
 
 test('Équipe : les gestes de pilotage sont ceux qui engagent toute l’équipe', () => {

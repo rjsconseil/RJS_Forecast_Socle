@@ -1,7 +1,7 @@
 {
   "schema": "rjs-gel-jambe1-v1",
   "objet": "Scellement SHA-256 de la Plateforme Forecast (Jambe 1 + 3 apps de démonstration + socle partagé + enregistrement commun). Le moteur de Financement (f_moteur/) et la Jambe 2 (Plateforme d’exploitation) restent explicitement ouverts.",
-  "scelleLe": "2027-01-01T21:14:17.731Z",
+  "scelleLe": "2027-01-01T22:01:37.269Z",
   "zonesOuvertes": [
     "f_moteur/** (Moteur de Financement unique partagé)",
     "base-de-donnees/installation/financement.mjs",
@@ -608,7 +608,7 @@
     "web/src/app/core/data-changes.ts": "5af37b835bfeae9537387c9f1cc7f8b8c266cde58f511e98092ec8ebf30802b4",
     "web/src/app/core/droits-reglages.ts": "fd573d8f8cc935fb84e4da37dab9c0d4f458420fc78d053a975f15f1a7954a1c",
     "web/src/app/core/etat-du-site.ts": "7bb8bdf74d1952c42bbd51789e6c678e48b7bd7020b3f3a790500dc46c87deed",
-    "web/src/app/core/figure-labels.ts": "1a89c6c2e146f6a7af05005a7945dd11dddba6586f8b8ac2c47edab2093d1a8d",
+    "web/src/app/core/figure-labels.ts": "2570877ba9d8bf25245a9a821e96c91cf1a6ea69ae3b76221cbad2b7ae5b9c9b",
     "web/src/app/core/format.spec.ts": "5443f9a2c85a8e7e8c90cdb7b2ee49688ffd678f5cefb61ca4bd8c3520425a1e",
     "web/src/app/core/format.ts": "c1ca641f0d0c053e6784436ca3ea4cb2b516f673aae58e3f68752d8685869268",
     "web/src/app/core/listes.spec.ts": "135fef1f691023480cfadcbb098759b2241fcd012aedcfedc098e06cdb364513",
@@ -633,7 +633,7 @@
     "web/src/app/core/rjsf-texte/langues/en.json": "4379d1bbb877104df7854a1e11c2228b3657520a5e137bd061d3f1fc03a64e7a",
     "web/src/app/core/rjsf-texte/langues/famille.en.json": "3c3458d35b3f54cc7f78d624e4a901639768556a91f84fc97fa22a39c9c23e1d",
     "web/src/app/core/rjsf-texte/langues/mon-projet-de-vie.en.json": "dcfda63cd6a14bd985bd4defef74f28b89e8219eeef646c7f20f17918f88b17a",
-    "web/src/app/core/rjsf-texte/textes.ts": "e368167eea30dfe7ead913772d64d7496c4810942988c9fb6fa66f97e6cbfe70",
+    "web/src/app/core/rjsf-texte/textes.ts": "2aebb5f745b306a8c3805c65490747c3380176eb879121c99c02a5f810b4bf87",
     "web/src/app/core/seuils.ts": "f91d4888eb81625fe8f201bc9ea3d5ea11d91bb66fbc42a4eee9a486a655bd53",
     "web/src/app/core/site-bootstrap.spec.ts": "ed295d69faac72a1b3de222bee574e6451f90c2eb391aef980caf20aeb3f292d",
     "web/src/app/core/site-bootstrap.ts": "6c043605ef04142782de061091bb47ba40afca76b87149473e4c26d6dec770fe",

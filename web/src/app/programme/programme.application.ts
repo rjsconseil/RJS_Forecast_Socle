@@ -263,6 +263,30 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
         },
       ],
     },
+    {
+      id: 'programme-famille-reglages',
+      label: 'libelle.programme.famille.reglages',
+      help: 'libelle.programme.famille.reglages-aide',
+      ops: 'plateforme',
+      tools: [
+        {
+          id: 'programme-equipe',
+          path: 'equipe',
+          label: 'libelle.programme.nav.equipe',
+          help: 'libelle.programme.aide.equipe',
+          icon: 'membres',
+          load: () => import('./vues/programme-equipe.page').then((m) => m.ProgrammeEquipePage),
+        },
+        {
+          id: 'programme-regles',
+          path: 'regles',
+          label: 'libelle.programme.nav.regles',
+          help: 'libelle.programme.aide.regles',
+          icon: 'parametres',
+          load: () => import('./vues/programme-regles.page').then((m) => m.ProgrammeReglesPage),
+        },
+      ],
+    },
   ],
 });
 

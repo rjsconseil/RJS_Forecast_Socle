@@ -311,7 +311,7 @@
                             {{ project.name }}
                             @if (ctrl.groupBy() !== 'center' && l.centerKnown) { · {{ l.costCenterLabel }} }
                           } @else if (ctrl.groupBy() === 'center') {
-                            {{ l.budgetRole === 'life' ? (ctrl.showsLifeProjects ? 'Quotidien' : 'Budget du projet de vie') : l.budgetName }}
+                            {{ l.budgetRole === 'life' ? (ctrl.showsLifeProjects ? 'Fonctionnement' : 'Budget du programme') : l.budgetName }}
                           } @else if (l.centerKnown) {
                             {{ l.costCenterLabel }}
                           } @else {
@@ -322,7 +322,7 @@
                           @if (l.projectPosting === 'historical') {
                             {{ 'libelle.budget.mouvements.historique-du-projet' | texte }}
                           } @else if (l.projectPosting) {
-                            · <span class="expense-posting">{{ l.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle' }}{{ l.projectPosting === 'planned' ? ' prévu' : '' }}</span>
+                            · <span class="expense-posting">{{ l.fundingSource === 'patrimoine' ? 'Capital' : 'Cycle' }}{{ l.projectPosting === 'planned' ? ' prévu' : '' }}</span>
                             @if (l.accountingDate && l.accountingDate !== l.realizedDate) { {{ 'libelle.budget.mouvements.impute-le-2' | texte }} {{ l.accountingDate | shortDate }} }
                           } @else if (l.projectCharge) { {{ 'libelle.budget.mouvements.projet-de-la-vie-impute-au-cycle' | texte }} }
                           @if (l.awaitingEnvelope) { <span class="chip warn">{{ 'libelle.mpv.vivre.mouvements.attend-son-enveloppe' | texte }}</span> }

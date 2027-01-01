@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — L'équipe et les règles de Programme — 1er janvier 2027
+
+- **Équipe** (`/programme/equipe`) : ouvrir une équipe, inviter par code, changer un rôle, retirer ou réinviter un membre. Les rôles et les droits sont ceux, déjà éprouvés, de Budget Famille.
+- **Règles** (`/programme/regles`) : 37 règles d'argent, de cycles, de tickets et de contrôles, rangées en huit onglets, avec recherche. Elles s'écrivent dans la base de la jambe 2 et ne changent rien à la jambe 1.
+- **Vocabulaire professionnel** dans Programme : Programme, Projet, Capital et Réserve remplacent Projet de vie, Projet de la vie, Patrimoine et Épargne ; les dépenses du quotidien deviennent des dépenses de fonctionnement. Le menu dit Finances, Projets financés et Cycles. Mon Projet de Vie garde ses mots.
+- Fondation : une interface peut nommer un chiffre à sa façon (`nom.<clé>` dans son contenu de textes).
+- Le menu du bas ne montre plus le détail des réglages du site dans Programme : un seul lien y mène.
+- Base : aucun changement.
+
 ## Socle — Pilotage montre l'argent et ce qui presse — 1er janvier 2027
 
 - **Cockpit** : le solde prévu et le patrimoine du cycle, calculés par le moteur commun ; l'argent des projets (enveloppe, réglé, engagé, reste, en attente d'accord) ; **« À traiter en priorité »** classe budgets dépassés, accords demandés, jalons en retard, risques critiques, tâches en retard, décisions et livrables à valider, et ouvre l'endroit où chacun se règle.

@@ -91,10 +91,10 @@ describe('Écrans repris · le parcours', () => {
 });
 
 describe('Écrans repris · la déclaration', () => {
-  it('suivent Opérations, en trois familles, avec leurs sous-pages rattachées', () => {
+  it('suivent Opérations et précèdent Réglages, en trois familles, avec leurs sous-pages rattachées', () => {
     const familles = PROGRAMME_SUITE.families;
     const place = familles.findIndex(f => f.id === 'programme-famille-operations');
-    expect(familles.slice(place + 1).map(f => f.id)).toEqual(['gestion-famille-quotidien', 'gestion-famille-projets', 'gestion-famille-cycles']);
+    expect(familles.slice(place + 1).map(f => f.id)).toEqual(['gestion-famille-quotidien', 'gestion-famille-projets', 'gestion-famille-cycles', 'programme-famille-reglages']);
     const sections = PROGRAMME_APPLICATION.zone.sections.filter(s => s.pages.every(p => p.link.startsWith(MPV_BASE)));
     expect(sections).toHaveLength(3);
     const rattachees = sections.flatMap(s => s.pages).filter(p => p.menuParent);
