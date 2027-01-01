@@ -3,6 +3,12 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Deux textes corrigés dans Ticketing et Connaissance — 1er janvier 2027
+
+- La tuile « Tickets ouverts » de Ticketing affichait `{p1}` au lieu du nombre de tickets critiques.
+- Le bloc « Moteurs » nomme le bon espace de la base : Ticketing, Knowledge.
+- Aucun changement de la base.
+
 ## Socle — Ticketing et Connaissance ont leurs propres tables — 1er janvier 2027
 
 - **Chaque sœur a son espace dans la base** : les tickets et leur historique dans `"Ticketing"` (`TCK_tickets`, `TCK_events`), la base de connaissance dans `"Knowledge"` (`KB_spaces`, `KB_articles`, `KB_revisions`). Ces tables étaient rangées chez Exploitation et chez Programme.

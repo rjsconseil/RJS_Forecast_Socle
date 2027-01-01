@@ -24,7 +24,7 @@
     { "cle": "libelle.connaissance.nav.tickets", "famille": "navigation", "texte": "Tickets & incidents" },
     { "cle": "libelle.connaissance.aide.tickets", "famille": "navigation", "texte": "Ouvrir Ticketing Forecast pour suivre les tickets qui alimentent la base de connaissance." },
     { "cle": "libelle.connaissance.cadre.note", "famille": "navigation", "texte": "{espaces} espace(s) · {articles} article(s)" },
-    { "cle": "libelle.connaissance.moteur.program", "famille": "navigation", "texte": "Moteur Jambe 2 · Program" },
+    { "cle": "libelle.connaissance.moteur.program", "famille": "navigation", "texte": "Moteur 2 · Knowledge" },
     { "cle": "libelle.connaissance.moteur.detail", "famille": "navigation", "texte": "Lecture à la demande active (onDemand)" },
     { "cle": "libelle.connaissance.pont.programme", "famille": "navigation", "texte": "Pilotage Programme" },
     { "cle": "libelle.connaissance.pont.tickets", "famille": "navigation", "texte": "Ticketing Forecast" },
