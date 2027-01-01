@@ -100,7 +100,7 @@ jobs:
           PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -tAc "SHOW max_locks_per_transaction" | grep -qx "256"
       - name: Tests API lot ${{ matrix.shard }}/4 (avec couverture LCOV)
         run: node scripts/api-coverage-threshold.mjs --shard ${{ matrix.shard }}/4 --lcov coverage-shards/shard-${{ matrix.shard }}.lcov
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: api-coverage-shard-${{ matrix.shard }}
           path: coverage-shards/shard-${{ matrix.shard }}.lcov
@@ -312,7 +312,7 @@ jobs:
       - name: Budgets de bundle et isolation paresseuse
         if: needs.mode.outputs.docs_only != 'true'
         run: npm run build:budgets
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: needs.mode.outputs.docs_only != 'true'
         with:
           name: site
@@ -458,7 +458,7 @@ jobs:
           done
           PGPASSWORD=rjs psql -h localhost -U rjs -d socle_test -tAc "SHOW max_locks_per_transaction" | grep -qx "256"
           npm run livrer:certifier-installation -- --sans-e2e --sortie .livraison
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: attestation-livraison
           path: |

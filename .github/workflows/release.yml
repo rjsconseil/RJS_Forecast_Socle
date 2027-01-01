@@ -65,7 +65,7 @@ jobs:
           docker build --tag "rjs-forecast:${GITHUB_REF_NAME}" .
 
       - name: Téléversement des artefacts de workflow
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rjs-forecast-release-${{ github.ref_name }}
           path: |
