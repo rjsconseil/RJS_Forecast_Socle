@@ -10,7 +10,6 @@ export const FORGE_ID = 'forge';
 export const FORGE_SUITE = defineSuiteApplication({
   id: FORGE_ID,
   module: 'forge',
-  genealogie: 'forge',
   basePath: '/forge',
   source: 'forge-forecast',
   tone: 'nav-navy',

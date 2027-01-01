@@ -44,6 +44,23 @@ const INVENTAIRES = Object.freeze({
 /** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */
 const INTERNES = new Set(['_viaOpsEvent', '_depuisPivotOutil']);
 
+/**
+ * Projets et tâches de Programme (1/1/2027, décision de Roosevelt : aucun doublon de champ, celui du noyau gagne). Ils sont
+ * désormais ceux du noyau ; les champs qui les répétaient sont partis, et leur équivalent est à droite. Seul Programme les lisait.
+ */
+const ALIGNES = Object.freeze({
+  demandes: /^CHUB\.(?:PRG\.(?:PROJETS|TACHES)|OPS\.GOUVERNANCE)\./,
+  champs: new Set([
+    'notes', // description
+    'budgetCents', 'envelopeId', // l'enveloppe du projet (PRG.PROJETS.ENVELOPPE.CREER, PRG.PROJETS.BUDGET.LIRE)
+    'plannedHours', 'spentHours', 'status', // ceux des tâches du projet
+    'completedAt', 'includeCancelled', 'deleted', // une tâche se termine ou sort de son projet (`detached`)
+    'effectivePlannedHours', 'projectPlannedHours', 'tasksPlannedHours', // plannedHours
+    'effectiveSpentHours', 'projectSpentHours', 'tasksSpentHours', // spentHours
+  ]),
+});
+const aligne = (demande, champ) => ALIGNES.demandes.test(demande) && ALIGNES.champs.has(champ.split('.').at(-1));
+
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
 export function champsChubRetires(avant, maintenant) {
   const retires = [];
@@ -51,7 +68,7 @@ export function champsChubRetires(avant, maintenant) {
     const apres = maintenant?.[demande];
     if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
     for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
-      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ) && !aligne(demande, champ)) retires.push(`${demande} [${nom}] : ${champ}`);
     }
   }
   return retires.sort();

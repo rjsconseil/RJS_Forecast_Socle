@@ -4,8 +4,6 @@ import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SUITE_GENEALOGIE,
   SUITE_LIGNEES,
-  SUITE_LIVRAISON_GENEALOGIE,
-  SUITE_TABLES_PAR_PERSONNE,
   SuiteBadgeComponent,
   SuiteDrawerComponent,
   SuiteFactsComponent,
@@ -18,20 +16,19 @@ import {
   SuiteStateComponent,
   SuiteSubmitComponent,
   SuiteToolbarComponent,
-  suiteLignee,
+  suiteAutonome,
+  suiteLigneeDuMembre,
   suiteMembre,
   suiteParente,
-  suiteRelationsDe,
+  suitePlaceFamiliale,
   suiteStateOptions,
-  suiteTablePersonne,
   type SuiteAirDeFamille,
   type SuiteFact,
   type SuiteKpi,
+  type SuiteLien,
   type SuiteLigneeId,
   type SuiteMembre,
   type SuitePartTone,
-  type SuiteRelationCompilee,
-  type SuiteTablePersonne,
 } from '../../suite-cadre';
 import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
@@ -54,13 +51,20 @@ const LIGNEE_PAR_FAMILLE: Readonly<Partial<Record<string, SuiteLigneeId>>> = {
 
 interface MembreFratrieVue {
   readonly membre: SuiteMembre;
-  readonly table: SuiteTablePersonne;
-  readonly ligneeNom: string;
   readonly airLabel: string;
-  readonly parenteLabel: string;
+  readonly place: string;
 }
 
-/** Outil « Portail des Outils » : la fratrie Forecast et les trois unions d'exploitation, lus dans la généalogie compilée. */
+/** Un proche, et ce qu'il est pour la personne regardée. */
+interface Proche {
+  readonly membre: SuiteMembre;
+  readonly lien: SuiteLien;
+}
+
+const prochesDe = (membre: SuiteMembre): Proche[] =>
+  SUITE_GENEALOGIE.filter((autre) => membre.relations[autre.id]).map((autre) => ({ membre: autre, lien: membre.relations[autre.id] }));
+
+/** Outil « Portail des Outils » : la fratrie Forecast et les trois unions d'exploitation, lus dans l'arbre de la base. */
 @Component({
   selector: 'programme-portail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,29 +111,29 @@ interface MembreFratrieVue {
               <rjs-suite-badge [label]="'' + fratrieFiltree().length" />
             </div>
             <p class="suite-muted">
-              {{ 'libelle.programme.portail.fratrie-desc' | texte: { mere: mere.prenom, tableMere: mere.nomTable } }}
+              {{ 'libelle.programme.portail.fratrie-desc' | texte: { mere: mere.prenom, tableMere: mere.table } }}
             </p>
             <div class="suite-grid-cards">
               @for (item of fratrieFiltree(); track item.membre.id) {
                 <article class="suite-card" data-hue="projets" data-air-famille="cadre">
                   <div class="suite-panel-head">
-                    <span class="suite-code">{{ item.table.nomTable }}</span>
+                    <span class="suite-code">{{ item.membre.table }}</span>
                     <div class="suite-actions">
-                      <rjs-suite-badge [label]="item.ligneeNom" tone="accent" />
-                      @if (item.membre.applicationAutonomeActive) {
+                      <rjs-suite-badge [label]="item.membre.nom" tone="accent" />
+                      @if (autonome(item.membre)) {
                         <rjs-suite-badge [label]="'libelle.programme.portail.autonome' | texte" tone="ok" />
                       }
                     </div>
                   </div>
-                  <strong>{{ item.membre.prenom | texte }}</strong>
-                  <p class="suite-muted">{{ item.parenteLabel }} · {{ item.airLabel }}</p>
+                  <strong>{{ item.membre.prenom }}</strong>
+                  <p class="suite-muted">{{ item.place }} · {{ item.airLabel }}</p>
                   <div class="suite-actions">
-                    @if (item.membre.outilId) {
-                      <a class="suite-btn suite-btn-primary" [routerLink]="item.membre.outilId | suiteLink">
+                    @if (item.membre.ecran) {
+                      <a class="suite-btn suite-btn-primary" [routerLink]="item.membre.ecran | suiteLink">
                         {{ 'libelle.programme.portail.ouvrir' | texte }}
                       </a>
                     }
-                    <button type="button" class="suite-btn" (click)="personneInspectee.set(item.table)">
+                    <button type="button" class="suite-btn" (click)="personneInspectee.set(item.membre)">
                       {{ 'libelle.programme.portail.liens-bouton' | texte }}
                     </button>
                   </div>
@@ -203,18 +207,18 @@ interface MembreFratrieVue {
           <rjs-suite-facts [items]="specification()" />
           @if (genealogieFiche(); as gen) {
             <rjs-suite-panel [title]="'libelle.programme.portail.genealogie-titre' | texte">
-              <rjs-suite-badge panelActions [label]="gen.table.nomTable" tone="accent" />
+              <rjs-suite-badge panelActions [label]="gen.membre.table" tone="accent" />
               <rjs-suite-facts [items]="gen.reperes" />
               <div class="suite-list">
-                @for (rel of gen.relations; track rel.relationId) {
+                @for (rel of gen.proches; track rel.membre.id) {
                   <div class="suite-row">
                     <div class="suite-row-main">
-                      <span class="suite-code">{{ rel.autreTable }}</span>
-                      <strong>{{ rel.autrePrenom }}</strong>
-                      <span class="suite-muted">{{ rel.autreNomFamille }}</span>
+                      <span class="suite-code">{{ rel.membre.table }}</span>
+                      <strong>{{ rel.membre.prenom }}</strong>
+                      <span class="suite-muted">{{ rel.membre.nom }}</span>
                     </div>
                     <div class="suite-row-meta">
-                      <rjs-suite-state [of]="etats.relationParente" [value]="rel.lienParente" />
+                      <rjs-suite-state [of]="etats.relationParente" [value]="rel.lien" />
                     </div>
                   </div>
                 }
@@ -234,23 +238,23 @@ interface MembreFratrieVue {
       <rjs-suite-drawer
         [open]="personneInspectee() !== null"
         [title]="personneInspectee()?.prenom ?? ''"
-        [subtitle]="personneInspectee()?.nomTable ?? ''"
+        [subtitle]="personneInspectee()?.table ?? ''"
         (closed)="personneInspectee.set(null)"
       >
         @if (personneInspectee(); as pers) {
           <rjs-suite-facts [items]="reperesPersonne(pers)" />
           <rjs-suite-panel [title]="'libelle.programme.portail.genealogie-titre' | texte">
-            <rjs-suite-badge panelActions [label]="'' + relationsPersonne().length" />
+            <rjs-suite-badge panelActions [label]="'' + prochesPersonne().length" />
             <div class="suite-list">
-              @for (rel of relationsPersonne(); track rel.relationId) {
+              @for (rel of prochesPersonne(); track rel.membre.id) {
                 <div class="suite-row">
                   <div class="suite-row-main">
-                    <span class="suite-code">{{ rel.autreTable }}</span>
-                    <strong>{{ rel.autrePrenom }}</strong>
-                    <span class="suite-muted">{{ rel.autreNomFamille }}</span>
+                    <span class="suite-code">{{ rel.membre.table }}</span>
+                    <strong>{{ rel.membre.prenom }}</strong>
+                    <span class="suite-muted">{{ rel.membre.nom }}</span>
                   </div>
                   <div class="suite-row-meta">
-                    <rjs-suite-state [of]="etats.relationParente" [value]="rel.lienParente" />
+                    <rjs-suite-state [of]="etats.relationParente" [value]="rel.lien" />
                   </div>
                 </div>
               }
@@ -282,14 +286,15 @@ export class ProgrammePortailPage implements OnInit {
   protected readonly etats = PROGRAMME_ETATS;
   protected readonly teintes = TEINTES;
   protected readonly ligneeFratrie = SUITE_LIGNEES.fratrie;
-  protected readonly mere = SUITE_TABLES_PAR_PERSONNE['N0_InterfaceProgramme'];
+  protected readonly mere = suiteMembre('interface')!;
+  protected readonly autonome = suiteAutonome;
   /** Le portail range ses propres outils avec les applications métier : « programme » n'y est pas un rayon. */
   protected readonly familles = suiteStateOptions(PROGRAMME_ETATS.familleOutil).filter(({ value }) => value !== 'programme');
 
   protected readonly recherche = signal('');
   protected readonly filtreFamille = signal<ToolFamilyCode | ''>('');
   protected readonly fiche = signal<ToolEntryRow | null>(null);
-  protected readonly personneInspectee = signal<SuiteTablePersonne | null>(null);
+  protected readonly personneInspectee = signal<SuiteMembre | null>(null);
   protected readonly creationOuverte = signal(false);
 
   protected readonly newCode = signal('');
@@ -299,24 +304,14 @@ export class ProgrammePortailPage implements OnInit {
   protected readonly newDesc = signal('');
 
   private readonly fratrieComplete: readonly MembreFratrieVue[] = SUITE_GENEALOGIE
-    .filter((m) => m.lignee === 'fratrie')
-    .map((membre) => {
-      const table = suiteTablePersonne(membre.id)!;
-      const lignee = suiteLignee(membre.lignee);
-      return {
-        membre,
-        table,
-        ligneeNom: lignee.nomFamille,
-        airLabel: texteDuSite(lignee.airLabel),
-        parenteLabel: texteDuSite(suiteParente(membre).lienLabel),
-      };
-    });
+    .filter((m) => m.niveau === 2 && !m.conjoint)
+    .map((membre) => ({ membre, airLabel: texteDuSite(suiteLigneeDuMembre(membre).airLabel), place: suitePlaceFamiliale(membre) }));
 
   protected readonly fratrieFiltree = computed(() => {
     const q = this.recherche().trim().toLowerCase();
     if (!q) return this.fratrieComplete;
     return this.fratrieComplete.filter((item) =>
-      `${item.table.nomTable} ${item.table.prenom} ${item.ligneeNom} ${item.parenteLabel}`.toLowerCase().includes(q),
+      `${item.membre.table} ${item.membre.prenom} ${item.membre.nom} ${item.place}`.toLowerCase().includes(q),
     );
   });
 
@@ -330,8 +325,8 @@ export class ProgrammePortailPage implements OnInit {
         label: texteDuSite('libelle.programme.portail.famille-fratrie'),
         value: this.fratrieComplete.length,
         hint: texteDuSite('libelle.programme.portail.fratrie-hint', {
-          tables: SUITE_LIVRAISON_GENEALOGIE.totalPersonnes,
-          relations: SUITE_LIVRAISON_GENEALOGIE.totalRelations,
+          tables: SUITE_GENEALOGIE.length,
+          relations: SUITE_GENEALOGIE.reduce((total, m) => total + Object.keys(m.relations).length, 0),
         }),
         tone: 'accent',
         tool: 'forge-catalogue',
@@ -360,7 +355,7 @@ export class ProgrammePortailPage implements OnInit {
       .filter((g) => !famFilter || g.id === famFilter)
       .map((g) => {
         const ligneeId = LIGNEE_PAR_FAMILLE[g.id];
-        const lignee = ligneeId ? suiteLignee(ligneeId) : null;
+        const lignee = ligneeId ? SUITE_LIGNEES[ligneeId] : null;
         const air: SuiteAirDeFamille = lignee?.air ?? 'cadre';
         return {
           ...g,
@@ -370,8 +365,8 @@ export class ProgrammePortailPage implements OnInit {
           outils: g.outils
             .filter((t) => !q || `${t.code} ${t.title} ${t.description} ${t.schemaName} ${t.chubPrefix ?? ''}`.toLowerCase().includes(q))
             .map((t) => {
-              const membre = SUITE_GENEALOGIE.find((m) => m.code === t.code);
-              return { ...t, nomTable: membre?.nomTable ?? '', reperes: reperesDe(t, membre) };
+              const membre = suiteMembre(t.code);
+              return { ...t, nomTable: membre?.table ?? '', reperes: reperesDe(t, membre) };
             }),
         };
       })
@@ -382,7 +377,7 @@ export class ProgrammePortailPage implements OnInit {
   protected readonly specification = computed<SuiteFact[]>(() => {
     const outil = this.fiche();
     if (!outil) return [];
-    const membre = SUITE_GENEALOGIE.find((m) => m.code === outil.code);
+    const membre = suiteMembre(outil.code);
     return [
       ...reperesDe(outil, membre),
       { label: texteDuSite('libelle.programme.portail.chub'), value: outil.chubPrefix || outil.capabilities.join(', ') },
@@ -392,36 +387,26 @@ export class ProgrammePortailPage implements OnInit {
     ];
   });
 
-  protected readonly genealogieFiche = computed<{
-    table: SuiteTablePersonne;
-    reperes: SuiteFact[];
-    relations: readonly SuiteRelationCompilee[];
-  } | null>(() => {
-    const outil = this.fiche();
-    if (!outil) return null;
-    const membre = SUITE_GENEALOGIE.find((m) => m.code === outil.code);
-    const table = membre ? suiteTablePersonne(membre.id) : null;
-    if (!table) return null;
-    const relations = suiteRelationsDe(table.membreId).filter(
-      (r) => r.lienParente === 'pere' || r.lienParente === 'grand_mere' || r.lienParente === 'frere_soeur_union' || r.lienParente === 'tante',
-    );
-    return { table, reperes: this.reperesPersonne(table), relations };
+  /** La famille proche d'un outil : ses parents, ses tantes et ses oncles, sa fratrie. */
+  protected readonly genealogieFiche = computed<{ membre: SuiteMembre; reperes: SuiteFact[]; proches: readonly Proche[] } | null>(() => {
+    const membre = suiteMembre(this.fiche()?.code);
+    if (!membre) return null;
+    const { parents, tantes, fratrie } = suiteParente(membre);
+    const famille = new Set([...parents, ...tantes, ...fratrie].map((m) => m.id));
+    return { membre, reperes: this.reperesPersonne(membre), proches: prochesDe(membre).filter((p) => famille.has(p.membre.id)) };
   });
 
-  protected readonly relationsPersonne = computed<readonly SuiteRelationCompilee[]>(() => {
-    const pers = this.personneInspectee();
-    return pers ? suiteRelationsDe(pers.membreId) : [];
+  protected readonly prochesPersonne = computed<readonly Proche[]>(() => {
+    const membre = this.personneInspectee();
+    return membre ? prochesDe(membre) : [];
   });
 
-  protected reperesPersonne(table: SuiteTablePersonne): SuiteFact[] {
-    const lignee = suiteLignee(table.lignee);
-    const membre = suiteMembre(table.membreId);
+  protected reperesPersonne(membre: SuiteMembre): SuiteFact[] {
     return [
-      { label: texteDuSite('libelle.programme.portail.table-personne'), value: `${table.nomTable} (${table.personneId})` },
-      { label: texteDuSite('libelle.programme.portail.nom-famille'), value: table.nomFamille },
-      { label: texteDuSite('libelle.programme.portail.air-famille'), value: texteDuSite(lignee.airLabel) },
-      ...(membre ? [{ label: texteDuSite('libelle.programme.portail.parente'), value: texteDuSite(suiteParente(membre).lienLabel) }] : []),
-      { label: texteDuSite('libelle.programme.portail.berceau-pret'), value: table.niveauCode },
+      { label: texteDuSite('libelle.programme.portail.table-personne'), value: membre.table },
+      { label: texteDuSite('libelle.programme.portail.nom-famille'), value: membre.nom },
+      { label: texteDuSite('libelle.programme.portail.air-famille'), value: texteDuSite(suiteLigneeDuMembre(membre).airLabel) },
+      { label: texteDuSite('libelle.programme.portail.parente'), value: suitePlaceFamiliale(membre) },
     ];
   }
 
@@ -458,13 +443,13 @@ export class ProgrammePortailPage implements OnInit {
 }
 
 /** Ce qui situe un outil : le moteur qui le porte, la version de son protocole et celle de sa fiche. */
-function reperesDe(outil: ToolEntryRow, membre?: SuiteMembre): SuiteFact[] {
+function reperesDe(outil: ToolEntryRow, membre: SuiteMembre | null): SuiteFact[] {
   const version = outil.specPages
     ? texteDuSite('libelle.programme.portail.pages-info', { ver: outil.specVersion ?? outil.version, pages: outil.specPages })
     : outil.version;
   return [
     { label: texteDuSite('libelle.programme.portail.moteur'), value: `${outil.moteur} · ${outil.schemaName}` },
     { label: texteDuSite('libelle.programme.portail.protocole'), value: `${outil.protocolVersion} · ${version}` },
-    ...(membre ? [{ label: texteDuSite('libelle.programme.portail.parente'), value: texteDuSite(suiteParente(membre).lienLabel) }] : []),
+    ...(membre ? [{ label: texteDuSite('libelle.programme.portail.parente'), value: suitePlaceFamiliale(membre) }] : []),
   ];
 }

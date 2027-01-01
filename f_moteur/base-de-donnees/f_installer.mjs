@@ -4,11 +4,15 @@ import { F_DEFAULT_SCHEMA, f_createNames, f_quote } from './f_names.mjs';
 import { f_createScript, f_dropSql } from './f_script.mjs';
 import { f_installedVersion } from './f_version.mjs';
 
+/** Une lecture en cours peut croiser les verrous d'une remise à niveau à chaud : PostgreSQL annule alors l'une des deux, qui se refait. */
+const F_DEADLOCK = '40P01';
+const F_ATTEMPTS = 5;
+
 /**
  * Une installation à la fois par schéma. Sans `transaction`, l'appelant tient déjà la sienne. Les avis « existe déjà, ignoré » que
  * PostgreSQL envoie à chaque remise à niveau sont tus le temps du travail ; un refus rend de toute façon la connexion à son état.
  */
-async function f_exclusively(client, schema, transaction, work) {
+async function f_exclusively(client, schema, transaction, work, attempt = 1) {
   if (transaction) await client.query('BEGIN');
   try {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`F_ENGINE:${schema}`]);
@@ -18,8 +22,10 @@ async function f_exclusively(client, schema, transaction, work) {
     if (transaction) await client.query('COMMIT');
     return result;
   } catch (cause) {
-    if (transaction) await client.query('ROLLBACK');
-    throw cause;
+    if (!transaction) throw cause;
+    await client.query('ROLLBACK');
+    if ((cause.cause ?? cause).code !== F_DEADLOCK || attempt >= F_ATTEMPTS) throw cause;
+    return f_exclusively(client, schema, transaction, work, attempt + 1);
   }
 }
 

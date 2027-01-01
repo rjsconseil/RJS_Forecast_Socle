@@ -402,6 +402,9 @@
     "POST /api/ops/2iam/moteur/protocole/executer",
     "POST /api/ops/2iam/registre/valider"
   ],
+  "ops-genealogie": [
+    "GET /api/ops/genealogie"
+  ],
   "ops-gouvernance": [
     "GET /api/ops/gouvernance/charge",
     "GET /api/ops/gouvernance/comite-export",

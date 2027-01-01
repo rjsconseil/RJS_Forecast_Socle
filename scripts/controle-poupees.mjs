@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { arbreDuSite, ecrireArbre } from './generer-genealogie-suite.mjs';
 import { FAMILLES_OPS_EVENT } from '../shared/produit/protocole-ops-event.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -175,55 +176,15 @@ function pictogrammes(site, ecart) {
   for (const nom of feuille) if (!liste.has(nom)) ecart(fichier, `l'icône « ${nom} » de la feuille du site manque à la liste`);
 }
 
+// L'arbre du site est celui de la base, et chaque outil officiel y est dans la famille que le manifeste lui donne.
 function genealogie(site, manifeste, ecart) {
-  const fichierJson = 'shared/suite/genealogie-suite.gen.json';
-  const cheminJson = path.join(root, fichierJson);
-  const fichierTs = `${SUITE}/contrat/suite-genealogie.gen.ts`;
-  if (!fs.existsSync(cheminJson) || !site.has(fichierTs)) {
-    ecart(fichierJson, 'la table généalogique compilée manque : lancer « npm run genealogie:suite »');
-    return;
-  }
-  const data = JSON.parse(fs.readFileSync(cheminJson, 'utf8'));
-  const tables = Object.values(data.tablesParPersonne ?? {});
-  const idsPersonnes = new Set(tables.map((t) => t.personneId));
-  const idsRelations = new Set();
-  const parCode = new Map();
-  let totalLignes = 0;
-
-  for (const t of tables) {
-    const prefixeAttendu = `N${t.niveau}_`;
-    if (!t.nomTable.startsWith(prefixeAttendu)) {
-      ecart(fichierJson, `la table « ${t.nomTable} » doit porter son niveau (${prefixeAttendu}) dans son nom`);
-    }
-    if (!data.lignees?.[t.lignee]) {
-      ecart(fichierJson, `« ${t.nomTable} » déclare une lignée inconnue « ${t.lignee} »`);
-    }
-    if (t.code) parCode.set(t.code, t);
-    for (const l of t.lignes ?? []) {
-      totalLignes += 1;
-      if (l.personneId !== t.personneId) ecart(fichierJson, `« ${t.nomTable} » : une ligne ne porte pas le même personneId`);
-      if (l.niveau !== t.niveau || l.nomTable !== t.nomTable) ecart(fichierJson, `« ${t.nomTable} » : niveau ou nomTable incohérent sur ${l.relationId}`);
-      if (!idsPersonnes.has(l.autreId)) ecart(fichierJson, `« ${t.nomTable} » : autreId inconnu « ${l.autreId} »`);
-      if (idsRelations.has(l.relationId)) ecart(fichierJson, `relationId dupliqué « ${l.relationId} »`);
-      idsRelations.add(l.relationId);
-    }
-  }
-  if ((data.tableResultat ?? []).length !== totalLignes) {
-    ecart(fichierJson, `tableResultat (${(data.tableResultat ?? []).length}) diffère de la somme des tables personne (${totalLignes})`);
-  }
-  const tsSrc = site.get(fichierTs);
-  for (const t of tables) {
-    if (!tsSrc.includes(`"${t.nomTable}": {`)) {
-      ecart(fichierTs, `la table « ${t.nomTable} » manque dans la projection TypeScript : lancer « npm run genealogie:suite »`);
-    }
-  }
+  const fichier = `${SUITE}/contrat/suite-genealogie.gen.ts`, notes = 'base-de-donnees/installation/ops-genealogie/notes';
+  const arbre = arbreDuSite();
+  if (site.get(fichier) !== ecrireArbre(arbre)) ecart(fichier, "l'arbre ne suit plus les notes de version : lancer « npm run genealogie:suite »");
   for (const doc of manifeste) {
-    const t = parCode.get(doc.cle);
-    if (!t) { ecart(fichierJson, `${doc.cle} manque à la généalogie de la suite`); continue; }
-    const lignee = data.lignees[t.lignee];
-    if (lignee && lignee.ops !== doc.famille) {
-      ecart(fichierJson, `${doc.cle} est en lignée « ${t.lignee} » dans la généalogie, le manifeste dit « ${doc.famille} »`);
-    }
+    const personne = arbre.find((p) => p.codeOutil === doc.cle);
+    if (!personne) ecart(notes, `${doc.cle} manque à la généalogie de la suite`);
+    else if (personne.mere !== doc.famille) ecart(notes, `${doc.cle} est enfant de « ${personne.mere} », le manifeste dit « ${doc.famille} »`);
   }
 }
 

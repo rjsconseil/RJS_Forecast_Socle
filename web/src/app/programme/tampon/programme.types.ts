@@ -1,5 +1,10 @@
 /** Contrats typés stricts (Frontière #1) de l'application N3 « Pilotage Programme V2 & Exploitation ». */
 
+/** Un projet et une tâche de Programme sont ceux du noyau : mêmes états, mêmes priorités que partout ailleurs. */
+export type ProjectStatus = 'planned' | 'active' | 'done' | 'paused' | 'onHold' | 'toResume' | 'toFinish';
+export type ProjectTaskStatus = 'todo' | 'blocked' | 'doing' | 'done';
+export type ProjectPriority = 'high' | 'medium' | 'low';
+
 export interface ProgramSynthesis {
   id: string;
   code: string;
@@ -52,11 +57,11 @@ export interface WaveRow {
 export interface CriticalPathRow {
   id: string;
   programId: string;
-  streamId: string;
+  streamId: string | null;
   code: string;
   title: string;
-  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
-  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  status: ProjectStatus;
+  priority: ProjectPriority;
   tachesTotal: number;
   tachesTerminees: number;
   tachesEnCours: number;
@@ -74,16 +79,22 @@ export interface CriticalPathRow {
 export interface ProjectRow {
   id: string;
   programId: string;
-  streamId: string;
+  /** Sa vague ; null pour un projet ouvert ailleurs que dans Programme et pas encore rangé. */
+  streamId: string | null;
   code: string;
   title: string;
+  description?: string;
   level: string;
-  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  priority: ProjectPriority;
   ownerRole: string;
-  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
+  /** Il se déduit des tâches du projet : il ne se saisit pas. */
+  status: ProjectStatus;
   dependsOn: string[];
   promptRef: string;
+  startDate?: string | null;
+  dueDate?: string | null;
   envelopeId?: string | null;
+  envelopeAmountCents?: number | null;
   revision: number;
   cheminCritique?: CriticalPathRow | null;
 }
@@ -91,18 +102,20 @@ export interface ProjectRow {
 export interface ProjectTaskRow {
   id: string;
   programId: string;
-  projectId: string;
+  projectId: string | null;
   dependsOnTaskId: string | null;
   code: string;
   title: string;
+  description: string;
   owner: string;
-  status: 'a_faire' | 'en_cours' | 'bloque' | 'termine' | 'annule';
-  priority: 'P1' | 'P2' | 'P3';
+  status: ProjectTaskStatus;
+  priority: ProjectPriority;
+  startDate?: string | null;
   dueDate: string | null;
+  plannedHours?: number | null;
+  spentHours?: number;
   weight: number;
   isMilestone: boolean;
-  notes: string;
-  completedAt: string | null;
   revision: number;
 }
 

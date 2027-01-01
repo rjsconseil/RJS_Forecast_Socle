@@ -90,7 +90,7 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     assert.equal(init1.body.donnees.dejaInitialise, false);
     assert.equal(init1.body.donnees.counts.streams, 6);
     assert.equal(init1.body.donnees.counts.projects, 25);
-    assert.equal(init1.body.donnees.counts.projectTasks, 6);
+    assert.equal(init1.body.donnees.counts.projectTasks, 27);
     assert.equal(init1.body.donnees.counts.risks, 4);
     assert.equal(init1.body.donnees.counts.deliverables, 18);
     assert.equal(init1.body.donnees.counts.mcoTasks, 9);
@@ -128,10 +128,11 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
     assert.equal(strNew.status, 201);
     assert.equal(strNew.body.donnees.stream.code, 'V6');
 
-    // 4c. Chemin critique, Fiche Projet, Tâches/Jalons & M_transitions sur PRG_project_tasks + Risques 5×5 & M_transitions sur PRG_risks.
+    // 4c. Chemin critique, fiche projet, tâches et jalons : la tâche est celle du noyau ("MP_tasks"), avec le cadre de Programme.
     const prjs = await chub('CHUB.PRG.PROJETS.LISTER', { programId });
     const prgV2 = prjs.body.donnees.items.find((p) => p.code === 'PRG-V2');
-    assert.ok(prgV2);
+    assert.match(prgV2.id, /^prj_/, 'Un projet de Programme est un projet du noyau');
+    assert.equal(prgV2.status, 'toFinish', 'L’état se déduit des tâches');
     const detPrj = await chub('CHUB.PRG.PROJETS.DETAIL.LIRE', { id: prgV2.id });
     assert.equal(detPrj.status, 200);
     assert.equal(detPrj.body.donnees.tasks.length, 3);
@@ -141,29 +142,33 @@ test('Moteur #2 (Program + Operations) + Application N3 Pilotage Programme : cha
       projectId: prgV2.id,
       title: 'Valider CI V2 complète',
       owner: 'QA',
-      priority: 'P1',
+      priority: 'high',
       weight: 2,
       isMilestone: true,
     });
-    assert.equal(tskCreer.status, 201);
+    assert.equal(tskCreer.status, 201, JSON.stringify(tskCreer.body));
+    assert.match(tskCreer.body.donnees.taskId, /^tsk_/);
     const tskEnCours = await chub('CHUB.PRG.TACHES.TRANSITIONNER', {
       id: tskCreer.body.donnees.taskId,
       expectedRevision: tskCreer.body.donnees.task.revision,
-      status: 'en_cours',
+      status: 'doing',
     });
     assert.equal(tskEnCours.status, 200);
-    const tskAnnul = await chub('CHUB.PRG.TACHES.SUPPRIMER', {
+    const tskInconnu = await chub('CHUB.PRG.TACHES.TRANSITIONNER', {
+      id: tskCreer.body.donnees.taskId,
+      expectedRevision: tskEnCours.body.donnees.task.revision,
+      status: 'annule',
+    });
+    assert.ok(tskInconnu.status >= 400, 'Seuls les états communs des tâches existent');
+    const tskRetiree = await chub('CHUB.PRG.TACHES.SUPPRIMER', {
       id: tskCreer.body.donnees.taskId,
       expectedRevision: tskEnCours.body.donnees.task.revision,
     });
-    assert.equal(tskAnnul.status, 200);
-    // Transition illégale `annule` → `en_cours` rejetée en SQL par M_transitions !
-    const tskIllegal = await chub('CHUB.PRG.TACHES.TRANSITIONNER', {
-      id: tskCreer.body.donnees.taskId,
-      expectedRevision: tskAnnul.body.donnees.task.revision,
-      status: 'en_cours',
-    });
-    assert.ok(tskIllegal.status >= 400, 'La transition annule -> en_cours doit être bloquée en SQL par M_transitions');
+    assert.equal(tskRetiree.status, 200);
+    assert.equal(tskRetiree.body.donnees.task.projectId, null, 'Une tâche retirée quitte le projet, sans être effacée');
+    assert.equal((await chub('CHUB.PRG.PROJETS.DETAIL.LIRE', { id: prgV2.id })).body.donnees.tasks.length, 3);
+    const etatImpose = await chub('CHUB.PRG.PROJETS.MODIFIER', { id: prgV2.id, expectedRevision: prgV2.revision, status: 'done' });
+    assert.ok(etatImpose.status >= 400, 'L’état d’un projet ne se saisit pas');
 
     const rskCreer = await chub('CHUB.PRG.RISQUES.CREER', {
       programId,

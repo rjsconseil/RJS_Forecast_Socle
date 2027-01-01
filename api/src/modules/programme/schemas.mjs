@@ -17,23 +17,24 @@ export const KINDS_PROGRAMME = Object.freeze({
   // Schéma "Program" (PRG_*)
   program: { prefix: 'prg', collection: 'programs', label: 'Programme' },
   stream: { prefix: 'str', collection: 'streams', label: 'Chantier / Vague', references: { programId: { kind: 'program', required: true } } },
+  // Ce que Programme ajoute à un projet et à une tâche du noyau : la fiche commune (titre, dates, état, argent) reste chez `core`.
   prgProject: {
     prefix: 'pjt',
     collection: 'prgProjects',
-    label: 'Projet de programme',
+    label: 'Cadre Programme d’un projet',
     references: {
+      coreProjectId: { kind: 'coreProject', required: true },
       programId: { kind: 'program', required: true },
-      streamId: { kind: 'stream', required: true },
+      streamId: { kind: 'stream', required: false },
     },
   },
   projectTask: {
     prefix: 'ptk',
     collection: 'projectTasks',
-    label: 'Tâche ou jalon de projet',
+    label: 'Cadre Programme d’une tâche',
     references: {
-      programId: { kind: 'program', required: true },
-      projectId: { kind: 'prgProject', required: true },
-      dependsOnTaskId: { kind: 'projectTask', required: false },
+      taskId: { kind: 'task', required: true },
+      dependsOnTaskId: { kind: 'task', required: false },
     },
   },
   risk: {
@@ -42,7 +43,7 @@ export const KINDS_PROGRAMME = Object.freeze({
     label: 'Risque programme ou projet',
     references: {
       programId: { kind: 'program', required: true },
-      projectId: { kind: 'prgProject', required: false },
+      projectId: { kind: 'coreProject', required: false },
     },
   },
   deliverable: {
@@ -51,7 +52,7 @@ export const KINDS_PROGRAMME = Object.freeze({
     label: 'Livrable',
     references: {
       programId: { kind: 'program', required: true },
-      projectId: { kind: 'prgProject', required: true },
+      projectId: { kind: 'coreProject', required: true },
     },
   },
   deliverableSection: {
@@ -170,47 +171,35 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
   prgProjects: {
     table: 'PRG_projects',
     champs: {
+      coreProjectId: 'fk!:coreProjects',
       programId: 'fk!:programs',
-      streamId: 'fk!:streams',
+      streamId: 'fk:streams',
       code: 'text!',
-      title: 'text!',
       level: 'text',
-      priority: 'enum:P0|P1|P2|P3',
       ownerRole: 'text',
-      status: 'enum:planifie|en_cours|bloque|termine',
       dependsOn: 'text[]',
       promptRef: 'text',
-      envelopeId: 'text',
     },
-    index: [{ field: 'programId', parUtilisateur: true }],
+    index: [{ field: 'coreProjectId', parUtilisateur: true, unique: true }, { field: 'programId', parUtilisateur: true }],
   },
   projectTasks: {
     table: 'PRG_project_tasks',
     champs: {
-      programId: 'fk!:programs',
-      projectId: 'fk!:prgProjects',
-      dependsOnTaskId: 'fk:projectTasks',
+      taskId: 'fk!:tasks',
+      dependsOnTaskId: 'fk:tasks',
       code: 'text!',
-      title: 'text!',
       owner: 'text',
-      status: 'enum:a_faire|en_cours|bloque|termine|annule',
-      priority: 'enum:P1|P2|P3',
-      dueDate: 'date',
+      priority: 'enum:low|medium|high',
       weight: 'int>=1',
       isMilestone: 'boolean',
-      notes: 'text',
-      completedAt: 'timestamptz',
     },
-    index: [
-      { field: 'projectId', parUtilisateur: true },
-      { field: 'programId', parUtilisateur: true },
-    ],
+    index: [{ field: 'taskId', parUtilisateur: true, unique: true }],
   },
   risks: {
     table: 'PRG_risks',
     champs: {
       programId: 'fk!:programs',
-      projectId: 'fk:prgProjects',
+      projectId: 'fk:coreProjects',
       code: 'text!',
       title: 'text!',
       category: 'enum:technique|exploitation|securite|planning|qualite',
@@ -230,7 +219,7 @@ export const SCHEMAS_PROGRAMME = Object.freeze({
     table: 'PRG_deliverables',
     champs: {
       programId: 'fk!:programs',
-      projectId: 'fk!:prgProjects',
+      projectId: 'fk!:coreProjects',
       code: 'text!',
       title: 'text!',
       deliverableType: 'enum:document_pdf|app_n3|outil_infra|banc_test',

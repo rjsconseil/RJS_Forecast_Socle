@@ -1,54 +1,25 @@
 /**
- * Poupée 2 · la généalogie de la suite Forecast.
+ * Poupée 2 · la généalogie de la suite.
  *
- * Modèle relationnel par personne + table de résultat compilée à chaque livraison (`npm run genealogie:suite`,
- * source `shared/suite/genealogie-source.mjs` + note de livraison `CHANGELOG.md` → `suite-genealogie.gen.ts`) :
- *
- *   - Chaque personne de l'arbre est un objet-table qui porte son niveau hiérarchique et son prénom dans son nom
- *     (`N0_InterfaceProgramme`, `N1_Programme`, `N1_Ticketing`, `N1_Connaissance`, `N1_Forge`, `N2_Installation`, …)
- *     ET comme attribut (`niveau: 0 | 1 | 2`).
- *   - Au sein d'une table personne, `personneId` est toujours identique ; chaque ligne porte un `relationId` distinct,
- *     l'`autreId` du proche et son `lienParente` porté en attribut par le receveur.
- *   - `SUITE_TABLE_RESULTAT` pousse en une fois toutes les relations possibles de la famille.
- *
- * Les fiches d'applications, le cadre commun (`rjs-suite-application`), le portail et `controle:poupees` lisent tous
- * la même table compilée ici.
+ * L'arbre est celui de la base : `suite-genealogie.gen.ts` sort des mêmes notes de version et du même calcul des liens que les
+ * tables du schéma `Genealogie` (docs/socle/GENEALOGIE.md). Ici, on ne dit que ce qui se voit : la teinte et l'air de famille
+ * de chaque nom, et les mots de la parenté.
  */
+import { texteDuSite } from '../../core/textes';
 import type { SuiteApplication, SuiteOpsFamily, SuitePlace } from './suite-application';
 import type { SuiteAirDeFamille, SuitePartTone, SuiteText } from './suite-display';
-import {
-  SUITE_LIVRAISON_GENEALOGIE,
-  SUITE_TABLES_PAR_PERSONNE,
-  SUITE_TABLE_RESULTAT,
-  type SuiteLivraisonGenealogie,
-  type SuiteRelationCompilee,
-  type SuiteTablePersonne,
-  type SuiteTypeRelationParente,
-} from './suite-genealogie.gen';
+import { SUITE_GENEALOGIE, type SuiteLien, type SuiteMembre } from './suite-genealogie.gen';
 
-export {
-  SUITE_LIVRAISON_GENEALOGIE,
-  SUITE_TABLES_PAR_PERSONNE,
-  SUITE_TABLE_RESULTAT,
-  type SuiteLivraisonGenealogie,
-  type SuiteRelationCompilee,
-  type SuiteTablePersonne,
-  type SuiteTypeRelationParente,
-};
+export { SUITE_GENEALOGIE, type SuiteLien, type SuiteMembre };
 
-/** Les quatre lignées de la suite : la fratrie de Programme et les trois unions. */
+/** Les familles qui ont leur allure : la fratrie de Programme et ses trois unions. */
 export type SuiteLigneeId = 'fratrie' | 'maintenance' | 'mco' | 'supervision';
-
-/** Le lien d'un membre dans l'arbre généalogique. */
-export type SuiteLienParente = 'mere' | 'aine' | 'soeur' | 'enfant';
 
 /** Une lignée : son nom de famille, sa teinte et l'air de famille qu'elle donne à ses enfants. */
 export interface SuiteLignee {
   readonly id: SuiteLigneeId;
-  /** Nom porté après le prénom : Forecast, Forecast-Maintenance, Forecast-MCO, Forecast-Supervision. */
+  /** Le nom porté après le prénom, tel que l'arbre le donne. */
   readonly nomFamille: string;
-  /** Numéro de l'union (1, 2, 3) ; null pour la fratrie directe de l'Interface Programme. */
-  readonly union: number | null;
   readonly ops: SuiteOpsFamily;
   readonly teinte: SuitePartTone;
   readonly air: SuiteAirDeFamille;
@@ -56,230 +27,97 @@ export interface SuiteLignee {
   readonly airLabel: SuiteText;
 }
 
-/** Les lignées déclarées, dans l'ordre de la généalogie. */
 export const SUITE_LIGNEES: Readonly<Record<SuiteLigneeId, SuiteLignee>> = {
   fratrie: {
-    id: 'fratrie',
-    nomFamille: 'Forecast',
-    union: null,
-    ops: 'pilotage',
-    teinte: 'projets',
-    air: 'cadre',
-    label: 'libelle.suite.genealogie.lignee.fratrie',
-    airLabel: 'libelle.suite.genealogie.air.cadre',
+    id: 'fratrie', nomFamille: 'Forecast', ops: 'pilotage', teinte: 'projets', air: 'cadre',
+    label: 'libelle.suite.genealogie.lignee.fratrie', airLabel: 'libelle.suite.genealogie.air.cadre',
   },
   maintenance: {
-    id: 'maintenance',
-    nomFamille: 'Forecast-Maintenance',
-    union: 1,
-    ops: 'maintenance',
-    teinte: 'quotidien',
-    air: 'colonne',
-    label: 'libelle.suite.genealogie.lignee.maintenance',
-    airLabel: 'libelle.suite.genealogie.air.colonne',
+    id: 'maintenance', nomFamille: 'Forecast-Maintenance', ops: 'maintenance', teinte: 'quotidien', air: 'colonne',
+    label: 'libelle.suite.genealogie.lignee.maintenance', airLabel: 'libelle.suite.genealogie.air.colonne',
   },
   mco: {
-    id: 'mco',
-    nomFamille: 'Forecast-MCO',
-    union: 2,
-    ops: 'mco',
-    teinte: 'cycles',
-    air: 'chapelet',
-    label: 'libelle.suite.genealogie.lignee.mco',
-    airLabel: 'libelle.suite.genealogie.air.chapelet',
+    id: 'mco', nomFamille: 'Forecast-MCO', ops: 'mco', teinte: 'cycles', air: 'chapelet',
+    label: 'libelle.suite.genealogie.lignee.mco', airLabel: 'libelle.suite.genealogie.air.chapelet',
   },
   supervision: {
-    id: 'supervision',
-    nomFamille: 'Forecast-Supervision',
-    union: 3,
-    ops: 'supervision',
-    teinte: 'patrimoine',
-    air: 'bandeau',
-    label: 'libelle.suite.genealogie.lignee.supervision',
-    airLabel: 'libelle.suite.genealogie.air.bandeau',
+    id: 'supervision', nomFamille: 'Forecast-Supervision', ops: 'supervision', teinte: 'patrimoine', air: 'bandeau',
+    label: 'libelle.suite.genealogie.lignee.supervision', airLabel: 'libelle.suite.genealogie.air.bandeau',
   },
 };
 
-/** Un membre inscrit au registre de famille de la suite (vue synthétique tirée des tables par personne). */
-export interface SuiteMembre {
-  readonly id: string;
-  readonly personneId: string;
-  readonly nomTable: string;
-  readonly niveau: 0 | 1 | 2;
-  readonly ordre: number;
-  readonly prenom: SuiteText;
-  readonly lignee: SuiteLigneeId;
-  readonly parente: SuiteLienParente;
-  /** Identifiant du parent dans le registre ; null pour la mère (N0). */
-  readonly parentId: string | null;
-  /** Identifiant d'application autonome lorsqu'il vit ou vivra dans sa propre fiche. */
-  readonly appId: string | null;
-  /** Identifiant de l'outil qui le porte aujourd'hui dans la suite ou le plan du site. */
-  readonly outilId: string | null;
-  /** Code officiel du manifeste des outils (`OUT-MNT-01`…), pour les neuf enfants. */
-  readonly code?: `OUT-${string}`;
-  /** Tout membre peut fonder une famille et transmettre son propre cadre (berceau prêt). */
-  readonly fecond: true;
-  readonly applicationAutonomeActive: boolean;
-}
+const LIGNEES = Object.values(SUITE_LIGNEES);
 
-export type SuiteMembreId =
-  | 'programme'
-  | 'ticketing'
-  | 'connaissance'
-  | 'forge'
-  | 'installation'
-  | 'catalogue'
-  | 'administration'
-  | 'sauvegarde'
-  | 'incidents'
-  | 'ordonnanceur'
-  | 'alertes'
-  | 'disponibilite'
-  | 'performances';
+/** La lignée d'une personne, par son nom de famille. Une famille sans allure à elle garde le cadre commun. */
+export const suiteLigneeDuMembre = (membre: SuiteMembre): SuiteLignee =>
+  LIGNEES.find((lignee) => lignee.nomFamille === membre.nom) ?? SUITE_LIGNEES.fratrie;
 
-const tables = Object.values(SUITE_TABLES_PAR_PERSONNE).sort((a, b) => a.ordre - b.ordre);
+const ligneeDesOps = (ops: SuiteOpsFamily | undefined): SuiteLignee => LIGNEES.find((lignee) => lignee.ops === ops) ?? SUITE_LIGNEES.fratrie;
 
-/** Les 13 membres applicatifs de la descendance (niveaux 1 et 2), dans l'ordre généalogique. */
-export const SUITE_GENEALOGIE: readonly SuiteMembre[] = tables
-  .filter((table) => table.niveau > 0)
-  .map((table): SuiteMembre => ({
-    id: table.membreId,
-    personneId: table.personneId,
-    nomTable: table.nomTable,
-    niveau: table.niveau,
-    ordre: table.ordre,
-    prenom: table.prenomCle,
-    lignee: table.lignee,
-    parente: table.parente,
-    parentId: table.parentId === 'interface-programme' ? null : table.parentId,
-    appId: table.appId,
-    outilId: table.outilId,
-    ...(table.code ? { code: table.code } : {}),
-    fecond: table.fecond,
-    applicationAutonomeActive: table.applicationAutonomeActive,
-  }));
+/** Une personne par son id, son écran, son code officiel ou le nom de sa table. */
+export const suiteMembre = (repere: string | null | undefined): SuiteMembre | null => (repere
+  ? SUITE_GENEALOGIE.find((m) => m.id === repere || m.ecran === repere || m.code === repere || m.table === repere) ?? null
+  : null);
 
-/** Les liens de parenté calculés pour un membre à partir de sa table personne compilée. */
+/** Une personne vit dans sa propre application quand celle-ci porte son id ; sinon un écran l'héberge. */
+export const suiteAutonome = (membre: SuiteMembre): boolean => membre.application === membre.id;
+
+/** Ce que `autre` est pour `moi`. */
+export const suiteLienEntre = (moi: string, autre: string): SuiteLien | null => suiteMembre(moi)?.relations[suiteMembre(autre)?.id ?? ''] ?? null;
+
+/** Celles et ceux qui sont l'un de ces liens pour une personne. */
+const proches = (membre: SuiteMembre, liens: readonly SuiteLien[]): SuiteMembre[] =>
+  SUITE_GENEALOGIE.filter((autre) => liens.includes(membre.relations[autre.id]));
+
 export interface SuiteParente {
-  readonly membre: SuiteMembre;
-  readonly table: SuiteTablePersonne;
   readonly lignee: SuiteLignee;
-  readonly parent: SuiteMembre | null;
+  readonly parents: readonly SuiteMembre[];
   readonly fratrie: readonly SuiteMembre[];
   readonly tantes: readonly SuiteMembre[];
   readonly enfants: readonly SuiteMembre[];
-  readonly relations: readonly SuiteRelationCompilee[];
-  readonly air: SuiteAirDeFamille;
-  readonly nomFamille: string;
-  readonly lienLabel: SuiteText;
 }
 
-const LIEN_TEXTES: Readonly<Record<SuiteLienParente, SuiteText>> = {
+export const suiteParente = (membre: SuiteMembre): SuiteParente => ({
+  lignee: suiteLigneeDuMembre(membre),
+  parents: proches(membre, ['mere', 'pere']),
+  fratrie: proches(membre, ['frere_aine', 'soeur_ainee', 'frere', 'soeur']),
+  tantes: proches(membre, ['tante', 'oncle']),
+  enfants: proches(membre, ['enfant']),
+});
+
+const PLACES: Readonly<Record<Exclude<SuiteMembre['parente'], 'union' | 'enfant'>, SuiteText>> = {
   mere: 'libelle.suite.genealogie.parente.mere',
-  aine: 'libelle.suite.genealogie.parente.aine',
+  pere: 'libelle.suite.genealogie.parente.pere',
+  frere_aine: 'libelle.suite.genealogie.parente.frere-aine',
+  soeur_ainee: 'libelle.suite.genealogie.parente.soeur-ainee',
+  frere: 'libelle.suite.genealogie.parente.frere',
   soeur: 'libelle.suite.genealogie.parente.soeur',
-  enfant: 'libelle.suite.genealogie.parente.enfant',
 };
 
-/** Lit une lignée par son identifiant. */
-export const suiteLignee = (id: SuiteLigneeId): SuiteLignee => SUITE_LIGNEES[id];
-
-/** Trouve la table personne d'un membre par son nom de table, personneId, id, appId, outilId ou code officiel. */
-export function suiteTablePersonne(identifiant: string | null | undefined): SuiteTablePersonne | null {
-  if (!identifiant) return null;
-  if (identifiant in SUITE_TABLES_PAR_PERSONNE) return SUITE_TABLES_PAR_PERSONNE[identifiant];
-  return tables.find(
-    (t) => t.personneId === identifiant
-      || t.membreId === identifiant
-      || t.appId === identifiant
-      || t.outilId === identifiant
-      || t.code === identifiant,
-  ) ?? null;
+/** Sa place en quelques mots ; un enfant nomme celui de ses parents qui l'a fait entrer dans la suite. */
+export function suitePlaceFamiliale(membre: SuiteMembre): string {
+  if (membre.parente === 'union') return texteDuSite(suiteLigneeDuMembre(membre).label);
+  if (membre.parente !== 'enfant') return texteDuSite(PLACES[membre.parente]);
+  const parent = suiteParente(membre).parents.find((p) => !p.conjoint)?.prenom ?? '';
+  return texteDuSite('libelle.suite.genealogie.parente.enfant', { parent });
 }
 
-/** Toutes les relations compilées reçues par une personne donnée. */
-export function suiteRelationsDe(identifiant: string | null | undefined): readonly SuiteRelationCompilee[] {
-  return suiteTablePersonne(identifiant)?.lignes ?? [];
-}
+/** Qui l'on a sous les yeux : la personne de l'outil ouvert, sinon celle de l'application. */
+export const suiteMembreDe = (application: SuiteApplication, place: SuitePlace | null): SuiteMembre | null =>
+  suiteMembre(place?.tool.code) ?? suiteMembre(place?.tool.id) ?? suiteMembre(application.id);
 
-/** Le lien de parenté exact que `receveur` porte vis-à-vis de `autre`, lu dans la table compilée. */
-export function suiteLienEntre(receveur: string, autre: string): SuiteTypeRelationParente | null {
-  const tableA = suiteTablePersonne(receveur);
-  const tableB = suiteTablePersonne(autre);
-  if (!tableA || !tableB) return null;
-  return tableA.lignes.find((r) => r.autreId === tableB.personneId)?.lienParente ?? null;
-}
-
-/** Trouve un membre dans la généalogie par son identifiant, personneId, nom de table, appId, outilId ou code officiel. */
-export function suiteMembre(identifiant: string | null | undefined): SuiteMembre | null {
-  if (!identifiant) return null;
-  return SUITE_GENEALOGIE.find(
-    (m) => m.id === identifiant
-      || m.personneId === identifiant
-      || m.nomTable === identifiant
-      || m.appId === identifiant
-      || m.outilId === identifiant
-      || m.code === identifiant,
-  ) ?? null;
-}
-
-/** Trouve le membre correspondant à l'écran ouvert : d'abord l'outil exact (code ou id), sinon l'application elle-même. */
-export function suiteMembreDe(application: SuiteApplication, place: SuitePlace | null): SuiteMembre | null {
-  if (place) {
-    const parOutil = suiteMembre(place.tool.code) ?? suiteMembre(place.tool.id);
-    if (parOutil) return parOutil;
-  }
-  return suiteMembre(application.genealogie) ?? suiteMembre(application.id);
-}
-
-/** Détermine la lignée active d'un écran : celle du membre dans la généalogie, sinon celle de sa famille `ops`. */
+/** L'allure de l'écran ouvert : celle de sa personne, sinon celle de sa famille d'outils. */
 export function suiteLigneeDe(application: SuiteApplication, place: SuitePlace | null): SuiteLignee {
   const membre = suiteMembreDe(application, place);
-  if (membre) return SUITE_LIGNEES[membre.lignee];
-  const ops = place?.family.ops;
-  if (ops === 'maintenance' || ops === 'mco' || ops === 'supervision') return SUITE_LIGNEES[ops];
-  return SUITE_LIGNEES.fratrie;
+  return membre ? suiteLigneeDuMembre(membre) : ligneeDesOps(place?.family.ops);
 }
 
-/** Calcule les liens de parenté d'un membre directement depuis sa table personne compilée. */
-export function suiteParente(membre: SuiteMembre): SuiteParente {
-  const table = SUITE_TABLES_PAR_PERSONNE[membre.nomTable];
-  const lignee = SUITE_LIGNEES[membre.lignee];
-  const relations = table?.lignes ?? [];
-  const parRelations = (types: readonly SuiteTypeRelationParente[]) => relations
-    .filter((r) => types.includes(r.lienParente))
-    .map((r) => suiteMembre(r.autreMembreId))
-    .filter((m): m is SuiteMembre => m !== null);
-  const parent = parRelations(['pere'])[0] ?? null;
-  const fratrie = parRelations(['frere_aine', 'soeur', 'frere_soeur_union']);
-  const tantes = parRelations(['tante']);
-  const enfants = parRelations(['enfant']);
-  return {
-    membre,
-    table,
-    lignee,
-    parent,
-    fratrie,
-    tantes,
-    enfants,
-    relations,
-    air: lignee.air,
-    nomFamille: lignee.nomFamille,
-    lienLabel: LIEN_TEXTES[membre.parente],
-  };
-}
-
-/** Ordonne les applications de la suite selon leur place dans la généalogie (fratrie d'abord, puis unions, puis autres). */
+/** Les applications dans l'ordre de la famille : la fratrie, puis les unions, puis celles qui n'y sont pas. */
 export function suiteOrdreApplications<A extends SuiteApplication>(applications: readonly A[]): A[] {
-  const rangDe = (app: A): number => {
-    const membre = suiteMembre(app.genealogie) ?? suiteMembre(app.id);
-    if (membre) return membre.ordre;
-    const ops = app.families[0]?.ops;
-    if (ops === 'maintenance') return 10;
-    if (ops === 'mco') return 20;
-    if (ops === 'supervision') return 30;
-    return 100;
+  const rang = (application: A): number => {
+    const ops = application.families[0]?.ops;
+    const qui = suiteMembre(application.id) ?? SUITE_GENEALOGIE.find((m) => m.conjoint && suiteLigneeDuMembre(m).ops === ops);
+    return qui ? SUITE_GENEALOGIE.indexOf(qui) : SUITE_GENEALOGIE.length;
   };
-  return [...applications].sort((a, b) => rangDe(a) - rangDe(b));
+  return [...applications].sort((a, b) => rang(a) - rang(b));
 }

@@ -25,7 +25,7 @@ import {
   suiteMembre,
   suiteMembreDe,
   suiteOrdreApplications,
-  suiteParente,
+  suitePlaceFamiliale,
 } from '../contrat/suite-genealogie';
 import type {
   SuiteAppItem,
@@ -197,7 +197,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
     const lignee = suiteLigneeDe(application, place);
     const membre = suiteMembreDe(application, place);
     const relation = membre
-      ? texteDuSite(suiteParente(membre).lienLabel)
+      ? suitePlaceFamiliale(membre)
       : texteDuSite(lignee.label);
     return {
       familyName: lignee.nomFamille,
@@ -215,14 +215,13 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
 
   // ---------- Où l'on peut aller : applications, familles, outils ----------
   protected readonly apps = computed(() => suiteOrdreApplications(suiteApplications()).map((entry): SuiteAppItem => {
-    const membre = suiteMembre(entry.genealogie) ?? suiteMembre(entry.id);
-    const parente = membre ? suiteParente(membre) : null;
+    const membre = suiteMembre(entry.id);
     return {
       id: entry.id,
       label: texteDuSite(entry.texts.shortTitle),
       link: entry.basePath,
       active: entry.id === this.application().id,
-      lineage: parente ? `${parente.nomFamille} · ${texteDuSite(parente.lienLabel)}` : undefined,
+      lineage: membre ? `${membre.nom} · ${suitePlaceFamiliale(membre)}` : undefined,
     };
   }));
   protected readonly steps = computed(() => this.application().families.map((family): SuiteStepItem => ({

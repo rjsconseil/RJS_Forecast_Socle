@@ -522,14 +522,14 @@
       "texte": "Terminer"
     },
     {
-      "cle": "libelle.programme.projets.tache-bloquer",
+      "cle": "libelle.programme.projets.tache-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquer"
+      "texte": "Remettre à prioriser"
     },
     {
-      "cle": "libelle.programme.projets.tache-annuler",
+      "cle": "libelle.programme.projets.tache-retirer",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annuler la tâche"
+      "texte": "Retirer du projet"
     },
     {
       "cle": "libelle.programme.projets.col-planifie",
@@ -612,9 +612,9 @@
       "texte": "En cours"
     },
     {
-      "cle": "libelle.programme.etat.tache.bloque",
+      "cle": "libelle.programme.etat.tache.a-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquée"
+      "texte": "À prioriser"
     },
     {
       "cle": "libelle.programme.etat.tache.termine",
@@ -622,9 +622,9 @@
       "texte": "Terminée"
     },
     {
-      "cle": "libelle.programme.etat.tache.annule",
+      "cle": "libelle.programme.etat.projet.a-finir",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annulée"
+      "texte": "À finir"
     },
     {
       "cle": "libelle.programme.etat.categorie-risque.technique",
@@ -1347,14 +1347,9 @@
       "texte": "Nouvel arbitrage"
     },
     {
-      "cle": "libelle.programme.gouv.demarrer-projet",
+      "cle": "libelle.programme.projets.sans-vague",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer en cours"
-    },
-    {
-      "cle": "libelle.programme.gouv.terminer-projet",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Marquer terminé"
+      "texte": "Sans vague"
     },
     {
       "cle": "libelle.programme.gouv.valider-decision",
@@ -1652,11 +1647,6 @@
       "texte": "Parenté"
     },
     {
-      "cle": "libelle.programme.portail.berceau-pret",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Berceau prêt : peut fonder sa propre descendance"
-    },
-    {
       "cle": "libelle.programme.portail.rel.mere",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Mère"
@@ -1665,16 +1655,6 @@
       "cle": "libelle.programme.portail.rel.pere",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Père"
-    },
-    {
-      "cle": "libelle.programme.portail.rel.fils-aine",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Fils aîné"
-    },
-    {
-      "cle": "libelle.programme.portail.rel.fille",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Fille"
     },
     {
       "cle": "libelle.programme.portail.rel.enfant",
@@ -1687,9 +1667,24 @@
       "texte": "Grand-mère"
     },
     {
+      "cle": "libelle.programme.portail.rel.grand-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-père"
+    },
+    {
       "cle": "libelle.programme.portail.rel.petit-enfant",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Petit-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.aieul",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Aïeul"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.descendant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Descendant"
     },
     {
       "cle": "libelle.programme.portail.rel.frere-aine",
@@ -1697,19 +1692,34 @@
       "texte": "Frère aîné"
     },
     {
+      "cle": "libelle.programme.portail.rel.soeur-ainee",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur aînée"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère"
+    },
+    {
       "cle": "libelle.programme.portail.rel.soeur",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Sœur"
     },
     {
-      "cle": "libelle.programme.portail.rel.frere-soeur-union",
+      "cle": "libelle.programme.portail.rel.demi-frere",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Fratrie d’union"
+      "texte": "Demi-frère"
     },
     {
-      "cle": "libelle.programme.portail.rel.demi-frere-soeur",
+      "cle": "libelle.programme.portail.rel.demi-soeur",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Demi-frère / sœur"
+      "texte": "Demi-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.oncle",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Oncle"
     },
     {
       "cle": "libelle.programme.portail.rel.tante",
@@ -1717,9 +1727,79 @@
       "texte": "Tante"
     },
     {
-      "cle": "libelle.programme.portail.rel.neveu-niece",
+      "cle": "libelle.programme.portail.rel.neveu",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Neveu / nièce"
+      "texte": "Neveu"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.niece",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nièce"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousin",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousin"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousine"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epoux",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Époux"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epouse",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Épouse"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.autre-union",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autre union"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.gendre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Gendre"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bru",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-fille"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bel-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bel-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.allie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Par alliance"
     },
     {
       "cle": "libelle.programme.cadre.filtrer",

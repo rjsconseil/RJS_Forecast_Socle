@@ -164,7 +164,7 @@ Sur cinq sujets précis où la modélisation initiale de `BPM` / `Financement` /
 | --- | --- | --- | --- | --- |
 | Cas d'usage | Même métier `BPM`, nouvel habitacle / parcours | Nouveau métier capitalisant sur `N2` + `M_` | Métier spécialisé/pro prolongeant une section | Cœur transverse extractible (`f_moteur/` `:3440`, `2m_moteur/` `:3430`) |
 | Stockage SQL | 0 nouvelle table | Tables propres `<APP>_*` + `M_*` | Tables isolées `AA_<SEC>_*` | Schéma PostgreSQL dédié (`"Financement"`, `"2IAM"`) |
-| Passage par `CHUB` | 94 demandes du cœur `BPM` (parmi les 595 demandes au catalogue) | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) | Processus HTTP autonome derrière le dispatcheur Bi-CHUB `:3400` |
+| Passage par `CHUB` | 94 demandes du cœur `BPM` (parmi les 596 demandes au catalogue) | Demandes `CHUB.<APP>.*` | 100 % via `CHUB.AA.*` (isolation propriétaire conservée, §2.1) | Processus HTTP autonome derrière le dispatcheur Bi-CHUB `:3400` |
 | Impact sur le socle | Nul (1 SQL `M_PROC_activate_interface`) | Additif voir §1.3 | Nul (code interne non harmonisé) | Nul (extractible boîte noire, zéro couplage Jambe 1) |
 
 ## Annexe D — Synthèse comparée des 5 Évolutions de Modélisation Livrées (`A` → `E`)

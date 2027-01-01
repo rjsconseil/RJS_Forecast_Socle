@@ -72,11 +72,9 @@ test('poupées : la liste des icônes reste celle de la feuille du site', () => 
   seul(abime('suite-cadre/contrat/suite-icons.ts', (s) => s.replace("'bilans', ", '')), /« bilans » de la feuille du site manque/);
 });
 
-test('poupées : la généalogie (tables personne + table compilée) reste alignée avec le manifeste officiel', () => {
-  seul(
-    abime('suite-cadre/contrat/suite-genealogie.gen.ts', (s) => s.replace('"N1_Programme": {', '"N1_Renomme": {')),
-    /la table « N1_Programme » manque/,
-  );
-  const avecOutilAbsent = [...lireManifeste(), { cle: 'OUT-MNT-99', famille: 'maintenance', routeApp: '/exploitation/test' }];
-  assert.ok(controler(site, avecOutilAbsent).some((e) => /OUT-MNT-99 manque à la généalogie/.test(e)));
+test('poupées : l’arbre du site est celui de la base, et range chaque outil officiel dans sa famille', () => {
+  seul(abime('suite-cadre/contrat/suite-genealogie.gen.ts', (s) => s.replace("tante', connaissance", "soeur', connaissance")), /ne suit plus les notes de version/);
+  const avec = (doc) => controler(site, [...lireManifeste(), doc]);
+  assert.ok(avec({ cle: 'OUT-MNT-99', famille: 'maintenance', routeApp: '/exploitation/test' }).some((e) => /OUT-MNT-99 manque à la généalogie/.test(e)));
+  assert.ok(avec({ ...lireManifeste().find((d) => d.cle === 'OUT-MCO-01'), famille: 'supervision' }).some((e) => /OUT-MCO-01 est enfant de « mco »/.test(e)));
 });

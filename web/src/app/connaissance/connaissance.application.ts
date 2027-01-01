@@ -11,7 +11,6 @@ export const CONNAISSANCE_ID = 'connaissance';
 export const CONNAISSANCE_SUITE = defineSuiteApplication({
   id: CONNAISSANCE_ID,
   module: 'connaissance',
-  genealogie: 'connaissance',
   basePath: '/connaissance',
   source: 'connaissance-forecast',
   tone: 'nav-navy',
