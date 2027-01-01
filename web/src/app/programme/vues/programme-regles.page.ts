@@ -16,7 +16,7 @@ import { ProgrammeStore } from '../tampon/programme.store';
 import { ReglagesAcces } from '../tampon/reglages.acces';
 import { FAMILLES_DE_REGLES, familleDeLaRegle, type FamilleDeRegles } from '../tampon/regles-programme';
 
-const LIBELLES: Record<FamilleDeRegles, `libelle.${string}`> = {
+const LIBELLES: Record<FamilleDeRegles, SuiteTabItem<FamilleDeRegles>['key']> = {
   argent: 'libelle.programme.regles.argent',
   cycles: 'libelle.programme.regles.cycles',
   capital: 'libelle.programme.regles.capital',

@@ -1,14 +1,30 @@
 {
  "$commentaire": "Généré par « npm run textes:site » depuis le code du site : ne pas modifier à la main. Un texte standard absent d’ici accompagne toutes les interfaces ; un texte propre à une interface ne part qu’avec elle, sauf s’il est noté ici (communs : le cadre ou une page commune le nomme).",
  "interfaces": [
+  "connaissance",
   "exploitation",
   "famille",
   "financement",
   "forge",
   "mon-projet-de-vie",
-  "programme"
+  "programme",
+  "ticketing"
  ],
  "communs": [
+  "libelle.connaissance.aide.articles",
+  "libelle.connaissance.aide.espaces",
+  "libelle.connaissance.aide.tickets",
+  "libelle.connaissance.famille.wiki",
+  "libelle.connaissance.famille.wiki-aide",
+  "libelle.connaissance.intro",
+  "libelle.connaissance.nav.articles",
+  "libelle.connaissance.nav.espace-detail",
+  "libelle.connaissance.nav.espaces",
+  "libelle.connaissance.nav.tickets",
+  "libelle.connaissance.sigle",
+  "libelle.connaissance.surtitre",
+  "libelle.connaissance.titre",
+  "libelle.connaissance.titre-court",
   "libelle.exp.aide.admin",
   "libelle.exp.aide.catalogue-n3",
   "libelle.exp.aide.disponibilite",
@@ -90,9 +106,11 @@
   "libelle.financer.titre",
   "libelle.forge.aide.catalogue",
   "libelle.forge.aide.chub",
+  "libelle.forge.aide.connaissance",
   "libelle.forge.aide.creer",
   "libelle.forge.aide.logs",
   "libelle.forge.aide.manuel",
+  "libelle.forge.aide.portail",
   "libelle.forge.famille.fabrique",
   "libelle.forge.famille.fabrique-aide",
   "libelle.forge.famille.reperes",
@@ -100,10 +118,12 @@
   "libelle.forge.intro",
   "libelle.forge.nav.catalogue",
   "libelle.forge.nav.chub",
+  "libelle.forge.nav.connaissance",
   "libelle.forge.nav.creer",
   "libelle.forge.nav.logs",
   "libelle.forge.nav.manuel",
   "libelle.forge.nav.modifier",
+  "libelle.forge.nav.portail",
   "libelle.forge.sigle",
   "libelle.forge.surtitre",
   "libelle.forge.titre",
@@ -189,16 +209,35 @@
   "libelle.programme.sigle",
   "libelle.programme.surtitre",
   "libelle.programme.titre",
-  "libelle.programme.titre-court"
+  "libelle.programme.titre-court",
+  "libelle.ticketing.aide.connaissance",
+  "libelle.ticketing.aide.ecoute",
+  "libelle.ticketing.aide.file",
+  "libelle.ticketing.aide.incidents",
+  "libelle.ticketing.aide.sla",
+  "libelle.ticketing.famille.suivi",
+  "libelle.ticketing.famille.suivi-aide",
+  "libelle.ticketing.intro",
+  "libelle.ticketing.nav.connaissance",
+  "libelle.ticketing.nav.ecoute",
+  "libelle.ticketing.nav.file",
+  "libelle.ticketing.nav.incidents",
+  "libelle.ticketing.nav.sla",
+  "libelle.ticketing.sigle",
+  "libelle.ticketing.surtitre",
+  "libelle.ticketing.titre",
+  "libelle.ticketing.titre-court"
  ],
  "groupes": [
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "famille",
     "forge",
     "mon-projet-de-vie",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.navigation.cadre.aller-vers",
@@ -209,10 +248,12 @@
   },
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "forge",
     "mon-projet-de-vie",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.navigation.cadre.action-principale-de-la-page",
@@ -223,9 +264,11 @@
   },
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "forge",
-    "programme"
+    "programme",
+    "ticketing"
    ],
    "cles": [
     "libelle.programme.etat.article.publie",
@@ -243,6 +286,21 @@
     "libelle.suite.cadre.outil-ailleurs",
     "libelle.suite.cadre.outils-de-la-famille",
     "libelle.suite.cadre.toutes-les-applications",
+    "libelle.suite.genealogie.air.bandeau",
+    "libelle.suite.genealogie.air.cadre",
+    "libelle.suite.genealogie.air.chapelet",
+    "libelle.suite.genealogie.air.colonne",
+    "libelle.suite.genealogie.lignee.fratrie",
+    "libelle.suite.genealogie.lignee.maintenance",
+    "libelle.suite.genealogie.lignee.mco",
+    "libelle.suite.genealogie.lignee.supervision",
+    "libelle.suite.genealogie.parente.enfant",
+    "libelle.suite.genealogie.parente.frere",
+    "libelle.suite.genealogie.parente.frere-aine",
+    "libelle.suite.genealogie.parente.mere",
+    "libelle.suite.genealogie.parente.pere",
+    "libelle.suite.genealogie.parente.soeur",
+    "libelle.suite.genealogie.parente.soeur-ainee",
     "libelle.suite.jour.coupure",
     "libelle.suite.jour.ok",
     "libelle.suite.jour.partiel",
@@ -403,10 +461,20 @@
     "libelle.projets.reglements.etat-a-cloturer",
     "libelle.projets.reglements.etat-clos",
     "libelle.projets.reglements.etat-en-cours",
-    "libelle.projets.reglements.total",
     "libelle.projets.suivi.envoyer-la-demande",
     "libelle.projets.suivi.il-reste",
     "libelle.quotidien.apercu.en-retard"
+   ]
+  },
+  {
+   "interfaces": [
+    "famille",
+    "mon-projet-de-vie",
+    "programme",
+    "ticketing"
+   ],
+   "cles": [
+    "libelle.projets.reglements.total"
    ]
   },
   {
@@ -1799,7 +1867,6 @@
     "libelle.patrimoine.objectifs.tous-les-types",
     "libelle.patrimoine.objectifs.tous-vos-objectifs-sont-couverts-dans",
     "libelle.patrimoine.objectifs.toutes-les-situations",
-    "libelle.patrimoine.objectifs.type",
     "libelle.patrimoine.objectifs.un-montant-et-une-date-suffisent",
     "libelle.patrimoine.objectifs.un-objectif-prepare-une-intention-creez",
     "libelle.patrimoine.objectifs.verifiez-sa-date-ou-retirez-cette",
@@ -2299,6 +2366,16 @@
     "libelle.quotidien.vues.objectif-atteint",
     "libelle.quotidien.vues.ouvrir-les-projets",
     "libelle.quotidien.vues.tableau-de-bord"
+   ]
+  },
+  {
+   "interfaces": [
+    "mon-projet-de-vie",
+    "programme",
+    "ticketing"
+   ],
+   "cles": [
+    "libelle.patrimoine.objectifs.type"
    ]
   }
  ]

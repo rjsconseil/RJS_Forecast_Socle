@@ -91,8 +91,8 @@ export async function checkProgramme(site, chrome) {
     await page.getByRole('tab', { name: 'Risques 5×5' }).click();
     await page.locator('.matrice').waitFor({ state: 'visible' });
 
-    // 5. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
-    await ouvrirOutil(page, 'Opérations', '/programme/tickets');
+    // 5. Passage vers l'application sœur Ticketing Forecast depuis l'onglet lié d'Opérations → création + résolution + capitalisation KB.
+    await ouvrirOutil(page, 'Opérations', '/ticketing');
     await page.getByRole('button', { name: 'Ouvrir un ticket' }).click();
     await page.locator('#new-tck-title').fill('Incident E2E Moteur 2');
     await page.locator('#new-tck-desc').fill('Vérification complète workflow ticket -> KB');
@@ -105,9 +105,12 @@ export async function checkProgramme(site, chrome) {
     await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
     await page.locator('dialog[open] .suite-drawer-close').click();
 
-    // 6. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
-    await ouvrirOutil(page, 'Opérations', '/programme/connaissance');
+    // 6. Vers Connaissance Forecast (articles) → vérifier l'article issu du ticket TCK-001, puis retour Programme.
+    await page.locator('.suite-nav-link[href="/connaissance/articles"]').click();
+    await page.waitForURL('**/connaissance/articles');
     await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
+    await page.locator('.suite-apps a[href="/programme"]').click();
+    await page.waitForURL('**/programme');
 
     // 7. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
     await ouvrirOutil(page, 'Opérations', '/programme/exploitation');

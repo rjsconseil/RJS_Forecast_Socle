@@ -13,12 +13,25 @@ export type SuiteTone = 'neutral' | 'info' | 'accent' | 'ok' | 'warn' | 'danger'
 /** Les cinq teintes du site (`presentation/styles/_tokens.scss`, `$part-keys`). */
 export type SuitePartTone = 'quotidien' | 'projets' | 'budget' | 'patrimoine' | 'cycles';
 
+/** L'air de famille transmis par la généalogie au cadre commun : colonne verte (Maintenance), chapelet framboise (MCO), bandeau ambre (Supervision). */
+export type SuiteAirDeFamille = 'cadre' | 'colonne' | 'chapelet' | 'bandeau';
+
+/** L'identité de lignée lue dans la généalogie pour l'écran ouvert. */
+export interface SuiteLineageInfo {
+  readonly familyName: string;
+  readonly relation: string;
+  readonly air: SuiteAirDeFamille;
+  readonly airLabel: string;
+}
+
 /** Poupée 3 dans le bandeau : une application de la suite. */
 export interface SuiteAppItem {
   readonly id: string;
   readonly label: string;
   readonly link: string;
   readonly active: boolean;
+  /** Nom de famille et lien de parenté lus dans la généalogie, affichés au survol. */
+  readonly lineage?: string;
 }
 
 /** Poupée 5 dans la barre d'onglets : un outil de la famille ouverte. */

@@ -99,6 +99,7 @@
     "controle:listes": "node scripts/controle-listes.mjs",
     "controle:mpv": "node scripts/controle-mpv.mjs",
     "controle:poupees": "node --disable-warning=ExperimentalWarning scripts/controle-poupees.mjs",
+    "genealogie:suite": "node scripts/generer-genealogie-suite.mjs",
     "controle:moteur": "node scripts/controle-moteur.mjs",
     "controle:moteur2iam": "node scripts/controle-moteur-2iam.mjs",
     "controle:noms": "node scripts/controle-noms.mjs",

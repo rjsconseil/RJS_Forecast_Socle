@@ -1,0 +1,29 @@
+{
+  "id": "ticketing",
+  "ordre": 7,
+  "libelle": "Ticketing Forecast",
+  "categorie": "exploitation",
+  "moteur": "exploitation",
+  "schemaPg": "Ticketing",
+  "module": "api/src/modules/ticketing/index.mjs",
+  "interfaces": [
+    {
+      "id": 8,
+      "code": "ticketing",
+      "libelle": "Ticketing Forecast",
+      "role": "specifique",
+      "basePath": "/ticketing",
+      "description": "Application de suivi des tickets, incidents unifiés, SLA (MTTA/MTTR) et écoute du bus RJSF-OPS-EVENT v1.0 sur la Jambe 2, avec capitalisation directe vers la Base de Connaissance.",
+      "site": "web/src/app/ticketing/ticketing.application.ts#TICKETING_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/ticketing/demandes.mjs",
+  "champs": "api/src/modules/ticketing/champs.mjs",
+  "installation": [
+    "api/src/modules/ticketing/index.mjs"
+  ],
+  "essais": {
+    "ecrans": "e2e/ticketing.e2e.mjs#checkTicketing",
+    "champs": "api/scripts/champs-chub-ticketing.mjs#scenarioTicketing"
+  }
+}

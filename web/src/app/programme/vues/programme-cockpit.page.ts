@@ -79,7 +79,7 @@ import type { AttentionRow } from '../tampon/programme.types';
               </rjs-suite-panel>
 
               <rjs-suite-panel [title]="'libelle.programme.cockpit.tickets-recents' | texte">
-                <a panelActions class="suite-btn" [routerLink]="'programme-tickets' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
+                <a panelActions class="suite-btn" [routerLink]="'ticketing-file' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
                 @if (c.derniersTickets.length === 0) {
                   <p class="suite-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</p>
                 } @else {
@@ -239,7 +239,7 @@ export class ProgrammeCockpitPage implements OnInit {
         value: exp.ticketsOuverts,
         hint: texteDuSite('libelle.programme.kpi.p1-hint', { nombre: exp.ticketsP1Ouverts }),
         tone: exp.ticketsP1Ouverts > 0 ? 'danger' : exp.ticketsOuverts > 0 ? 'warn' : 'ok',
-        tool: 'programme-tickets',
+        tool: 'ticketing-file',
       },
       {
         id: 'risques',

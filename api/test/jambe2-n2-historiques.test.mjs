@@ -36,7 +36,7 @@ test('Jambe 2 (Moteur #2) : tous les modules N0–N2, BPM et une copie du moteur
   try {
     // 1. Vérifier la liste exacte des modules montés sur Moteur #2 (N0–N2, applications reprises et N3 Jambe 2).
     const idsM2 = [...socle2.registry.modules.keys()];
-    for (const attendu of ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'applications', 'financement', 'budget', 'patrimoine', 'famille', 'mon-projet-de-vie', 'programme', 'exp', 'forge']) {
+    for (const attendu of ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'applications', 'financement', 'budget', 'patrimoine', 'famille', 'mon-projet-de-vie', 'programme', 'exp', 'forge', 'ticketing']) {
       assert.ok(idsM2.includes(attendu), `Module ${attendu} manquant sur le Moteur #2 (${idsM2.join(', ')})`);
     }
     assert.ok(!idsM2.includes('financer'), 'La vitrine Financement ne tourne pas sur le Moteur #2');
@@ -199,7 +199,7 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sur seconde base d’essai', 
   const baseA = await ouvrirBaseEssai();
   const baseB = await ouvrirBaseEssai();
   const { program: progA } = schemasExploitationDe(baseA.schema);
-  const { program: progB, operations: opsB } = schemasExploitationDe(baseB.schema);
+  const { program: progB, ...appsB } = schemasExploitationDe(baseB.schema);
   const racine = new URL(baseA.url);
   racine.searchParams.delete('options');
   const modulesJambe2 = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation);
@@ -222,7 +222,7 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sur seconde base d’essai', 
     await cDrop.connect();
     try {
       await cDrop.query(`DROP SCHEMA IF EXISTS "${schemaFinancementDe(progB)}" CASCADE`);
-      await cDrop.query(`DROP SCHEMA IF EXISTS "${opsB}" CASCADE`);
+      for (const s of Object.values(appsB)) await cDrop.query(`DROP SCHEMA IF EXISTS "${s}" CASCADE`);
       await cDrop.query(`DROP SCHEMA IF EXISTS "${progB}" CASCADE`);
     } finally {
       await cDrop.end();

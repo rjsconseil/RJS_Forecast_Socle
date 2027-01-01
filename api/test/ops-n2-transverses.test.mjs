@@ -6,9 +6,9 @@
 //   2. Bus universel `RJSF-OPS-EVENT v1.0` (`CHUB.OPS.EMETTRE`) : acteur `agent_ia`, déduplication déterministe par
 //      `cleDeduplication`, suggestions KB SQL (`ts_rank_cd`), réaction P6 `onOpsEvent` (`evolution` → `PRG_gaps`),
 //      et gouvernance par paramètre `opsTickets.autoriserEmetteurIA`.
-//   3. SQL PostgreSQL 17 : `FUNC_EP_SAV_recherche_globale` (Cmd+K), `FUNC_EP_SAV_kb_rechercher` (tsvector),
+//   3. SQL PostgreSQL 17 : `FUNC_EP_SAV_recherche_globale` (Cmd+K), `FUNC_KB_rechercher` (tsvector),
 //      `FUNC_PRG_projets_gantt` (chronogramme + détection SQL récursive d'un cycle A → B → A),
-//      `FUNC_EP_TCK_sla` (conformité SLA, MTTR, compteurs IA/outil/humain).
+//      `FUNC_TCK_sla` (conformité SLA, MTTR, compteurs IA/outil/humain).
 //   4. Orchestrations N3 : escalade Risque → Ticket dédupliqué, export ADR Markdown, et enveloppe projet
 //      rattachée au moteur de Financement unique sur le Moteur #2 (`j2::`).
 //   5. Fonctionnement strictement autonome en mode `SOCLE_MODE=jambe2-seule` (zéro Jambe 1).
@@ -62,6 +62,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       'ep_out_tool',
       'kbArticle',
       'kbRevision',
+      'kbSpace',
       'opsAttachment',
       'opsRoleAssignment',
     ]);
@@ -171,7 +172,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     const evoApres = await call('CHUB.PRG.AUTO_EVOLUTION.LIRE', { programId });
     assert.equal(evoApres.body.stats.total, evoAvant.body.stats.total + 1);
 
-    // Statistiques SLA SQL (`FUNC_EP_TCK_sla`) : doit refléter les compteurs IA / outil / humain !
+    // Statistiques SLA SQL (`FUNC_TCK_sla`) : doit refléter les compteurs IA / outil / humain !
     const sla = await call('CHUB.OPS.TICKETS.SLA.LIRE');
     assert.equal(sla.status, 200);
     assert.equal(sla.body.severites.length, 4);
@@ -310,7 +311,7 @@ test('Middlewares N2 Jambe 2 en mode autonome pur (`SOCLE_MODE=jambe2-seule`, z�
   const urlEnv = process.env.SOCLE_PG_URL_ESSAIS;
   assert.ok(urlEnv, 'SOCLE_PG_URL_ESSAIS requis');
   const hostTag = `j2ops_${Date.now().toString(36)}`;
-  const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(hostTag);
+  const { program: schemaProgram, ...applications } = schemasExploitationDe(hostTag);
   const schemaFin = `Financement_${hostTag}`;
   const racine = new URL(urlEnv);
   racine.searchParams.delete('options');
@@ -385,7 +386,7 @@ test('Middlewares N2 Jambe 2 en mode autonome pur (`SOCLE_MODE=jambe2-seule`, z�
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
-      await c.query(`DROP SCHEMA IF EXISTS "${schemaOperations}" CASCADE`);
+      for (const s of Object.values(applications)) await c.query(`DROP SCHEMA IF EXISTS "${s}" CASCADE`);
       await c.query(`DROP SCHEMA IF EXISTS "${schemaProgram}" CASCADE`);
       await c.query(`DROP SCHEMA IF EXISTS "${schemaFin}" CASCADE`);
     } finally {

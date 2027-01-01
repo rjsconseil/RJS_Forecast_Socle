@@ -239,14 +239,14 @@ RETURNS TABLE (
       count(*) FILTER (WHERE status = 'clos')::integer AS clos,
       count(*) FILTER (WHERE "kbArticleId" IS NOT NULL)::integer AS cap_kb,
       coalesce(round(avg(EXTRACT(EPOCH FROM ("resolvedAt" - "openedAt")) / 60.0) FILTER (WHERE "resolvedAt" IS NOT NULL AND "openedAt" IS NOT NULL))::integer, 0) AS mttr_min
-    FROM "Operations"."EP_TCK_tickets"
+    FROM "Ticketing"."TCK_tickets"
     WHERE user_id = profil
   ),
   kb AS (
     SELECT
       count(*)::integer AS total,
       count(*) FILTER (WHERE status = 'publie')::integer AS publies
-    FROM "PRG_kb_articles"
+    FROM "Knowledge"."KB_articles"
     WHERE user_id = profil
   ),
   mco_t AS (

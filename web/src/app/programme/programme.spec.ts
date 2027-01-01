@@ -14,11 +14,9 @@ import type { ProgramCockpitData } from './tampon/programme.types';
 import { ProgrammeCockpitPage } from './vues/programme-cockpit.page';
 import { ProgrammeExploitationPage } from './vues/programme-exploitation.page';
 import { ProgrammeGouvernancePage } from './vues/programme-gouvernance.page';
-import { ProgrammeKbPage } from './vues/programme-kb.page';
 import { ProgrammePortailPage } from './vues/programme-portail.page';
 import { ProgrammeProjetDetailPage } from './vues/programme-projet-detail.page';
 import { ProgrammeProjetsPage } from './vues/programme-projets.page';
-import { ProgrammeTicketsPage } from './vues/programme-tickets.page';
 
 const COCKPIT_MOCK: ProgramCockpitData = {
   initialise: true,
@@ -258,7 +256,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
     expect(ecran.tous('.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
     expect(ecran.tous('.suite-engines li')).toHaveLength(1);
-    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/tickets');
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/ticketing');
     await ecran.appuyer('libelle.programme.synchroniser-corpus');
     expect(acces.synchroniserCorpus).toHaveBeenCalled();
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -273,7 +271,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
       await ecran.remplir('qc-title', `Rapide ${lettre}`);
       await ecran.enregistrer();
       expect(ecran.tiroir).toBeNull();
-      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/programme\//);
+      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/(?:programme\/|ticketing|connaissance)/);
     }
     for (const creation of [acces.creerProjet, acces.creerTacheProjet, acces.creerRisque, acces.creerTicket, acces.creerKb, acces.creerTacheMco]) {
       expect(creation).toHaveBeenCalledTimes(1);
@@ -321,7 +319,7 @@ describe('Pilotage Programme · la famille Pilotage', () => {
   it('le cockpit mène à l’outil de chaque chiffre, montre le chemin critique et crée un programme', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCockpitPage);
     expect(ecran.tous('.suite-kpi-card')).toHaveLength(6);
-    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/programme/tickets');
+    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/ticketing');
     expect(ecran.texte).toContain('PRG-00');
     expect(ecran.texte).toContain('Janvier 2027');
     expect(ecran.texte).toContain('Aucun capital de départ');
@@ -476,13 +474,39 @@ describe('Pilotage Programme · la famille Pilotage', () => {
     for (const creation of [acces.creerRisque, acces.creerDecision, acces.creerChantier, acces.creerLacune]) expect(creation).toHaveBeenCalledTimes(1);
   });
 
-  it('le portail range les outils par famille, ouvre leur fiche et en enregistre un', async () => {
+  it('la gouvernance ouvre aussi un projet et une évolution, et chaque registre se filtre', async () => {
+    const { ecran } = await ouvrir(ProgrammeGouvernancePage);
+    await ecran.onglet(1);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('prj-title', 'Essai');
+    expect(ecran.tiroir).not.toBeNull();
+    await ecran.fermer();
+    await ecran.onglet(4);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('gap-title', 'Essai');
+    await ecran.fermer();
+    await ecran.chercher('introuvable');
+    for (const onglet of [0, 1, 2, 3, 4, 5]) {
+      await ecran.onglet(onglet);
+      expect(ecran.tous('tbody .suite-code, .suite-card .suite-code, .suite-row .suite-code')).toHaveLength(0);
+    }
+  });
+
+  it('le portail range la fratrie et les outils par famille, ouvre leur fiche généalogique et en enregistre un', async () => {
     const { acces, ecran } = await ouvrir(ProgrammePortailPage);
+    expect(ecran.texte).toContain('GEN_2_frere_aine_programme');
+    expect(ecran.texte).toContain('GEN_2_soeur_ticketing');
+    expect(ecran.texte).toContain('GEN_2_soeur_connaissance');
+    expect(ecran.texte).toContain('GEN_2_soeur_forge');
     expect(ecran.texte).toContain('OUT-MNT-01');
+    await ecran.appuyer('libelle.programme.portail.liens-bouton');
+    expect(ecran.tiroir?.textContent).toContain('GEN_1_mere_interface');
+    await ecran.fermer();
     await ecran.filtrer(0, 'maintenance');
     expect(ecran.tous('.suite-card')).toHaveLength(1);
     await ecran.appuyer('libelle.programme.portail.spec-bouton');
     expect(ecran.tiroir?.textContent).toContain('docs/a.pdf');
+    expect(ecran.tiroir?.textContent).toContain('GEN_3_enfant_installation');
     await ecran.fermer();
     await ecran.appuyer('libelle.programme.portail.synchroniser');
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -496,60 +520,6 @@ describe('Pilotage Programme · la famille Pilotage', () => {
 });
 
 describe('Pilotage Programme · la famille Opérations', () => {
-  it('un ticket s’ouvre, se commente, se range dans la base de connaissance et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeTicketsPage);
-    await ecran.ouvrir('tbody tr');
-    await ecran.remplir('tck-comment', 'Diagnostic confirmé');
-    await ecran.appuyer('libelle.programme.tickets.commenter');
-    expect(acces.commenterTicket).toHaveBeenCalled();
-    await ecran.appuyer('libelle.programme.tickets.capitaliser');
-    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
-    if (ecran.tiroir) await ecran.fermer();
-    await ecran.appuyer('libelle.programme.tickets.creer');
-    await ecran.remplir('new-tck-title', 'Incident disque');
-    await ecran.enregistrer();
-    expect(acces.creerTicket).toHaveBeenCalled();
-  });
-
-  it('un article se lit mis en forme, se corrige, s’archive et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    await ecran.ouvrir('.suite-row-click');
-    expect(ecran.tous('rjs-suite-markdown-view')).toHaveLength(1);
-    await ecran.appuyer('libelle.programme.kb.editer');
-    await ecran.remplir('kb-title', 'Runbook intégrité v2');
-    await ecran.enregistrer();
-    expect(acces.modifierKb).toHaveBeenCalledWith('kba_1', 1, expect.objectContaining({ title: 'Runbook intégrité v2' }));
-    if (!ecran.tiroir) await ecran.ouvrir('.suite-row-click');
-    await ecran.appuyer('libelle.programme.kb.archiver');
-    expect(acces.modifierKb).toHaveBeenLastCalledWith('kba_1', 1, { status: 'archive' });
-    if (ecran.tiroir) await ecran.fermer();
-
-    await ecran.appuyer('libelle.programme.kb.creer');
-    expect(ecran.un<HTMLInputElement>('#kb-title').value).toBe('');
-    await ecran.remplir('kb-title', 'Nouvelle procédure');
-    await ecran.remplir('kb-sum', 'Synthèse');
-    await ecran.remplir('kb-body', '## Étapes');
-    await ecran.enregistrer();
-    expect(acces.creerKb).toHaveBeenCalled();
-  });
-
-  it('la base de connaissance se cherche dans le texte des articles et s’exporte', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    const { createObjectURL, revokeObjectURL } = URL;
-    URL.createObjectURL = vi.fn().mockReturnValue('blob:kb');
-    URL.revokeObjectURL = vi.fn();
-    try {
-      await ecran.chercher('sauvegardes');
-      await ecran.appuyer('libelle.programme.kb.chercher-sql');
-      await ecran.appuyer('libelle.programme.kb.exporter');
-      expect(acces.rechercherKbSql).toHaveBeenCalled();
-      expect(acces.exporterKb).toHaveBeenCalled();
-      expect(URL.createObjectURL).toHaveBeenCalled();
-    } finally {
-      Object.assign(URL, { createObjectURL, revokeObjectURL });
-    }
-  });
-
   it('une tâche planifiée se note, se met en pause, et ne lance une vraie commande qu’après confirmation', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeExploitationPage);
     const commande = { commande: 'npm run base:verifier' };

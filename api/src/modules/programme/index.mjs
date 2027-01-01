@@ -39,6 +39,8 @@ const LOTS_PROGRAMME = [
   'prgBudgets',
   'prgAttention',
   'epTckSla',
+  'tasks',
+  'projects',
 ];
 const LOTS_APRES = { lotsApres: LOTS_PROGRAMME };
 const LOTS_ENVELOPPE = { lotsApres: [...LOTS_PROGRAMME, ...LECTURES_FINANCEMENT] };

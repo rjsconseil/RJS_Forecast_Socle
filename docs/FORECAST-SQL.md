@@ -173,7 +173,9 @@ La base live PostgreSQL 17 `rjs_forecast` héberge **`5` schémas actifs** clois
 | --- | --- | :-: | :-: | :-: | :-: | --- |
 | **`public`** | Jambe 1 · Plateforme Forecast (`:3410`) | `128` | `10` | `268` | `122` | `M_*`, `SY_`, `MQ_`, `MB_`, `MP_`, `PT_`, `CL_`, `FN_`, `FB_`, `REG_`, `AA_MP_` |
 | **`Program`** | Jambe 2 · Moteur 2 Programme & Pilotage (`:3420`) | `98` | `10` | `102` | `52` | `M_*`, `PRG_`, `EP_res_*`, `MP_`, `AA_MP_`, `REG_`, `SY_` |
-| **`Operations`** | Jambe 2 · Suite Exploitation (`:3420`) | `37` | `0` | `0` | `0` | `EP_<TRIG>_*` (`EP_OUT_`, `EP_FID_`, `EP_IAM_`, `EP_MCO_`, `EP_SUP_`, `EP_TCK_`, …) |
+| **`Operations`** | Jambe 2 · Suite Exploitation (`:3420`) | `35` | `0` | `0` | `0` | `EP_<TRIG>_*` (`EP_OUT_`, `EP_FID_`, `EP_IAM_`, `EP_MCO_`, `EP_SUP_`, …) |
+| **`Ticketing`** | Jambe 2 · Ticketing, sœur de Programme (`:3420`) | `2` | `0` | `0` | `0` | `TCK_*` (ses calculs `FUNC_TCK_*`, `PROC_TCK_*` sont dans `Program`) |
+| **`Knowledge`** | Jambe 2 · Connaissance, sœur de Programme (`:3420`) | `3` | `0` | `0` | `0` | `KB_*` (ses recherches `FUNC_KB_*` sont dans `Program`) |
 | **`Financement`** | Moteur Autonome `F_` hors-jambe (`:3440`, Option 3A, détaché J2, `0` dép. externe) | `31` | `8` | `32` | `13` | `F_*`, `F_EXT_*`, `F_FUNC_*`, `F_PROC_*`, `F_res_*` |
 | **`2IAM`** | Moteur Autonome `2M_` hors-jambe (`:3430`, SSOT unique, `0` dép. externe) | `31` | `14` | `27` | `12` | `2M_*`, `2M_EXT_*`, `2M_FUNC_*`, `2M_PROC_*`, `2M_res_*` |
 

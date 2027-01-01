@@ -82,8 +82,6 @@ export class ProgrammeCadrePage implements OnInit {
       'programme-gouvernance': { value: cockpit.risquesMatrice?.risquesCritiques || null, tone: 'danger' },
       'programme-portail': { value: exploitation.outilsTotal || null, tone: 'accent' },
       'programme-exploitation': { value: exploitation.mcoTachesActives || null, tone: exploitation.mcoTachesEnRetard > 0 ? 'warn' : 'neutral' },
-      'programme-tickets': { value: exploitation.ticketsOuverts || null, tone: exploitation.ticketsP1Ouverts > 0 ? 'danger' : 'warn' },
-      'programme-kb': { value: exploitation.kbPublies || null, tone: 'ok' },
     };
   });
 
@@ -115,7 +113,7 @@ export class ProgrammeCadrePage implements OnInit {
     const tickets = cockpit.statsExploitation.ticketsP1Ouverts;
     if (tickets > 0) {
       return {
-        tool: 'programme-tickets', action, title: texteDuSite('libelle.programme.alerte.p1-titre'),
+        tool: 'ticketing-file', action, title: texteDuSite('libelle.programme.alerte.p1-titre'),
         text: texteDuSite('libelle.programme.alerte.p1-texte', { nombre: tickets }),
       };
     }
@@ -167,7 +165,7 @@ export class ProgrammeCadrePage implements OnInit {
         state: (risques?.risquesCritiques ?? 0) > 0 ? 'watch' : 'ok',
       },
       {
-        tool: 'programme-tickets', label: texteDuSite('libelle.programme.pont.tickets'), value: exploitation.ticketsOuverts,
+        tool: 'ticketing-file', label: texteDuSite('libelle.programme.pont.tickets'), value: exploitation.ticketsOuverts,
         hint: texteDuSite('libelle.programme.kpi.p1-hint', { nombre: exploitation.ticketsP1Ouverts }),
         state: exploitation.ticketsP1Ouverts > 0 ? 'watch' : 'ok',
       },

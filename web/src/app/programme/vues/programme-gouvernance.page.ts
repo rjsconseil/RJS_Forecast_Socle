@@ -780,7 +780,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     if (res) {
       this.store.notifier({
         text: texteDuSite('libelle.programme.risques.escalade-ok', { code: res.ticket.code }),
-        link: suiteAddress('programme-tickets'),
+        link: suiteAddress('ticketing-file'),
         linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
       });
     }

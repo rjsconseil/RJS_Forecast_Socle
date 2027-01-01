@@ -157,6 +157,10 @@ export type ChubDemande =
   | 'CHUB.OPS.KB.SUGGERER'
   | 'CHUB.OPS.KB.RECHERCHER'
   | 'CHUB.OPS.KB.EXPORTER'
+  | 'CHUB.OPS.KB.ESPACES.LISTER'
+  | 'CHUB.OPS.KB.ESPACES.CREER'
+  | 'CHUB.OPS.KB.ESPACES.DETAIL.LIRE'
+  | 'CHUB.OPS.KB.ESPACES.MODIFIER'
   | 'CHUB.OPS.KB.LISTER'
   | 'CHUB.OPS.KB.CREER'
   | 'CHUB.OPS.KB.DETAIL.LIRE'
@@ -570,7 +574,34 @@ export type ChubDemande =
   | 'CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE'
   | 'CHUB.DEV.CHUB.PARAMETRES.LIRE'
   | 'CHUB.DEV.CHUB.PARAMETRES.SIMULER'
-  | 'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER';
+  | 'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER'
+  | 'CHUB.TCK.SLA.LIRE'
+  | 'CHUB.TCK.UNIFIES.LIRE'
+  | 'CHUB.TCK.SYNCHRONISER_INCIDENTS'
+  | 'CHUB.TCK.KB.SUGGERER'
+  | 'CHUB.TCK.EVENEMENTS.EMETTRE'
+  | 'CHUB.TCK.TICKETS.LISTER'
+  | 'CHUB.TCK.TICKETS.CREER'
+  | 'CHUB.TCK.TICKETS.DETAIL.LIRE'
+  | 'CHUB.TCK.TICKETS.MODIFIER'
+  | 'CHUB.TCK.TICKETS.TRANSITIONNER'
+  | 'CHUB.TCK.TICKETS.COMMENTER'
+  | 'CHUB.TCK.TICKETS.CAPITALISER_KB'
+  | 'CHUB.TCK.TICKETS.LIER_INCIDENT'
+  | 'CHUB.TCK.TICKETS.PLANIFIER_TACHE'
+  | 'CHUB.CON.ESPACES.LISTER'
+  | 'CHUB.CON.ESPACES.CREER'
+  | 'CHUB.CON.ESPACES.DETAIL.LIRE'
+  | 'CHUB.CON.ESPACES.MODIFIER'
+  | 'CHUB.CON.ARTICLES.RECHERCHER'
+  | 'CHUB.CON.ARTICLES.EXPORTER'
+  | 'CHUB.CON.ARTICLES.LISTER'
+  | 'CHUB.CON.ARTICLES.CREER'
+  | 'CHUB.CON.ARTICLES.DETAIL.LIRE'
+  | 'CHUB.CON.ARTICLES.MODIFIER'
+  | 'CHUB.CON.ARTICLES.REVISIONS.LISTER'
+  | 'CHUB.CON.ARTICLES.DIFF.LIRE'
+  | 'CHUB.CON.ARTICLES.RESTAURER';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -746,6 +777,10 @@ const ECARTS: Readonly<Record<ChubDemande, Ecart>> = {
   'CHUB.OPS.KB.SUGGERER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/suggerer"},
   'CHUB.OPS.KB.RECHERCHER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/rechercher"},
   'CHUB.OPS.KB.EXPORTER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb-export"},
+  'CHUB.OPS.KB.ESPACES.LISTER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/espaces"},
+  'CHUB.OPS.KB.ESPACES.CREER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/espaces"},
+  'CHUB.OPS.KB.ESPACES.DETAIL.LIRE': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/espaces/:id","paramsChemin":["id"]},
+  'CHUB.OPS.KB.ESPACES.MODIFIER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ops/savoir/espaces/:id","paramsChemin":["id"]},
   'CHUB.OPS.KB.LISTER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb"},
   'CHUB.OPS.KB.CREER': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ops/savoir/kb"},
   'CHUB.OPS.KB.DETAIL.LIRE': {"domaine":"ops-savoir","acteur":"ops-savoir","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ops/savoir/kb/:id","paramsChemin":["id"]},
@@ -1160,6 +1195,33 @@ const ECARTS: Readonly<Record<ChubDemande, Ecart>> = {
   'CHUB.DEV.CHUB.PARAMETRES.LIRE': {"domaine":"forge","acteur":"forge","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/forge/chub/parametres"},
   'CHUB.DEV.CHUB.PARAMETRES.SIMULER': {"domaine":"forge","acteur":"forge","effet":"apercu","exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/simuler"},
   'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER': {"domaine":"forge","acteur":"forge","effet":"mutation","exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/appliquer"},
+  'CHUB.TCK.SLA.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/sla"},
+  'CHUB.TCK.UNIFIES.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/unifies"},
+  'CHUB.TCK.SYNCHRONISER_INCIDENTS': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/synchroniser-incidents"},
+  'CHUB.TCK.KB.SUGGERER': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/suggestions-kb"},
+  'CHUB.TCK.EVENEMENTS.EMETTRE': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/events"},
+  'CHUB.TCK.TICKETS.LISTER': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/tickets"},
+  'CHUB.TCK.TICKETS.CREER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets"},
+  'CHUB.TCK.TICKETS.DETAIL.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/tickets/:id","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.MODIFIER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ticketing/tickets/:id","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.TRANSITIONNER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/statut","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.COMMENTER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/commentaires","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.CAPITALISER_KB': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/capitaliser-kb","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.LIER_INCIDENT': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/lier-incident","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.PLANIFIER_TACHE': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/tache","paramsChemin":["id"]},
+  'CHUB.CON.ESPACES.LISTER': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/espaces"},
+  'CHUB.CON.ESPACES.CREER': {"domaine":"connaissance","acteur":"connaissance","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/connaissance/espaces"},
+  'CHUB.CON.ESPACES.DETAIL.LIRE': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/espaces/:id","paramsChemin":["id"]},
+  'CHUB.CON.ESPACES.MODIFIER': {"domaine":"connaissance","acteur":"connaissance","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/connaissance/espaces/:id","paramsChemin":["id"]},
+  'CHUB.CON.ARTICLES.RECHERCHER': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/recherche"},
+  'CHUB.CON.ARTICLES.EXPORTER': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/export"},
+  'CHUB.CON.ARTICLES.LISTER': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/articles"},
+  'CHUB.CON.ARTICLES.CREER': {"domaine":"connaissance","acteur":"connaissance","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/connaissance/articles"},
+  'CHUB.CON.ARTICLES.DETAIL.LIRE': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/articles/:id","paramsChemin":["id"]},
+  'CHUB.CON.ARTICLES.MODIFIER': {"domaine":"connaissance","acteur":"connaissance","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/connaissance/articles/:id","paramsChemin":["id"]},
+  'CHUB.CON.ARTICLES.REVISIONS.LISTER': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/articles/:id/revisions","paramsChemin":["id"]},
+  'CHUB.CON.ARTICLES.DIFF.LIRE': {"domaine":"connaissance","acteur":"connaissance","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/connaissance/articles/:id/diff","paramsChemin":["id"]},
+  'CHUB.CON.ARTICLES.RESTAURER': {"domaine":"connaissance","acteur":"connaissance","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/connaissance/articles/:id/restaurer","paramsChemin":["id"]},
 };
 
 export const CHUB_CONTRATS = Object.freeze(Object.fromEntries(
