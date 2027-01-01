@@ -11,6 +11,14 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
 - **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
 - **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
+## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
+
+- **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
+- **Refus avant d'écrire** si autre chose a changé (structure ou catalogues) : il faut alors la mise à jour complète. `--sans-bascule` fait l'essai à blanc.
+- **Un échec rend la base d'avant.** Les schémas remplacés sont gardés jusqu'à la mise à jour suivante.
+- Aucun changement des tables.
+
 ## Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027
 
 - **Articles lus à la demande** : ouvrir un profil ou clôturer un cycle ne charge plus les articles de la base de connaissance ni leurs anciennes versions. Avec 3 000 articles, ouvrir un profil passe de 358 à 117 ms, et clôturer un cycle de 457 à 259 ms : autant que sans article.
