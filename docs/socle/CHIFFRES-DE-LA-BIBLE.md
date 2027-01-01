@@ -52,7 +52,7 @@ Fichier généré par `npm run bible:chiffres -- --maj` : ne pas le modifier à 
 | Lectures nommées (M_readings) | 76 | base neuve |
 | dont lectures sans procédure | 0 | base neuve |
 | Formules (M_formulas) | 203 | base neuve |
-| Réglages (M_settings) | 937 | base neuve |
+| Réglages (M_settings) | 935 | base neuve |
 | Lignes de listes (M_lists) | 135 | base neuve |
 | États (M_states) | 190 | base neuve |
 | Transitions (M_transitions) | 82 | base neuve |

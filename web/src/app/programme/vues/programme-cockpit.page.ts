@@ -61,7 +61,7 @@ import { ProgrammeStore } from '../tampon/programme.store';
                         {{ 'libelle.programme.vague.compte' | texte: { termines: vague.projetsTermines, total: vague.projetsTotal, livrables: vague.livrablesTotal } }}
                       </div>
                     </div>
-                    <rjs-suite-state [of]="etats.projet" [value]="vague.status" [label]="vague.avancementPct | pct" />
+                    <rjs-suite-state [of]="etats.vague" [value]="vague.status" [label]="vague.avancementPct | pct" />
                   </div>
                   <div class="suite-progress" aria-hidden="true">
                     <span [style.width.%]="vague.avancementPct"></span>
@@ -182,7 +182,7 @@ export class ProgrammeCockpitPage {
   protected readonly projetsPrioritaires = computed(() => {
     const all = this.store.cockpit()?.cheminCritique ?? this.store.cheminCritique();
     return [...all]
-      .filter((c) => c.status !== 'termine')
+      .filter((c) => c.status !== 'done')
       .sort((a, b) => {
         const score = (s: string) => (s === 'critique' ? 0 : s === 'vigilance' ? 1 : 2);
         return score(a.santeProjet) - score(b.santeProjet);

@@ -92,8 +92,15 @@ export function releverChamps(valeur, vers = new Map(), prefixe = '') {
   return vers;
 }
 
+/**
+ * Passages automatiques de PostgreSQL : il les lance quand il veut, donc la date y est ou non selon le moment de la photo.
+ * Leurs deux formes sont notées d'office, sinon le contrat change sans que le code ait bougé.
+ */
+const AU_GRE_DE_POSTGRESQL = /(^|\.)lastAuto(vacuum|analyze)$/;
+const typesDuChamp = (chemin, types) => (AU_GRE_DE_POSTGRESQL.test(chemin) ? new Set([...types, 'horodatage', 'vide']) : types);
+
 const enObjet = (champs) => Object.fromEntries(
-  [...champs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([chemin, types]) => [chemin, [...types].sort().join(' | ')]),
+  [...champs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([chemin, types]) => [chemin, [...typesDuChamp(chemin, types)].sort().join(' | ')]),
 );
 
 /** Clés lues par le langage (JSON, promesses), la portée des modules (`registry`) ou les pannes d'essai, pas par un service. */

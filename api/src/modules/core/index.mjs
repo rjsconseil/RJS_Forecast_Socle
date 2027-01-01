@@ -233,6 +233,17 @@ export default {
       },
       buildProject,
       buildTask,
+      /** Modifie une tâche dans la transaction d'un niveau supérieur, avec les mêmes gardes et suites que `updateTask`. */
+      patchTask(tx, id, input = {}) {
+        const t = om.owned(tx.draft, 'task', id, tx.userId);
+        const before = structuredClone(t);
+        const fields = taskFields({ ...t, ...pick(input, TASK_FIELDS) }, t.status);
+        if ('projectId' in input) fields.projectId = input.projectId || null;
+        for (const guard of registry.m_guards('task', 'update')) guard(tx, fields, t, socle);
+        const updated = om.update(tx, t, fields);
+        for (const hook of registry.m_hooks('task', 'update')) hook(tx, updated, before, socle);
+        return updated;
+      },
       setProjectEnvelope,
       setTaskFinancials,
       contextOf,

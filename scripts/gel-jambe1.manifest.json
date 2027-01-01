@@ -1,7 +1,7 @@
 {
   "schema": "rjs-gel-jambe1-v1",
   "objet": "Scellement SHA-256 de la Plateforme Forecast (Jambe 1 + 3 apps de démonstration + socle partagé + enregistrement commun). Le moteur de Financement (f_moteur/) et la Jambe 2 (Plateforme d’exploitation) restent explicitement ouverts.",
-  "scelleLe": "2027-01-01T20:26:18.609Z",
+  "scelleLe": "2027-01-01T21:00:49.940Z",
   "zonesOuvertes": [
     "f_moteur/** (Moteur de Financement unique partagé)",
     "base-de-donnees/installation/financement.mjs",
@@ -53,9 +53,9 @@
     "api/src/modules/budget/structure.mjs": "e4dab6201af07814fb67bf840e7a1ddea4e6acea47a255814fa04b2ac2922f47",
     "api/src/modules/budget/views.mjs": "20f96e254fc1d6c02782de141d5c5299800e2c464ab8ddfb706c1fc1c9e196b7",
     "api/src/modules/calendar/index.mjs": "d1512d7d69677c2b5a3214824bc22f17ffef8a09aefd09bb48ab76b8ada2edda",
-    "api/src/modules/core/api.mjs": "462453cf62526eea421ccae08c08ddbc4f3ef6498c837463632779d57b60bdfd",
+    "api/src/modules/core/api.mjs": "76ad996580c461f107da7d31314ca580f44b753aa75001e4f5861f6e27f3f2e2",
     "api/src/modules/core/calendar-default.mjs": "e1b37b2f24b5db8ee4f81d3e3a34749637ac79ae6528a22afc01ab8d0216890a",
-    "api/src/modules/core/index.mjs": "2a121b3bd58d8e2b4936da633d918643895e23c1d3ea3b841fccfa4610c02b14",
+    "api/src/modules/core/index.mjs": "a5dafec30cfaeddad976f61e9a6972a00ac7099faa4e7ed919f6de5847f0aa32",
     "api/src/modules/core/lectures.mjs": "3c47e49df733b468b4d55182af7a6bf751482c61172ab036f022bd5803693174",
     "api/src/modules/core/rules.mjs": "09e76cb870875a281fcc3955bc30d662d5361e170958de5b19f717f097d2249a",
     "api/src/modules/cycle/api.mjs": "77503ed70c6c1c7a17da0b459cfc7ce43fc5873b7d822a52ce94aaab08e40f96",

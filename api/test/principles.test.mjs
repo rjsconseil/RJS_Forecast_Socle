@@ -8,11 +8,13 @@ import { APPLICATIONS } from './helpers/applications.mjs';
 import { FICHES } from '../../m_moteur/shared/m_registrations.mjs';
 import { needsTypeScript, sourceDependencies } from './helpers/source-dependencies.mjs';
 import { makeSocle, camille, key, sqlEssai, vue } from './helpers.mjs';
-import { SOCLE_MODULES } from '../src/modules/index.mjs';
+import { MOTEURS_SECONDAIRES_MODULES, SOCLE_MODULES } from '../src/modules/index.mjs';
 import { PRINCIPLES } from '../../m_moteur/api/m_principles.mjs';
 
 const fails = (code) => (error) => error.code === code;
 const byId = Object.fromEntries(SOCLE_MODULES.map((m) => [m.id, m]));
+/** Les modules de la jambe 2, dont certains sont rangés dans le dossier d'une famille (`exploitation/ops-gouvernance/`). */
+const byIdJambe2 = Object.fromEntries(MOTEURS_SECONDAIRES_MODULES.exploitation.map((m) => [m.id, m]));
 const sourcesOf = async (id) => {
   if (byId[id]?.moteur) return [];
   const fiche = FICHES.find((f) => f.id === id);
@@ -143,6 +145,7 @@ test('P2 · Écriture unique : un objet apparu ou disparu sans om.create est ref
 // Résoudre les chemins avant de vérifier les façades, y compris dans les sous-dossiers.
 function importErrors(file, source) {
   const owner = file.startsWith('modules/') ? file.split('/')[1] : null;
+  const declared = byId[owner] ?? byIdJambe2[file.split('/')[2]];
   const { imports } = sourceDependencies(source, file);
   const errors = [];
   for (const { spec, line } of imports) {
@@ -152,7 +155,7 @@ function importErrors(file, source) {
     if (!path.startsWith('modules/')) continue;
     const target = path.split('/')[1];
     if (owner === target) continue;
-    if (!owner || !byId[owner]?.dependsOn?.includes(target) || path !== `modules/${target}/api.mjs`) {
+    if (!owner || !declared?.dependsOn?.includes(target) || path !== `modules/${target}/api.mjs`) {
       errors.push(`${file}:${line} → ${spec}`);
     }
   }
@@ -172,6 +175,10 @@ test('P1/P3 · le socle ignore ses modules, un module ne dépend que des façade
 test('P1/P3 · imports indirects, chemins normalisés et réexports', needsTypeScript, () => {
   const file = 'modules/mon-projet-de-vie/lectures/fiche.mjs';
   assert.deepEqual(importErrors(file, 'export * from "../../budget/api.mjs";'), []);
+  const range = 'modules/exploitation/ops-gouvernance/index.mjs';
+  assert.deepEqual(importErrors(range, 'import { PRIORITIES } from "../../core/api.mjs";'), []);
+  assert.equal(importErrors(range, 'import "../../core/index.mjs";').length, 1, 'La façade, pas l’intérieur du module');
+  assert.equal(importErrors(range, 'import "../../patrimoine/api.mjs";').length, 1, 'Une dépendance non déclarée');
   assert.deepEqual(importErrors(file, 'import "./outils.mjs"; // import "../../budget/index.mjs"'), []);
   for (const text of [
     'import "../../budget/index.mjs";',

@@ -24,12 +24,12 @@ describe('Zone Tampon CHUB de Pilotage Programme V2 (ProgrammeAcces + ProgrammeS
     await acces.listerProjets('prg_1');
     await acces.cheminCritique('prg_1');
     await acces.detailProjet('pjt_1');
-    await acces.creerProjet({ programId: 'prg_1', streamId: 'str_1', code: 'PRJ-1', title: 'P', priority: 'P1' });
-    await acces.modifierProjet('pjt_1', 1, { status: 'termine' });
+    await acces.creerProjet({ programId: 'prg_1', streamId: 'str_1', code: 'PRJ-1', title: 'P', priority: 'medium' });
+    await acces.modifierProjet('pjt_1', 1, { priority: 'high' });
     await acces.listerTachesProjet({ programId: 'prg_1', projectId: 'pjt_1' });
     await acces.creerTacheProjet({ projectId: 'pjt_1', title: 'Jalon 1', isMilestone: true, weight: 2 });
     await acces.modifierTacheProjet('ptk_1', 1, { title: 'Jalon 1 maj' });
-    await acces.transitionnerTacheProjet('ptk_1', 1, 'termine', 'Fait');
+    await acces.transitionnerTacheProjet('ptk_1', 1, 'done', 'Fait');
     await acces.supprimerTacheProjet('ptk_1', 1);
     await acces.listerRisques({ programId: 'prg_1' });
     await acces.matriceRisques('prg_1');
@@ -156,11 +156,11 @@ describe('Zone Tampon CHUB de Pilotage Programme V2 (ProgrammeAcces + ProgrammeS
     expect(await store.synchroniserCorpus()).toEqual({ verifies: 2 });
     expect(await store.creerProgramme({ code: 'P2', title: 'Programme 2' })).toBe(true);
     expect(await store.creerChantier({ programId: 'prg_1', code: 'V6', title: 'V6', nature: 'infra' })).toBe(true);
-    expect(await store.creerProjet({ programId: 'prg_1', streamId: 'str_5', code: 'PRJ-5', title: 'P5', priority: 'P1' })).not.toBeNull();
+    expect(await store.creerProjet({ programId: 'prg_1', streamId: 'str_5', code: 'PRJ-5', title: 'P5', priority: 'medium' })).not.toBeNull();
     expect(await store.lireDetailProjet('pjt_1')).not.toBeNull();
     expect(await store.creerTacheProjet({ projectId: 'pjt_1', title: 'T1' })).not.toBeNull();
     expect(await store.modifierTacheProjet('ptk_1', 1, { title: 'T1b' })).toBe(true);
-    expect(await store.transitionnerTacheProjet('ptk_1', 1, 'en_cours')).toBe(true);
+    expect(await store.transitionnerTacheProjet('ptk_1', 1, 'doing')).toBe(true);
     expect(await store.supprimerTacheProjet('ptk_1', 1)).toBe(true);
     expect(await store.creerRisque({ programId: 'prg_1', title: 'R1', category: 'technique', probability: 3, impact: 3 })).not.toBeNull();
     expect(await store.modifierRisque('rsk_1', 1, { status: 'attenue' })).toBe(true);
@@ -176,7 +176,7 @@ describe('Zone Tampon CHUB de Pilotage Programme V2 (ProgrammeAcces + ProgrammeS
     expect(await store.resoudreLacune('gap_1', 1)).toBe(true);
     expect(await store.creerDecision({ programId: 'prg_1', code: 'V7', title: 'D', proposal: 'P' })).toBe(true);
     expect(await store.arbitrerDecision('dec_1', 1, 'valide', 'OK')).toBe(true);
-    expect(await store.modifierProjet('pjt_1', 1, { status: 'termine' })).toBe(true);
+    expect(await store.modifierProjet('pjt_1', 1, { priority: 'high' })).toBe(true);
     expect(await store.lireDetailTicket('tck_1')).not.toBeNull();
     expect(await store.creerTicket({ ticketType: 'incident', severity: 'P2', component: 'db', title: 'T' })).not.toBeNull();
     expect(await store.transitionnerTicket('tck_1', 1, 'resolu')).toBe(true);
