@@ -265,12 +265,14 @@ test('F6b · m_http renvoie 499 CLIENT_CLOSED sur déconnexion client sans 5xx e
   // Capturer console.error / console.log avec SOCLE_LOG=1 pour vérifier zéro ERROR sur client abort
   const prevLog = process.env.SOCLE_LOG;
   const prevJson = process.env.SOCLE_LOG_JSON;
+  const prevLevel = process.env.SOCLE_LOG_LEVEL;
   const origErr = console.error;
   const origLog = console.log;
   const errorsLogged = [];
   const infosLogged = [];
   process.env.SOCLE_LOG = '1';
   process.env.SOCLE_LOG_JSON = '1';
+  process.env.SOCLE_LOG_LEVEL = 'info';
   console.error = (...args) => errorsLogged.push(args.join(' '));
   console.log = (...args) => infosLogged.push(args.join(' '));
   t.after(() => {
@@ -278,6 +280,7 @@ test('F6b · m_http renvoie 499 CLIENT_CLOSED sur déconnexion client sans 5xx e
     console.log = origLog;
     if (prevLog === undefined) delete process.env.SOCLE_LOG; else process.env.SOCLE_LOG = prevLog;
     if (prevJson === undefined) delete process.env.SOCLE_LOG_JSON; else process.env.SOCLE_LOG_JSON = prevJson;
+    if (prevLevel === undefined) delete process.env.SOCLE_LOG_LEVEL; else process.env.SOCLE_LOG_LEVEL = prevLevel;
   });
 
   // 1. Déconnexion TCP brutale en plein envoi du corps POST /api/chub/demande
