@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, type Params } from '@angular/router';
 import { TextePipe } from '../../core/textes';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
 import { PAGE_TOOLBAR_SLOT, type PageToolbarSlot } from '../../shared/page-toolbar.component';
@@ -93,7 +93,7 @@ import { SuiteStylesHost } from './suite-styles';
       <div class="astra-titlebar-head">
         <div class="astra-titlebar-title">
           @if (up(); as parent) {
-            <a class="suite-up" [routerLink]="parent.link">
+            <a class="suite-up" [routerLink]="parent.link" [queryParams]="carry()">
               <span data-astra-icon="precedent" aria-hidden="true"></span>{{ parent.label }}
             </a>
           }
@@ -175,7 +175,7 @@ import { SuiteStylesHost } from './suite-styles';
 
       <nav class="astra-tabs" [attr.aria-label]="'libelle.suite.cadre.outils-de-la-famille' | texte: { famille: family() }">
         @if (prevTab(); as prev) {
-          <a class="astra-tab-step" [routerLink]="prev.link" [attr.aria-label]="prev.label" [attr.title]="prev.label">
+          <a class="astra-tab-step" [routerLink]="prev.link" [queryParams]="carry()" [attr.aria-label]="prev.label" [attr.title]="prev.label">
             <span data-astra-icon="precedent" aria-hidden="true"></span>
           </a>
         }
@@ -185,6 +185,7 @@ import { SuiteStylesHost } from './suite-styles';
             class="suite-nav-link"
             [class.is-current]="item.active"
             [routerLink]="item.link"
+            [queryParams]="carry()"
             [attr.aria-current]="item.active ? 'page' : null"
             [attr.title]="item.help || null"
           >
@@ -199,7 +200,7 @@ import { SuiteStylesHost } from './suite-styles';
         }
 
         @if (nextTab(); as next) {
-          <a class="astra-tab-step" [routerLink]="next.link" [attr.aria-label]="next.label" [attr.title]="next.label">
+          <a class="astra-tab-step" [routerLink]="next.link" [queryParams]="carry()" [attr.aria-label]="next.label" [attr.title]="next.label">
             <span data-astra-icon="suivant" aria-hidden="true"></span>
           </a>
         }
@@ -295,6 +296,7 @@ import { SuiteStylesHost } from './suite-styles';
                 <a
                   class="astra-bridge"
                   [routerLink]="b.link"
+                  [queryParams]="carry()"
                   [attr.data-to]="b.teinte"
                   [attr.data-state]="b.state ?? 'ok'"
                 >
@@ -400,6 +402,8 @@ export class SuiteShellComponent {
   readonly prevTab = input<{ readonly label: string; readonly link: string } | null>(null);
   readonly nextTab = input<{ readonly label: string; readonly link: string } | null>(null);
   readonly tabsNote = input('');
+  /** La lecture en cours que les liens de l'outil ouvert emportent (sa période). */
+  readonly carry = input<Params | null>(null);
   /** La boîte à outils et les messages. */
   readonly createItems = input<readonly SuiteCreateItem[]>([]);
   readonly bridges = input<readonly SuiteBridgeItem[]>([]);

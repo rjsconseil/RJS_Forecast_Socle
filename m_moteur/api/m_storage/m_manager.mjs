@@ -16,6 +16,7 @@ import { SgbdEngine } from './m_sgbd.mjs';
 import { JOURNAL_WINDOW, SYSTEM_PARTITION } from './m_table_names.mjs';
 import { planRelecture } from '../m_readings/m_reread.mjs';
 import { applyChanges, composeView, computeChanges, executerPasses } from './m_changes.mjs';
+import { withOnDemand } from './m_on_demand.mjs';
 import { baseOf, changedObjects, deepFreeze, draftOf, filterCollection, readableDraft, touchedIn } from './m_draft.mjs';
 
 export { baseOf, deepFreeze, draftOf, filterCollection, readableDraft, touchedIn };
@@ -80,7 +81,9 @@ export class DataManager {
   constructor({ url, schema = null, registry, cacheSize } = {}) {
     this.catalog = buildCatalog(registry);
     this.collections = this.catalog.collections;
-    this.engine = new SgbdEngine({ url, schema });
+    this.registry = registry;
+    this.onDemand = new Set(registry?.onDemandCollections?.() ?? []);
+    this.engine = new SgbdEngine({ url, schema, onDemand: [...this.onDemand] });
     this.cacheSize = Math.max(1, Number(cacheSize ?? (Number(process.env.SOCLE_PARTITION_CACHE) || DEFAULT_PARTITION_CACHE)));
     this.closed = false;
     this.parts = new Map();
@@ -463,6 +466,35 @@ export class DataManager {
     if (unique && rows.length > 1) throw new DomainError('UNIQUENESS_VIOLATION', 'Plusieurs objets correspondent à une clé unique.', { collection, field });
     return deepFreeze(rows);
   }
+
+  /**
+   * Objets d'une collection lue à la demande, tels que la base les a maintenant (voir `findOnDemand` du moteur).
+   * @param {string} collection
+   * @param {{ userId?: string, where?: Record<string, string>, fields?: string[] | null, limit?: number | null }} [options]
+   */
+  async fetchOnDemand(collection, options) {
+    if (!this.onDemand.has(collection)) fail('VALIDATION', `La collection « ${collection} » n’est pas lue à la demande.`, { collection });
+    return (await this.engine.findOnDemand(collection, options)).map(deepFreeze);
+  }
+
+  /** Tous les objets lus à la demande d'un user (`null` : tous les users), pour un relevé complet ou une remise à zéro. */
+  async #allOnDemand(userId) {
+    const rows = [];
+    for (const collection of this.onDemand) rows.push(...await this.fetchOnDemand(collection, userId ? { userId } : {}));
+    return rows;
+  }
+
+  #collectionOf = (object) => this.registry.kind(object.kind).collection;
+
+  /** La vue `state`, complétée par les collections lues à la demande (inspection et exports de l'administration). */
+  async completeView(state, userId) {
+    if (!this.onDemand.size) return state;
+    const view = withOnDemand(state, await this.#allOnDemand(userId), this.#collectionOf, 'complete');
+    const lots = screenData(state);
+    if (lots) attacherLots(view, lots.day, lots);
+    return view;
+  }
+
   async receipt(requestKey) { return (await this.engine.findObject('creationRequests', requestKey)) ?? null; }
 
   // ---------- écritures ----------
@@ -494,10 +526,14 @@ export class DataManager {
   }
 
   /**
+   * `load` : lit les objets à la demande dont l'écriture a besoin et rend `{ objects, … }` ; `fn(brouillon, rendu)` les
+   * trouve dans son brouillon. Relu à chaque tentative : si un autre écrivain passe entre cette lecture et
+   * l'enregistrement, la révision de la partition a changé, l'écriture est refusée puis refaite sur des objets frais.
    * @param {Function} fn
-   * @param {{partition?:string, beforeCommit?:Function, lotsApres?:string[] | null, lotsAvant?:string[] | null}} [options]
+   * @param {{partition?:string, beforeCommit?:Function, lotsApres?:string[] | null, lotsAvant?:string[] | null,
+   *   load?: null | (() => Promise<{objects?: any[], [key: string]: any}>)}} [options]
    */
-  mutate(fn, { partition, beforeCommit, lotsApres = null, lotsAvant = null } = {}) {
+  mutate(fn, { partition, beforeCommit, lotsApres = null, lotsAvant = null, load = null } = {}) {
     const all = partition === undefined;
     const key = all ? null : partition || SYSTEM_PARTITION;
     const contexteAppel = DATA_CONTEXT.getStore();
@@ -525,11 +561,15 @@ export class DataManager {
         }
         const jour = today();
         const revisionSysteme = this.parts.get(SYSTEM_PARTITION)?.revision ?? null;
+        const loaded = load ? await load() : undefined;
+        const depart = load ? withOnDemand(base, loaded?.objects ?? [], this.#collectionOf) : base;
+        if (load && screenData(base)) attacherLots(depart, jour, screenData(base));
+        const appliquer = load ? (draft) => fn(draft, loaded) : fn;
         let outcome;
         try {
           outcome = await this.engine.avecUniteSql(async (travail) => {
             const passe = await executerPasses({
-              key, base, fn, all, jour, parts: this.parts, keys: this.keys, stats: this.stats,
+              key, base: depart, fn: appliquer, all, jour, parts: this.parts, keys: this.keys, stats: this.stats,
               screenCount: this.engine.screenNames?.length ?? 0,
               apercuDe: (ch, j, n) => this.#apercuDe(ch, j, n, travail, revisionSysteme),
               lireBase: (j, n) => this.engine.lireLotsDansUnite(travail, key, j, n ?? this.engine.screenNames),
@@ -538,13 +578,13 @@ export class DataManager {
               return { unchanged: true, value: passe.result.value, refreshContext: Boolean(passe.result.refreshContext) };
             }
             if (beforeCommit) beforeCommit(passe.draft);
-            const changes = computeChanges(base, passe.draft, all, this);
+            const changes = computeChanges(depart, passe.draft, all, this);
             const { result } = passe;
             result?.audit?.(changedObjects(changes));
             if (!changes.length) return { unchanged: true, value: result?.value };
             if (!all) await this.#guardForeign(changes, key);
             const plan = all ? null : planRelecture({
-              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(base), engine: this.engine, base, reserves: this.reserves, cible,
+              changes, key, revision: this.parts.get(key)?.revision ?? null, jour, lots: screenData(depart), engine: this.engine, base: depart, reserves: this.reserves, cible,
             });
             const nomsCommit = plan ? plan.noms : (Array.isArray(cible) ? cible : null);
             let ecrit;
@@ -603,7 +643,7 @@ export class DataManager {
           if (Array.isArray(cible)) this.#relectures.cible += 1;
           else this.#relectures.complet += 1;
         }
-        applyChanges(outcome.changes, { parts: this.parts, keys: this.keys, store: (d) => this.#store(d) });
+        applyChanges(outcome.changes, { parts: this.parts, keys: this.keys, store: (d) => this.#store(d), onDemand: this.onDemand });
         for (const [userId, lots] of outcome.ecrit?.lots ?? []) {
           if (!this.parts.has(userId)) continue;
           const fusion = outcome.plan && userId === key ? { ...outcome.plan.conserves, ...lots } : lots;
@@ -725,6 +765,9 @@ export class DataManager {
     });
     return userId ? this.#enGardant(key, executer) : executer();
   }
+
+  /** Écriture de remise à zéro : elle efface aussi les collections lues à la demande, que les vues ne portent pas. */
+  resetAll(fn) { return this.mutate(fn, { load: async () => ({ objects: await this.#allOnDemand(null) }) }); }
 
   async #guardForeign(changes, own) {
     const foreign = changes.filter((c) => c.key !== own && c.key !== SYSTEM_PARTITION);

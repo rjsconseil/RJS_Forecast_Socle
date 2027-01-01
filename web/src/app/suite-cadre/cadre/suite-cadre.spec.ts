@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '../../platform/interfaces.gen';
 import { texteDuSite } from '../../core/textes';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
+import { suiteApplications, suiteTools } from '../contrat/suite-application';
 import type { SuiteBadges, SuiteBridge, SuiteCreation } from '../contrat/suite-application';
 import { SuiteRelais, type SuiteOpsReceipt } from '../tampon/suite-relais';
 import { SuiteApplicationComponent } from './suite-application.component';
@@ -338,7 +339,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     el.querySelector<HTMLButtonElement>('.suite-search')?.click();
     fixture.detectChanges();
     expect(relais.rechercher).toHaveBeenCalledWith('');
-    expect(all(el, '.suite-cmdk-item').length).toBe(20);
+    expect(all(el, '.suite-cmdk-item').length).toBe(suiteApplications().flatMap(suiteTools).length);
     write(el, '.suite-cmdk-input', 'OUT-SUP-01');
     fixture.detectChanges();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

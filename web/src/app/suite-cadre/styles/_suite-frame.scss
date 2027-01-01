@@ -7,6 +7,25 @@
   display: contents;
 }
 
+// L'outil ouvert a ses propres commandes (un choix de période) : celles du cadre se réduisent à leur icône pour laisser la
+// place au titre. Leur nom reste lu par les lecteurs d'écran et au survol.
+#{$main} .suite-commandes-serrees {
+  .suite-search,
+  .suite-ops-trigger {
+    gap: 0;
+    padding-inline: var(--ecart-10);
+    font-size: 0;
+
+    [data-astra-icon] {
+      font-size: 14px;
+    }
+  }
+
+  .suite-reload {
+    display: none;
+  }
+}
+
 #{$frame} {
   @each $key in $part-keys {
     .suite-families [data-teinte='#{$key}'],

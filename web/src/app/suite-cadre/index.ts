@@ -13,6 +13,7 @@ export { SUITE_NIGHTS, SUITE_SEVERITIES, suiteState, suiteStateOptions, type Sui
 
 // Le cadre commun (poupée 2)
 export { SuiteApplicationComponent } from './cadre/suite-application.component';
+export { SuiteScreenSlot, type SuiteScreenParts } from './cadre/suite-screen';
 export { SuiteLinkPipe, SuiteLinks } from './cadre/suite-links';
 
 // Les blocs (poupée 6)

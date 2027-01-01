@@ -61,6 +61,8 @@ export interface SuiteTool {
   readonly help: SuiteText;
   readonly icon: SuiteIcon;
   readonly load: SuiteScreen;
+  /** L'outil sous lequel il se range : en retrait dans le menu, et leurs onglets ensemble. Absent, il mène son groupe. */
+  readonly under?: string;
   /** Ses pages d'objet ; la première est celle qu'on ouvre en nommant l'outil et un identifiant. */
   readonly details?: readonly SuiteToolDetail[];
   /** Ses anciennes adresses : elles mènent toujours à lui. */
@@ -83,6 +85,8 @@ export interface SuiteFamily {
   readonly help: SuiteText;
   /** La grande famille dont elle relève : elle donne sa teinte et classe ce qu'on signale depuis ses outils. */
   readonly ops: SuiteOpsFamily;
+  /** Sa teinte, quand ce n'est pas celle de sa grande famille. */
+  readonly hue?: SuitePartTone;
   readonly tools: readonly [SuiteTool, ...SuiteTool[]];
   readonly linked?: readonly SuiteLinkedTool[];
 }
@@ -110,6 +114,8 @@ export interface SuiteApplication {
   readonly families: readonly [SuiteFamily, ...SuiteFamily[]];
 }
 
+export const suiteHue = (family: SuiteFamily): SuitePartTone => family.hue ?? SUITE_HUES[family.ops];
+
 const suite = new Map<string, SuiteApplication>();
 
 /**
@@ -119,6 +125,13 @@ const suite = new Map<string, SuiteApplication>();
 export function defineSuiteApplication<const A extends SuiteApplication>(application: A): A {
   suite.set(application.id, application);
   return application;
+}
+
+/** Les outils rangés avec lui, celui qui mène le groupe d'abord. Une famille sans groupe montre tous ses outils. */
+export function suiteGroup(family: SuiteFamily, tool: SuiteTool): readonly SuiteTool[] {
+  if (!family.tools.some((entry) => entry.under)) return family.tools;
+  const head = tool.under ?? tool.id;
+  return family.tools.filter((entry) => entry.id === head || entry.under === head);
 }
 
 /** Les applications de la suite, dans l'ordre où la plateforme charge leurs fiches (`platform/interfaces.gen.ts`). */
@@ -211,10 +224,10 @@ export function suiteToolCard(id: string): SuiteToolCard | null {
   const families = [...suite.values()].flatMap((application) => application.families);
   for (const family of families) {
     const tool = family.tools.find((entry) => entry.id === id);
-    if (tool) return { family: family.label, hue: SUITE_HUES[family.ops], icon: tool.icon };
+    if (tool) return { family: family.label, hue: suiteHue(family), icon: tool.icon };
   }
   const shown = families.find((family) => family.linked?.some((entry) => entry.id === id));
-  return shown ? { family: shown.label, hue: SUITE_HUES[shown.ops], icon: 'ouvrir' } : null;
+  return shown ? { family: shown.label, hue: suiteHue(shown), icon: 'ouvrir' } : null;
 }
 
 /** L'outil ouvert à cette adresse ; null hors de l'application. */
@@ -247,7 +260,12 @@ export const suiteReportOrigin = (application: SuiteApplication, place: SuitePla
 
 // ---------- La déclaration de la plateforme (`platform/application.ts`), tirée de la fiche ----------
 
-const sectionTone = (family: SuiteFamily): string => `astra-${SUITE_HUES[family.ops]}`;
+const sectionTone = (family: SuiteFamily): string => `astra-${suiteHue(family)}`;
+
+function menuParentOf(application: SuiteApplication, family: SuiteFamily, tool: SuiteTool): { menuParent?: string } {
+  const head = tool.under && family.tools.find((entry) => entry.id === tool.under);
+  return head ? { menuParent: suiteToolLink(application, head) } : {};
+}
 
 function sectionOf(application: SuiteApplication, family: SuiteFamily, index: number): PlanSection {
   const tone = sectionTone(family);
@@ -256,7 +274,7 @@ function sectionOf(application: SuiteApplication, family: SuiteFamily, index: nu
     tone, space: 'bpm-parcours', home: 'direct',
     pages: family.tools.map((tool) => ({
       id: tool.id, label: tool.label, link: suiteToolLink(application, tool), symbol: '◫', icon: tool.icon, tone,
-      description: tool.help, result: tool.label, exact: true,
+      description: tool.help, result: tool.label, exact: true, ...menuParentOf(application, family, tool),
     })),
   };
 }

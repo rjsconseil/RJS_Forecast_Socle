@@ -9,8 +9,24 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Une table de résultat** (`GEN_res_famille`) réunit toutes les relations. Le site ne lit qu’elle.
 - **La note de version fait naître les applications** : elle ne dit que la mère, le père ou le conjoint. L’installation calcule le reste, des deux côtés à la fois. Ajouter une application à l’arbre, c’est une entrée ([notice](docs/socle/GENEALOGIE.md)).
 - **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
-- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Le cadre de famille s’appuiera dessus à la prochaine livraison : aucun écran ne change encore.
+- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
 - **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+## Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027
+
+- **Articles lus à la demande** : ouvrir un profil ou clôturer un cycle ne charge plus les articles de la base de connaissance ni leurs anciennes versions. Avec 3 000 articles, ouvrir un profil passe de 358 à 117 ms, et clôturer un cycle de 457 à 259 ms : autant que sans article.
+- **Pour toute autre nature au volume sans limite** : `onDemand: true` dans sa déclaration ([manuel technique](docs/socle/MANUEL-TECHNIQUE-MOTEUR.md), 3.4). Lire de telles données là où elles ne sont pas chargées est refusé, au lieu de rendre une liste vide.
+- **Corrigé** : après un redémarrage, l'historique des échanges d'état des outils se relisait vide (ni identifiant, ni outil, ni date). Les données étaient bien en base.
+- Aucun écran ne change, aucune table non plus. La fiche de Programme entre dans la version de la base : lancer `npm run base:mettre-a-jour`.
+
+## Socle — Mon Projet de Vie dans Programme — 1er janvier 2027
+
+- **Trois familles de plus dans Programme**, après Opérations : Quotidien, Mes projets et Cycles. Ce sont les écrans de Mon Projet de Vie, avec toutes leurs fonctions, sur les données de la jambe 2. La jambe 1 ne change pas.
+- **Un bloc à part** (`web/src/app/programme/gestion/`), provisoire : Programme en reprendra les fonctions, puis le bloc s'enlèvera d'un coup. `npm run controle:poupees` refuse qu'un écran de Programme s'appuie dessus.
+- **Le cadre commun** : une famille peut avoir sa teinte et ranger un outil sous un autre ; un outil ouvert peut compléter « Nouveau », « Aller vers » et la barre de titre.
+- **Ouverture du site allégée de 95 ko** : la table des demandes ne répète plus ses valeurs courantes, et la fiche de Programme ne charge plus d'avance ce que seuls ses écrans emploient.
+- **Textes de chaque interface** : une fiche qu'une fonction complète est maintenant reconnue ; sinon ses textes partaient avec toutes les interfaces.
+- **À suivre** : le menu Réglages modifie encore ceux de la jambe 1, et l'invitation des membres de l'équipe n'a pas encore sa page.
+- Aucun changement de la base.
 
 ## Socle — La jambe 2 reçoit BPM, à plusieurs — 1er janvier 2027
 

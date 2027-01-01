@@ -22,7 +22,7 @@ const PORTES = ['/api/chub/demande', '/api/chub/flux', '/api/chub/telecharger'];
 export async function checkProgramme(site, chrome) {
   const chub = createChubClient({ base: site, catalogue: CHUB_CATALOGUE });
   const rUser = await chub.demande('CHUB.PROFILS.CREER', {
-    entree: { label: 'Opérateur E2E', userType: 'individuel', openingStock: 0, requestKey: `e2e-prg-usr-${Date.now()}` },
+    entree: { label: 'Opérateur E2E', userType: 'individuel', openingStock: 0, anchorDay: 1, requestKey: `e2e-prg-usr-${Date.now()}` },
   });
   assert.ok(rUser.status < 400, `Création profil E2E échouée : ${JSON.stringify(rUser.body)}`);
   const userId = rUser.donnees.userId;
@@ -121,6 +121,20 @@ export async function checkProgramme(site, chrome) {
     await ouvrirOutil(page, 'Pilotage', '/programme/portail');
     await page.getByText('OUT-MNT-01').first().waitFor({ state: 'visible' });
     await page.getByText('Maintenance', { exact: true }).first().waitFor({ state: 'visible' });
+
+    // 7 bis. Le bloc repris de Mon projet de vie, après Opérations : ses trois familles, sa période et une création sans quitter la page.
+    for (const [famille, adresse] of [['Quotidien', '/programme/gestion'], ['Mes projets', '/programme/gestion/projets'], ['Cycles', '/programme/gestion/cloture']]) {
+      await page.locator('.suite-families a').getByText(famille, { exact: true }).click();
+      await page.waitForURL(`**${adresse}`);
+      await page.locator('.astra-screen').last().waitFor({ state: 'visible' });
+    }
+    await ouvrirOutil(page, 'Quotidien', '/programme/gestion/mouvements');
+    await page.locator('.astra-period').waitFor({ state: 'visible' });
+    await page.keyboard.press('+');
+    await page.keyboard.press('t');
+    await page.locator('dialog[open]').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    assert.match(page.url(), /\/programme\/gestion\/mouvements/);
 
     // 8. Responsive mobile 390 px : sans erreur ni débordement de la page.
     await page.setViewportSize({ width: 390, height: 844 });

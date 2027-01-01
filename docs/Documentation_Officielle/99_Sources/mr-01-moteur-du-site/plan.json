@@ -534,36 +534,41 @@
     },
     {
      "num": "16.2",
-     "titre": "Une vue que personne ne peut abîmer",
+     "titre": "Ce qui ne se charge que sur demande",
      "page": 67
     },
     {
      "num": "16.3",
-     "titre": "Du brouillon à la confirmation",
+     "titre": "Une vue que personne ne peut abîmer",
      "page": 67
     },
     {
      "num": "16.4",
-     "titre": "Relecture ciblée à haute volumétrie",
+     "titre": "Du brouillon à la confirmation",
      "page": 67
     },
     {
      "num": "16.5",
-     "titre": "Quand deux écritures se croisent",
+     "titre": "Relecture ciblée à haute volumétrie",
      "page": 68
     },
     {
      "num": "16.6",
-     "titre": "Regarder sans enregistrer",
+     "titre": "Quand deux écritures se croisent",
      "page": 68
     },
     {
      "num": "16.7",
-     "titre": "Prévenir tout le monde",
+     "titre": "Regarder sans enregistrer",
      "page": 69
     },
     {
      "num": "16.8",
+     "titre": "Prévenir tout le monde",
+     "page": 69
+    },
+    {
+     "num": "16.9",
      "titre": "Pourquoi pas directement la base",
      "page": 69
     }
@@ -2230,7 +2235,7 @@
     "page": 45
    },
    {
-    "num": "16.4",
+    "num": "16.5",
     "page": 68
    },
    {
@@ -2244,7 +2249,7 @@
     "page": 66
    },
    {
-    "num": "16.8",
+    "num": "16.9",
     "page": 69
    }
   ],

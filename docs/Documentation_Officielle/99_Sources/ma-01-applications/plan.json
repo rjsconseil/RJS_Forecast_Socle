@@ -7,7 +7,7 @@
  "version": "3.0",
  "date": "31 décembre 2026",
  "fichier": "6_Applications/RJSF-MA-01_Les-applications.pdf",
- "pages": 21,
+ "pages": 22,
  "chapitres": [
   {
    "n": null,
@@ -139,28 +139,28 @@
    "n": 8,
    "partie": "II",
    "titre": "Suite Exploitation",
-   "page": 17,
+   "page": 18,
    "sections": []
   },
   {
    "n": 9,
    "partie": "II",
    "titre": "Forge Forecast",
-   "page": 18,
+   "page": 19,
    "sections": []
   },
   {
    "n": "A",
    "partie": null,
    "titre": "Les services appelés",
-   "page": 20,
+   "page": 21,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Table des figures",
-   "page": 21,
+   "page": 22,
    "sections": []
   }
  ],

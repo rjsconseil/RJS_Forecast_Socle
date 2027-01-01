@@ -126,8 +126,9 @@
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(max-content, 1fr);
     grid-auto-flow: column;
+    overflow-x: auto;
     gap: var(--ecart-6);
     padding: var(--ecart-6) var(--ecart-10) calc(var(--ecart-6) + env(safe-area-inset-bottom, 0px));
     border-top: var(--trait-1) solid var(--bpm-line);
@@ -156,7 +157,10 @@
     }
   }
 
+  // « Outils » reste en vue quand les familles débordent de l'écran.
   .suite-mobile-quickbar-primary {
+    position: sticky;
+    inset-inline-end: 0;
     border-color: var(--astra-iris);
     background: var(--astra-iris);
     color: var(--white);

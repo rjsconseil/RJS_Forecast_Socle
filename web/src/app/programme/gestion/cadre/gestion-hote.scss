@@ -1,0 +1,40 @@
+// L'hôte vit dans l'écran du cadre commun : il n'a ni marge, ni fond, ni largeur à lui.
+:host {
+  --page-gutter: 0px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.astra-screen {
+  flex: 1;
+}
+
+.gestion-vues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-4);
+  margin-top: var(--ecart-10);
+
+  a {
+    padding: var(--ecart-4) var(--ecart-10);
+    border-radius: var(--radius-pill);
+    color: var(--bpm-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--bpm-soft);
+  }
+
+  .is-current {
+    background: var(--astra-wash);
+    color: var(--astra-link);
+    font-weight: 600;
+  }
+}
