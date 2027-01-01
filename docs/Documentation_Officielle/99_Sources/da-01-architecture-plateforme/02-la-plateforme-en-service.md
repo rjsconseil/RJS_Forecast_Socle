@@ -11,11 +11,11 @@ chapeau: Une façade, un ou plusieurs CHUB, une jambe d'exploitation indépendan
 | Façade | 4300 (production), 3400 (développement) | Sert le site, choisit le CHUB et le service, réunit les flux en direct | Aucun |
 | CHUB principal | 3410 | Mon projet de vie, Budget Famille, Financement et leurs services | `public` |
 | CHUB ajouté | Au choix, par exemple 3510 | Son propre lot d'applications | `chub_<id>` et `Financement_chub_<id>` |
-| Jambe 2 | 3420 | Programme, Exploitation, Forge | `Program` et `Operations` |
+| Jambe 2 | 3420 | Programme, Exploitation, Forge | `Program`, `Operations` et `Financement_Program` |
 | Moteur 2IAM | 3430 | Pilotage du site par une IA | `2IAM` |
 | Moteur de Financement | 3440 | Demandes directes au moteur de Financement | `Financement` |
 
-Une installation par défaut compte 328 tables réparties en cinq schémas : 129 dans `public`, 99 dans `Program`, 37 dans `Operations`, 31 dans `Financement` et 32 dans `2IAM`. Chaque CHUB ajouté en apporte deux de plus.
+Une installation par défaut compte 427 tables réparties en six schémas : 129 dans `public`, 167 dans `Program`, 37 dans `Operations`, 31 dans `Financement`, 31 dans `Financement_Program` et 32 dans `2IAM`. Chaque CHUB ajouté en apporte deux de plus.
 
 ## La topologie, seule déclaration
 
@@ -33,7 +33,19 @@ Le fichier `api/data/plateforme-topologie.json` dit quels programmes existent, s
 
 La jambe 2 pilote et surveille la plateforme. Elle doit donc continuer à répondre quand un CHUB est arrêté. Elle ne lit jamais les tables d'un CHUB : pour reconnaître une personne, elle interroge l'annuaire signé que chaque CHUB expose (`shared/exploitation/identity-directory.mjs`), puis garde la réponse un court moment.
 
-Elle ne monte ni le budget, ni le patrimoine, ni le financement : ces services n'ont pas de sens pour elle.
+Elle monte les mêmes services que le CHUB, budget, patrimoine et financement compris, sur ses propres tables et sa propre copie du moteur de Financement. Un projet de Programme reçoit ainsi une vraie enveloppe, sans rien lire de la jambe 1.
+
+## Une équipe, un espace
+
+En jambe 2, le travail se fait à plusieurs. La première personne ouvre l'espace, puis invite les autres avec un code, comme dans Budget Famille. Chacun garde son compte ; tous voient les mêmes projets, budgets, tickets et livrables. Le rôle décide des gestes permis :
+
+| Rôle | Ce qu'il permet |
+|---|---|
+| Pilote, co-pilote | Tout, y compris accorder un budget, clore un cycle, abandonner un projet |
+| Contributeur | Le quotidien : tâches, mouvements, tickets, livrables |
+| Observateur | La lecture seule |
+
+Sans équipe, un compte travaille seul dans son espace. La Forge et 2IAM restent personnels. Le code est dans `api/src/modules/exploitation/equipe.mjs`.
 
 ## Une seule base, des schémas séparés
 

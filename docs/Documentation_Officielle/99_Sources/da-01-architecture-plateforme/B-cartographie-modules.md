@@ -23,7 +23,7 @@ chapeau: Les 14 modules d'un CHUB et ceux que la jambe 2 ajoute. Le nombre de de
 
 ## En jambe 2
 
-La jambe 2 reprend huit modules du socle (sans le budget, le patrimoine ni le financement) et ajoute les siens.
+La jambe 2 porte tous les services du socle, sur ses propres tables et sa propre copie du moteur de Financement. Programme y reprend Mon projet de vie et l'équipe de Budget Famille (`mon-projet-de-vie` et `famille`). Elle ajoute ses propres modules.
 
 | Niveau | Module | Rôle |
 |---|---|---|

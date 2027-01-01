@@ -8,7 +8,7 @@ chapeau: Une base vide, une seule commande, puis une vérification. Rien d'autre
 createdb rjs_forecast
 export SOCLE_PG_URL=postgres://…/rjs_forecast
 
-# Les cinq schémas : public, "Program", "Operations", "Financement", "2IAM"
+# Les six schémas : public, "Program", "Operations", "Financement", "Financement_Program", "2IAM"
 npm run base:installer
 
 # Chaque CHUB ajouté, déclaré dans la topologie

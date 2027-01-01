@@ -217,7 +217,7 @@ function commandes() {
   const base = {
     installer: 'Installe une base vide : schéma, garanties, objets', 'installer-chub': 'Installe les CHUB supplémentaires et leur Financement', 'installer-jambe2': 'Installe les schémas de la jambe 2',
     'installer-2iam': 'Installe le schéma du moteur 2IAM', 'installer-financement': 'Installe le schéma du moteur de Financement', 'verifier-jambe2': 'Vérifie les schémas de la jambe 2',
-    'detacher-financement-jambe2': 'Retire l’ancien Financement de la jambe 2', 'mettre-a-jour': 'Site arrêté : base neuve, rechargement vérifié, échange', 'renommer-moteur': 'Passe sur place les anciens noms français du moteur à l’anglais',
+    'mettre-a-jour': 'Site arrêté : base neuve, rechargement vérifié, échange', 'renommer-moteur': 'Passe sur place les anciens noms français du moteur à l’anglais',
     sauvegarder: 'Sauvegarde la base', copier: 'Copie la base sous un autre nom', eprouver: 'Restaure la dernière sauvegarde dans une base jetable', verifier: 'Vérifie version, tables, garanties et liens',
     preparer: 'Prépare les calculs à l’avance', nettoyer: 'Efface les anciens relevés et reçus', entretenir: 'Entretient les tables qui grossissent',
   };

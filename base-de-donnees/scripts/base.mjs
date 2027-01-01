@@ -31,7 +31,7 @@ import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepar
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { installerMoteurExploitation, schemasExploitationDe, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { installerMoteur2iam, schemaMoteur2iamDe, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
-import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
+import { installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, reglageDeSauvegarde, sauvegarder, sauvegardesCoupees } from './sauvegarde.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
@@ -401,12 +401,6 @@ if (estMain) {
         return inst;
       });
     }
-    else if (commande === 'detacher-financement-jambe2') {
-      resultat = await avecClient(url, async (c) => {
-        const detache = await detacherHoteSecondaireFinancement(c, { primarySchema: 'public', secondarySchema: 'Program' });
-        return detache;
-      });
-    }
     else if (commande === 'verifier-jambe2') {
       resultat = await avecClient(url, async (c) => {
         const m2 = await verifierMoteurExploitation(c, 'public');
@@ -414,7 +408,7 @@ if (estMain) {
         return {
           ...m2,
           financementJambe1: { schema: fin.schema, anomalies: fin.anomalies },
-          aJour: Boolean(m2.installe && m2.anomalies === 0 && m2.financementDetache && fin.anomalies === 0),
+          aJour: Boolean(m2.installe && m2.anomalies === 0 && fin.anomalies === 0),
         };
       });
       if (!resultat.aJour) process.exitCode = 1;
