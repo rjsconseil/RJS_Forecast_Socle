@@ -23,7 +23,7 @@ export const MPV_ETAPES_DU_CYCLE: readonly MpvEtape[] = MPV_ETAPES.filter(e => e
 // Chaque ligne commence par la page principale, suivie de ses sous-pages.
 export const MPV_RUBRIQUES = [
   { id: 'quotidien', label: 'libelle.mpv.menu.quotidien', lignes: [['', 'budget', 'mouvements'], ['patrimoine', 'objectif'], ['calendrier', 'taches']] },
-  { id: 'projets', label: 'libelle.mpv.menu.projets', lignes: [['projets']] },
+  { id: 'projets', label: 'libelle.navigation.ecrans.projets-finances', lignes: [['projets']] },
   { id: 'cycles', label: 'libelle.mpv.menu.cycles', lignes: [['cloture', 'bilans']] },
 ] as const;
 const pages = new Map(MPV_ETAPES.flatMap(e => e.pages).map(p => [p.slug, p]));

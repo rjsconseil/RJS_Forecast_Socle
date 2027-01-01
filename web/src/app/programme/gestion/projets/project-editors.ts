@@ -109,14 +109,14 @@ import {
       </form>
     </ng-template>
     @if (inline()) {
-      <section class="bpm-panel bpm-inline-editor" [attr.aria-label]="project() ? 'Modifier le projet de la vie' : 'Créer un projet de la vie'">
+      <section class="bpm-panel bpm-inline-editor" [attr.aria-label]="project() ? 'Modifier le projet' : 'Créer un projet'">
         <ng-container *ngTemplateOutlet="editorForm" />
       </section>
     } @else {
       <bpm-modal
         [open]="true"
         [headed]="true"
-        [title]="project() ? 'Modifier le projet de la vie' : 'Créer un projet de la vie'"
+        [title]="project() ? 'Modifier le projet' : 'Créer un projet'"
         [busy]="busy()"
         (closed)="closed.emit()"
       >

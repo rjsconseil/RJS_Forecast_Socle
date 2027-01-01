@@ -44,14 +44,37 @@ async function catalogs(client, schemas) {
   return lines;
 }
 
+const INVENTORY_GAP = /^absent : catalogue (.+)\.M_sql_objects (\{.+\})$/;
+const ROUTINE_GAP = /^différent : fonction ([^(]+)\(/;
+
+/**
+ * Sépare les écarts qui n'empêchent pas la mise à jour : ils sont dits, et rien n'y est écrit.
+ * - une ligne absente de l'inventaire `M_sql_objects` quand l'objet, lui, existe : l'inventaire n'est qu'une liste, et la structure
+ *   de l'objet est comparée à part ;
+ * - une fonction ou procédure au texte différent, seulement si elle est nommée dans `leave` (« schéma.nom »).
+ */
+async function splitGaps(client, gaps, leave) {
+  const [blocking, left] = [[], []];
+  for (const gap of gaps) {
+    const [, schema, line] = INVENTORY_GAP.exec(gap) ?? [];
+    let harmless = leave.includes(ROUTINE_GAP.exec(gap)?.[1]);
+    if (line) {
+      ({ rows: [{ found: harmless }] } = await client.query(`SELECT EXISTS (SELECT 1 FROM pg_class c WHERE c.relnamespace = n.oid AND c.relname = $2)
+        OR EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = n.oid AND p.proname = $2) AS found FROM pg_namespace n WHERE n.nspname = $1`, [schema, JSON.parse(line).nom]));
+    }
+    (harmless ? left : blocking).push(gap);
+  }
+  return { gaps: blocking, left };
+}
+
 /** Écarts du reste de la base avec le modèle. Le numéro de version, lui, est posé à la fin. */
-async function gapsOutsideLeg2(client, model, engines) {
+async function gapsOutsideLeg2(client, model, engines, leave) {
   const report = await structureGaps(client, model.structure, engines, outsideLeg2);
   const gaps = report.gaps.filter((gap) => !/^différent : fonction .+\.M_FUNC_version_code\(\)$/.test(gap));
   const lines = await catalogs(client, engines);
   for (const line of model.catalogs) if (!lines.has(line)) gaps.push(`absent : ${line}`);
   for (const line of lines) if (!model.catalogs.has(line)) gaps.push(`en trop : ${line}`);
-  return { gaps, customFormulas: report.customFormulas, leftovers: report.leftovers };
+  return { ...await splitGaps(client, gaps, leave), customFormulas: report.customFormulas, leftovers: report.leftovers };
 }
 
 /** Écrit un numéro de version d'installation dans chaque moteur du reste de la base. */
@@ -94,14 +117,14 @@ async function putBack(client, renamed, versions) {
 /**
  * Met la jambe 2 à jour sur place. Le site doit être arrêté.
  * 1. base modèle `<base>_modele` : installée neuve, avec les données de la jambe 2 rechargées (comparées ligne à ligne) ;
- * 2. le reste de la base est comparé au modèle : au premier écart, arrêt, rien n'a été touché ;
+ * 2. le reste de la base est comparé au modèle : au premier écart qui compte, arrêt, rien n'a été touché ;
  * 3. les schémas de la jambe 2 sont mis de côté, réinstallés et rechargés depuis le modèle, puis la version est posée partout.
  * Un échec en 3 remet les schémas de côté à leur place.
  * @param {string} url
- * @param {{ stores?: object[], dryRun?: boolean, beforeVerify?: () => Promise<void> }} [options] `stores` : CHUB de la topologie ;
- *   `dryRun` : étapes 1 et 2 seulement ; `beforeVerify` : pour les essais, appelé juste avant le contrôle final.
+ * @param {{ stores?: object[], dryRun?: boolean, leave?: string[], beforeVerify?: () => Promise<void> }} [options] `stores` : CHUB de la topologie ;
+ *   `dryRun` : étapes 1 et 2 seulement ; `leave` : fonctions d'ailleurs laissées telles quelles (« schéma.nom ») ; `beforeVerify` : pour les essais, appelé juste avant le contrôle final.
  */
-export async function updateLeg2(url, { stores = [], dryRun = false, beforeVerify = async () => {} } = {}) {
+export async function updateLeg2(url, { stores = [], dryRun = false, leave = [], beforeVerify = async () => {} } = {}) {
   const name = nomDeBase(url);
   const modelName = `${name}_modele`;
   const modelUrl = avecBase(url, modelName);
@@ -123,20 +146,20 @@ export async function updateLeg2(url, { stores = [], dryRun = false, beforeVerif
       await installChub({ ...store, database: modelUrl, url: modelStore.href });
     }
     const model = await avecClient(modelUrl, async (c) => ({ structure: await structure(c), catalogs: await catalogs(c, await engineSchemas(c)) }));
-    const { gaps, customFormulas, leftovers } = await avecClient(url, (c) => gapsOutsideLeg2(c, model, engines));
+    const { gaps, left, customFormulas, leftovers } = await avecClient(url, (c) => gapsOutsideLeg2(c, model, engines, leave));
     const rows = (installed.exploitation.recharge?.tables ?? []).reduce((n, t) => n + (t.lignes ?? 0), 0);
-    const report = { base: name, updated: false, schemas: LEG2_SCHEMAS, rows, gaps: gaps.slice(0, 40), gapCount: gaps.length, customFormulas, leftovers };
+    const report = { base: name, updated: false, schemas: LEG2_SCHEMAS, rows, gaps: gaps.slice(0, 40), gapCount: gaps.length, left, customFormulas, leftovers };
     if (dryRun) return report;
     if (gaps.length) {
       throw new Error(`Mise à jour annulée, la base n'a pas été modifiée. Autre chose que la jambe 2 a changé (${gaps.length} écart(s)) : ${gaps.slice(0, 12).join(' ; ')}. Passer par « npm run base:mettre-a-jour » sans --jambe2.`);
     }
-    return { ...report, ...await replaceLeg2(url, modelUrl, model, engines, beforeVerify) };
+    return { ...report, ...await replaceLeg2(url, modelUrl, model, engines, leave, beforeVerify) };
   } finally {
     await avecClient(maintenance, (c) => c.query(`DROP DATABASE IF EXISTS ${q(modelName)}`));
   }
 }
 
-async function replaceLeg2(url, modelUrl, model, engines, beforeVerify) {
+async function replaceLeg2(url, modelUrl, model, engines, leave, beforeVerify) {
   const version = versionInstallation();
   const suffix = `_avant_${horodatage()}`;
   return avecClient(url, async (client) => {
@@ -152,7 +175,7 @@ async function replaceLeg2(url, modelUrl, model, engines, beforeVerify) {
       await installerMoteurExploitation(url, { ancienneUrl: modelUrl, version });
       await stampVersions(client, engines.map((schema) => [schema, version]));
       await beforeVerify();
-      const { gaps } = await gapsOutsideLeg2(client, model, engines);
+      const { gaps } = await gapsOutsideLeg2(client, model, engines, leave);
       const check = await verifier(url);
       if (gaps.length || !check.aJour || check.tablesManquantes.length) throw new Error(`contrôle final : ${gaps.slice(0, 12).join(' ; ') || JSON.stringify(check)}`);
       return { updated: true, version, keptSchemas: renamed.map(([, kept]) => kept), droppedKept, check };

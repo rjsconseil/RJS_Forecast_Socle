@@ -64,9 +64,9 @@
             <div class="objective-actions">
               <!-- Cockpit : le geste utile dépend de l’état de l’objectif. -->
               @if (g.overdue) { <button class="btn btn-primary" type="button" [disabled]="removing() || postponing() === g.goal.id" [attr.aria-label]="'Reporter d’un an l’objectif ' + g.goal.label" (click)="postponeGoal(g.goal)">{{ 'libelle.patrimoine.objectifs.reporter-dun-an' | texte }}</button> }
-              @if ((g.gapCents ?? 0) > 0) { <a class="btn btn-secondary" routerLink="/programme/gestion/objectif" [attr.aria-label]="'Fixer l’épargne visée pour couvrir ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.fixer-lepargne' | texte }}</a> }
+              @if ((g.gapCents ?? 0) > 0) { <a class="btn btn-secondary" routerLink="/programme/gestion/objectif" [attr.aria-label]="'Fixer la réserve visée pour couvrir ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.fixer-lepargne' | texte }}</a> }
               @if (g.status === 'outOfHorizon' || g.cov?.coveredCents == null) { <a class="btn btn-secondary" routerLink="/programme/gestion/objectif">{{ 'libelle.patrimoine.objectifs.revoir-le-scenario' | texte }}</a> }
-              <a class="btn btn-secondary" routerLink="/programme/gestion/projets" [queryParams]="{ editProject: 'new' }" [attr.aria-label]="'Créer un projet de la vie pour ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.en-faire-un-projet' | texte }}</a>
+              <a class="btn btn-secondary" routerLink="/programme/gestion/projets" [queryParams]="{ editProject: 'new' }" [attr.aria-label]="'Créer un projet pour ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.en-faire-un-projet' | texte }}</a>
               <button class="btn btn-secondary" type="button" [attr.aria-label]="'Modifier l’objectif ' + g.goal.label" (click)="editGoal(g.goal)">{{ 'libelle.commun.modifier' | texte }}</button>
               <button class="text-link objective-remove" type="button" [attr.aria-label]="'Retirer l’objectif ' + g.goal.label" (click)="requestRemoval(g.goal)">{{ 'libelle.commun.retirer' | texte }}</button></div>
           </li>

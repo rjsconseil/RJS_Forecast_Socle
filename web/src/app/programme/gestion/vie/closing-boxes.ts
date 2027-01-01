@@ -116,7 +116,7 @@ export function resultBoxes(b: Bilan | null, j: ClosingJourney | null): KeyBox[]
     { label: 'Dépensé', value: cents(spent), tone: spentTone, bar: { pct: (spent * 100) / max, tone: spentTone }, lines: keep([plural(f.paidCount ?? 0, 'paiement'), received ? texteDuSite('libelle.cycles.synthese.pourcentage-des-entrees', { pourcentage: percentText(ratio * 100) }) : null]) },
     { label: 'Résultat', value: signedCents(result), tone, lines: [b.source === 'provisoire' ? 'à ce jour, figé à la clôture' : 'figé à la clôture'] },
     {
-      label: 'Épargne', value: percentText(rate), tone: savingTone,
+      label: 'Réserve', value: percentText(rate), tone: savingTone,
       bar: rate === null ? null : { pct: Math.max(0, Math.min(100, rate)), tone: savingTone },
       lines: [target ? (result >= target ? `objectif ${cents(target)} atteint` : `objectif ${cents(target)} : manque ${cents(target - result)}`) : texteDuSite('libelle.cycles.synthese.des-entrees-conservees')],
     },

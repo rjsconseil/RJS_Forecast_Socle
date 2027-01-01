@@ -345,7 +345,7 @@ export class TicketingFilePage implements OnInit {
         id: 'ouv',
         label: texteDuSite('libelle.ticketing.kpi.ouverts'),
         value: ouverts,
-        hint: texteDuSite('libelle.ticketing.kpi.ouverts-hint', { p1, total }),
+        hint: texteDuSite('libelle.ticketing.kpi.ouverts-hint', { critiques: p1, total }),
         tone: p1 > 0 ? 'danger' : 'warn',
       },
     ];

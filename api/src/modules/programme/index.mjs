@@ -4,7 +4,7 @@
 // (`ops-savoir`, `ops-etats-outils`, `ops-gouvernance`, `ops-tickets`, `ops-mco`).
 // Ses projets sont financés par le middleware Financement, sur la copie du moteur `F_` propre à la Jambe 2.
 //   - Zéro table propre (100 % des 18 tables portées par les 4 N2 propriétaires en P2/P6) ;
-//   - Zéro calcul métier en JavaScript (100 % PostgreSQL 17 via les 9 lectures nommées et 3 fonctions SQL lecture seule) ;
+//   - Zéro calcul métier en JavaScript (100 % PostgreSQL 17 via les 11 lectures nommées et 3 fonctions SQL lecture seule) ;
 //   - 100 % des appels N3 → N2 signés (`sig:app:programme` + profils `M_app_module_params`).
 import { fail } from '../../../../m_moteur/api/m_errors.mjs';
 import { today } from '../../../../m_moteur/api/m_clock.mjs';
@@ -20,6 +20,8 @@ const LECTURES_CONSOMMEES = [
   'prgCheminCritique',
   'prgRisquesMatrice',
   'prgProjetsGantt',
+  'prgBudgets',
+  'prgAttention',
   'epTckSla',
 ];
 /** Les chiffres d'une enveloppe, calculés par le moteur de Financement. */
@@ -34,6 +36,8 @@ const LOTS_PROGRAMME = [
   'prgCheminCritique',
   'prgRisquesMatrice',
   'prgProjetsGantt',
+  'prgBudgets',
+  'prgAttention',
   'epTckSla',
   'tasks',
   'projects',

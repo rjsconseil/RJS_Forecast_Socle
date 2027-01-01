@@ -95,7 +95,7 @@ describe('Mon projet de vie · cockpit du projet', () => {
   it('reprend aussi la modification du projet après un rechargement', async () => {
     const { fixture } = await setup(undefined, { editProject: 'prj_1' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier le projet de la vie"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('dialog[aria-label="Modifier le projet"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('button[aria-label="Fermer la fenêtre"]')).toBeTruthy();
   });
   it('consacre la vue budget aux finances et la vue tâches au travail du même projet', async () => {

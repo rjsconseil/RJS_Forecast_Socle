@@ -30,7 +30,7 @@ import {
   type SuiteTimelineItem,
   type SuiteTone,
 } from '../../suite-cadre';
-import { PROGRAMME_ETATS } from '../programme.etats';
+import { nomProjet, PROGRAMME_ETATS } from '../programme.etats';
 import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type {
@@ -118,18 +118,21 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
               <table class="suite-table">
                 <thead>
                   <tr>
-                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
                     <th>{{ 'libelle.programme.col.titre' | texte }}</th>
                     <th>{{ 'libelle.programme.col.maturite' | texte }}</th>
                     <th>{{ 'libelle.programme.col.porte' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.validation' | texte }}</th>
                     <th>{{ 'libelle.programme.col.statut' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (d of livrablesFiltres(); track d.id) {
                     <tr (suiteOpen)="ouvrirLivrable(d.id)">
-                      <td><span class="suite-code">{{ d.code }}</span></td>
-                      <td><strong>{{ d.title }}</strong></td>
+                      <td>
+                        <span class="suite-code">{{ d.code }}</span>
+                        <div><strong>{{ d.title }}</strong></div>
+                        <div class="suite-muted">{{ projetDe(d.projectId) }}</div>
+                      </td>
                       <td><rjs-suite-state [of]="etats.maturite" [value]="d.maturityStage" /></td>
                       <td>
                         <rjs-suite-badge
@@ -137,6 +140,7 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                           [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
                         />
                       </td>
+                      <td><rjs-suite-state [of]="etats.validation" [value]="d.validationStatus" /></td>
                       <td><rjs-suite-state [of]="etats.synchro" [value]="d.syncStatus" /></td>
                     </tr>
                   } @empty {
@@ -331,6 +335,9 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                     <span class="suite-code">{{ r.code }}</span>
                     <strong>{{ r.title }}</strong>
                     <div class="suite-muted">{{ r.category | suiteState: etats.categorieRisque }} · {{ r.owner || '—' }} · {{ r.mitigationPlan }}</div>
+                    @if (projetDe(r.projectId); as nom) {
+                      <a class="suite-muted" [routerLink]="'programme-projets' | suiteLink: r.projectId!">{{ nom }}</a>
+                    }
                   </div>
                   <div class="suite-actions">
                     <rjs-suite-state [of]="etats.niveauRisque" [value]="niveau(r)" [label]="r.probability + '×' + r.impact" />
@@ -624,6 +631,13 @@ export class ProgrammeGouvernancePage implements OnInit {
       })),
     }));
   });
+
+  private readonly nomsProjets = computed(() => new Map(this.store.projets().map((p) => [p.id, nomProjet(p)])));
+
+  /** Le projet qui porte un livrable ou un risque ; vide quand il pèse sur tout le programme. */
+  protected projetDe(id: string | null): string {
+    return (id && this.nomsProjets().get(id)) || '';
+  }
 
   protected readonly livrablesFiltres = computed(() => {
     const q = this.recherche().trim().toLowerCase();

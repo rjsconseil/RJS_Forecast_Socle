@@ -437,9 +437,42 @@
     "libelle.programme.aide.exploitation": "Lancez les tâches d’exploitation planifiées et lisez leurs résultats.",
     "libelle.programme.aide.tickets": "Qualifiez, traitez et clôturez les tickets et les incidents, avec leur délai de résolution.",
     "libelle.programme.aide.kb": "Retrouvez et complétez les fiches qui expliquent comment faire et comment réparer.",
-    "libelle.programme.aide.portail": "Accédez aux 9 outils spécialisés classés en 3 familles (Maintenance, MCO, Supervision) avec contrôle SHA-256."
+    "libelle.programme.aide.portail": "Accédez aux 9 outils spécialisés classés en 3 familles (Maintenance, MCO, Supervision) avec contrôle SHA-256.",
+    "libelle.programme.famille.reglages": "Réglages",
+    "libelle.programme.famille.reglages-aide": "L’équipe qui partage cet espace, et les règles qui le gouvernent.",
+    "libelle.programme.nav.equipe": "Équipe",
+    "libelle.programme.aide.equipe": "Qui travaille dans cet espace, avec quel rôle, et les invitations.",
+    "libelle.programme.nav.regles": "Règles",
+    "libelle.programme.aide.regles": "Comment l’argent, les cycles, les tickets et les contrôles se comportent ici.",
+    "libelle.mpv.marque.aide": "Mon {terme:TS_ProjetDeVie} : revenir à la situation du cycle",
+    "libelle.mpv.menu.quotidien": "Finances",
+    "libelle.mpv.patrimoine": "Développer {terme:TS_Patrimoine|le}",
+    "libelle.mpv.patrimoine.objectif.aide": "Votre {terme:TS_Cap} de réserve par {terme:TS_Cycle}. Ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui.",
+    "libelle.mpv.patrimoine.objectifs-dates.aide": "Une date et un montant pour chaque objectif. La projection dit s’il sera couvert à temps.",
+    "libelle.mpv.patrimoine.role": "La finalité : se fixer un point d’arrivée et développer son {terme:TS_Patrimoine}, {terme:TS_Cycle} après {terme:TS_Cycle}.",
+    "libelle.mpv.previsions.directives": "Directives de réserve",
+    "libelle.mpv.quotidien": "Situation du cycle",
+    "libelle.mpv.quotidien.accueil": "Situation du cycle",
+    "libelle.mpv.vivre.mouvements.aide": "Le fonctionnement et les projets, ligne par ligne. Les recettes, les {terme:TS_Depense|pluriel} du fonctionnement et les règlements des projets sont rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger.",
+    "libelle.mpv.zone.mission": "Tout {terme:TS_ProjetDeVie|le} en un seul parcours, autour de la situation du cycle : préparer {terme:TS_Cycle|le}, le suivre, mener ses projets, le clôturer et développer son {terme:TS_Patrimoine}.",
+    "libelle.mpv.previsions": "Prévisions",
+    "libelle.mpv.vivre": "Suivre {terme:TS_Cycle|le}"
    },
-   "mots": {}
+   "mots": {
+    "TS_ProjetDeVie": {
+     "mot": "Programme"
+    },
+    "TS_ProjetDeLaVie": {
+     "mot": "Projet"
+    },
+    "TS_Patrimoine": {
+     "mot": "Capital",
+     "pluriel": "Capitaux"
+    },
+    "TS_EpargneVisee": {
+     "mot": "Réserve visée"
+    }
+   }
   },
   "ticketing": {
    "textes": {

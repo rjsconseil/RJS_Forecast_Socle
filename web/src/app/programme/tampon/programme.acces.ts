@@ -3,6 +3,7 @@ import { ChubClient } from '../../chub/chub-client.service';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
+  CycleSummary,
   DecisionMarkdownExport,
   DecisionRow,
   DeliverableDetailData,
@@ -20,6 +21,7 @@ import type {
   ProgramItem,
   ProjectBudgetData,
   ProjectDetailData,
+  ProjectMoneyRow,
   ProjectRow,
   ProjectTaskRow,
   RealMcoExecution,
@@ -46,6 +48,11 @@ export class ProgrammeAcces {
     return this.chub.lireDonnees<ProgramCockpitData>('CHUB.PRG.COCKPIT.LIRE', programId ? { programId } : {});
   }
 
+  /** Les chiffres du cycle en cours, tels que le moteur les calcule pour toute la jambe. */
+  cycle(): Promise<CycleSummary> {
+    return this.chub.lireDonnees<CycleSummary>('CHUB.PILOTAGE.SYNTHESE.LIRE');
+  }
+
   initialiser(): Promise<{ programId: string; dejaInitialise: boolean }> {
     return this.chub.executerDonnees('CHUB.PRG.EXPLOITATION.INITIALISER', {});
   }
@@ -68,7 +75,7 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.CHANTIERS.CREER', { ...input });
   }
 
-  listerProjets(programId?: string | null): Promise<{ items: ProjectRow[] }> {
+  listerProjets(programId?: string | null): Promise<{ items: ProjectRow[]; total?: ProjectMoneyRow | null }> {
     return this.chub.lireDonnees('CHUB.PRG.PROJETS.LISTER', programId ? { programId } : {});
   }
 

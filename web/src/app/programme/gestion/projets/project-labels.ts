@@ -21,7 +21,7 @@ export function chargeState(c: ProjectChargeLine) {
       : c.settled
         ? texteDuSite('libelle.bpm.project-labels.entree-recue-historique-du-projet')
         : texteDuSite('libelle.bpm.project-labels.entree-attendue');
-  if (c.validated) return c.fundingSource === 'patrimoine' ? 'Réglée · patrimoine' : 'Réglée · cycle';
+  if (c.validated) return c.fundingSource === 'patrimoine' ? 'Réglée · capital' : 'Réglée · cycle';
   if (c.beforeAllocation) return 'Réglée · avant l’enveloppe';
   if (c.settled) return texteDuSite('libelle.bpm.project-labels.reglee-hors-budget-de-vie');
   return c.kind === 'occurrence' ? 'Échéance à régler' : 'À régler';

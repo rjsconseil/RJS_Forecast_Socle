@@ -54,10 +54,14 @@ export function appliquerNoms(lus: Record<string, string> | null | undefined) {
   noms = { ...NOMS_D_ORIGINE, ...(lus ?? {}) };
 }
 
+/** Le nom qu'une interface donne à un chiffre : le texte `nom.<clé>` de son fork, s'il en a un. */
+export const nomDeLInterface = (cle: string): string | undefined =>
+  (interfaceActive && langueActive() === 'fr' ? forks[interfaceActive]?.textes[`nom.${cle}`] : undefined);
+
 /** Les outils du moteur côté site. */
 export const OUTILS: OutilsDuMoteur = {
   formater: (format, v) => FORMATEURS[format]?.(v),
-  nom: (cle) => noms[cle],
+  nom: (cle) => nomDeLInterface(cle) ?? noms[cle],
   liste: (cle, valeur) => { try { return listeDuSite(cle)[valeur]; } catch { return undefined; } },
 };
 

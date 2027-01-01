@@ -64,6 +64,15 @@ const COCKPIT_MOCK: ProgramCockpitData = {
   decisionsEnAttente: [
     { id: 'dec_1', programId: 'prg_1', code: 'V6', title: 'Cible hébergement', proposal: 'Mac + Docker', decisionStatus: 'en_attente', decidedAt: null, rationale: '', revision: 1 },
   ],
+  budget: {
+    id: 'total|prg_1', programId: 'prg_1', projectId: null, projetsDotes: 1, projetsEnDepassement: 0, ceilingCents: 500_000, paidCents: 120_000,
+    engagedCents: 200_000, remainingCents: 380_000, uncommittedCents: 300_000, pendingCents: 0, consommePct: 24, state: 'ok', startDate: null, dueDate: '2027-03-31',
+  },
+  attention: [
+    { id: 'jalon|ptk_1', programId: 'prg_1', rang: 1, total: 2, nature: 'jalon', sourceId: 'ptk_1', projectId: 'pjt_2', code: 'PTK-001', title: 'Mise en service', projectTitle: 'Install', dueDate: '2026-12-20', joursRetard: 12, amountCents: null, score: null },
+    { id: 'decision|dec_1', programId: 'prg_1', rang: 2, total: 2, nature: 'decision', sourceId: 'dec_1', projectId: null, code: 'V6', title: 'Cible hébergement', projectTitle: null, dueDate: null, joursRetard: null, amountCents: null, score: null },
+  ],
+  prochaineEtape: { id: 'etape|prg_1', programId: 'prg_1', rang: 0, total: 0, nature: 'etape', sourceId: 'ptk_2', projectId: 'pjt_1', code: 'PTK-002', title: 'Recette', projectTitle: 'Pilotage', dueDate: '2027-01-15', joursRetard: null, amountCents: null, score: null },
   derniereNuit: { le: '2026-12-27', etat: 'ok', dureeMs: 1200, anomalies: 0, sauvegarde: 'dump', restaurationReussie: true },
   processus: { rssMb: 128, heapUsedMb: 64, uptimeSeconds: 3600, nodeVersion: 'v26.13.1' },
 };
@@ -71,16 +80,21 @@ const COCKPIT_MOCK: ProgramCockpitData = {
 function makeMockAcces() {
   return {
     cockpit: vi.fn().mockResolvedValue(COCKPIT_MOCK),
+    cycle: vi.fn().mockResolvedValue({
+      context: { period: { label: 'Janvier 2027' }, budgets: [{}] },
+      figures: { 'bpm.soldeAttendu': { valueCents: 45_000, unavailableReason: null }, 'bpm.patrimoineDisponible': { valueCents: null, unavailableReason: 'Aucun capital de départ' } },
+    }),
     initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
     synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 18 }),
     creerProgramme: vi.fn().mockResolvedValue({ programId: 'prg_2', program: { id: 'prg_2' } }),
     creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_6', stream: {} }),
     listerProjets: vi.fn().mockResolvedValue({
       items: [
-        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'high', ownerRole: 'Resp', status: 'active', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
+        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'high', ownerRole: 'Resp', status: 'active', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1, budget: { ...COCKPIT_MOCK.budget!, id: 'pjt_1', projectId: 'pjt_1', state: 'deficit' } },
         { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'medium', ownerRole: 'Ops', status: 'paused', dependsOn: [], promptRef: 'PR #350', revision: 1 },
         { id: 'prj_3', programId: 'prg_1', streamId: null, code: '', title: 'Ouvert ailleurs', level: '', priority: 'low', ownerRole: '', status: 'planned', dependsOn: [], promptRef: '', revision: 1 },
       ],
+      total: COCKPIT_MOCK.budget,
     }),
     cheminCritique: vi.fn().mockResolvedValue({ items: COCKPIT_MOCK.cheminCritique }),
     detailProjet: vi.fn().mockResolvedValue({
@@ -291,11 +305,26 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
 });
 
 describe('Pilotage Programme · la famille Pilotage', () => {
+  it('sans cycle ouvert ni budget, le cockpit le dit au lieu d’inventer un chiffre', async () => {
+    const acces = makeMockAcces();
+    acces.cycle.mockRejectedValue(new Error('NOT_FOUND'));
+    acces.cockpit.mockResolvedValue({ ...COCKPIT_MOCK, budget: null, attention: [], prochaineEtape: null });
+    const { ecran } = await ouvrir(ProgrammeCockpitPage, acces);
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.cycle-absent'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.rien-a-traiter'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.etat.budget.aucun'));
+    expect(ecran.tous('[role="alert"]')).toHaveLength(0);
+  });
+
   it('le cockpit mène à l’outil de chaque chiffre, montre le chemin critique et crée un programme', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCockpitPage);
     expect(ecran.tous('.suite-kpi-card')).toHaveLength(6);
     expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/ticketing');
     expect(ecran.texte).toContain('PRG-00');
+    expect(ecran.texte).toContain('Janvier 2027');
+    expect(ecran.texte).toContain('Aucun capital de départ');
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.retard', { jours: 12 }));
+    expect(ecran.texte).toContain('Recette');
     await ecran.appuyer('libelle.programme.cockpit.creer-programme');
     expect(ecran.geste('libelle.commun.enregistrer').disabled).toBe(true);
     await ecran.remplir('new-prg-code', 'PRG-02');

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { PercentPipe, cents } from '../../core/format';
+import { PercentPipe, cents, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteBadgeComponent,
@@ -12,6 +12,7 @@ import {
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
   SuiteMomentPipe,
+  suiteMoment,
   SuitePanelComponent,
   SuitePhaseComponent,
   SuiteStateComponent,
@@ -219,6 +220,7 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
           }
           @if (onglet() === 'budget' && budget()) {
             <rjs-suite-panel accent>
+              <rjs-suite-state panelActions [of]="etats.budget" [value]="det.budget?.state ?? 'unallocated'" />
               @if (enveloppe(); as chiffres) {
                 <rjs-suite-facts [items]="chiffres" />
               } @else {
@@ -314,6 +316,7 @@ export class ProgrammeProjetDetailPage implements OnInit {
     return [
       { label: texteDuSite('libelle.programme.champ.vague'), value: det.stream ? `${det.stream.code} · ${det.stream.title}` : null },
       { label: texteDuSite('libelle.programme.projets.responsable'), value: det.project.ownerRole || null },
+      { label: texteDuSite('libelle.programme.projets.periode'), value: [det.project.startDate, det.project.dueDate].filter(Boolean).map((d) => suiteMoment(d)).join(' → ') || null },
       { label: texteDuSite('libelle.programme.champ.prompt-ref'), value: det.project.promptRef || null },
       { label: texteDuSite('libelle.programme.projets.dependances'), value: det.project.dependsOn.join(', ') || null },
     ];
@@ -325,20 +328,33 @@ export class ProgrammeProjetDetailPage implements OnInit {
     if (!figures) return null;
     return [
       { label: texteDuSite('libelle.programme.budget.plafond'), value: cents(figures.ceilingCents) },
+      { label: texteDuSite('libelle.projets.reglements.col-regle'), value: cents(figures.paidCents), hint: percentText(this.detail()?.budget?.consommePct) },
       { label: texteDuSite('libelle.calendrier.taches.engage'), value: cents(figures.engagedCents) },
       { label: texteDuSite('libelle.quotidien.apercu.disponible'), value: cents(figures.availableCents) },
-      { label: texteDuSite('libelle.programme.budget.statut'), value: figures.statusLabel, tone: 'ok' },
+      { label: texteDuSite('libelle.projets.reglements.col-reste'), value: cents(figures.remainingCents), tone: figures.remainingCents < 0 ? 'danger' : undefined },
+      { label: texteDuSite('libelle.programme.cockpit.a-accorder'), value: cents(this.detail()?.budget?.pendingCents) },
+      { label: texteDuSite('libelle.programme.budget.statut'), value: figures.statusLabel },
     ];
   });
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const cc = this.detail()?.cheminCritique;
+    const argent = this.detail()?.budget;
     if (!cc) return [];
     return [
       { id: 'taches', label: texteDuSite('libelle.programme.projets.onglet.taches'), value: `${cc.tachesTerminees}/${cc.tachesTotal}`, tone: 'info' },
       { id: 'jalons', label: texteDuSite('libelle.programme.projets.badge-jalon'), value: cc.jalonsTotal, tone: cc.jalonsEnRetard > 0 ? 'danger' : 'ok' },
       { id: 'livrables', label: texteDuSite('libelle.programme.projets.onglet.livrables'), value: cc.livrablesTotal, tone: 'accent' },
       { id: 'risques', label: texteDuSite('libelle.programme.projets.onglet.risques'), value: cc.risquesOuverts, tone: cc.risqueScoreMax >= 15 ? 'danger' : 'ok' },
+      {
+        id: 'budget',
+        label: texteDuSite('libelle.projets.reglements.col-regle'),
+        value: argent?.projetsDotes ? cents(argent.paidCents, 'carte') : '—',
+        hint: argent?.projetsDotes
+          ? `${texteDuSite('libelle.famille.projet.enveloppe')} ${cents(argent.ceilingCents, 'carte')}`
+          : texteDuSite('libelle.programme.etat.budget.aucun'),
+        tone: PROGRAMME_ETATS.budget[argent?.state ?? 'unallocated'].tone,
+      },
     ];
   });
 

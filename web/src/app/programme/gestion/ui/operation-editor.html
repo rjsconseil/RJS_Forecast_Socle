@@ -33,7 +33,7 @@
             >{{ 'libelle.bpm.operation-editor.projet-concerne' | texte }}
             <select name="budgetId" [ngModel]="budgetId()" (ngModelChange)="selectBudget($event)" [disabled]="editing()">
               @for (b of budgets(); track b.id) {
-                <option [value]="b.id">{{ b.role === 'life' ? 'Budget du projet de vie' : b.name + ' (projet de la vie)' }}</option>
+                <option [value]="b.id">{{ b.role === 'life' ? 'Budget du programme' : b.name + ' (projet)' }}</option>
               }
             </select></label
           >

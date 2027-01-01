@@ -436,9 +436,9 @@ test('F6c · httpIdentitySource distribue les appels par FNV-1a et bascule circu
 
 // ---------- F1b + F6a/F5 : vérifications de contrat (sans PG) ----------
 
-test('F1b · les 23 procédures Jambe 2 déclarées sont toutes listées dans EXCLUSIONS_MATERIALISATION_JAMBE2', () => {
-  assert.equal(EXCLUSIONS_MATERIALISATION_JAMBE2.length, 23);
-  assert.equal(new Set(EXCLUSIONS_MATERIALISATION_JAMBE2).size, 23);
+test('F1b · les 25 procédures Jambe 2 déclarées sont toutes listées dans EXCLUSIONS_MATERIALISATION_JAMBE2', () => {
+  assert.equal(EXCLUSIONS_MATERIALISATION_JAMBE2.length, 25);
+  assert.equal(new Set(EXCLUSIONS_MATERIALISATION_JAMBE2).size, 25);
 
   const sqlFiles = [
     'base-de-donnees/installation/programme-moteur2.sql',

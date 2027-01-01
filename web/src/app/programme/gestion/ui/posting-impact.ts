@@ -21,9 +21,9 @@ export function postingCycle(date: string, anchor: number | null | undefined): s
   styleUrl: './posting-impact.scss',
   template: `
     <section class="posting-impact" [attr.data-source]="source()" [attr.aria-label]="'libelle.bpm.posting-impact.destination-et-effet-de-cette-operation' | texte" aria-live="polite">
-      <div class="posting-title"><span>{{ validated() ? 'À la validation' : 'Prévision, sans débit validé' }}</span><strong>{{ source() === 'patrimoine' ? 'Patrimoine · hors cycle' : 'Cycle budgétaire' }} @if (amountCents() !== null) { · <span [bpmAmount]="amountCents()" [bpmFlow]="direction()">{{ amountCents() | cents }}</span> }</strong></div>
+      <div class="posting-title"><span>{{ validated() ? 'À la validation' : 'Prévision, sans débit validé' }}</span><strong>{{ source() === 'patrimoine' ? 'Capital · hors cycle' : 'Cycle budgétaire' }} @if (amountCents() !== null) { · <span [bpmAmount]="amountCents()" [bpmFlow]="direction()">{{ amountCents() | cents }}</span> }</strong></div>
       @if (project() || task()) { <p class="posting-origin">{{ project() }}@if (task()) { → {{ task() }} }</p> }
-      <ol><li><small>{{ 'libelle.bpm.posting-impact.annonce' | texte }}</small><strong>{{ announced() | shortDate }}</strong><span>{{ announcedCycle() ? 'Cycle ' + announcedCycle() : 'Date prévue' }}</span></li><li><small>{{ direction() === 'charge' ? 'Paiement' : 'Encaissement' }}</small><strong>{{ paid() | shortDate }}</strong><span>{{ paidCycle() ? 'Cycle ' + paidCycle() + ' · trace' : 'Date réelle à confirmer' }}</span></li><li class="posting-destination"><small>{{ 'libelle.bpm.posting-impact.imputation-etat' | texte: { etat: validated() ? 'à confirmer' : 'proposée' } }}</small><strong>{{ effectiveDate() | shortDate }}</strong><span>{{ source() === 'patrimoine' ? 'Stock de patrimoine' : chargedCycle() ? 'Cycle ' + chargedCycle() : 'Cycle de cette date' }}</span></li></ol>
+      <ol><li><small>{{ 'libelle.bpm.posting-impact.annonce' | texte }}</small><strong>{{ announced() | shortDate }}</strong><span>{{ announcedCycle() ? 'Cycle ' + announcedCycle() : 'Date prévue' }}</span></li><li><small>{{ direction() === 'charge' ? 'Paiement' : 'Encaissement' }}</small><strong>{{ paid() | shortDate }}</strong><span>{{ paidCycle() ? 'Cycle ' + paidCycle() + ' · trace' : 'Date réelle à confirmer' }}</span></li><li class="posting-destination"><small>{{ 'libelle.bpm.posting-impact.imputation-etat' | texte: { etat: validated() ? 'à confirmer' : 'proposée' } }}</small><strong>{{ effectiveDate() | shortDate }}</strong><span>{{ source() === 'patrimoine' ? 'Stock de capital' : chargedCycle() ? 'Cycle ' + chargedCycle() : 'Cycle de cette date' }}</span></li></ol>
       <dl class="posting-axes" [attr.aria-label]="'libelle.bpm.posting-impact.resume-trois-axes' | texte">
         <div>
           <dt>{{ 'libelle.bpm.posting-impact.axe-cycle' | texte }}</dt>
@@ -61,7 +61,7 @@ export function postingCycle(date: string, anchor: number | null | undefined): s
         <p class="posting-anchor">{{ 'libelle.bpm.posting-impact.cycle-decale' | texte: { jour: anchorDay()! } }}</p>
       }
       <p>@if (!validated()) { {{ 'libelle.bpm.posting-impact.cette-operation-reste-annoncee-elle-naff' | texte }} }
-        @if (source() === 'patrimoine') { {{ 'libelle.bpm.posting-impact.patrimoine-effet' | texte: { effet: direction() === 'charge' ? 'La validation réduira le patrimoine' : 'La validation augmentera le patrimoine' } }} }
+        @if (source() === 'patrimoine') { {{ 'libelle.bpm.posting-impact.patrimoine-effet' | texte: { effet: direction() === 'charge' ? 'La validation réduira le capital' : 'La validation augmentera le capital' } }} }
         @else { {{ 'libelle.bpm.posting-impact.cycle-effet' | texte: { effet: direction() === 'charge' ? 'portera la charge' : 'recevra le gain' } }} }
       </p>
     </section>

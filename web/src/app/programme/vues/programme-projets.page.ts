@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PercentPipe, percentText } from '../../core/format';
+import { CentsPipe, PercentPipe, cents, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteDrawerComponent,
@@ -10,6 +10,7 @@ import {
   SuiteKpiStripComponent,
   SuiteLinkPipe,
   SuiteLinks,
+  SuiteMomentPipe,
   SuiteOpenDirective,
   SuitePanelComponent,
   SuitePhaseComponent,
@@ -44,12 +45,14 @@ const COLONNES: readonly (readonly ProjectRow['status'][])[] = [
     RouterLink,
     TextePipe,
     PercentPipe,
+    CentsPipe,
     SuiteDrawerComponent,
     SuiteFieldComponent,
     SuiteFilterComponent,
     SuiteGanttViewComponent,
     SuiteKpiStripComponent,
     SuiteLinkPipe,
+    SuiteMomentPipe,
     SuiteOpenDirective,
     SuitePanelComponent,
     SuitePhaseComponent,
@@ -91,11 +94,12 @@ const COLONNES: readonly (readonly ProjectRow['status'][])[] = [
               <table class="suite-table">
                 <thead>
                   <tr>
-                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.commun.projet' | texte }}</th>
                     <th>{{ 'libelle.programme.col.avancement' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.sante' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.famille.projet.enveloppe' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.calendrier.taches.engage' | texte }}</th>
+                    <th>{{ 'libelle.site.mini-calendar.fin' | texte }}</th>
                     <th>{{ 'libelle.programme.col.statut' | texte }}</th>
                   </tr>
                 </thead>
@@ -103,20 +107,54 @@ const COLONNES: readonly (readonly ProjectRow['status'][])[] = [
                   @for (p of projetsFiltres(); track p.id) {
                     @let cc = cheminDe(p.id);
                     <tr (suiteOpen)="ouvrirFiche(p.id)">
-                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code || ('libelle.programme.projets.ouvrir-fiche' | texte) }}</a></td>
                       <td>
-                        <strong>{{ p.title }}</strong>
-                        <div class="suite-muted">{{ situation(p) }}</div>
+                        <a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code || ('libelle.programme.projets.ouvrir-fiche' | texte) }}</a>
+                        <div><strong>{{ p.title }}</strong></div>
+                        <div class="suite-actions">
+                          <rjs-suite-state [of]="etats.priorite" [value]="p.priority" />
+                          @if (p.budget && (p.budget.state === 'at-risk' || p.budget.state === 'deficit')) {
+                            <rjs-suite-state [of]="etats.budget" [value]="p.budget.state" />
+                          }
+                          <span class="suite-muted">{{ situation(p) }}</span>
+                        </div>
                       </td>
-                      <td><rjs-suite-state [of]="etats.priorite" [value]="p.priority" /></td>
                       <td>{{ (cc?.avancementPonderePct ?? 0) | pct }}</td>
-                      <td><rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" /></td>
-                      <td><rjs-suite-state [of]="etats.projet" [value]="p.status" /></td>
+                      @if (p.budget && p.budget.projetsDotes) {
+                        <td class="suite-num">{{ p.budget.ceilingCents | cents }}</td>
+                        <td class="suite-num">{{ p.budget.paidCents | cents }}</td>
+                        <td class="suite-num">{{ p.budget.engagedCents | cents }}</td>
+                      } @else {
+                        <td colspan="3" class="suite-num suite-muted">{{ 'libelle.programme.etat.budget.aucun' | texte }}</td>
+                      }
+                      <td>{{ p.dueDate | suiteMoment }}</td>
+                      <td>
+                        <div class="suite-actions">
+                          <rjs-suite-state [of]="etats.projet" [value]="p.status" />
+                          <rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" />
+                        </div>
+                      </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                    <tr><td colspan="7" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
                   }
                 </tbody>
+                @if (store.budgetTotal(); as total) {
+                  <tfoot>
+                    <tr>
+                      <th scope="row">{{ 'libelle.programme.projets.total' | texte }}</th>
+                      <td>{{ (store.cockpit()?.syntheseProgramme?.avancementProgrammePct ?? 0) | pct }}</td>
+                      @if (total.projetsDotes) {
+                        <td class="suite-num">{{ total.ceilingCents | cents }}</td>
+                        <td class="suite-num">{{ total.paidCents | cents }}</td>
+                        <td class="suite-num">{{ total.engagedCents | cents }}</td>
+                      } @else {
+                        <td colspan="3" class="suite-num"></td>
+                      }
+                      <td>{{ total.dueDate | suiteMoment }}</td>
+                      <td><rjs-suite-state [of]="etats.budget" [value]="total.state" /></td>
+                    </tr>
+                  </tfoot>
+                }
               </table>
             </div>
           </rjs-suite-panel>
@@ -223,6 +261,8 @@ const COLONNES: readonly (readonly ProjectRow['status'][])[] = [
     </div>
   `,
   styles: `
+    .suite-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tfoot th, tfoot td { border-top: var(--trait-1) solid var(--bpm-line); font-weight: var(--fw-semibold); }
     .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; gap: var(--a-gap); }
     .kanban-col {
       display: flex; flex-direction: column; gap: var(--ecart-10); padding: var(--ecart-10);
@@ -278,6 +318,7 @@ export class ProgrammeProjetsPage implements OnInit {
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const syn = this.store.cockpit()?.syntheseProgramme;
+    const budget = this.store.budgetTotal();
     const rsk = this.store.cockpit()?.risquesMatrice ?? this.store.risquesMatrice()?.synthese;
     return [
       {
@@ -289,6 +330,15 @@ export class ProgrammeProjetsPage implements OnInit {
           total: syn?.projetsTotal ?? 0,
         }),
         tone: 'info',
+      },
+      {
+        id: 'budget',
+        label: texteDuSite('libelle.projets.reglements.col-regle'),
+        value: budget?.projetsDotes ? cents(budget.paidCents, 'carte') : '—',
+        hint: budget?.projetsDotes
+          ? `${texteDuSite('libelle.famille.projet.enveloppe')} ${cents(budget.ceilingCents, 'carte')}`
+          : texteDuSite('libelle.programme.etat.budget.aucun'),
+        tone: PROGRAMME_ETATS.budget[budget?.state ?? 'unallocated'].tone,
       },
       {
         id: 'vagues',

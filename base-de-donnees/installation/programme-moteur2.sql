@@ -544,3 +544,160 @@ RETURNS TABLE (
   ORDER BY p.id
 $$;
 CALL "M_PROC_declare_procedure"('PRG', 'risques_matrice', 7, 'programme-moteur2.sql', 'prgRisquesMatrice');
+
+-- 12. Argent des projets : une ligne par projet (son enveloppe, lue dans le moteur de Financement), et une ligne
+--     « total|<programme> » qui en fait la somme. Un projet sans budget a des montants vides, jamais zéro.
+CREATE OR REPLACE FUNCTION "FUNC_PRG_budgets"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  "projectId" text,
+  "projetsDotes" integer,
+  "projetsEnDepassement" integer,
+  "ceilingCents" bigint,
+  "paidCents" bigint,
+  "engagedCents" bigint,
+  "remainingCents" bigint,
+  "uncommittedCents" bigint,
+  "pendingCents" bigint,
+  "consommePct" integer,
+  state text,
+  "startDate" date,
+  "dueDate" date
+) LANGUAGE sql STABLE AS $$
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p."envelopeId", p."budgetCents", p."startDate", p."dueDate"
+    FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  enveloppes AS MATERIALIZED (
+    SELECT
+      e.id, e."ceilingCents", e."paidCents", e."engagedCents", e."remainingCents", e."uncommittedCents",
+      coalesce(e."pendingRequestsCents", 0) + coalesce(e."pendingOverrunCents", 0) AS attente, e.state
+    FROM "FUNC_FN_enveloppes"(profil, jour) e
+  ),
+  lignes AS (
+    SELECT
+      p.id, p."programId", p."startDate", p."dueDate", (e.id IS NOT NULL) AS dote,
+      e."ceilingCents", e."paidCents", e."engagedCents", e."remainingCents", e."uncommittedCents", e.attente, e.state
+    FROM projets p
+    -- Un projet sans montant reste dans la liste, sans chiffres.
+    LEFT JOIN enveloppes e ON e.id = p."envelopeId" AND p."budgetCents" IS NOT NULL
+  )
+  SELECT
+    l.id, l."programId", l.id, l.dote::integer, (coalesce(l.state, '') = 'deficit')::integer,
+    l."ceilingCents", l."paidCents", l."engagedCents", l."remainingCents", l."uncommittedCents", l.attente,
+    CASE WHEN l."ceilingCents" > 0 THEN round(l."paidCents"::numeric * 100 / l."ceilingCents")::integer END,
+    coalesce(l.state, 'unallocated'), l."startDate", l."dueDate"
+  FROM lignes l
+  UNION ALL
+  SELECT
+    'total|' || l."programId", l."programId", NULL, count(*) FILTER (WHERE l.dote)::integer,
+    count(*) FILTER (WHERE l.state = 'deficit')::integer,
+    sum(l."ceilingCents")::bigint, sum(l."paidCents")::bigint, sum(l."engagedCents")::bigint,
+    sum(l."remainingCents")::bigint, sum(l."uncommittedCents")::bigint, sum(l.attente)::bigint,
+    CASE WHEN sum(l."ceilingCents") > 0 THEN round(sum(l."paidCents") * 100 / sum(l."ceilingCents"))::integer END,
+    CASE
+      WHEN count(*) FILTER (WHERE l.dote) = 0 THEN 'unallocated'
+      WHEN count(*) FILTER (WHERE l.state = 'deficit') > 0 THEN 'deficit'
+      WHEN count(*) FILTER (WHERE l.state = 'at-risk') > 0 THEN 'at-risk'
+      ELSE 'ok'
+    END,
+    min(l."startDate"), max(l."dueDate")
+  FROM lignes l
+  WHERE l."programId" IS NOT NULL
+  GROUP BY l."programId"
+$$;
+CALL "M_PROC_declare_procedure"('PRG', 'budgets', 12, 'programme-moteur2.sql', 'prgBudgets');
+
+-- 13. Ce qui attend le responsable du programme, du plus pressant au moins pressant : budgets dépassés, accords demandés,
+--     jalons et tâches en retard, risques critiques, décisions et livrables à valider. Vingt lignes au plus par programme ;
+--     « total » dit combien il y en a en tout. La ligne « etape » est le prochain jalon (ou la prochaine échéance).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_attention"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  rang integer,
+  total integer,
+  nature text,
+  "sourceId" text,
+  "projectId" text,
+  code text,
+  title text,
+  "projectTitle" text,
+  "dueDate" date,
+  "joursRetard" integer,
+  "amountCents" bigint,
+  score integer
+) LANGUAGE sql STABLE AS $$
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p.code, p.title FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  budgets AS (
+    SELECT b."projectId", b."remainingCents", b."pendingCents", b.state
+    FROM "FUNC_PRG_budgets"(profil, jour) b
+    WHERE b."projectId" IS NOT NULL
+  ),
+  taches AS MATERIALIZED (
+    SELECT t.id, t."projectId", t.code, t.title, t."isMilestone", t."dueDate"
+    FROM "FUNC_PRG_taches_communes"(profil) t
+    WHERE t."dueDate" IS NOT NULL AND NOT "FUNC_MP_tache_terminee"(t.status)
+  ),
+  points AS (
+    SELECT p."programId", 1 AS poids, 'budget'::text AS nature, p.id AS source, p.id AS projet, p.code, p.title, p.title AS titre_projet,
+           NULL::date AS echeance, NULL::integer AS retard, -b."remainingCents" AS montant, NULL::integer AS score
+    FROM budgets b JOIN projets p ON p.id = b."projectId"
+    WHERE b.state = 'deficit'
+    UNION ALL
+    SELECT p."programId", 2, 'accord', p.id, p.id, p.code, p.title, p.title, NULL, NULL, b."pendingCents", NULL
+    FROM budgets b JOIN projets p ON p.id = b."projectId"
+    WHERE b."pendingCents" > 0
+    UNION ALL
+    SELECT p."programId", CASE WHEN t."isMilestone" THEN 3 ELSE 5 END, CASE WHEN t."isMilestone" THEN 'jalon' ELSE 'tache' END,
+           t.id, p.id, t.code, t.title, p.title, t."dueDate", (jour - t."dueDate")::integer, NULL, NULL
+    FROM taches t JOIN projets p ON p.id = t."projectId"
+    WHERE "FUNC_MB_echeance_depassee"(t."dueDate", jour)
+    UNION ALL
+    SELECT r."programId", 4, 'risque', r.id, r."projectId", r.code, r.title, p.title, NULL, NULL, NULL,
+           (coalesce(r.probability, 1) * coalesce(r.impact, 1))::integer
+    FROM "PRG_risks" r
+    -- Un risque peut peser sur tout le programme, sans projet.
+    LEFT JOIN projets p ON p.id = r."projectId"
+    WHERE r.user_id = profil AND r.status <> 'clos'
+      AND (r.status = 'materialise' OR coalesce(r.probability, 1) * coalesce(r.impact, 1) >= 15)
+    UNION ALL
+    SELECT d."programId", 6, 'decision', d.id, NULL, d.code, d.title, NULL, NULL, NULL, NULL, NULL
+    FROM "PRG_decisions" d
+    WHERE d.user_id = profil AND d."decisionStatus" = 'en_attente'
+    UNION ALL
+    SELECT d."programId", 7, 'livrable', d.id, d."projectId", d.code, d.title, p.title, NULL, NULL, NULL, NULL
+    FROM "PRG_deliverables" d
+    -- Le projet d'un livrable peut avoir été retiré : le livrable attend quand même sa validation.
+    LEFT JOIN projets p ON p.id = d."projectId"
+    WHERE d.user_id = profil AND d."validationStatus" = 'soumis_validation'
+  ),
+  classes AS (
+    SELECT
+      x."programId", x.nature, x.source, x.projet, x.code, x.title, x.titre_projet, x.echeance, x.retard, x.montant, x.score,
+      row_number() OVER (PARTITION BY x."programId" ORDER BY x.poids, x.retard DESC NULLS LAST, x.score DESC NULLS LAST, x.montant DESC NULLS LAST, x.code, x.source)::integer AS rang,
+      count(*) OVER (PARTITION BY x."programId")::integer AS total
+    FROM points x
+    WHERE x."programId" IS NOT NULL
+  ),
+  etapes AS (
+    SELECT DISTINCT ON (p."programId")
+      p."programId", t.id AS source, p.id AS projet, t.code, t.title, p.title AS titre_projet, t."dueDate" AS echeance
+    FROM taches t JOIN projets p ON p.id = t."projectId"
+    WHERE t."dueDate" >= jour AND p."programId" IS NOT NULL
+    ORDER BY p."programId", t."isMilestone" DESC, t."dueDate", t.code, t.id
+  )
+  SELECT c.nature || '|' || c.source, c."programId", c.rang, c.total, c.nature, c.source, c.projet, c.code, c.title, c.titre_projet,
+         c.echeance, c.retard, c.montant, c.score
+  FROM classes c
+  WHERE c.rang <= 20
+  UNION ALL
+  SELECT 'etape|' || e."programId", e."programId", 0, 0, 'etape', e.source, e.projet, e.code, e.title, e.titre_projet,
+         e.echeance, NULL, NULL, NULL
+  FROM etapes e
+  ORDER BY 2, 3
+$$;
+CALL "M_PROC_declare_procedure"('PRG', 'attention', 13, 'programme-moteur2.sql', 'prgAttention');

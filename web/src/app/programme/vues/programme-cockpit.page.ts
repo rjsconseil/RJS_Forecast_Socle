@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PercentPipe, percentText } from '../../core/format';
+import { FigureLabels } from '../../core/figure-labels';
+import { PercentPipe, cents, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteDrawerComponent,
@@ -19,8 +20,9 @@ import {
 } from '../../suite-cadre';
 import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
+import type { AttentionRow } from '../tampon/programme.types';
 
-/** Outil « Cockpit » : où en est le programme, ce qui presse, et la santé du moteur qui le porte. */
+/** Outil « Cockpit » : où en sont le programme et son argent, ce qui attend le responsable, et la santé du moteur. */
 @Component({
   selector: 'programme-cockpit-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,19 +72,33 @@ import { ProgrammeStore } from '../tampon/programme.store';
               }
             </rjs-suite-panel>
 
-            <rjs-suite-panel [title]="'libelle.programme.cockpit.sante-moteurs' | texte">
-              <a panelActions class="suite-btn" [routerLink]="'programme-exploitation' | suiteLink">{{ 'libelle.programme.nav.exploitation' | texte }}</a>
-              <rjs-suite-facts [items]="sante()" />
-              @if (c.derniereNuit; as nuit) {
-                <div class="suite-row">
-                  <div>
-                    <strong>{{ 'libelle.programme.sante.derniere-nuit' | texte }}</strong>
-                    <div class="suite-muted">{{ nuit.le | suiteMoment }}</div>
-                  </div>
-                  <rjs-suite-state [of]="etats.nuit" [value]="nuit.etat" />
-                </div>
-              }
-            </rjs-suite-panel>
+            <div class="pile">
+              <rjs-suite-panel [title]="'libelle.programme.cockpit.argent' | texte">
+                <rjs-suite-state panelActions [of]="etats.budget" [value]="c.budget?.state ?? 'unallocated'" />
+                <rjs-suite-facts [items]="argent()" />
+              </rjs-suite-panel>
+
+              <rjs-suite-panel [title]="'libelle.programme.cockpit.tickets-recents' | texte">
+                <a panelActions class="suite-btn" [routerLink]="'ticketing-file' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
+                @if (c.derniersTickets.length === 0) {
+                  <p class="suite-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</p>
+                } @else {
+                  @for (t of c.derniersTickets; track t.id) {
+                    <div class="suite-row">
+                      <div>
+                        <span class="suite-code">{{ t.code }}</span>
+                        <strong>{{ t.title }}</strong>
+                        <div class="suite-muted">{{ t.component }}</div>
+                      </div>
+                      <div class="suite-actions">
+                        <rjs-suite-state [of]="etats.gravite" [value]="t.severity" />
+                        <rjs-suite-state [of]="etats.ticket" [value]="t.status" />
+                      </div>
+                    </div>
+                  }
+                }
+              </rjs-suite-panel>
+            </div>
           </div>
         </rjs-suite-phase>
 
@@ -90,6 +106,36 @@ import { ProgrammeStore } from '../tampon/programme.store';
           <button phaseActions type="button" class="suite-btn" (click)="ouvrirCreationProgramme()">
             {{ 'libelle.programme.cockpit.creer-programme' | texte }}
           </button>
+
+          <rjs-suite-panel [title]="'libelle.programme.cockpit.a-traiter' | texte" accent>
+            @if (c.attention?.length) {
+              <span panelActions class="suite-muted">
+                {{ 'libelle.programme.cockpit.a-traiter-compte' | texte: { affiches: c.attention!.length, total: c.attention![0].total } }}
+              </span>
+            }
+            @if (c.prochaineEtape; as etape) {
+              <a class="suite-row suite-row-click" [routerLink]="'programme-projets' | suiteLink: etape.projectId!">
+                <div>
+                  <span class="suite-code">{{ etape.code }}</span>
+                  <strong>{{ etape.title }}</strong>
+                  <div class="suite-muted">{{ etape.projectTitle }} · {{ etape.dueDate | suiteMoment }}</div>
+                </div>
+                <rjs-suite-state [of]="etats.attention" value="etape" />
+              </a>
+            }
+            @for (a of c.attention; track a.id) {
+              <a class="suite-row suite-row-click" [routerLink]="surProjet(a) ? ('programme-projets' | suiteLink: a.projectId!) : ('programme-gouvernance' | suiteLink)">
+                <div>
+                  <span class="suite-code">{{ a.code }}</span>
+                  <strong>{{ a.title }}</strong>
+                  <div class="suite-muted">{{ precision(a) }}</div>
+                </div>
+                <rjs-suite-state [of]="etats.attention" [value]="a.nature" />
+              </a>
+            } @empty {
+              <p class="suite-muted">{{ 'libelle.programme.cockpit.rien-a-traiter' | texte }}</p>
+            }
+          </rjs-suite-panel>
 
           <div class="suite-grid-2">
             <rjs-suite-panel [title]="'libelle.programme.cockpit.chemin-critique' | texte" accent>
@@ -107,45 +153,20 @@ import { ProgrammeStore } from '../tampon/programme.store';
               }
             </rjs-suite-panel>
 
-            <rjs-suite-panel [title]="'libelle.programme.cockpit.tickets-recents' | texte">
-              <a panelActions class="suite-btn" [routerLink]="'ticketing-file' | suiteLink">{{ 'libelle.programme.nav.tickets' | texte }}</a>
-              @if (c.derniersTickets.length === 0) {
-                <p class="suite-muted">{{ 'libelle.programme.cockpit.aucun-ticket' | texte }}</p>
-              } @else {
-                @for (t of c.derniersTickets; track t.id) {
-                  <div class="suite-row">
-                    <div>
-                      <span class="suite-code">{{ t.code }}</span>
-                      <strong>{{ t.title }}</strong>
-                      <div class="suite-muted">{{ t.component }}</div>
-                    </div>
-                    <div class="suite-actions">
-                      <rjs-suite-state [of]="etats.gravite" [value]="t.severity" />
-                      <rjs-suite-state [of]="etats.ticket" [value]="t.status" />
-                    </div>
+            <rjs-suite-panel [title]="'libelle.programme.cockpit.sante-moteurs' | texte">
+              <a panelActions class="suite-btn" [routerLink]="'programme-exploitation' | suiteLink">{{ 'libelle.programme.nav.exploitation' | texte }}</a>
+              <rjs-suite-facts [items]="sante()" />
+              @if (c.derniereNuit; as nuit) {
+                <div class="suite-row">
+                  <div>
+                    <strong>{{ 'libelle.programme.sante.derniere-nuit' | texte }}</strong>
+                    <div class="suite-muted">{{ nuit.le | suiteMoment }}</div>
                   </div>
-                }
+                  <rjs-suite-state [of]="etats.nuit" [value]="nuit.etat" />
+                </div>
               }
             </rjs-suite-panel>
           </div>
-
-          <rjs-suite-panel [title]="'libelle.programme.cockpit.decisions-attente' | texte">
-            <a panelActions class="suite-btn" [routerLink]="'programme-gouvernance' | suiteLink">{{ 'libelle.programme.gouv.onglet.arbitrages' | texte }}</a>
-            @if (c.decisionsEnAttente.length === 0) {
-              <p class="suite-muted">{{ 'libelle.programme.cockpit.aucune-decision' | texte }}</p>
-            } @else {
-              @for (d of c.decisionsEnAttente; track d.id) {
-                <div class="suite-row">
-                  <div>
-                    <span class="suite-code">{{ d.code }}</span>
-                    <strong>{{ d.title }}</strong>
-                    <div class="suite-muted">{{ d.proposal }}</div>
-                  </div>
-                  <rjs-suite-state [of]="etats.decision" [value]="d.decisionStatus" />
-                </div>
-              }
-            }
-          </rjs-suite-panel>
         </rjs-suite-phase>
       }
 
@@ -169,9 +190,11 @@ import { ProgrammeStore } from '../tampon/programme.store';
       </rjs-suite-drawer>
     </div>
   `,
+  styles: `.pile { display: grid; align-content: start; gap: var(--a-gap); min-width: 0; }`,
 })
-export class ProgrammeCockpitPage {
+export class ProgrammeCockpitPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
+  private readonly noms = inject(FigureLabels);
   protected readonly etats = PROGRAMME_ETATS;
 
   protected readonly creationProgrammeOuverte = signal(false);
@@ -197,6 +220,8 @@ export class ProgrammeCockpitPage {
     const exp = c.statsExploitation;
     const rsk = c.risquesMatrice;
     return [
+      this.chiffreDuCycle('bpm.soldeAttendu'),
+      this.chiffreDuCycle('bpm.patrimoineDisponible'),
       {
         id: 'projets',
         label: texteDuSite('libelle.programme.kpi.projets-avancement'),
@@ -235,21 +260,37 @@ export class ProgrammeCockpitPage {
         tone: 'info',
         tool: 'programme-gouvernance',
       },
+    ];
+  });
+
+  /** Un chiffre du cycle, nommé et calculé par le moteur. */
+  private chiffreDuCycle(cle: 'bpm.soldeAttendu' | 'bpm.patrimoineDisponible'): SuiteKpi {
+    const lu = this.store.cycle();
+    const cycle = lu?.context.budgets.length ? lu : null;
+    const montant = cycle?.figures[cle]?.valueCents ?? null;
+    return {
+      id: cle,
+      label: this.noms.of(cle),
+      value: montant === null ? '—' : cents(montant, 'carte'),
+      hint: cycle ? (cycle.figures[cle]?.unavailableReason ?? cycle.context.period.label) : texteDuSite('libelle.programme.cockpit.cycle-absent'),
+      tone: montant === null ? 'neutral' : montant < 0 ? 'danger' : 'ok',
+    };
+  }
+
+  protected readonly argent = computed<SuiteFact[]>(() => {
+    const c = this.store.cockpit();
+    const b = c?.budget;
+    const montant = (v: number | null | undefined) => (b?.projetsDotes ? cents(v) : null);
+    return [
       {
-        id: 'kb',
-        label: texteDuSite('libelle.programme.kpi.kb-publies'),
-        value: exp.kbPublies,
-        hint: texteDuSite('libelle.programme.kpi.capitalisation-hint', { taux: percentText(exp.tauxCapitalisationKbPct) }),
-        tone: 'ok',
-        tool: 'connaissance-articles',
+        label: texteDuSite('libelle.famille.projet.enveloppe'),
+        value: montant(b?.ceilingCents),
+        hint: texteDuSite('libelle.programme.cockpit.argent-hint', { dotes: b?.projetsDotes ?? 0, total: c?.syntheseProgramme?.projetsTotal ?? 0 }),
       },
-      {
-        id: 'outils',
-        label: texteDuSite('libelle.programme.kpi.outils'),
-        value: `${exp.outilsOperationnels}/${exp.outilsTotal}`,
-        tone: 'accent',
-        tool: 'programme-portail',
-      },
+      { label: texteDuSite('libelle.projets.reglements.col-regle'), value: montant(b?.paidCents), hint: b?.projetsDotes ? percentText(b.consommePct) : undefined },
+      { label: texteDuSite('libelle.calendrier.taches.engage'), value: montant(b?.engagedCents) },
+      { label: texteDuSite('libelle.projets.reglements.col-reste'), value: montant(b?.remainingCents), tone: (b?.remainingCents ?? 0) < 0 ? 'danger' : undefined },
+      { label: texteDuSite('libelle.programme.cockpit.a-accorder'), value: montant(b?.pendingCents), tone: (b?.pendingCents ?? 0) > 0 ? 'warn' : undefined },
     ];
   });
 
@@ -262,9 +303,29 @@ export class ProgrammeCockpitPage {
       { label: texteDuSite('libelle.programme.sante.uptime'), value: texteDuSite('libelle.programme.unite.secondes', { valeur: c.processus.uptimeSeconds }) },
       { label: texteDuSite('libelle.programme.sante.node'), value: c.processus.nodeVersion },
       { label: texteDuSite('libelle.programme.kpi.mco-taux'), ...suiteRate(c.statsExploitation.mcoTauxReussitePct, c.statsExploitation.mcoRunsTotal, 90) },
+      { label: texteDuSite('libelle.programme.kpi.outils'), value: `${c.statsExploitation.outilsOperationnels}/${c.statsExploitation.outilsTotal}` },
+      { label: texteDuSite('libelle.programme.kpi.kb-publies'), value: c.statsExploitation.kbPublies },
       { label: texteDuSite('libelle.programme.kpi.disponibilite'), ...suiteRate(c.statsExploitation.disponibilitePct, c.statsExploitation.sondesTotal, 99) },
     ];
   });
+
+  ngOnInit(): void {
+    void this.store.chargerCycle();
+  }
+
+  /** Budgets, accords et tâches se règlent dans la fiche du projet ; risques, décisions et livrables, dans Gouvernance. */
+  protected surProjet(a: AttentionRow): boolean {
+    return a.projectId !== null && ['budget', 'accord', 'jalon', 'tache'].includes(a.nature);
+  }
+
+  protected precision(a: AttentionRow): string {
+    return [
+      a.projectTitle === a.title ? null : a.projectTitle,
+      a.joursRetard === null ? null : texteDuSite('libelle.programme.cockpit.retard', { jours: a.joursRetard }),
+      a.amountCents === null ? null : cents(a.amountCents),
+      a.score === null ? null : texteDuSite('libelle.programme.cockpit.score', { score: a.score }),
+    ].filter(Boolean).join(' · ');
+  }
 
   protected ouvrirCreationProgramme(): void {
     this.newPrgCode.set('');
