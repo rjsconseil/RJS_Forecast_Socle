@@ -27,7 +27,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.verdict.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: verdict
@@ -67,7 +67,7 @@ jobs:
       SOCLE_LOG: '1'
       SOCLE_LOG_LEVEL: error
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -130,7 +130,7 @@ jobs:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
       TZ: Europe/Paris
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -250,7 +250,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -287,7 +287,7 @@ jobs:
         if: needs.mode.outputs.docs_only == 'true'
         run: |
           echo "✓ PR documentation statique uniquement — build Angular non requis."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.mode.outputs.docs_only != 'true'
       - uses: actions/setup-node@v4
         if: needs.mode.outputs.docs_only != 'true'
@@ -348,7 +348,7 @@ jobs:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
       TZ: Europe/Paris
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -425,7 +425,7 @@ jobs:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
       TZ: Europe/Paris
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
@@ -479,7 +479,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
