@@ -186,7 +186,7 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
     },
     {
       id: 'gestion-famille-projets',
-      label: 'libelle.mpv.menu.projets',
+      label: 'libelle.navigation.ecrans.projets-finances',
       help: 'libelle.mpv.projets.role',
       ops: 'pilotage',
       tools: [

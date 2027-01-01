@@ -4,7 +4,8 @@
   "label": "Pilotage Programme",
   "familles": [
     "Textes des écrans : Pilotage Programme",
-    "Noms des chiffres : Pilotage Programme"
+    "Noms des chiffres : Pilotage Programme",
+    "Textes des écrans : Mon projet de vie"
   ],
   "textes": [
     {
@@ -2188,11 +2189,6 @@
       "texte": "Mon {terme:TS_ProjetDeVie} : revenir à la situation du cycle"
     },
     {
-      "cle": "libelle.mpv.menu.projets",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Projets financés"
-    },
-    {
       "cle": "libelle.mpv.menu.quotidien",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Finances"
@@ -2221,11 +2217,6 @@
       "cle": "libelle.mpv.previsions.directives",
       "famille": "Textes des écrans : Mon projet de vie",
       "texte": "Directives de réserve"
-    },
-    {
-      "cle": "libelle.mpv.projets",
-      "famille": "Textes des écrans : Mon projet de vie",
-      "texte": "Projets financés"
     },
     {
       "cle": "libelle.mpv.quotidien",
@@ -2695,7 +2686,7 @@
     {
       "cle": "nom.patrimoine.retenuParLeCycle",
       "famille": "Noms des chiffres : Pilotage Programme",
-      "texte": "Projets"
+      "texte": "Part des projets"
     },
     {
       "cle": "nom.patrimoine.stockApres",
@@ -2770,7 +2761,7 @@
     {
       "cle": "nom.champ.projectsCents",
       "famille": "Noms des chiffres : Pilotage Programme",
-      "texte": "Projets"
+      "texte": "Part des projets"
     },
     {
       "cle": "nom.champ.projectsRetainedCents",
