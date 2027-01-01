@@ -109,6 +109,8 @@ const conflict = (message, details) => new DomainError('PERSISTENCE_CONFLICT', m
 const userParam = (key) => (key === SYSTEM_PARTITION ? null : key);
 const nonInstallee = (message, details) => new DomainError('BASE_NON_INSTALLEE', message, { principle: 'P5', ...details });
 
+/** Erreurs PostgreSQL dues à un autre écrivain au même instant : la commande se rejoue, rien n'est écrit. */
+const CONFLITS_DE_CONCURRENCE = new Set(['23505', '40001', '40P01']);
 const TYPE_ERRORS = new Set(['22007', '22008', '22P02', '22003']);
 
 /**
@@ -857,10 +859,16 @@ export class SgbdEngine {
   /** Lecture ciblée de lots sur la transaction REPEATABLE READ déjà ouverte (aucune écriture, aucun SAVEPOINT). */
   async lireLotsDansUnite(travail, userId, day, names) {
     if (!this.readScreens || !userId || userId === SYSTEM_PARTITION || !names?.length) return {};
-    const client = await travail.ouvrir(false);
-    for (const preparer of this.avantLectures) await preparer(client, userId, day, { noms: names, aLire: names, phase: 'read' });
-    const lu = await lireLots(client, this.#lectures, userId, day, names, { mode: 'total' });
-    return lu.lots;
+    try {
+      const client = await travail.ouvrir(false);
+      for (const preparer of this.avantLectures) await preparer(client, userId, day, { noms: names, aLire: names, phase: 'read' });
+      const lu = await lireLots(client, this.#lectures, userId, day, names, { mode: 'total' });
+      return lu.lots;
+    } catch (err) {
+      // Un résultat du même profil se gardait au même instant (`apresLecture`, autre serveur) : la tentative se refait.
+      if (CONFLITS_DE_CONCURRENCE.has(err.code)) throw conflict('Lecture refusée par la base (concurrence) : à refaire.', { cause: String(err.message) });
+      throw err;
+    }
   }
 
   /**
@@ -1019,7 +1027,7 @@ export class SgbdEngine {
       if (err.code === '23514') fail('VALIDATION', 'Écriture refusée par une garantie de la base : valeur hors des règles du modèle.', { constraint: err.constraint });
       // Valeur qui ne correspond pas au type de sa colonne : date inexistante, horodatage illisible, centimes non entiers…
       if (TYPE_ERRORS.has(err.code)) fail('VALIDATION', 'Écriture refusée par la base : valeur qui ne correspond pas au type du champ.', { cause: String(err.message) });
-      if (err.code === '23505' || err.code === '40001' || err.code === '40P01') throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
+      if (CONFLITS_DE_CONCURRENCE.has(err.code)) throw conflict('Écriture refusée par la base (contrainte ou concurrence) : rien n’est écrasé.', { cause: String(err.message) });
       throw err;
     } finally {
       if (!travail) await unite.fermer();

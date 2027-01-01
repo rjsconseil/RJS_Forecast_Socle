@@ -5,6 +5,7 @@
  * tables du schéma `Genealogie` (docs/socle/GENEALOGIE.md). Ici, on ne dit que ce qui se voit : la teinte et l'air de famille
  * de chaque nom, et les mots de la parenté.
  */
+import { texteDuSite } from '../../core/textes';
 import type { SuiteApplication, SuiteOpsFamily, SuitePlace } from './suite-application';
 import type { SuiteAirDeFamille, SuitePartTone, SuiteText } from './suite-display';
 import { SUITE_GENEALOGIE, type SuiteLien, type SuiteMembre } from './suite-genealogie.gen';
@@ -84,20 +85,21 @@ export const suiteParente = (membre: SuiteMembre): SuiteParente => ({
   enfants: proches(membre, ['enfant']),
 });
 
-const PLACES: Readonly<Record<Exclude<SuiteMembre['parente'], 'union'>, SuiteText>> = {
+const PLACES: Readonly<Record<Exclude<SuiteMembre['parente'], 'union' | 'enfant'>, SuiteText>> = {
   mere: 'libelle.suite.genealogie.parente.mere',
   pere: 'libelle.suite.genealogie.parente.pere',
   frere_aine: 'libelle.suite.genealogie.parente.frere-aine',
   soeur_ainee: 'libelle.suite.genealogie.parente.soeur-ainee',
   frere: 'libelle.suite.genealogie.parente.frere',
   soeur: 'libelle.suite.genealogie.parente.soeur',
-  enfant: 'libelle.suite.genealogie.parente.enfant',
 };
 
-/** Sa place en quelques mots, à donner à `texteDuSite` ; un enfant nomme celui de ses parents qui l'a fait entrer dans la suite. */
-export function suitePlaceFamiliale(membre: SuiteMembre): [SuiteText, { parent: string }] {
+/** Sa place en quelques mots ; un enfant nomme celui de ses parents qui l'a fait entrer dans la suite. */
+export function suitePlaceFamiliale(membre: SuiteMembre): string {
+  if (membre.parente === 'union') return texteDuSite(suiteLigneeDuMembre(membre).label);
+  if (membre.parente !== 'enfant') return texteDuSite(PLACES[membre.parente]);
   const parent = suiteParente(membre).parents.find((p) => !p.conjoint)?.prenom ?? '';
-  return [membre.parente === 'union' ? suiteLigneeDuMembre(membre).label : PLACES[membre.parente], { parent }];
+  return texteDuSite('libelle.suite.genealogie.parente.enfant', { parent });
 }
 
 /** Qui l'on a sous les yeux : la personne de l'outil ouvert, sinon celle de l'application. */
