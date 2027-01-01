@@ -6,6 +6,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 ## Socle — Une saisie ne tombe plus en erreur quand un calcul s'enregistre au même instant — 1er janvier 2027
 
 - **Défaut corrigé** : une commande qui relisait ses chiffres pendant qu'un résultat du même profil se gardait en arrière-plan rendait « Erreur interne inattendue ». Elle se rejoue maintenant d'elle-même, et rien n'est écrit deux fois.
+- **Réinstaller le moteur de Financement pendant que le site lit** ne s'arrête plus sur un blocage croisé de PostgreSQL : l'installation se refait, en entier, jusqu'à cinq fois.
 - Aucun changement de la base.
 
 ## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
