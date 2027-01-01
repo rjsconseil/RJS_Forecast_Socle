@@ -333,6 +333,8 @@
   ],
   "ops-savoir": [
     "GET /api/ops/savoir/documents/lire",
+    "GET /api/ops/savoir/espaces",
+    "GET /api/ops/savoir/espaces/:id",
     "GET /api/ops/savoir/kb",
     "GET /api/ops/savoir/kb-export",
     "GET /api/ops/savoir/kb/:id",
@@ -351,6 +353,7 @@
     "GET /api/ops/savoir/rbac/attributions",
     "GET /api/ops/savoir/rbac/matrice",
     "GET /api/ops/savoir/recherche",
+    "POST /api/ops/savoir/espaces",
     "POST /api/ops/savoir/kb",
     "POST /api/ops/savoir/kb/:id/restaurer",
     "POST /api/ops/savoir/notifications/canaux",
@@ -361,6 +364,7 @@
     "POST /api/ops/savoir/pieces-jointes/:id/supprimer",
     "POST /api/ops/savoir/pool/outils/enregistrer",
     "POST /api/ops/savoir/rbac/attributions",
+    "PUT /api/ops/savoir/espaces/:id",
     "PUT /api/ops/savoir/kb/:id",
     "PUT /api/ops/savoir/notifications/canaux/:id"
   ],
@@ -608,6 +612,21 @@
     "POST /api/ticketing/tickets/:id/statut",
     "POST /api/ticketing/tickets/:id/tache",
     "PUT /api/ticketing/tickets/:id"
+  ],
+  "connaissance": [
+    "GET /api/connaissance/articles",
+    "GET /api/connaissance/articles/:id",
+    "GET /api/connaissance/articles/:id/diff",
+    "GET /api/connaissance/articles/:id/revisions",
+    "GET /api/connaissance/espaces",
+    "GET /api/connaissance/espaces/:id",
+    "GET /api/connaissance/export",
+    "GET /api/connaissance/recherche",
+    "POST /api/connaissance/articles",
+    "POST /api/connaissance/articles/:id/restaurer",
+    "POST /api/connaissance/espaces",
+    "PUT /api/connaissance/articles/:id",
+    "PUT /api/connaissance/espaces/:id"
   ],
   "couche HTTP": [
     "GET /api/admin/runtime",

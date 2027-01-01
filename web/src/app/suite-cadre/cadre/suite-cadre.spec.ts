@@ -281,11 +281,11 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   })
   class Hote {
     readonly fiche = PROGRAMME_SUITE;
-    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-exploitation': { value: 4, tone: 'warn' }, 'programme-kb': { value: null } };
+    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-exploitation': { value: 4, tone: 'warn' } };
     readonly creations: SuiteCreation[] = [{ kind: 'ticket', label: 'Ticket', key: 'T', tool: 'ticketing-file' }];
     readonly bridges: SuiteBridge[] = [
       { tool: 'exp-mco', label: 'Sauvegardes', value: 2 },
-      { tool: 'programme-kb', label: 'Articles', value: 4 },
+      { tool: 'programme-exploitation', label: 'Ordonnanceur', value: 4 },
     ];
     readonly toast = signal<{ text: string } | null>(null);
     readonly error = signal<string | null>(null);
@@ -304,18 +304,18 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   };
 
   it('tire de la fiche les applications, les familles, les onglets de la famille ouverte, le titre et les voisins', async () => {
-    const { el } = await open('/programme/connaissance');
-    expect(all(el, '.suite-apps a')).toHaveLength(4);
+    const { el } = await open('/programme/exploitation');
+    expect(all(el, '.suite-apps a')).toHaveLength(5);
     expect(all(el, '.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(texts(el, '.suite-tab-label')).toEqual([
       ...PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)),
       ...(PROGRAMME_SUITE.families[1].linked ?? []).map((tool) => texteDuSite(tool.label)),
     ]);
-    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.kb'));
-    expect(el.querySelector('.suite-lineage')?.textContent?.trim()).toBe('Forecast');
-    expect(el.querySelector('rjs-suite-shell')?.getAttribute('data-air-famille')).toBe('cadre');
+    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.exploitation'));
+    expect(el.querySelector('.suite-lineage')?.textContent?.trim()).toBe('Forecast-MCO');
+    expect(el.querySelector('rjs-suite-shell')?.getAttribute('data-air-famille')).toBe('chapelet');
     expect(all(el, '.suite-nav-link rjs-suite-badge')).toHaveLength(1);
-    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/exploitation', '/programme/gestion']);
+    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/portail', '/programme/gestion']);
     // L'outil ouvert ne se propose pas lui-même.
     expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/exploitation/mco']);
   });

@@ -535,7 +535,7 @@ export class ExpIncidentsPage {
     if (!res) return;
     this.store.notifier({
       text: texteDuSite('libelle.exp.v2.mco.toast-kb-cree', { code: res.articleCode, titre: res.title }),
-      link: suiteAddress('programme-kb'),
+      link: suiteAddress('connaissance-articles'),
       linkLabel: texteDuSite('libelle.exp.v2.mco.toast-ouvrir-kb'),
     });
   }

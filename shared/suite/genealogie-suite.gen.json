@@ -3,6 +3,7 @@
   "livraison": {
     "note": "Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027",
     "applicationsSuite": [
+      "connaissance",
       "exp",
       "forge",
       "programme",
@@ -875,11 +876,11 @@
       "parente": "soeur",
       "parentId": "interface-programme",
       "appId": "connaissance",
-      "outilId": "programme-kb",
+      "outilId": "connaissance-espaces",
       "code": null,
       "airDeFamille": "cadre",
       "fecond": true,
-      "applicationAutonomeActive": false,
+      "applicationAutonomeActive": true,
       "lignes": [
         {
           "relationId": "rel_n1_connaissance__n0_interface_programme",

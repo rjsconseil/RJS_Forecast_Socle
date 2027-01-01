@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../../platform/interfaces.gen';
+import { CONNAISSANCE_SUITE } from '../../connaissance/connaissance.application';
 import { EP_EXP_SUITE } from '../../exp/exp.application';
 import { FORGE_SUITE } from '../../forge/forge.application';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
@@ -39,8 +40,8 @@ import { SUITE_DAYS, suiteState, suiteStateOptions, type SuiteStates } from './s
 const OUTILS_OFFICIELS = ['OUT-MNT-01', 'OUT-MNT-02', 'OUT-MNT-03', 'OUT-MCO-01', 'OUT-MCO-02', 'OUT-MCO-03', 'OUT-SUP-01', 'OUT-SUP-02', 'OUT-SUP-03'];
 
 describe('Poupées russes · les fiches', () => {
-  it('la suite compte ses quatre applications, et chaque outil un nom et une adresse à lui', () => {
-    expect(suiteApplications().map((application) => application.id).sort()).toEqual(['exploitation', 'forge', 'programme', 'ticketing']);
+  it('la suite compte ses cinq applications, et chaque outil un nom et une adresse à lui', () => {
+    expect(suiteApplications().map((application) => application.id).sort()).toEqual(['connaissance', 'exploitation', 'forge', 'programme', 'ticketing']);
     const places = suiteApplications().flatMap((application) => suiteTools(application));
     const noms = places.map(({ tool }) => tool.id);
     const adresses = noms.map((id) => suiteAddress(id));
@@ -59,6 +60,9 @@ describe('Poupées russes · les fiches', () => {
   it('une adresse mène à sa famille et à son outil : accueil, page d’objet, ancienne adresse, paramètres', () => {
     expect(suitePlace(PROGRAMME_SUITE, '/programme')?.tool.id).toBe('programme-cockpit');
     expect(suitePlace(TICKETING_SUITE, '/ticketing/?q=1#bas')?.tool.id).toBe('ticketing-file');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance')?.tool.id).toBe('connaissance-espaces');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance/espaces/kbs_1')?.detail?.path).toBe('espaces/:id');
+    expect(suitePlace(CONNAISSANCE_SUITE, '/connaissance/articles')?.tool.id).toBe('connaissance-articles');
     const fiche = suitePlace(PROGRAMME_SUITE, '/programme/projets/pjt_1');
     expect(fiche?.tool.id).toBe('programme-projets');
     expect(fiche?.detail?.path).toBe('projets/:id');
@@ -112,10 +116,13 @@ describe('Poupées russes · les fiches', () => {
     expect(zone.sections.map((section) => section.id)).toEqual(PROGRAMME_SUITE.families.map((family) => family.id));
     expect(zone.sections.flatMap((section) => section.pages).map((page) => page.id)).toEqual(suiteTools(PROGRAMME_SUITE).map(({ tool }) => tool.id));
     const chemins = routes?.[0].children?.map((route) => route.path);
-    expect(chemins).toEqual(expect.arrayContaining(['', 'projets', 'projets/:id', 'livrables', 'kb']));
+    expect(chemins).toEqual(expect.arrayContaining(['', 'projets', 'projets/:id', 'livrables', 'decisions']));
+    const cheminsConnaissance = suiteDeclaration(CONNAISSANCE_SUITE).routes?.[0].children?.map((route) => route.path);
+    expect(cheminsConnaissance).toEqual(expect.arrayContaining(['', 'espaces/:id', 'articles', 'kb']));
     expect(details?.[0].pattern.test('/programme/projets/pjt_1')).toBe(true);
     expect(details?.[0].pattern.test('/programme/projets')).toBe(false);
-    expect(aliases).toMatchObject({ '/programme/livrables': '/programme/gouvernance', '/programme/kb': '/programme/connaissance' });
+    expect(aliases).toMatchObject({ '/programme/livrables': '/programme/gouvernance', '/programme/decisions': '/programme/gouvernance' });
+    expect(suiteDeclaration(CONNAISSANCE_SUITE).aliases).toMatchObject({ '/connaissance/kb': '/connaissance/articles' });
   });
 });
 

@@ -166,7 +166,7 @@ const decouperListe = (valeur: string): string[] =>
                 <strong>{{ 'libelle.ticketing.detail.deja-capitalise' | texte }}</strong>
                 <div class="suite-muted">{{ article.code }} · {{ article.title }}</div>
               </div>
-              <a class="suite-btn" [routerLink]="'programme-kb' | suiteLink" [queryParams]="{ article: article.id }">
+              <a class="suite-btn" [routerLink]="'connaissance-articles' | suiteLink" [queryParams]="{ article: article.id }">
                 {{ 'libelle.ticketing.detail.ouvrir-article' | texte }}
               </a>
             </div>
@@ -272,7 +272,7 @@ const decouperListe = (valeur: string): string[] =>
                     <strong>{{ sug.title }}</strong>
                     <div class="suite-muted">{{ sug.summary }}</div>
                   </div>
-                  <a class="suite-btn" [routerLink]="'programme-kb' | suiteLink" [queryParams]="{ article: sug.id }">
+                  <a class="suite-btn" [routerLink]="'connaissance-articles' | suiteLink" [queryParams]="{ article: sug.id }">
                     {{ 'libelle.ticketing.detail.ouvrir-article' | texte }}
                   </a>
                 </div>

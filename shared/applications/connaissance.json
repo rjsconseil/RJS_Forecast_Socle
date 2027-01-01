@@ -1,0 +1,28 @@
+{
+  "id": "connaissance",
+  "ordre": 8,
+  "libelle": "Connaissance Forecast",
+  "categorie": "exploitation",
+  "moteur": "exploitation",
+  "module": "api/src/modules/connaissance/index.mjs",
+  "interfaces": [
+    {
+      "id": 9,
+      "code": "connaissance",
+      "libelle": "Connaissance Forecast",
+      "role": "specifique",
+      "basePath": "/connaissance",
+      "description": "Base de connaissance en petits sites (espaces wiki), articles lus à la demande, historique des révisions, comparaison LCS, restauration et recherche plein texte PostgreSQL 17.",
+      "site": "web/src/app/connaissance/connaissance.application.ts#CONNAISSANCE_APPLICATION"
+    }
+  ],
+  "demandes": "api/src/modules/connaissance/demandes.mjs",
+  "champs": "api/src/modules/connaissance/champs.mjs",
+  "installation": [
+    "api/src/modules/connaissance/index.mjs"
+  ],
+  "essais": {
+    "ecrans": "e2e/connaissance.e2e.mjs#checkConnaissance",
+    "champs": "api/scripts/champs-chub-connaissance.mjs#scenarioConnaissance"
+  }
+}

@@ -132,7 +132,7 @@ export const PERSONNES_SUITE = Object.freeze([
     parente: 'soeur',
     parentId: 'interface-programme',
     appId: 'connaissance',
-    outilId: 'programme-kb',
+    outilId: 'connaissance-espaces',
     code: null,
     fecond: true,
   }),

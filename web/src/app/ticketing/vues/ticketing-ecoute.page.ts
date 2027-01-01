@@ -106,7 +106,7 @@ import type { TicketingOpsActorType, TicketingOpsFamily, TicketingOpsNature, Tic
                       <strong>{{ sug.title }}</strong>
                       <div class="suite-muted">{{ sug.summary }}</div>
                     </div>
-                    <a class="suite-btn" [routerLink]="'programme-kb' | suiteLink" [queryParams]="{ article: sug.id }">
+                    <a class="suite-btn" [routerLink]="'connaissance-articles' | suiteLink" [queryParams]="{ article: sug.id }">
                       {{ 'libelle.ticketing.detail.ouvrir-article' | texte }}
                     </a>
                   </div>

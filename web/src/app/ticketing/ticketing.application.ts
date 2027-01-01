@@ -57,7 +57,7 @@ export const TICKETING_SUITE = defineSuiteApplication({
         },
       ],
       linked: [
-        { id: 'programme-kb', label: 'libelle.ticketing.nav.connaissance', help: 'libelle.ticketing.aide.connaissance' },
+        { id: 'connaissance-articles', label: 'libelle.ticketing.nav.connaissance', help: 'libelle.ticketing.aide.connaissance' },
         { id: 'exp-incidents', label: 'libelle.ticketing.nav.incidents', help: 'libelle.ticketing.aide.incidents' },
       ],
     },

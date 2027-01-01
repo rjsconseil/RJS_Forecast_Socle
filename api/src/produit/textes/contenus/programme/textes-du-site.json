@@ -272,24 +272,9 @@
       "texte": "Articles KB publiés"
     },
     {
-      "cle": "libelle.programme.kpi.capitalisation",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisation KB"
-    },
-    {
       "cle": "libelle.programme.kpi.capitalisation-hint",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{taux} des tickets résolus capitalisés"
-    },
-    {
-      "cle": "libelle.programme.kpi.kb-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{total} au total"
-    },
-    {
-      "cle": "libelle.programme.kpi.capitalises-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{nombre} ticket(s) devenus des articles"
     },
     {
       "cle": "libelle.programme.kpi.mco-taux",
@@ -450,11 +435,6 @@
       "cle": "libelle.programme.unite.secondes",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{valeur} s"
-    },
-    {
-      "cle": "libelle.programme.unite.minutes",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{valeur} min"
     },
     {
       "cle": "libelle.programme.projets.vue.liste",
@@ -1442,104 +1422,9 @@
       "texte": "Ouvrir un ticket"
     },
     {
-      "cle": "libelle.programme.tickets.badge-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisé KB"
-    },
-    {
-      "cle": "libelle.programme.tickets.cause-racine",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Cause racine identifiée"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolution",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolution validée"
-    },
-    {
-      "cle": "libelle.programme.tickets.passer-a",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer à « {etat} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.passage",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passage de « {de} » à « {vers} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.ouvert-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ouvert le"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolu-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolu le"
-    },
-    {
-      "cle": "libelle.programme.tickets.capitaliser",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitaliser en Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.deja-capitalise",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Déjà capitalisé dans la Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.chronologie",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Journal chronologique du ticket"
-    },
-    {
-      "cle": "libelle.programme.tickets.commenter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ajouter au journal"
-    },
-    {
-      "cle": "libelle.programme.tickets.mttr",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Temps moyen (MTTR)"
-    },
-    {
-      "cle": "libelle.programme.kb.recherche",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher un article, un code ou un mot-clé…"
-    },
-    {
-      "cle": "libelle.programme.kb.exporter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Exporter la KB (JSON)"
-    },
-    {
       "cle": "libelle.programme.kb.creer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Nouvel article KB"
-    },
-    {
-      "cle": "libelle.programme.kb.editer",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Modifier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.source-ref",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Issu du ticket {code}"
-    },
-    {
-      "cle": "libelle.programme.kb.aucun",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Aucun article de connaissance ne correspond au filtre."
-    },
-    {
-      "cle": "libelle.programme.kb.publier",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Publier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.archiver",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Archiver l’article"
     },
     {
       "cle": "libelle.programme.exp.capturer-sonde",
@@ -1767,11 +1652,6 @@
       "texte": "Famille"
     },
     {
-      "cle": "libelle.programme.col.composant",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Composant"
-    },
-    {
       "cle": "libelle.programme.col.cadence",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Rythme MCO"
@@ -1817,11 +1697,6 @@
       "texte": "Contenu structuré (Markdown)"
     },
     {
-      "cle": "libelle.programme.champ.tags",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Mots-clés (séparés par virgule)"
-    },
-    {
       "cle": "libelle.programme.champ.composant",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Composant impacté"
@@ -1840,11 +1715,6 @@
       "cle": "libelle.programme.champ.route",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Route Angular (/...)"
-    },
-    {
-      "cle": "libelle.programme.champ.commentaire",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Nouvelle entrée au journal"
     },
     {
       "cle": "libelle.programme.champ.source-path",
@@ -1880,11 +1750,6 @@
       "cle": "libelle.programme.risques.axe-p",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "P{n}"
-    },
-    {
-      "cle": "libelle.programme.ops.suggestions-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Articles KB suggérés (SQL ts_rank)"
     },
     {
       "cle": "libelle.programme.projets.vue.gantt",
@@ -1965,31 +1830,6 @@
       "cle": "libelle.programme.decisions.exporter-md",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Exporter ADR (.md)"
-    },
-    {
-      "cle": "libelle.programme.tickets.sla-conformite",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Conformité SLA"
-    },
-    {
-      "cle": "libelle.programme.tickets.sla-hors",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{n} hors SLA"
-    },
-    {
-      "cle": "libelle.programme.tickets.ops-events",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Événements OPS"
-    },
-    {
-      "cle": "libelle.programme.tickets.ops-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{ia} IA · {outil} outil · {humain} humain"
-    },
-    {
-      "cle": "libelle.programme.kb.chercher-sql",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher (SQL)"
     }
   ]
 }

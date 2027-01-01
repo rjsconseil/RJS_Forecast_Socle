@@ -26,6 +26,7 @@ const MARQUEURS_INTERDITS_DANS_INITIAL = Object.freeze([
   { nom: 'Pilotage Programme (Cadre 1 + Cadre 2)', motif: /programme-cadre|suite-shell/ },
   { nom: 'Suite Exploitation (Cadre EXP)', motif: /exp-cadre/ },
   { nom: 'Ticketing Forecast (cadre)', motif: /ticketing-cadre/ },
+  { nom: 'Connaissance Forecast (cadre)', motif: /connaissance-cadre/ },
   { nom: 'Administration (page modules)', motif: /app-admin-module/ },
   { nom: 'Administration (page interfaces)', motif: /app-admin-interfaces/ },
   { nom: 'Navigation system (atelier)', motif: /rjs-navigation-settings/ },

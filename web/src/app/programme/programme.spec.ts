@@ -13,7 +13,6 @@ import type { ProgramCockpitData } from './tampon/programme.types';
 import { ProgrammeCockpitPage } from './vues/programme-cockpit.page';
 import { ProgrammeExploitationPage } from './vues/programme-exploitation.page';
 import { ProgrammeGouvernancePage } from './vues/programme-gouvernance.page';
-import { ProgrammeKbPage } from './vues/programme-kb.page';
 import { ProgrammePortailPage } from './vues/programme-portail.page';
 import { ProgrammeProjetDetailPage } from './vues/programme-projet-detail.page';
 import { ProgrammeProjetsPage } from './vues/programme-projets.page';
@@ -256,7 +255,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
       await ecran.remplir('qc-title', `Rapide ${lettre}`);
       await ecran.enregistrer();
       expect(ecran.tiroir).toBeNull();
-      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/(?:programme\/|ticketing)/);
+      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/(?:programme\/|ticketing|connaissance)/);
     }
     for (const creation of [acces.creerProjet, acces.creerTacheProjet, acces.creerRisque, acces.creerTicket, acces.creerKb, acces.creerTacheMco]) {
       expect(creation).toHaveBeenCalledTimes(1);
@@ -467,45 +466,6 @@ describe('Pilotage Programme · la famille Pilotage', () => {
 });
 
 describe('Pilotage Programme · la famille Opérations', () => {
-  it('un article se lit mis en forme, se corrige, s’archive et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    await ecran.ouvrir('.suite-row-click');
-    expect(ecran.tous('rjs-suite-markdown-view')).toHaveLength(1);
-    await ecran.appuyer('libelle.programme.kb.editer');
-    await ecran.remplir('kb-title', 'Runbook intégrité v2');
-    await ecran.enregistrer();
-    expect(acces.modifierKb).toHaveBeenCalledWith('kba_1', 1, expect.objectContaining({ title: 'Runbook intégrité v2' }));
-    if (!ecran.tiroir) await ecran.ouvrir('.suite-row-click');
-    await ecran.appuyer('libelle.programme.kb.archiver');
-    expect(acces.modifierKb).toHaveBeenLastCalledWith('kba_1', 1, { status: 'archive' });
-    if (ecran.tiroir) await ecran.fermer();
-
-    await ecran.appuyer('libelle.programme.kb.creer');
-    expect(ecran.un<HTMLInputElement>('#kb-title').value).toBe('');
-    await ecran.remplir('kb-title', 'Nouvelle procédure');
-    await ecran.remplir('kb-sum', 'Synthèse');
-    await ecran.remplir('kb-body', '## Étapes');
-    await ecran.enregistrer();
-    expect(acces.creerKb).toHaveBeenCalled();
-  });
-
-  it('la base de connaissance se cherche dans le texte des articles et s’exporte', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    const { createObjectURL, revokeObjectURL } = URL;
-    URL.createObjectURL = vi.fn().mockReturnValue('blob:kb');
-    URL.revokeObjectURL = vi.fn();
-    try {
-      await ecran.chercher('sauvegardes');
-      await ecran.appuyer('libelle.programme.kb.chercher-sql');
-      await ecran.appuyer('libelle.programme.kb.exporter');
-      expect(acces.rechercherKbSql).toHaveBeenCalled();
-      expect(acces.exporterKb).toHaveBeenCalled();
-      expect(URL.createObjectURL).toHaveBeenCalled();
-    } finally {
-      Object.assign(URL, { createObjectURL, revokeObjectURL });
-    }
-  });
-
   it('une tâche planifiée se note, se met en pause, et ne lance une vraie commande qu’après confirmation', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeExploitationPage);
     const commande = { commande: 'npm run base:verifier' };

@@ -241,7 +241,7 @@ export class ProgrammeCockpitPage {
         value: exp.kbPublies,
         hint: texteDuSite('libelle.programme.kpi.capitalisation-hint', { taux: percentText(exp.tauxCapitalisationKbPct) }),
         tone: 'ok',
-        tool: 'programme-kb',
+        tool: 'connaissance-articles',
       },
       {
         id: 'outils',

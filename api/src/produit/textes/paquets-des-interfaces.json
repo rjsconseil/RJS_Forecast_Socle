@@ -1,6 +1,7 @@
 {
  "$commentaire": "Généré par « npm run textes:site » depuis le code du site : ne pas modifier à la main. Un texte standard absent d’ici accompagne toutes les interfaces ; un texte propre à une interface ne part qu’avec elle, sauf s’il est noté ici (communs : le cadre ou une page commune le nomme).",
  "interfaces": [
+  "connaissance",
   "exploitation",
   "famille",
   "financement",
@@ -10,6 +11,20 @@
   "ticketing"
  ],
  "communs": [
+  "libelle.connaissance.aide.articles",
+  "libelle.connaissance.aide.espaces",
+  "libelle.connaissance.aide.tickets",
+  "libelle.connaissance.famille.wiki",
+  "libelle.connaissance.famille.wiki-aide",
+  "libelle.connaissance.intro",
+  "libelle.connaissance.nav.articles",
+  "libelle.connaissance.nav.espace-detail",
+  "libelle.connaissance.nav.espaces",
+  "libelle.connaissance.nav.tickets",
+  "libelle.connaissance.sigle",
+  "libelle.connaissance.surtitre",
+  "libelle.connaissance.titre",
+  "libelle.connaissance.titre-court",
   "libelle.exp.aide.admin",
   "libelle.exp.aide.catalogue-n3",
   "libelle.exp.aide.disponibilite",
@@ -206,6 +221,7 @@
  "groupes": [
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "famille",
     "forge",
@@ -222,6 +238,7 @@
   },
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "forge",
     "mon-projet-de-vie",
@@ -237,6 +254,7 @@
   },
   {
    "interfaces": [
+    "connaissance",
     "exploitation",
     "forge",
     "programme",
