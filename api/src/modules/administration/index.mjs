@@ -76,7 +76,7 @@ export default {
     attacherTableVivante(reinitialiserFormats, registerFormats, synchroniserFormats);
     attacherTableVivante(null, registerApparence, null);
     // Chaque jambe choisit parmi ses applications : le même réglage, tenu dans sa propre base.
-    const porteDEntree = interfacesDuServeur((id) => socle.registry.modules.has(id));
+    const porteDEntree = interfacesDuServeur((id) => socle.registry.modules.has(id) && !socle.registry.modules.get(id).repris);
     attacherTableVivante(null, (p) => registerChubInterface(p, porteDEntree), null);
     attacherTableVivante(null, (p) => registerChampsObligatoires(p, FORMULAIRES), null);
     attacherTableVivante(null, registerSeuils, synchroniserSeuils);

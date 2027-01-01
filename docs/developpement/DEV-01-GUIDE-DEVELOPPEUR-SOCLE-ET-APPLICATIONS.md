@@ -23,7 +23,7 @@
 > - `<port>` *(0 à N CHUB dans `chubs[]`)* : **CHUB supplémentaires** (`scripts/serveur-chub.mjs`, lot d'apps filtré par `scripts/chub-modules.mjs`, schéma `chub_<id>` + copie propre `Financement_chub_<id>` installés par `npm run base:installer:chub`) ;
 > - `:3420` : **Jambe 2 Exploitation** (`serveur-jambe2.mjs`, schémas `"Program"` + `"Operations"`, 14 middlewares N2 `ops-*`/`dev-*` + 3 apps N3 `programme`/`exp`/`forge`), **indépendante de tout CHUB** via l'annuaire signé `shared/exploitation/identity-directory.mjs` ;
 > - `:3430` : **Moteur Autonome 2IAM** (`2m_moteur/`, `2M_*`, schéma `"2IAM"`, `serveur-2iam.mjs`, 14 demandes `CHUB.2IAM.*`) ;
-> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `serveur-financement.mjs`, détaché de la Jambe 2 en Option 3A).
+> - `:3440` *(+ `financing.servicePort` optionnel par CHUB)* : **Moteur Autonome de Financement** (`f_moteur/`, `F_*`, schéma `"Financement"` ou `"Financement_<schema>"`, `serveur-financement.mjs`, la Jambe 2 ayant sa copie `"Financement_Program"`).
 
 ```bash
 # 1. Installer les dépendances (racine + site Angular)

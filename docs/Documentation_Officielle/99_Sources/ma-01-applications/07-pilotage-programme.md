@@ -18,6 +18,8 @@ Les onglets montrent les outils de la famille ouverte ; l'autre famille s'ouvre 
 ⌘K cherche dans toute l'exploitation : outils, projets, tâches, livrables, risques, tickets et articles. « Signaler » ouvre un événement depuis l'outil affiché, sans changer d'écran. Les deux sont aussi dans Exploitation et la Forge.
 :::
 
-Il appelle cinq services de la jambe 2 : savoir, états des outils, gouvernance, tickets et maintien.
+Il appelle cinq services de la jambe 2 (savoir, états des outils, gouvernance, tickets et maintien) et le Financement, qui tient l'enveloppe de chaque projet.
+
+Programme se partage en équipe : un pilote invite ses collègues, et le rôle de chacun décide de ce qu'il peut modifier. Voir {{DA-01 § 2}}.
 
 Les articles et les pièces peuvent citer un fichier de cette documentation. Un ancien nom de document est redirigé vers le document V3 qui le remplace.

@@ -80,7 +80,7 @@ async function assurerTablePool(client) {
 
 const CATALOGUES_SQL_ARRAY = [...M_CATALOG_TABLES, ...M_MANAGED_TABLES].map((t) => `'${t}'`).join(', ');
 const schemasCompagnons = (schema) => (schema && schema !== 'public'
-  ? [`Financement_${schema}`, `Program_${schema}`, `Operations_${schema}`].map((s) => s.slice(0, 63))
+  ? [`Financement_${schema}`, `Program_${schema}`, `Operations_${schema}`, `Financement_Program_${schema}`].map((s) => s.slice(0, 63))
   : []);
 
 async function supprimerCompagnons(clientOuExec, schema) {

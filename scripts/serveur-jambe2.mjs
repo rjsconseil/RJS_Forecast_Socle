@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lanceur dédié à l'Instance CHUB #2 (Plateforme Forecast d'Exploitation — Jambe 2 : Moteur #2 `"Program"` + `"Operations"`,
-// sans Moteur de Financement : Financement dédié à la Jambe 1 en vue de son autonomisation hors-jambe).
+// avec sa propre copie du moteur de Financement et les applications reprises de la Jambe 1 : BPM et l'équipe).
 // Intègre la projection SSO paresseuse zéro-secret depuis la Jambe 1 (en mode `bi-jambe` et `SOCLE_AUTH=required` ou `local`)
 // sans jamais copier ni mot de passe ni secret TOTP, et sans modifier un seul fichier scellé de la Jambe 1.
 import { createServer } from 'node:http';
@@ -293,7 +293,7 @@ export async function demarrerServeurJambe2({
   if (!silencieux) {
     logEvent('info', 'server.jambe2.started', { instanceId: handler.instanceId, host: hostEffectif, port: realPort, authMode, ssoActif: activerSso, chubId: topo.jambe2.chubId });
     if (process.env.SOCLE_LOG_JSON !== '1') {
-      console.log(`RJS Forecast V${topo.versionPlateforme} · CHUB #2 (Jambe 2 · Exploitation) sur http://${hostEffectif}:${realPort} (schémas : "${schemaEffectif}" + "${topo.jambe2.schemaOperations}", Financement : détaché / dédié Jambe 1, SSO : ${activerSso ? 'actif' : 'local'})`);
+      console.log(`RJS Forecast V${topo.versionPlateforme} · CHUB #2 (Jambe 2 · Exploitation) sur http://${hostEffectif}:${realPort} (schémas : "${schemaEffectif}" + "${topo.jambe2.schemaOperations}", Financement : copie propre à la Jambe 2, SSO : ${activerSso ? 'actif' : 'local'})`);
       console.log(`Modules CHUB #2 : ${socle.registry.describe().map((m) => `${m.id}(N${m.level})`).join(', ')}`);
     }
   }

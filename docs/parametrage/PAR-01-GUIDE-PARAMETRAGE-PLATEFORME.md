@@ -70,7 +70,7 @@ Toutes les évolutions métier avancées sont **inactives par défaut** afin de 
 | **E2 · Catégories de charges** | `budget.categoriesChargesActives` | `/admin/Budget` | `false` | Active la sous-classification par catégories (`MB_charge_categories`) sous chaque poste de dépense. | Exposé via `CHUB.BUDGET.MW.CATEGORIES.*` (`LISTER`, `CREER`, `MODIFIER`). |
 
 ### 3.1 Les 6 leviers historiques du module Financement (`/admin/Financement`)
-En complément de A, B et C, `/admin/Financement` règle finement le comportement du Moteur `F_` pour chaque application de la Jambe 1 (le service Financement étant détaché de la Jambe 2 en Option 3A, avec son moteur autonome sur `:3440`) :
+En complément de A, B et C, `/admin/Financement` règle finement le comportement du Moteur `F_` pour chaque application, dans la jambe où elle tourne (chaque jambe a sa copie du moteur ; le moteur autonome répond sur `:3440`) :
 - `financement.allowMultiplePendingOverruns` : autoriser plusieurs demandes de dépassement en attente simultanées (`false` pour BPM, `true` pour Famille) ;
 - `financement.overrunBillingMode` : consolidation des dépassements en fin de cycle (`cycle`) ou immédiate (`immediate`) ;
 - `financement.overrunFundingSource` : provenance des dépassements (`cycle` ou `patrimoine`) ;

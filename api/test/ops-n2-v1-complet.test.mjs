@@ -703,8 +703,7 @@ test('Couche N2 Jambe 2 — Couverture complète des 14 manquants V1 Indispensab
       assert.equal(verif.anomalies, 0);
       assert.equal(verif.garantiesNonValidees, 0);
       assert.equal(verif.liensCasses, 0);
-      assert.equal(verif.financementBranche, false);
-      assert.equal(verif.financementDetache, true);
+      assert.equal(verif.financement.installe, true);
     } finally {
       await c.end();
     }
