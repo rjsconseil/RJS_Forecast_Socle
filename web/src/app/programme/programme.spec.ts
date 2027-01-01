@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { PROGRAMME_SUITE } from './programme.application';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import type { Type } from '@angular/core';
@@ -238,7 +239,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
   it('montre ses familles, ses pastilles, ses moteurs et l’alerte du moment', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCadrePage);
     expect(acces.cockpit).toHaveBeenCalled();
-    expect(ecran.tous('.suite-families li')).toHaveLength(2);
+    expect(ecran.tous('.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
     expect(ecran.tous('.suite-engines li')).toHaveLength(1);
     expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/tickets');

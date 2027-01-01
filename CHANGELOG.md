@@ -3,6 +3,16 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Mon Projet de Vie dans Programme — 1er janvier 2027
+
+- **Trois familles de plus dans Programme**, après Opérations : Quotidien, Mes projets et Cycles. Ce sont les écrans de Mon Projet de Vie, avec toutes leurs fonctions, sur les données de la jambe 2. La jambe 1 ne change pas.
+- **Un bloc à part** (`web/src/app/programme/gestion/`), provisoire : Programme en reprendra les fonctions, puis le bloc s'enlèvera d'un coup. `npm run controle:poupees` refuse qu'un écran de Programme s'appuie dessus.
+- **Le cadre commun** : une famille peut avoir sa teinte et ranger un outil sous un autre ; un outil ouvert peut compléter « Nouveau », « Aller vers » et la barre de titre.
+- **Ouverture du site allégée de 95 ko** : la table des demandes ne répète plus ses valeurs courantes, et la fiche de Programme ne charge plus d'avance ce que seuls ses écrans emploient.
+- **Textes de chaque interface** : une fiche qu'une fonction complète est maintenant reconnue ; sinon ses textes partaient avec toutes les interfaces.
+- **À suivre** : le menu Réglages modifie encore ceux de la jambe 1, et l'invitation des membres de l'équipe n'a pas encore sa page.
+- Aucun changement de la base.
+
 ## Socle — La jambe 2 reçoit BPM, à plusieurs — 1er janvier 2027
 
 - **Tous les services** : Budget, Patrimoine et Financement tournent maintenant en jambe 2, avec Mon Projet de Vie et l'équipe de Budget Famille. Leur code est celui de la jambe 1, leurs tables et leurs données sont propres à la jambe 2.

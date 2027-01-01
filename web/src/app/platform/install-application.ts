@@ -65,7 +65,7 @@ export function checkApplication(application: ApplicationDeclaration): string[] 
   for (const view of views) {
     if (!pageLinks.has(view.parent)) problems.push(`La sous-page « ${view.label} » dépend de ${view.parent}, qui n’est pas une page de l’application.`);
     if (!view.existing && !view.loadComponent) problems.push(`La sous-page « ${view.label} » n’a pas d’écran.`);
-    if (view.existing && !application.routes.some((route) => route.path === view.path)) problems.push(`La sous-page « ${view.label} » se dit déjà routée, mais aucune route ne porte ${view.path}.`);
+    if (view.existing && !paths.has(view.path)) problems.push(`La sous-page « ${view.label} » se dit déjà routée, mais aucune route ne porte ${view.path}.`);
   }
   for (const action of application.actions ?? []) {
     if (!destinations.has(action.tab)) problems.push(`L’action « ${action.label} » est posée sur ${action.tab}, qui n’est ni une page ni une sous-page de l’application.`);

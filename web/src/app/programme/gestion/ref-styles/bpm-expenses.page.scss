@@ -1,0 +1,283 @@
+@use 'contrat-ruptures' as *;
+.expense-group {
+  display: grid;
+  gap: var(--ecart-16);
+}
+.expense-note {
+  padding: var(--ecart-16);
+  border-inline-start: var(--trait-3) solid var(--app-accent);
+  border-radius: var(--rayon-12);
+  background: var(--app-accent-soft);
+}
+.expense-center-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ecart-12);
+}
+// Le montant reste d'un seul tenant : dans le cadre de Programme, la colonne est plus étroite que le montant.
+.expense-group .expense-center-heading .expense-center-total {
+  display: grid;
+  min-inline-size: max-content;
+  text-align: end;
+}
+.expense-center-total strong {
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+}
+.expense-center-breakdown {
+  flex-basis: var(--part-100);
+  font-size: var(--fs-sm);
+}
+
+[data-project-life] {
+  padding: var(--ecart-20);
+}
+
+/* Lecture commune des charges, des revenus et des projets personnels / professionnels. */
+/* Échéance reportée d'un cycle clôturé : elle garde sa marque et se revoit ici.*/
+.expense-carried { display: block; color: var(--status-warning, var(--palette-orange-31)); font-size: 11px; font-weight: 600; }
+
+/* Le sens et la couleur des flux se renforcent ; les badges gardent leur état. */
+.expense-group[data-flow='income'] {
+  --section-heading-ink: var(--status-success);
+  --section-heading-surface: var(--status-success-surface);
+  --section-heading-line: color-mix(
+    in srgb,
+    var(--status-success) var(--part-25),
+    var(--card-border)
+  );
+}
+.expense-group[data-flow='expense'] {
+  --section-heading-ink: var(--status-danger);
+  --section-heading-surface: var(--status-danger-surface);
+  --section-heading-line: color-mix(
+    in srgb,
+    var(--status-danger) var(--part-25),
+    var(--card-border)
+  );
+}
+.expense-group[data-flow] > .expense-center-heading {
+  border-inline-start-color: var(--section-heading-ink);
+}
+.expense-group[data-flow] .expense-center-total strong {
+  color: var(--section-heading-ink);
+}
+
+/* Une famille fermée conserve son nom, son montant global et ses états. */
+
+/* Une charge se lit de gauche à droite : objet, date, montant, état. */
+.expense-center-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecart-8) var(--ecart-20);
+}
+.expense-center-breakdown > span {
+  display: inline-flex;
+  gap: var(--ecart-8);
+  align-items: baseline;
+}
+.expense-center-breakdown strong {
+  font-variant-numeric: tabular-nums;
+}
+.expense-pending-total strong {
+  color: var(--status-warning);
+}
+
+/* Le relevé met les montants et les échéances avant les réglages et références. */
+.expense-register-page {
+  .expense-overview {
+    padding: var(--ecart-24);
+    border: var(--trait-1) solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--raised-surface);
+  }
+  .expense-overview > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-12);
+    margin-block-end: var(--ecart-20);
+  }
+  .expense-overview-kicker {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    text-transform: uppercase;
+    letter-spacing: var(--lettrage-0-08em);
+  }
+  .expense-overview h2 {
+    margin: var(--ecart-4) 0 0;
+    font-size: var(--fs-2xl);
+    line-height: var(--lh-tight);
+  }
+  .expense-overview-count {
+    padding: var(--ecart-8) var(--ecart-12);
+    border-radius: var(--rayon-999);
+    background: var(--soft);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+  }
+  .expense-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--colonnes-3), minmax(0, var(--fr-1)));
+    gap: var(--ecart-16);
+  }
+  .expense-overview-card {
+    --expense-tone: var(--muted);
+    display: grid;
+    align-content: start;
+    gap: var(--ecart-12);
+    padding: var(--ecart-20);
+    border: var(--trait-1) solid var(--card-border);
+    border-block-start: var(--trait-4) solid var(--expense-tone);
+    border-radius: var(--rayon-12);
+    background: color-mix(in srgb, var(--expense-tone) var(--part-5), var(--raised-surface));
+  }
+  .expense-overview-card[data-status='recorded'] {
+    --expense-tone: var(--status-danger);
+  }
+  .expense-overview-card[data-status='pending'] {
+    --expense-tone: var(--status-warning);
+  }
+  .expense-overview-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-8);
+    color: var(--expense-tone);
+  }
+  .expense-overview-label h3 {
+    margin: 0;
+    font-size: var(--fs-md);
+  }
+  .expense-overview-label > span {
+    font-size: var(--fs-2xl);
+    line-height: var(--lh-none);
+    font-weight: var(--fw-bold);
+  }
+  .expense-overview-value {
+    font-size: clamp(var(--texte-28), var(--texte-3vw), var(--texte-44));
+    line-height: var(--lh-tight);
+    color: var(--expense-tone);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .expense-overview-card p,
+  .expense-overview-note {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    line-height: var(--lh-normal);
+  }
+  .expense-overview-note {
+    margin-block-start: var(--ecart-16);
+  }
+  .expense-group {
+    --expense-balance-ink: var(--muted);
+    --expense-balance-surface: var(--soft);
+    gap: 0;
+    border: var(--trait-1) solid var(--card-border);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    background: var(--raised-surface);
+  }
+  .expense-group[data-balance='pos'] {
+    --expense-balance-ink: var(--status-success);
+    --expense-balance-surface: var(--status-success-surface);
+  }
+  .expense-group[data-balance='neg'] {
+    --expense-balance-ink: var(--status-danger);
+    --expense-balance-surface: var(--status-danger-surface);
+  }
+  .expense-group > .expense-center-heading {
+    padding: var(--ecart-20) var(--ecart-24);
+    border: 0;
+    border-inline-start: var(--trait-4) solid var(--expense-balance-ink);
+    border-radius: 0;
+    background: var(--expense-balance-surface);
+  }
+  .expense-group[data-balance] > .expense-center-heading {
+    border-inline-start-color: var(--expense-balance-ink);
+  }
+  .expense-group[data-balance] .expense-center-total strong {
+    color: var(--expense-balance-ink);
+  }
+  details.expense-group {
+    display: block;
+    > summary {
+      position: relative;
+      padding-inline-end: var(--ecart-48);
+      list-style: none;
+      cursor: pointer;
+    }
+    > summary::-webkit-details-marker { display: none; }
+    > summary::after {
+      content: '›';
+      position: absolute;
+      inset-inline-end: var(--ecart-20);
+      inset-block-start: var(--ecart-20);
+      font-size: var(--fs-2xl);
+      color: var(--app-accent);
+    }
+    &[open] > summary::after { transform: rotate(90deg); }
+    > summary:focus-visible {
+      outline: var(--trait-2) solid var(--app-accent);
+      outline-offset: calc(-1 * var(--trait-2));
+    }
+  }
+  .expense-list-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ecart-12);
+  }
+  .expense-list-heading {
+    padding-block: var(--ecart-16);
+  }
+  .expense-list-heading :is(h2, p) {
+    margin: 0;
+  }
+  .expense-list-heading p {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  .expense-list-heading > strong {
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .expense-list-help {
+    flex-basis: var(--part-100);
+  }
+  .expense-center-heading :is(h2, p) {
+    margin: 0;
+  }
+  .expense-center-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ecart-8) var(--ecart-20);
+    color: var(--muted);
+  }
+  .expense-center-breakdown strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .expense-pending-total strong {
+    color: var(--status-warning);
+  }
+  @media (max-width: $rupture-640) {
+    .expense-overview {
+      padding: var(--ecart-16);
+    }
+    .expense-overview-grid {
+      grid-template-columns: minmax(0, var(--fr-1));
+    }
+    .expense-overview-card {
+      gap: var(--ecart-8);
+      padding: var(--ecart-16);
+    }
+  }
+}

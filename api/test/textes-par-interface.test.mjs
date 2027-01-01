@@ -151,6 +151,9 @@ test('lecture du code : la coquille, les pages communes, puis les pages que chaq
     communes: ['a.cadre', 'a.commune', 'a.menu'],
     interfaces: { rouge: ['a.fenetre', 'a.gabarit', 'a.partage', 'a.rouge'], bleu: ['a.bleu', 'a.fenetre', 'a.menu', 'a.partage'] },
   });
+  // Une déclaration qu'une fonction complète reste celle de la même interface.
+  const completee = "import { BLEU_ID } from './parcours';\nexport const BLEU: ApplicationDeclaration = avecUnBloc({\n  id: BLEU_ID, load: () => import('./page'),\n});";
+  assert.deepEqual(lireUsages(petitSite(t, { ...SITE, 'bleu/bleu.application.ts': completee })), lireUsages(petitSite(t, SITE)));
 });
 
 test('lecture du code : ce qu’elle ne sait pas lire l’arrête au lieu de fausser l’index', (t) => {
@@ -159,4 +162,5 @@ test('lecture du code : ce qu’elle ne sait pas lire l’arrête au lieu de fau
   assert.throws(avec({ 'commune.ts': "import { x } from './absent';" }), /introuvable/);
   assert.throws(avec({ 'bleu/parcours.ts': "export const BLEU_ID = lire();" }), /sans identifiant lisible/);
   assert.throws(avec({ 'bleu/bleu.application.ts': "export const BLEU: ApplicationDeclaration = {\n  label: 'x', id: 'bleu',\n};" }), /sans identifiant lisible/);
+  assert.throws(avec({ 'bleu/bleu.application.ts': 'export const BLEU: ApplicationDeclaration = declarer();' }), /déclaration d'application illisible/);
 });

@@ -202,12 +202,33 @@ export class ChubClient {
   /** Vrai pendant la synchronisation FIFO des mutations hors-ligne. */
   readonly synchronisationEnCours = this.fileHorsLigne.rejeuEnCours;
 
+  /** Les services qu'un écran ouvert fait servir par l'autre jambe ; le dernier écran ouvert l'emporte. */
+  private orientations: readonly { readonly jambe: Jambe; readonly acteurs: ReadonlySet<string> }[] = [];
+
   constructor() {
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('online', () => {
         void this.rejouerFileHorsLigne();
       });
     }
+  }
+
+  /**
+   * Un même service peut tourner sur les deux jambes, chacune avec ses données. Tant qu'un écran de la Jambe 2 est ouvert,
+   * il fait partir vers elle les demandes des services nommés, y compris celles des composants communs qu'il emploie
+   * (calendrier, tâches). Une demande qui nomme sa jambe garde la sienne. Rend la fonction qui y met fin.
+   */
+  orienter(jambe: Jambe, acteurs: readonly string[]): () => void {
+    const orientation = { jambe, acteurs: new Set(acteurs) };
+    this.orientations = [...this.orientations, orientation];
+    return () => { this.orientations = this.orientations.filter((o) => o !== orientation); };
+  }
+
+  private jambeDe(demande: string, nommee?: Jambe): Jambe | undefined {
+    const orientation = this.orientations.at(-1);
+    if (nommee || !orientation) return nommee;
+    const acteur = (CHUB_CONTRATS as Record<string, { acteur: string } | undefined>)[demande]?.acteur;
+    return acteur && orientation.acteurs.has(acteur) ? orientation.jambe : undefined;
   }
 
   /** Rejoue dans l'ordre FIFO les mutations idempotentes stockées hors-ligne dans IndexedDB. */
@@ -238,9 +259,10 @@ export class ChubClient {
     oublierLesLectures();
     // Chaque demande nomme son CHUB : la porte ouverte dans un autre onglet ne la détourne pas.
     const chubVise = options?.chubId ?? this.chubContext.chubId();
+    const jambe = this.jambeDe(demande, options?.jambe);
     const httpOptions = {
       observe: 'response' as const,
-      headers: { ...CHUB_ENTETES, [CHUB_RESPONSE_HEADER]: chubVise, ...(options?.jambe ? { [ENTETE_JAMBE]: options.jambe } : {}) },
+      headers: { ...CHUB_ENTETES, [CHUB_RESPONSE_HEADER]: chubVise, ...(jambe ? { [ENTETE_JAMBE]: jambe } : {}) },
       ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}),
     };
     try {
@@ -283,10 +305,11 @@ export class ChubClient {
   ): Promise<T> {
     const cleanEntree = nettoyerEntree(entree);
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
-    const key = cleEnVol(`${this.chubContext.chubId()}${options?.jambe ?? ''}`, demande, cleanEntree, cleanContexte);
+    const jambe = this.jambeDe(demande, options?.jambe);
+    const key = cleEnVol(`${this.chubContext.chubId()}${jambe ?? ''}`, demande, cleanEntree, cleanContexte);
     const active = this.lecturesEnVol.get(key) as Promise<T> | undefined;
     if (active) return active;
-    const promise = this.demander<T>(demande, cleanEntree, cleanContexte, { silent: true, jambe: options?.jambe })
+    const promise = this.demander<T>(demande, cleanEntree, cleanContexte, { silent: true, jambe })
       .then((res) => (res && typeof res === 'object' && 'donnees' in res ? res.donnees : (res as unknown as T)))
       .finally(() => {
         if (this.lecturesEnVol.get(key) === promise) this.lecturesEnVol.delete(key);
@@ -320,10 +343,11 @@ export class ChubClient {
     const ctx: ChubContexte | undefined = injectKey
       ? { requestKey: newRequestKey(), ...(contexte ?? {}) }
       : (contexte ? { ...contexte } : undefined);
-    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false, jambe: options?.jambe }).catch(async (err) => {
+    const jambe = this.jambeDe(demande, options?.jambe);
+    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false, jambe }).catch(async (err) => {
       const apiErr = toApiError(err);
       const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const eligible = Boolean(ctx?.requestKey) && !options?.jambe && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
+      const eligible = Boolean(ctx?.requestKey) && !jambe && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
       if (apiErr.isNetwork && eligible) {
         await this.fileHorsLigne.enfiler({ demande, entree, contexte: ctx });
         throw new ApiError(0, { code: 'NETWORK', action: null, message: texteDuSite('libelle.site.app.saisie-gardee-hors-ligne') });
@@ -413,6 +437,7 @@ export class ChubClient {
   ): Promise<ChubTelechargementResultat> {
     const cleanEntree = nettoyerEntree(entree);
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
+    const jambe = this.jambeDe(demande);
     try {
       const response = await firstValueFrom(
         this.http.post(
@@ -425,6 +450,7 @@ export class ChubClient {
           {
             observe: 'response',
             responseType: 'blob',
+            ...(jambe ? { headers: { [ENTETE_JAMBE]: jambe } } : {}),
             context: new HttpContext().set(SILENT_WRITE, true),
           },
         ),

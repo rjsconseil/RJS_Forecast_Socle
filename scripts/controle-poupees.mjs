@@ -38,9 +38,13 @@ function cible(fichier, relatif) {
 
 /** La fiche d'une application, telle que le site la lit : ses types retirés, ses écrans non chargés. */
 function lireFiche(src) {
-  const corps = stripTypeScriptTypes(src).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const brut = stripTypeScriptTypes(src);
+  const corps = brut.replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  // Ce que la fiche importe ne sert qu'à en tirer la déclaration du site : ici, des fonctions vides.
+  const importes = [...brut.matchAll(/^import \{([^}]*)\} from/gm)].flatMap((m) => m[1].split(','))
+    .map((n) => n.trim().split(/\s+as\s+/).at(-1)).filter((n) => /^\w+$/.test(n));
   let fiche = null;
-  new Function('defineSuiteApplication', 'suiteDeclaration', corps)((f) => (fiche = f), () => ({}));
+  new Function(...importes, corps)(...importes.map((n) => (n === 'defineSuiteApplication' ? (f) => (fiche = f) : () => ({}))));
   return fiche;
 }
 
@@ -70,16 +74,19 @@ const PERMIS = {
   'suite:styles': ['suite:styles'],
   // L'aide des essais : aucun écran ne la charge, seuls les essais (`*.spec.ts`, hors contrôle) l'importent.
   'suite:essais': ['suite:contrat'],
-  'app:fiche': ['suite:contrat', 'app:cadre', 'app:vues'],
+  'app:fiche': ['suite:contrat', 'app:cadre', 'app:vues', 'app:gestion'],
   'app:etats': ['suite:index', 'app:tampon'],
   'app:tampon': ['suite:index', 'app:tampon'],
   'app:vues': ['suite:index', 'app:etats', 'app:tampon'],
   'app:cadre': ['suite:index', 'app:fiche', 'app:etats', 'app:tampon', 'app:cadre'],
+  // Un bloc repris d'une autre application (« Un bloc repris » de la notice) : il ne tient que par la fiche, et s'enlève d'un
+  // coup. Ni les outils, ni le cadre, ni le tampon de l'application n'ont le droit de s'appuyer dessus, et lui non plus.
+  'app:gestion': ['suite:index', 'suite:contrat', 'app:gestion'],
 };
 const NOM = {
   'suite:contrat': 'le contrat', 'suite:blocs': 'un bloc', 'suite:tampon': 'le relais de la suite', 'suite:cadre': 'le cadre commun',
   'suite:numeros': 'les numéros 2IAM', 'suite:index': "l'entrée de la suite", 'suite:styles': 'les feuilles de la suite', 'suite:essais': "l'aide des essais", 'app:fiche': 'la fiche',
-  'app:etats': 'les états', 'app:tampon': 'le tampon', 'app:vues': 'un outil', 'app:cadre': "le cadre de l'application",
+  'app:etats': 'les états', 'app:tampon': 'le tampon', 'app:vues': 'un outil', 'app:cadre': "le cadre de l'application", 'app:gestion': 'un bloc repris',
 };
 
 function frontieres(site, apps, ecart) {
@@ -131,7 +138,7 @@ function ecrans(site, apps, connu, ecart) {
   const adresse = new RegExp(`['"\`]/(?:${bases})(?:[/?#][^'"\`]*)?['"\`]`, 'g');
   const communes = new Set([...site].filter(([f]) => f.startsWith(`${SUITE}/styles/`)).flatMap(([, src]) => [...src.matchAll(/\.(suite-[\w-]+)/g)].map((m) => m[1])));
   const toutes = [...site.values()].join('\n');
-  const jetons = new Set([...toutes.matchAll(/(--[a-zA-Z][\w-]*)\s*:/g), ...toutes.matchAll(/setProperty\('(--[\w-]+)'/g)].map((m) => m[1]));
+  const jetons = new Set([...toutes.matchAll(/(--[a-zA-Z][\w-]*)\s*:/g), ...toutes.matchAll(/setProperty\('(--[\w-]+)'/g), ...toutes.matchAll(/\[style\.(--[\w-]+)/g)].map((m) => m[1]));
   const engendres = [...toutes.matchAll(/(--[a-zA-Z][\w-]*)#\{/g)].map((m) => m[1]);
   for (const [fichier, brut] of site) {
     const ici = etage(fichier, apps);

@@ -204,6 +204,24 @@ describe('ChubClient et gardes de routage CHUB', () => {
     expect(String(redirected)).toBe('/forecast');
   });
 
+  it('un écran de la Jambe 2 fait servir par elle les services qu’il nomme, le temps de sa vie', async () => {
+    const finir = client.orienter('jambe2', ['mon-projet-de-vie', 'core']);
+    const lire = async (demande: string) => {
+      const reponse = client.lire(demande as never);
+      const envoi = http.expectOne('/api/chub/demande');
+      envoi.flush({ protocole: '1.0.0', demande, donnees: {}, pilotage: {} });
+      await reponse;
+      return envoi.request.headers.get('x-rjs-jambe');
+    };
+    const acteurs = CHUB_CONTRATS as Record<string, { acteur: string }>;
+    const duCore = Object.keys(acteurs).find((d) => acteurs[d].acteur === 'core')!;
+    const ailleurs = Object.keys(acteurs).find((d) => acteurs[d].acteur === 'users')!;
+    expect(await lire(duCore)).toBe('jambe2');
+    expect(await lire(ailleurs)).toBeNull();
+    finir();
+    expect(await lire(duCore)).toBeNull();
+  });
+
   it('une application de la Jambe 2 suit le verrou de la Jambe 2, jamais celui de la Jambe 1', async () => {
     const jambe2 = TestBed.inject(Jambe2InterfaceService);
     const garde = async (code: string) => String(await TestBed.runInInjectionContext(() => chubInterfaceGuard(code)({} as any, {} as any)));

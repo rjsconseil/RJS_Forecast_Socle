@@ -39,6 +39,16 @@ test('poupées : chaque niveau n’importe que ce qu’il a le droit de connaît
   seul(abime(exp.fichier, importer('../suite-cadre')), /la fiche n'importe pas l'entrée de la suite/);
 });
 
+test('poupées : un bloc repris ne tient que par la fiche, rien d’autre ne s’appuie dessus', () => {
+  const hote = [...site.keys()].find((f) => /^[^/]+\/gestion\/gestion\.declaration\.ts$/.test(f));
+  if (!hote) return; // le bloc a été retiré
+  const app = apps.find((a) => a.dossier === hote.split('/')[0]);
+  const importer = (chemin) => (src) => `import { x } from '${chemin}';\n${src}`;
+  const [une] = vue(app);
+  seul(abime(une, importer('../gestion/gestion.declaration')), /un outil n'importe pas un bloc repris/);
+  seul(abime(hote, importer(`../vues/${une.split('/').at(-1).replace('.ts', '')}`)), /un bloc repris n'importe pas un outil/);
+});
+
 test('poupées : une fiche dit la même chose que le manifeste officiel des outils', () => {
   seul(abime(exp.fichier, (s) => s.replace("path: 'mco'", "path: 'sauvegardes'")), /OUT-MCO-01 s'ouvre à .*sauvegardes/);
   const sansCode = abime(exp.fichier, (s) => s.replace("code: 'OUT-SUP-02',", ''));
