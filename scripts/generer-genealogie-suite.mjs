@@ -115,7 +115,7 @@ export interface SuiteLivraisonGenealogie {
 export const SUITE_LIVRAISON_GENEALOGIE: SuiteLivraisonGenealogie = ${JSON.stringify(compile.livraison, null, 2)} as const;
 
 /** Les 14 objets-tables éclatés, un par personne (niveau + prénom dans le nom ET en attribut). */
-export const SUITE_TABLES_PAR_PERSONNE: Readonly<Record<string, SuiteTablePersonne>> = ${JSON.stringify(compile.tablesParPersonne, null, 2)} as const;
+export const SUITE_TABLES_PAR_PERSONNE: Readonly<Record<string, SuiteTablePersonne>> = ${JSON.stringify(compile.tablesParPersonne, null, 2).replace(/"((?:aide|libelle)\.[A-Za-z0-9.-]+)"/g, "'$1'")} as const;
 
 /** Table de résultat compilée : pousse en une seule fois toutes les relations possibles de la famille. */
 export const SUITE_TABLE_RESULTAT: readonly SuiteRelationCompilee[] = Object.values(SUITE_TABLES_PAR_PERSONNE)
