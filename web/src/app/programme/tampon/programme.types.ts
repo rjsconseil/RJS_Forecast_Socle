@@ -76,6 +76,56 @@ export interface CriticalPathRow {
   santeProjet: 'sain' | 'vigilance' | 'critique';
 }
 
+/** L'argent d'un projet, ou du programme entier (`projectId` vide). Sans budget, les montants sont vides. */
+export interface ProjectMoneyRow {
+  id: string;
+  programId: string;
+  projectId: string | null;
+  projetsDotes: number;
+  projetsEnDepassement: number;
+  ceilingCents: number | null;
+  paidCents: number | null;
+  engagedCents: number | null;
+  remainingCents: number | null;
+  uncommittedCents: number | null;
+  /** Ce qui attend un accord : parts demandées par les tâches et dépassements. */
+  pendingCents: number | null;
+  consommePct: number | null;
+  state: 'unallocated' | 'ok' | 'at-risk' | 'deficit';
+  startDate: string | null;
+  dueDate: string | null;
+}
+
+/** Un point qui attend le responsable, classé par la base ; `etape` est le prochain jalon. */
+export interface AttentionRow {
+  id: string;
+  programId: string;
+  rang: number;
+  total: number;
+  nature: 'budget' | 'accord' | 'jalon' | 'tache' | 'risque' | 'decision' | 'livrable' | 'etape';
+  sourceId: string;
+  projectId: string | null;
+  code: string;
+  title: string;
+  projectTitle: string | null;
+  dueDate: string | null;
+  joursRetard: number | null;
+  amountCents: number | null;
+  score: number | null;
+}
+
+/** Un chiffre du cycle, calculé par le moteur ; `value` vide quand il n'est pas calculable. */
+export interface CycleFigure {
+  valueCents: number | null;
+  unavailableReason: string | null;
+}
+
+export interface CycleSummary {
+  /** Sans budget de vie ouvert, `budgets` est vide. */
+  context: { period: { label: string }; budgets: readonly unknown[] };
+  figures: Record<string, CycleFigure | undefined>;
+}
+
 export interface ProjectRow {
   id: string;
   programId: string;
@@ -97,6 +147,7 @@ export interface ProjectRow {
   envelopeAmountCents?: number | null;
   revision: number;
   cheminCritique?: CriticalPathRow | null;
+  budget?: ProjectMoneyRow | null;
 }
 
 export interface ProjectTaskRow {
@@ -160,6 +211,7 @@ export interface ProjectDetailData {
   project: ProjectRow;
   stream: WaveRow | null;
   cheminCritique: CriticalPathRow | null;
+  budget?: ProjectMoneyRow | null;
   tasks: ProjectTaskRow[];
   deliverables: DeliverableRow[];
   risks: RiskRow[];
@@ -441,6 +493,9 @@ export interface ProgramCockpitData {
   statsExploitation: ExploitationStats;
   derniersTickets: TicketRow[];
   decisionsEnAttente: DecisionRow[];
+  budget?: ProjectMoneyRow | null;
+  attention?: AttentionRow[];
+  prochaineEtape?: AttentionRow | null;
   derniereNuit: DerniereNuitInfo | null;
   processus: ProcessusLiveInfo;
 }

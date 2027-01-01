@@ -3,6 +3,14 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Pilotage montre l'argent et ce qui presse — 1er janvier 2027
+
+- **Cockpit** : le solde prévu et le patrimoine du cycle, calculés par le moteur commun ; l'argent des projets (enveloppe, réglé, engagé, reste, en attente d'accord) ; **« À traiter en priorité »** classe budgets dépassés, accords demandés, jalons en retard, risques critiques, tâches en retard, décisions et livrables à valider, et ouvre l'endroit où chacun se règle.
+- **Projets & Vagues** : enveloppe, réglé, engagé et échéance de chaque projet, avec le total du programme. La fiche d'un projet montre sa période et ce que son budget a déjà payé.
+- **Livrables & Risques** : chaque livrable dit son projet et sa validation ; chaque risque mène à son projet.
+- **Aucun chiffre inventé** : un projet sans budget affiche « Sans budget », un espace sans cycle « Cycle à configurer ».
+- Base : deux procédures, `PROC_PRG_budgets` et `PROC_PRG_attention`. Aucune table nouvelle. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — Un seul projet, une seule tâche — 1er janvier 2027
 
 - **Programme et Mon Projet de Vie partagent leurs projets et leurs tâches** (`MP_core_projects`, `MP_tasks`). `PRG_projects` et `PRG_project_tasks` n'en gardent que ce qui est propre à Programme : vague, code, responsable, priorité de tâche, poids, jalon, dépendances. 15 colonnes en double sont parties.

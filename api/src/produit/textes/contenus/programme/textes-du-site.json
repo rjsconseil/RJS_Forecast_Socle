@@ -412,6 +412,116 @@
       "texte": "Tous les arbitrages sont tranchés."
     },
     {
+      "cle": "libelle.programme.etat.budget.aucun",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sans budget"
+    },
+    {
+      "cle": "libelle.programme.etat.budget.tenu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Budget tenu"
+    },
+    {
+      "cle": "libelle.programme.etat.budget.risque",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Engagé au-delà du plafond"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.budget",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Budget dépassé"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.accord",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Accord demandé"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.jalon",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Jalon en retard"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.tache",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tâche en retard"
+    },
+    {
+      "cle": "libelle.programme.kpi.risque-critique",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Risque critique"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.decision",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Décision à prendre"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.livrable",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Livrable à valider"
+    },
+    {
+      "cle": "libelle.programme.cockpit.prochaine-etape",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Prochain jalon"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-traiter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À traiter en priorité"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-traiter-compte",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{affiches} points sur {total}"
+    },
+    {
+      "cle": "libelle.programme.cockpit.rien-a-traiter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Rien n’attend : budgets tenus, aucun retard, aucune décision en suspens."
+    },
+    {
+      "cle": "libelle.programme.cockpit.argent",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Argent des projets"
+    },
+    {
+      "cle": "libelle.programme.cockpit.argent-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{dotes} projets dotés sur {total}"
+    },
+    {
+      "cle": "libelle.programme.cockpit.cycle-absent",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cycle à configurer"
+    },
+    {
+      "cle": "libelle.programme.cockpit.retard",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{jours} j de retard"
+    },
+    {
+      "cle": "libelle.programme.cockpit.score",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exposition {score}/25"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-accorder",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En attente d’accord"
+    },
+    {
+      "cle": "libelle.programme.projets.total",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Total du programme"
+    },
+    {
+      "cle": "libelle.programme.projets.periode",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Période"
+    },
+    {
       "cle": "libelle.programme.vague.compte",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{termines}/{total} projets terminés · {livrables} livrable(s)"
@@ -1780,6 +1890,11 @@
       "cle": "libelle.programme.col.avancement",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Avancement SQL"
+    },
+    {
+      "cle": "libelle.programme.col.validation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Validation"
     },
     {
       "cle": "libelle.programme.col.sante",

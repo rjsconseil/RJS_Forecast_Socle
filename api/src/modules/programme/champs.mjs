@@ -5,6 +5,7 @@ const s = (nom, description) => ({ nom, description });
 export const champs = {
   avancementPct: n('Avancement de la vague', 'registre'),
   avancementPonderePct: n('Avancement pondéré du projet', 'registre'),
+  avancementProgrammePct: n('Avancement du programme', 'registre'),
   disponibilitePct: n('Disponibilité des sondes', 'registre'),
   mcoTauxReussitePct: n('Taux de réussite MCO', 'registre'),
   tauxResolutionPct: n('Taux de résolution auto-évolution', 'registre'),

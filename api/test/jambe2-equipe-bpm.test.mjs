@@ -14,6 +14,7 @@ import { createChubClient } from '../../m_moteur/api/m_services/m_chub_client.mj
 import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 import { SOCLE_MODULES_JAMBE2_AUTONOME } from '../src/modules/index.mjs';
 import { composerModulesJambe2 } from '../src/modules/exploitation/index.mjs';
+import { today } from '../../m_moteur/api/m_clock.mjs';
 import { deriveProjectStatus } from '../src/modules/core/api.mjs';
 import { estGesteDePilotage } from '../src/modules/exploitation/equipe.mjs';
 import { CHUB_CATALOGUE } from '../src/produit/chub-catalogue.mjs';
@@ -155,6 +156,30 @@ test('Jambe 2 : BPM complet et à plusieurs, sur la copie du moteur de Financeme
   assert.equal(enveloppe.replayed, false);
   const budget = await lire(collegue, 'CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prg.id });
   assert.equal(budget.hasEnvelope, true);
+
+  // L'argent des projets : un projet sans budget n'a aucun montant, le total ne compte que les projets dotés.
+  const argent = await lire(collegue, 'CHUB.PRG.PROJETS.LISTER', { programId });
+  const ligne = argent.items.find((p) => p.id === prg.id).budget;
+  assert.deepEqual([ligne.ceilingCents, ligne.paidCents, ligne.engagedCents, ligne.consommePct, ligne.state], [500_000, 0, 0, 0, 'ok']);
+  const sansBudget = argent.items.find((p) => p.budget.projetsDotes === 0).budget;
+  assert.deepEqual([sansBudget.ceilingCents, sansBudget.consommePct, sansBudget.state], [null, null, 'unallocated']);
+  const somme = (champ) => argent.items.reduce((total, p) => total + (p.budget[champ] ?? 0), 0);
+  for (const champ of ['ceilingCents', 'paidCents', 'engagedCents', 'remainingCents', 'projetsDotes']) assert.equal(argent.total[champ], somme(champ), champ);
+
+  // « Ce qui t'attend » : le jalon en retard passe devant la tâche en retard, et l'étape suivante est le prochain jalon.
+  const tacheDatee = (title, dueDate, isMilestone) => faire(pilote, 'CHUB.PRG.TACHES.CREER', { projectId: prg.id, title, dueDate, isMilestone });
+  await tacheDatee('Tâche oubliée', '2020-01-01', false);
+  await tacheDatee('Jalon manqué', '2020-02-01', true);
+  await tacheDatee('Échéance du jour', today(), false);
+  await tacheDatee('Jalon du jour', today(), true);
+  const pilotage = await lire(collegue, 'CHUB.PRG.COCKPIT.LIRE', { programId });
+  const titres = pilotage.attention.map((a) => a.title);
+  assert.ok(titres.indexOf('Jalon manqué') >= 0 && titres.indexOf('Jalon manqué') < titres.indexOf('Tâche oubliée'), titres.join(', '));
+  assert.ok(pilotage.attention.find((a) => a.title === 'Jalon manqué').joursRetard > 2000);
+  assert.ok(pilotage.attention.some((a) => a.nature === 'decision') && pilotage.attention.some((a) => a.nature === 'risque'));
+  assert.equal(pilotage.attention[0].total, pilotage.attention.length);
+  assert.equal(pilotage.prochaineEtape.title, 'Jalon du jour');
+  assert.equal(pilotage.budget.ceilingCents, argent.total.ceilingCents);
 
   // 5. Chaque jambe garde ses données et son moteur.
   const copie = schemaFinancementDe(program);

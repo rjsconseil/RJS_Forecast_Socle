@@ -405,6 +405,16 @@
   },
   {
    "interfaces": [
+    "famille",
+    "programme"
+   ],
+   "cles": [
+    "libelle.famille.projet.en-depassement",
+    "libelle.famille.projet.enveloppe"
+   ]
+  },
+  {
+   "interfaces": [
     "financement"
    ],
    "cles": [
