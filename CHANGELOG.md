@@ -10,6 +10,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Livrables & Risques** : chaque livrable dit son projet et sa validation ; chaque risque mène à son projet.
 - **Aucun chiffre inventé** : un projet sans budget affiche « Sans budget », un espace sans cycle « Cycle à configurer ».
 - Base : deux procédures, `PROC_PRG_budgets` et `PROC_PRG_attention`. Aucune table nouvelle. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+- **Mise à jour de la jambe 2 seule** : une ligne absente de l'inventaire des objets n'arrête plus la mise à jour quand l'objet existe. `--laisser <schéma.nom>` garde une fonction d'ailleurs telle quelle. Ces écarts sont dits, rien n'est écrit sur eux.
 
 ## Socle — Un seul projet, une seule tâche — 1er janvier 2027
 

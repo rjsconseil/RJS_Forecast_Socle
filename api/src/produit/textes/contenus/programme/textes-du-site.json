@@ -277,11 +277,6 @@
       "texte": "Capitalisation KB"
     },
     {
-      "cle": "libelle.programme.kpi.capitalisation-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{taux} des tickets résolus capitalisés"
-    },
-    {
       "cle": "libelle.programme.kpi.kb-hint",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{total} au total"
@@ -405,11 +400,6 @@
       "cle": "libelle.programme.cockpit.aucun-ticket",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Aucun ticket enregistré pour le moment."
-    },
-    {
-      "cle": "libelle.programme.cockpit.aucune-decision",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Tous les arbitrages sont tranchés."
     },
     {
       "cle": "libelle.programme.etat.budget.aucun",
@@ -1895,11 +1885,6 @@
       "cle": "libelle.programme.col.validation",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Validation"
-    },
-    {
-      "cle": "libelle.programme.col.sante",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Santé"
     },
     {
       "cle": "libelle.programme.champ.code",

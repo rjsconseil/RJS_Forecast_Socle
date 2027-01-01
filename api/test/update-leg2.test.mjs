@@ -54,13 +54,27 @@ test('Jambe 2 mise à jour sur place : données gardées, reste de la base intac
   await untouched();
   await run('DROP TABLE public."ZZ_inconnue"');
 
-  // Un échec après la réinstallation : les anciens schémas reprennent leur place.
-  await assert.rejects(updateLeg2(url, { beforeVerify: async () => { throw new Error('panne'); } }), /retrouvé son état d'avant : panne/);
+  // Une ligne d'inventaire absente n'arrête rien si l'objet est là ; une procédure d'ailleurs n'est laissée que si elle est nommée.
+  const PURGE = '2IAM.2M_PROC_purger_journal';
+  const purge = () => one(`SELECT md5(prosrc) FROM pg_proc WHERE proname = '2M_PROC_purger_journal'`);
+  await run(`DELETE FROM "M_sql_objects" WHERE nom = 'M_runs_started_at';
+    CREATE OR REPLACE PROCEDURE "2IAM"."2M_PROC_purger_journal"(p_retention_days integer DEFAULT 30, INOUT p_deleted bigint DEFAULT 0, p_lot integer DEFAULT 50000)
+      LANGUAGE plpgsql AS $$ BEGIN p_deleted := 0; END $$`);
+  const kept = await purge();
+  const leave = [PURGE];
+  await assert.rejects(updateLeg2(url), /1 écart\(s\)\) : différent : fonction 2IAM\.2M_PROC_purger_journal/);
   await untouched();
 
-  const report = await updateLeg2(url);
+  // Un échec après la réinstallation : les anciens schémas reprennent leur place.
+  await assert.rejects(updateLeg2(url, { leave, beforeVerify: async () => { throw new Error('panne'); } }), /retrouvé son état d'avant : panne/);
+  await untouched();
+
+  const report = await updateLeg2(url, { leave });
   assert.equal(report.updated, true);
   assert.equal(report.keptSchemas.length, LEG2_SCHEMAS.length);
+  assert.equal(report.left.length, 2, 'les deux écarts laissés sont dits');
+  assert.equal(await purge(), kept, 'la procédure laissée n’est pas réécrite');
+  assert.equal(await one(`SELECT count(*)::int FROM "M_sql_objects" WHERE nom = 'M_runs_started_at'`), 0);
   assert.equal((await verifier(url)).aJour, true);
   assert.equal(await one(`SELECT to_regclass('"Program"."MP_tasks"') IS NOT NULL`), true);
   assert.equal(await one(`SELECT revision::int FROM "Program"."M_partitions" WHERE user_id = 'usr_essai'`), 9);
@@ -70,7 +84,7 @@ test('Jambe 2 mise à jour sur place : données gardées, reste de la base intac
   assert.equal(await one('SELECT count(*)::int FROM pg_database WHERE datname = $1', [`${name}_modele`]), 0);
 
   // La fois suivante, les schémas gardés laissent la place aux nouveaux : il n'y en a jamais qu'un jeu.
-  const again = await updateLeg2(url);
+  const again = await updateLeg2(url, { leave });
   assert.deepEqual([...again.droppedKept].sort(), [...report.keptSchemas].sort());
   assert.equal((await schemas()).length, LEG2_SCHEMAS.length * 2);
 });
