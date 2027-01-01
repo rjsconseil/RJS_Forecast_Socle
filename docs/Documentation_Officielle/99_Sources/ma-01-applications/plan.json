@@ -7,7 +7,7 @@
  "version": "3.0",
  "date": "31 décembre 2026",
  "fichier": "6_Applications/RJSF-MA-01_Les-applications.pdf",
- "pages": 20,
+ "pages": 21,
  "chapitres": [
   {
    "n": null,
@@ -20,22 +20,22 @@
    "n": 1,
    "partie": "I",
    "titre": "Mon projet de vie",
-   "page": 6,
+   "page": 7,
    "sections": [
     {
      "num": "1.1",
      "titre": "Où se trouve chaque fonction",
-     "page": 6
+     "page": 7
     },
     {
      "num": "1.2",
      "titre": "Les plafonds",
-     "page": 6
+     "page": 7
     },
     {
      "num": "1.3",
      "titre": "Importer un relevé",
-     "page": 7
+     "page": 8
     }
    ]
   },
@@ -43,32 +43,32 @@
    "n": 2,
    "partie": "I",
    "titre": "Les règles de l'argent",
-   "page": 8,
+   "page": 9,
    "sections": [
     {
      "num": "2.1",
      "titre": "Réserver ou payer",
-     "page": 8
+     "page": 9
     },
     {
      "num": "2.2",
      "titre": "D'où vient l'argent",
-     "page": 8
+     "page": 9
     },
     {
      "num": "2.3",
      "titre": "Deux dates",
-     "page": 8
+     "page": 9
     },
     {
      "num": "2.4",
      "titre": "Deux chiffres de patrimoine",
-     "page": 8
+     "page": 9
     },
     {
      "num": "2.5",
      "titre": "Ce qu'il reste à une tâche",
-     "page": 8
+     "page": 9
     }
    ]
   },
@@ -76,12 +76,12 @@
    "n": 3,
    "partie": "I",
    "titre": "Financer un projet",
-   "page": 9,
+   "page": 10,
    "sections": [
     {
      "num": "3.1",
      "titre": "Les options",
-     "page": 9
+     "page": 10
     }
    ]
   },
@@ -89,22 +89,22 @@
    "n": 4,
    "partie": "I",
    "titre": "Budget Famille",
-   "page": 10,
+   "page": 11,
    "sections": [
     {
      "num": "4.1",
      "titre": "Le foyer",
-     "page": 10
+     "page": 11
     },
     {
      "num": "4.2",
      "titre": "Ce qu'on y fait",
-     "page": 10
+     "page": 11
     },
     {
      "num": "4.3",
      "titre": "Ses règles",
-     "page": 10
+     "page": 11
     }
    ]
   },
@@ -112,19 +112,19 @@
    "n": 5,
    "partie": "I",
    "titre": "Financement",
-   "page": 12,
+   "page": 13,
    "sections": []
   },
   {
    "n": 6,
    "partie": "I",
    "titre": "Les espaces par section",
-   "page": 13,
+   "page": 14,
    "sections": [
     {
      "num": "6.1",
      "titre": "Trois étages",
-     "page": 13
+     "page": 14
     }
    ]
   },
@@ -132,35 +132,35 @@
    "n": 7,
    "partie": "II",
    "titre": "Pilotage Programme",
-   "page": 15,
+   "page": 16,
    "sections": []
   },
   {
    "n": 8,
    "partie": "II",
    "titre": "Suite Exploitation",
-   "page": 16,
+   "page": 17,
    "sections": []
   },
   {
    "n": 9,
    "partie": "II",
    "titre": "Forge Forecast",
-   "page": 17,
+   "page": 18,
    "sections": []
   },
   {
    "n": "A",
    "partie": null,
    "titre": "Les services appelés",
-   "page": 19,
+   "page": 20,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Table des figures",
-   "page": 20,
+   "page": 21,
    "sections": []
   }
  ],
@@ -175,7 +175,7 @@
    "n": 2,
    "titre": "Le chemin de l'argent",
    "chapitre": 1,
-   "page": 6
+   "page": 7
   }
  ],
  "branchements": [],

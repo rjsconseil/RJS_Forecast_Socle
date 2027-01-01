@@ -10,11 +10,15 @@ La page `/admin/interfaces` (accessible par le lien « Interfaces Forecast » de
 1. **Depuis l'interface d'administration (`/admin/interfaces`)** : cliquer sur « Activer » sur la carte souhaitée (`2` Mon projet de vie, `3` Budget Famille, `4` Financement, `5` Programme, `6` Exploitation, `7` Forge). Le bouton « Revenir au standard » rétablit instantanément la valeur livrée (`2`, Mon projet de vie).
 2. **Directement en base PostgreSQL** : la table statique `M_interfaces` porte un identifiant entier positif (`2` à `7` aujourd'hui) et un booléen `actif` soumis à une contrainte d'unicité garantissant une seule ligne active à la fois. Mettre à jour `M_interfaces` (ou `chub.interfaceActive`) suffit à basculer la porte d'entrée neutre.
 
+## Sélectionner l'application de la Jambe 2
+
+La Jambe 2 a le même mécanisme, avec ses propres applications (`5` Programme, `6` Exploitation, `7` Forge). L'accueil porte une seconde entrée, « Forecast_Jambe_2 », à l'adresse `/forecast-jambe-2`. L'application qu'elle ouvre se choisit dans `/admin/interfaces-jambe-2`. Le choix et le verrou sont tenus dans la base de la Jambe 2 (`M_interfaces` et `REG_parameters` du schéma `Program`) : changer l'un ne touche jamais l'autre. Sans réglage, Programme s'ouvre.
+
 ## Verrouiller les interfaces inactives et vues middleware
 
 Deux réglages complémentaires sur `/admin/interfaces` durcissent l'accès en production :
 
-- **`chub.verrouillerInterfacesInactives`** : bloque l'accès direct par URL aux interfaces non sélectionnées comme actives (`chubInterfaceGuard`).
+- **`chub.verrouillerInterfacesInactives`** : bloque l'accès direct par URL aux interfaces non sélectionnées comme actives (`chubInterfaceGuard`). Chaque jambe a le sien : celui de la Jambe 1 ne ferme pas les applications de la Jambe 2.
 - **`chub.exposerVuesMiddleware`** : active ou débranche les écrans de diagnostic techniques des middlewares N2 (`/socle/budget`, `/socle/cycle`, `/socle/patrimoine`).
 
 ## Gouverner la coopération N3 ↔ N3 par `M_app_groups`

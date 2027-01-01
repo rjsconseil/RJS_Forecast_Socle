@@ -6,7 +6,7 @@ import { JourneyResume } from '../plan/journey-resume';
 import { PLAN_OVERVIEW_TONE, orderedZones, PlanSection, PlanZone, planZone, portalBands, sectionEntry, sectionMark, zoneHomeLink, zoneSections } from '../plan/site-plan';
 import { TextePipe } from '../core/textes';
 import { ChubInterfaceService } from '../core/chub-interface';
-import { APPLICATIONS } from '../platform/applications';
+import { APPLICATIONS_JAMBE_2 } from '../platform/applications';
 
 type PortalRow = ReturnType<typeof portalBands>[number];
 
@@ -68,19 +68,28 @@ type PortalRow = ReturnType<typeof portalBands>[number];
                         <p class="plan-mission">{{ 'libelle.site.home.votre-budget-au-quotidien-votre-patrimoi' | texte }}</p>
                       </div>
                     </header>
-                    @if (exploitationApps().length) {
-                      <nav class="plan-entries" [attr.aria-label]="'libelle.site.home.acces-direct-exploitation' | texte">
-                        @for (app of exploitationApps(); track app.id) {
-                          <a data-navigation-level="page" class="plan-entry" [attr.data-tone]="app.zone.tone" [routerLink]="app.zone.home">
-                            <span class="plan-entry-mark" aria-hidden="true">{{ app.zone.acronym }}</span>
-                            <span class="plan-entry-text">
-                              <strong>{{ app.zone.label }}</strong>
-                              <small>{{ app.zone.eyebrow }} · {{ 'libelle.site.home.moteur-dedie' | texte }}</small>
-                            </span>
-                          </a>
-                        }
-                      </nav>
-                    }
+                  </article>
+                  <!-- La porte d'entrée de la Jambe 2 : elle ouvre l'application choisie dans sa base, et montre les siennes. -->
+                  <article class="plan-zone-card" data-ui-pattern="panel" data-size="feature" data-band="flagship" [attr.data-tone]="overviewTone" aria-labelledby="zone-forecast-jambe-2">
+                    <header class="plan-zone-head">
+                      <span class="plan-mark" aria-hidden="true">{{ jambe2Mark }}</span>
+                      <div>
+                        <p class="plan-zone-eyebrow">{{ 'libelle.site.home.moteur-dedie' | texte }}</p>
+                        <h3 id="zone-forecast-jambe-2"><a data-navigation-level="section" class="plan-zone-title-link" routerLink="/forecast-jambe-2">{{ 'libelle.site.home.forecast-jambe-2' | texte }}</a></h3>
+                        <p class="plan-mission">{{ 'libelle.site.home.forecast-jambe-2-mission' | texte }}</p>
+                      </div>
+                    </header>
+                    <nav class="plan-entries" [attr.aria-label]="'libelle.site.home.acces-direct-exploitation' | texte">
+                      @for (app of applicationsJambe2; track app.id) {
+                        <a data-navigation-level="page" class="plan-entry" [attr.data-tone]="app.zone.tone" [routerLink]="app.zone.home">
+                          <span class="plan-entry-mark" aria-hidden="true">{{ app.zone.acronym }}</span>
+                          <span class="plan-entry-text">
+                            <strong>{{ app.zone.label }}</strong>
+                            <small>{{ app.zone.eyebrow }}</small>
+                          </span>
+                        </a>
+                      }
+                    </nav>
                   </article>
                 } @else {
                 @for (zone of row.zones; track zone.id) {
@@ -129,10 +138,9 @@ export class HomePage {
   private readonly chub = inject(ChubInterfaceService);
   protected readonly forecastMark = 'RF';
   protected readonly overviewTone = PLAN_OVERVIEW_TONE;
-  /** Applications d'exploitation / pilotage accessibles en 1 clic depuis l'accueil sans changer l'interface par défaut. */
-  protected readonly exploitationApps = computed(() =>
-    APPLICATIONS.filter((a) => a.categorie === 'programme' || a.categorie === 'exploitation'),
-  );
+  protected readonly jambe2Mark = 'J2';
+  /** Les applications de la Jambe 2, ouvertes aussi en un clic sans changer celle qu'ouvre sa porte. */
+  protected readonly applicationsJambe2 = APPLICATIONS_JAMBE_2;
   /** Une rangée par bande déclarée, dans l'ordre du plan (sans celles que l'administration a fermées). */
   protected readonly rows = computed<PortalRow[]>(() => {
     return portalBands(orderedZones()).filter((row) => this.chub.bandeOuverte(row.band?.id));

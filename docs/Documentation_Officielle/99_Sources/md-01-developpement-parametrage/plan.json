@@ -215,13 +215,18 @@
     },
     {
      "num": "8.2",
-     "titre": "Verrouiller les interfaces inactives et vues middleware",
+     "titre": "Sélectionner l'application de la Jambe 2",
      "page": 26
     },
     {
      "num": "8.3",
-     "titre": "Gouverner la coopération N3 ↔ N3 par `M_app_groups`",
+     "titre": "Verrouiller les interfaces inactives et vues middleware",
      "page": 26
+    },
+    {
+     "num": "8.4",
+     "titre": "Gouverner la coopération N3 ↔ N3 par `M_app_groups`",
+     "page": 27
     }
    ]
   },
@@ -367,8 +372,8 @@
     "page": 26
    },
    {
-    "num": "8.3",
-    "page": 26
+    "num": "8.4",
+    "page": 27
    }
   ],
   "M_app_module_params": [
@@ -455,7 +460,11 @@
     "page": 26
    },
    {
-    "num": "8.3",
+    "num": "8.2",
+    "page": 26
+   },
+   {
+    "num": "8.4",
     "page": 27
    }
   ],
@@ -564,6 +573,10 @@
    },
    {
     "num": "8",
+    "page": 26
+   },
+   {
+    "num": "8.2",
     "page": 26
    }
   ],

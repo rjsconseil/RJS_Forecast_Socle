@@ -13,6 +13,7 @@ m_registerMapSources({
   pagesSupplementaires: [
     { url: '/financement', label: 'Financement', section: 'financement', ecran: 'financement/financer.page.ts' },
     { url: '/forecast', label: 'Porte d’entrée Forecast', section: 'systeme', ecran: 'chub/forecast-host.page.ts' },
+    { url: '/forecast-jambe-2', label: 'Porte d’entrée Forecast_Jambe_2', section: 'systeme', ecran: 'chub/forecast-host.page.ts' },
     { url: '/modules', label: 'Tous les modules', section: 'systeme', ecran: 'home/home.ts' },
     { url: '/zones/:zone', label: 'Accueil de zone', section: 'systeme', ecran: 'home/zone-home.ts' },
     { url: '/zones/:zone/:section', label: 'Accueil de section', section: 'systeme', ecran: 'home/section-landing.ts' },
@@ -21,6 +22,7 @@ m_registerMapSources({
     { url: '/utilisateurs', label: 'Utilisateurs', section: 'systeme', ecran: 'users/onboarding.ts' },
     { url: '/admin', label: 'Administration', section: 'systeme', ecran: 'admin/admin.ts' },
     { url: '/admin/interfaces', label: 'Interfaces Forecast', section: 'systeme', ecran: 'admin/admin-interfaces.page.ts' },
+    { url: '/admin/interfaces-jambe-2', label: 'Interfaces Forecast_Jambe_2', section: 'systeme', ecran: 'admin/admin-interfaces.page.ts' },
     { url: '/admin/chub-api', label: 'Contrat CHUB (OpenAPI)', section: 'systeme', ecran: 'admin/admin-chub-api.page.ts' },
     { url: '/admin/:module', label: 'Module', section: 'systeme', ecran: 'admin/admin-module.page.ts' },
     { url: '/admin/calculs', label: 'Calculs (Administration)', section: 'systeme', ecran: 'admin/metrics.ts' },

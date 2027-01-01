@@ -121,6 +121,10 @@ export interface ChubTelechargementResultat {
   contentType: string;
 }
 
+/** Le serveur visé quand la demande existe sur les deux jambes ; absent, la façade choisit d'après la demande. */
+export type Jambe = 'jambe1' | 'jambe2';
+const ENTETE_JAMBE = 'x-rjs-jambe';
+
 /** Déduit si un nom canonique d'intention CHUB est une lecture ou un aperçu sans écriture (U1). */
 export const estDemandeSansEcriture = (demande: string): boolean => estDemandeSansEcritureContrat(demande);
 
@@ -223,7 +227,7 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
-    options?: { silent?: boolean; chubId?: string },
+    options?: { silent?: boolean; chubId?: string; jambe?: Jambe },
   ): Promise<ChubReponse<T>> {
     const cleanEntree = nettoyerEntree(entree);
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
@@ -236,7 +240,7 @@ export class ChubClient {
     const chubVise = options?.chubId ?? this.chubContext.chubId();
     const httpOptions = {
       observe: 'response' as const,
-      headers: { ...CHUB_ENTETES, [CHUB_RESPONSE_HEADER]: chubVise },
+      headers: { ...CHUB_ENTETES, [CHUB_RESPONSE_HEADER]: chubVise, ...(options?.jambe ? { [ENTETE_JAMBE]: options.jambe } : {}) },
       ...(silent ? { context: new HttpContext().set(SILENT_WRITE, true) } : {}),
     };
     try {
@@ -275,13 +279,14 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
+    options?: { jambe?: Jambe },
   ): Promise<T> {
     const cleanEntree = nettoyerEntree(entree);
     const cleanContexte = nettoyerEntree(contexte) as ChubContexte | undefined;
-    const key = cleEnVol(this.chubContext.chubId(), demande, cleanEntree, cleanContexte);
+    const key = cleEnVol(`${this.chubContext.chubId()}${options?.jambe ?? ''}`, demande, cleanEntree, cleanContexte);
     const active = this.lecturesEnVol.get(key) as Promise<T> | undefined;
     if (active) return active;
-    const promise = this.demander<T>(demande, cleanEntree, cleanContexte, { silent: true })
+    const promise = this.demander<T>(demande, cleanEntree, cleanContexte, { silent: true, jambe: options?.jambe })
       .then((res) => (res && typeof res === 'object' && 'donnees' in res ? res.donnees : (res as unknown as T)))
       .finally(() => {
         if (this.lecturesEnVol.get(key) === promise) this.lecturesEnVol.delete(key);
@@ -308,17 +313,17 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
-    options?: { silent?: boolean; autoKey?: boolean; enfilerSiHorsLigne?: boolean },
+    options?: { silent?: boolean; autoKey?: boolean; enfilerSiHorsLigne?: boolean; jambe?: Jambe },
   ): Promise<ChubReponse<T>> {
     const meta = (CHUB_CONTRATS as Record<string, { idempotence?: boolean } | undefined>)[demande];
     const injectKey = options?.autoKey ?? (meta ? Boolean(meta.idempotence) : true);
     const ctx: ChubContexte | undefined = injectKey
       ? { requestKey: newRequestKey(), ...(contexte ?? {}) }
       : (contexte ? { ...contexte } : undefined);
-    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false }).catch(async (err) => {
+    return this.demander<T>(demande, entree, ctx, { silent: options?.silent ?? false, jambe: options?.jambe }).catch(async (err) => {
       const apiErr = toApiError(err);
       const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const eligible = Boolean(ctx?.requestKey) && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
+      const eligible = Boolean(ctx?.requestKey) && !options?.jambe && !demande.startsWith('CHUB.SESSION.') && (options?.enfilerSiHorsLigne || horsLigne);
       if (apiErr.isNetwork && eligible) {
         await this.fileHorsLigne.enfiler({ demande, entree, contexte: ctx });
         throw new ApiError(0, { code: 'NETWORK', action: null, message: texteDuSite('libelle.site.app.saisie-gardee-hors-ligne') });
@@ -332,7 +337,7 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
-    options?: { silent?: boolean; autoKey?: boolean },
+    options?: { silent?: boolean; autoKey?: boolean; jambe?: Jambe },
   ): Promise<T> {
     try {
       const res = await this.executer<T>(demande, entree, contexte, options);
@@ -347,9 +352,10 @@ export class ChubClient {
     demande: ChubDemande | string,
     entree?: Record<string, unknown>,
     contexte?: ChubContexte,
+    options?: { jambe?: Jambe },
   ): Promise<T> {
     try {
-      return await this.lire<T>(demande, entree, contexte);
+      return await this.lire<T>(demande, entree, contexte, options);
     } catch (err) {
       throw toApiError(err);
     }

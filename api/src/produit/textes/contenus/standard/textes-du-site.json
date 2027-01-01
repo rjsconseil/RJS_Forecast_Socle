@@ -19059,6 +19059,41 @@
       "cle": "libelle.site.home.moteur-dedie",
       "famille": "Libellés : autres écrans",
       "texte": "Moteur dédié"
+    },
+    {
+      "cle": "libelle.site.home.forecast-jambe-2",
+      "famille": "Libellés : autres écrans",
+      "texte": "Forecast_Jambe_2"
+    },
+    {
+      "cle": "libelle.site.home.forecast-jambe-2-mission",
+      "famille": "Libellés : autres écrans",
+      "texte": "Le programme, l’exploitation de la plateforme et la fabrication des applications."
+    },
+    {
+      "cle": "libelle.admin.interfaces.jambe-2.titre",
+      "famille": "Textes des écrans : administration",
+      "texte": "Interfaces Forecast_Jambe_2"
+    },
+    {
+      "cle": "libelle.admin.interfaces.jambe-2.intro",
+      "famille": "Textes des écrans : administration",
+      "texte": "Choisissez l’application qui s’ouvre depuis « Forecast_Jambe_2 », sur l’accueil. Les autres restent installées, avec leurs données."
+    },
+    {
+      "cle": "libelle.admin.interfaces.jambe-2.ouvrir",
+      "famille": "Textes des écrans : administration",
+      "texte": "Ouvrir Forecast_Jambe_2"
+    },
+    {
+      "cle": "libelle.admin.interfaces.jambe-2.verrou",
+      "famille": "Textes des écrans : administration",
+      "texte": "Activé, ce réglage renvoie vers Forecast_Jambe_2 toute ouverture directe d’une autre application de la Jambe 2."
+    },
+    {
+      "cle": "libelle.admin.interfaces.jambe-2.absente",
+      "famille": "Textes des écrans : administration",
+      "texte": "La Jambe 2 ne répond pas. Son choix se règle dès qu’elle est démarrée."
     }
   ]
 }
