@@ -129,8 +129,11 @@ export function computeChanges(base, draft, all, { parts, keys }) {
   return [...byKey.values()];
 }
 
-/** Applique des changements validés aux partitions en mémoire (sans relire la base). */
-export function applyChanges(changes, { parts, keys, store }) {
+/**
+ * Applique des changements validés aux partitions en mémoire (sans relire la base). Les collections lues à la demande
+ * n'y entrent jamais : la prochaine lecture les demandera à la base.
+ */
+export function applyChanges(changes, { parts, keys, store, onDemand = new Set() }) {
   for (const change of changes) {
     if (change.key !== SYSTEM_PARTITION) keys?.add(change.key);
     const cached = parts.get(change.key);
@@ -139,8 +142,8 @@ export function applyChanges(changes, { parts, keys, store }) {
     const collections = { ...part.collections };
     const edited = new Map();
     const edit = (c) => edited.get(c) ?? edited.set(c, { ...(collections[c] ?? {}) }).get(c);
-    for (const [c, id, object] of change.upserts) edit(c)[id] = deepFreeze(object);
-    for (const [c, id] of change.deletes) delete edit(c)[id];
+    for (const [c, id, object] of change.upserts) if (!onDemand.has(c)) edit(c)[id] = deepFreeze(object);
+    for (const [c, id] of change.deletes) if (!onDemand.has(c)) delete edit(c)[id];
     for (const [c, objects] of edited) collections[c] = Object.freeze(objects);
     let snapshots = part.snapshots ?? {};
     if (change.snapshots?.length) {

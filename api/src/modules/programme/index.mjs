@@ -258,9 +258,9 @@ export default {
 
       listerLivrables: (ctx, query) => gouv().listerLivrables(ctx, query),
 
-      detailLivrable(ctx, id) {
+      async detailLivrable(ctx, id) {
         exige(ctx);
-        const detail = gouv().detailLivrable(ctx, id);
+        const detail = await gouv().detailLivrable(ctx, id);
         const linkedTickets = tickets().listerTicketsParLivrable(ctx, id);
         return { ...detail, tickets: linkedTickets };
       },
@@ -296,9 +296,9 @@ export default {
       // ---------- 2.3 Base de Connaissance vivante (KB) ----------
       listerKb: (ctx, query) => savoir().listerKb(ctx, query),
 
-      detailKb(ctx, id) {
+      async detailKb(ctx, id) {
         exige(ctx);
-        const { article } = savoir().detailKb(ctx, id);
+        const { article } = await savoir().detailKb(ctx, id);
         const sourceTicket = article.sourceTicketId ? tickets().lireTicketSiPresent(ctx, article.sourceTicketId) : null;
         return { article, sourceTicket };
       },
