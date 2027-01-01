@@ -445,6 +445,24 @@ describe('Pilotage Programme · la famille Pilotage', () => {
     for (const creation of [acces.creerRisque, acces.creerDecision, acces.creerChantier, acces.creerLacune]) expect(creation).toHaveBeenCalledTimes(1);
   });
 
+  it('la gouvernance ouvre aussi un projet et une évolution, et chaque registre se filtre', async () => {
+    const { ecran } = await ouvrir(ProgrammeGouvernancePage);
+    await ecran.onglet(1);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('prj-title', 'Essai');
+    expect(ecran.tiroir).not.toBeNull();
+    await ecran.fermer();
+    await ecran.onglet(4);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('gap-title', 'Essai');
+    await ecran.fermer();
+    await ecran.chercher('introuvable');
+    for (const onglet of [0, 1, 2, 3, 4, 5]) {
+      await ecran.onglet(onglet);
+      expect(ecran.tous('tbody .suite-code, .suite-card .suite-code, .suite-row .suite-code')).toHaveLength(0);
+    }
+  });
+
   it('le portail range les outils par famille, ouvre leur fiche et en enregistre un', async () => {
     const { acces, ecran } = await ouvrir(ProgrammePortailPage);
     expect(ecran.texte).toContain('OUT-MNT-01');
