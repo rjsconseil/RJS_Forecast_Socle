@@ -9,9 +9,18 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Réinstaller le moteur de Financement pendant que le site lit** ne s'arrête plus sur un blocage croisé de PostgreSQL : l'installation se refait, en entier, jusqu'à cinq fois.
 - Aucun changement de la base.
 
+## Socle — L’arbre de la suite devient un modèle de données — 1er janvier 2027
+
+- **Une table par personne** : l’interface Programme, Programme, ses sœurs, les trois unions et leurs neuf enfants ont chacun leur table. Son nom porte le niveau, la parenté et le prénom (`GEN_2_frere_aine_programme`). Une ligne par relation, avec l’id de l’autre et le lien de parenté.
+- **Une table de résultat** (`GEN_res_famille`) réunit toutes les relations. Le site ne lit qu’elle.
+- **La note de version fait naître les applications** : elle ne dit que la mère, le père ou le conjoint. L’installation calcule le reste, des deux côtés à la fois. Ajouter une application à l’arbre, c’est une entrée ([notice](docs/socle/GENEALOGIE.md)).
+- **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
+- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
+- **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
 ## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
 
-- **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses trois schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
+- **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
 - **Refus avant d'écrire** si autre chose a changé (structure ou catalogues) : il faut alors la mise à jour complète. `--sans-bascule` fait l'essai à blanc.
 - **Un échec rend la base d'avant.** Les schémas remplacés sont gardés jusqu'à la mise à jour suivante.
 - Aucun changement des tables.
