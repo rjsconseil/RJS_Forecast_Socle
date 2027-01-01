@@ -1,177 +1,138 @@
-import type { Route } from '@angular/router';
-import { texteDuSite, textesALaLecture } from '../core/textes';
-import type { PlanSection } from '../plan/site-plan';
 import type { ApplicationDeclaration } from '../platform/application';
+import { defineSuiteApplication, suiteDeclaration } from '../suite-cadre/contrat/suite-application';
 
 export const EP_EXP_ID = 'exploitation';
-const ACCUEIL = '/exploitation';
-const t = texteDuSite;
 
-const sections = textesALaLecture([{
-  id: 'exp-suite',
-  acronym: '1',
-  label: 'libelle.exp.section',
-  intention: 'libelle.exp.intro',
-  description: 'libelle.exp.intro',
+/**
+ * La fiche de la Suite Exploitation : ses trois familles officielles (Maintenance, MCO, Supervision) et leurs outils. Le
+ * menu, les onglets, les titres, les adresses et la recherche en sont tirés (docs/socle/POUPEES-RUSSES.md) ; ajouter un
+ * écran, c'est ajouter un outil ici. Deux outils officiels vivent ailleurs et se montrent ici sous leur famille (`linked`).
+ */
+export const EP_EXP_SUITE = defineSuiteApplication({
+  id: EP_EXP_ID,
+  module: 'exp',
+  basePath: '/exploitation',
+  source: 'suite-exploitation',
   tone: 'nav-teal',
-  space: 'bpm-parcours',
-  home: 'direct',
-  pages: [
+  icon: 'reglages',
+  texts: {
+    title: 'libelle.exp.titre',
+    shortTitle: 'libelle.exp.titre-court',
+    acronym: 'libelle.exp.sigle',
+    eyebrow: 'libelle.exp.surtitre',
+    mission: 'libelle.exp.intro',
+  },
+  frame: () => import('./cadre/exp-cadre.page').then((m) => m.ExpCadrePage),
+  families: [
     {
-      id: 'exp-inventaire',
-      label: 'libelle.exp.nav.inventaire',
-      link: ACCUEIL,
-      symbol: '◫',
-      tone: 'nav-teal',
-      description: 'libelle.exp.intro',
-      result: 'libelle.exp.titre',
-      exact: true,
+      id: 'exp-famille-maintenance',
+      label: 'libelle.exp.famille.maintenance',
+      help: 'libelle.exp.famille.maintenance-aide',
+      ops: 'maintenance',
+      tools: [
+        {
+          id: 'exp-inventaire',
+          path: '',
+          label: 'libelle.exp.nav.inventaire',
+          help: 'libelle.exp.aide.inventaire',
+          icon: 'quotidien',
+          load: () => import('./vues/exp-inventaire.page').then((m) => m.ExpInventairePage),
+        },
+        {
+          id: 'exp-installation',
+          path: 'installation',
+          code: 'OUT-MNT-01',
+          label: 'libelle.exp.nav.installation',
+          help: 'libelle.exp.aide.installation',
+          icon: 'projets',
+          load: () => import('./vues/exp-installation.page').then((m) => m.ExpInstallationPage),
+        },
+        {
+          id: 'exp-catalogue-n3',
+          path: 'catalogue-n3',
+          code: 'OUT-MNT-02',
+          label: 'libelle.exp.nav.catalogue-n3',
+          help: 'libelle.exp.aide.catalogue-n3',
+          icon: 'listes',
+          load: () => import('./vues/exp-catalogue-n3.page').then((m) => m.ExpCatalogueN3Page),
+        },
+      ],
+      linked: [
+        { id: 'admin', code: 'OUT-MNT-03', label: 'libelle.exp.nav.admin', help: 'libelle.exp.aide.admin' },
+      ],
     },
     {
-      id: 'exp-installation',
-      label: 'libelle.exp.nav.installation',
-      link: `${ACCUEIL}/installation`,
-      symbol: '⚙',
-      tone: 'nav-teal',
-      description: 'libelle.exp.inst.editeur-titre',
-      result: 'libelle.exp.nav.installation',
-      exact: true,
+      id: 'exp-famille-mco',
+      label: 'libelle.exp.famille.mco',
+      help: 'libelle.exp.famille.mco-aide',
+      ops: 'mco',
+      tools: [
+        {
+          id: 'exp-mco',
+          path: 'mco',
+          code: 'OUT-MCO-01',
+          label: 'libelle.exp.nav.mco',
+          help: 'libelle.exp.aide.mco',
+          icon: 'cycle',
+          load: () => import('./vues/exp-mco.page').then((m) => m.ExpMcoPage),
+        },
+        {
+          id: 'exp-incidents',
+          path: 'incidents',
+          code: 'OUT-MCO-02',
+          label: 'libelle.exp.nav.incidents',
+          help: 'libelle.exp.aide.incidents',
+          icon: 'meteo',
+          load: () => import('./vues/exp-incidents.page').then((m) => m.ExpIncidentsPage),
+        },
+      ],
+      linked: [
+        { id: 'programme-exploitation', code: 'OUT-MCO-03', label: 'libelle.exp.nav.ordonnanceur', help: 'libelle.exp.aide.ordonnanceur' },
+      ],
     },
     {
-      id: 'exp-mco',
-      label: 'libelle.exp.nav.mco',
-      link: `${ACCUEIL}/mco`,
-      symbol: '↻',
-      tone: 'nav-teal',
-      description: 'libelle.exp.mco.nuits-titre',
-      result: 'libelle.exp.nav.mco',
-      exact: true,
-    },
-    {
-      id: 'exp-incidents',
-      label: 'libelle.exp.nav.incidents',
-      link: `${ACCUEIL}/incidents`,
-      symbol: '⚑',
-      tone: 'nav-teal',
-      description: 'libelle.exp.inc.runbooks-titre',
-      result: 'libelle.exp.nav.incidents',
-      exact: true,
-    },
-    {
-      id: 'exp-supervision',
-      label: 'libelle.exp.nav.supervision',
-      link: `${ACCUEIL}/supervision`,
-      symbol: '◉',
-      tone: 'nav-teal',
-      description: 'libelle.exp.sup.titre',
-      result: 'libelle.exp.nav.supervision',
-      exact: true,
-    },
-    {
-      id: 'exp-disponibilite',
-      label: 'libelle.exp.nav.disponibilite',
-      link: `${ACCUEIL}/disponibilite`,
-      symbol: '◎',
-      tone: 'nav-teal',
-      description: 'libelle.exp.dispo.titre',
-      result: 'libelle.exp.nav.disponibilite',
-      exact: true,
-    },
-    {
-      id: 'exp-performances',
-      label: 'libelle.exp.nav.performances',
-      link: `${ACCUEIL}/performances`,
-      symbol: '⚡',
-      tone: 'nav-teal',
-      description: 'libelle.exp.perf.titre',
-      result: 'libelle.exp.nav.performances',
-      exact: true,
-    },
-    {
-      id: 'exp-catalogue-n3',
-      label: 'libelle.exp.nav.catalogue-n3',
-      link: `${ACCUEIL}/catalogue-n3`,
-      symbol: '▤',
-      tone: 'nav-teal',
-      description: 'libelle.exp.dist.intro',
-      result: 'libelle.exp.nav.catalogue-n3',
-      exact: true,
-    },
-  ],
-}] satisfies PlanSection[]);
-
-const routes: Route[] = [{
-  path: ACCUEIL.slice(1),
-  title: t('libelle.exp.titre'),
-  loadComponent: () => import('./cadre/exp-cadre.page').then((m) => m.ExpCadrePage),
-  children: [
-    {
-      path: '',
-      pathMatch: 'full',
-      title: t('libelle.exp.nav.inventaire'),
-      loadComponent: () => import('./vues/exp-inventaire.page').then((m) => m.ExpInventairePage),
-    },
-    {
-      path: 'installation',
-      title: t('libelle.exp.nav.installation'),
-      loadComponent: () => import('./vues/exp-installation.page').then((m) => m.ExpInstallationPage),
-    },
-    {
-      path: 'mco',
-      title: t('libelle.exp.nav.mco'),
-      loadComponent: () => import('./vues/exp-mco.page').then((m) => m.ExpMcoPage),
-    },
-    {
-      path: 'incidents',
-      title: t('libelle.exp.nav.incidents'),
-      loadComponent: () => import('./vues/exp-incidents.page').then((m) => m.ExpIncidentsPage),
-    },
-    {
-      path: 'supervision',
-      title: t('libelle.exp.nav.supervision'),
-      loadComponent: () => import('./vues/exp-supervision.page').then((m) => m.ExpSupervisionPage),
-    },
-    {
-      path: 'disponibilite',
-      title: t('libelle.exp.nav.disponibilite'),
-      loadComponent: () => import('./vues/exp-disponibilite.page').then((m) => m.ExpDisponibilitePage),
-    },
-    {
-      path: 'performances',
-      title: t('libelle.exp.nav.performances'),
-      loadComponent: () => import('./vues/exp-performances.page').then((m) => m.ExpPerformancesPage),
-    },
-    {
-      path: 'catalogue-n3',
-      title: t('libelle.exp.nav.catalogue-n3'),
-      loadComponent: () => import('./vues/exp-catalogue-n3.page').then((m) => m.ExpCatalogueN3Page),
+      id: 'exp-famille-supervision',
+      label: 'libelle.exp.famille.supervision',
+      help: 'libelle.exp.famille.supervision-aide',
+      ops: 'supervision',
+      tools: [
+        {
+          id: 'exp-supervision',
+          path: 'supervision',
+          code: 'OUT-SUP-01',
+          label: 'libelle.exp.nav.supervision',
+          help: 'libelle.exp.aide.supervision',
+          icon: 'patrimoine',
+          load: () => import('./vues/exp-supervision.page').then((m) => m.ExpSupervisionPage),
+        },
+        {
+          id: 'exp-disponibilite',
+          path: 'disponibilite',
+          code: 'OUT-SUP-02',
+          label: 'libelle.exp.nav.disponibilite',
+          help: 'libelle.exp.aide.disponibilite',
+          icon: 'historique',
+          load: () => import('./vues/exp-disponibilite.page').then((m) => m.ExpDisponibilitePage),
+        },
+        {
+          id: 'exp-performances',
+          path: 'performances',
+          code: 'OUT-SUP-03',
+          label: 'libelle.exp.nav.performances',
+          help: 'libelle.exp.aide.performances',
+          icon: 'echeance',
+          load: () => import('./vues/exp-performances.page').then((m) => m.ExpPerformancesPage),
+        },
+      ],
     },
   ],
-}];
+});
 
-/** Suite Exploitation : application N3 autonome sur le Moteur #2 (schéma "Operations", route /exploitation). */
+/** Suite Exploitation Forecast : application de niveau 3 sur le Moteur #2 (schéma « Operations »). */
 export const EP_EXP_APPLICATION: ApplicationDeclaration = {
   id: EP_EXP_ID,
   categorie: 'exploitation',
   moteur: 'exploitation',
   role: 'specifique',
-  presentation: 'forecast',
-  menuReglages: 'lien',
-  marque: { cle: 'libelle.exp.titre-court', aide: 'libelle.exp.intro' },
-  zone: textesALaLecture({
-    id: EP_EXP_ID,
-    kind: 'zone',
-    numbered: true,
-    label: 'libelle.exp.titre-court',
-    acronym: 'libelle.exp.sigle',
-    eyebrow: 'libelle.exp.surtitre',
-    mission: 'libelle.exp.intro',
-    home: ACCUEIL,
-    band: 'flagship',
-    size: 'feature',
-    tone: 'nav-teal',
-    module: 'exp',
-    sections,
-  }),
-  routes,
+  ...suiteDeclaration(EP_EXP_SUITE),
 };

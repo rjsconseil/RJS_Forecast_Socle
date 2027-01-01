@@ -1,26 +1,34 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { PercentPipe } from '../../core/format';
+import { RouterLink } from '@angular/router';
+import { PercentPipe, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
-  SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
+  SuiteFilterComponent,
   SuiteGanttViewComponent,
   SuiteKpiStripComponent,
+  SuiteLinkPipe,
+  SuiteLinks,
+  SuiteOpenDirective,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  SuiteSubmitComponent,
+  SuiteTabsComponent,
   SuiteToolbarComponent,
+  suiteStateOptions,
   type SuiteKpi,
-  type SuiteTone,
+  type SuiteTabItem,
 } from '../../suite-cadre';
+import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
-import type { CriticalPathRow, ProjectRow } from '../tampon/programme.types';
+import type { CriticalPathRow, ProjectRow, WaveRow } from '../tampon/programme.types';
 
 type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
 
-/**
- * Vue V2 : Portefeuille Projets & Feuille de route (Liste, Kanban 4 colonnes, Frise Vagues V0–V5).
- * Chaque projet s'ouvre en Fiche Projet dédiée (`/programme/projets/:id`) avec tâches/jalons et risques.
- */
+/** Outil « Projets » : le portefeuille en liste, en colonnes, par vague ou dans le temps. Chaque projet a sa fiche. */
 @Component({
   selector: 'programme-projets-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,301 +36,238 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
     RouterLink,
     TextePipe,
     PercentPipe,
-    SuiteKpiStripComponent,
-    SuiteToolbarComponent,
-    SuiteBadgeComponent,
     SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteFilterComponent,
     SuiteGanttViewComponent,
+    SuiteKpiStripComponent,
+    SuiteLinkPipe,
+    SuiteOpenDirective,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+    SuiteSubmitComponent,
+    SuiteTabsComponent,
+    SuiteToolbarComponent,
   ],
-  styleUrls: ['../programme-ui.scss'],
   template: `
-    <section class="prg-phase" data-cockpit-phase="state">
-      <p class="prg-phase-tag">{{ 'libelle.programme.phase.etat' | texte }}</p>
-      <rjs-suite-kpi-strip [items]="kpis()" />
-    </section>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        <rjs-suite-kpi-strip [items]="kpis()" />
+      </rjs-suite-phase>
 
-    <section class="prg-phase" data-cockpit-phase="act">
-      <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
-
-      <div class="prg-panel-head">
-        <div class="prg-tabs" role="tablist">
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'liste'" (click)="modeVue.set('liste')">
-            {{ 'libelle.programme.projets.vue.liste' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'kanban'" (click)="modeVue.set('kanban')">
-            {{ 'libelle.programme.projets.vue.kanban' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'frise'" (click)="modeVue.set('frise')">
-            {{ 'libelle.programme.projets.vue.frise' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="modeVue() === 'gantt'" (click)="ouvrirGantt()">
-            {{ 'libelle.programme.projets.vue.gantt' | texte }}
-          </button>
-        </div>
-
-        <div class="prg-actions">
-          <button type="button" class="prg-btn" (click)="ouvrirCreationVague()">
-            {{ 'libelle.programme.gouv.creer-vague' | texte }}
-          </button>
-          <button type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreationProjet()">
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreationProjet()">
             {{ 'libelle.programme.gouv.creer-projet' | texte }}
           </button>
-        </div>
-      </div>
+          <button type="button" class="suite-btn" (click)="ouvrirCreationVague()">
+            {{ 'libelle.programme.gouv.creer-vague' | texte }}
+          </button>
+        </ng-container>
 
-      <rjs-suite-toolbar
-        [search]="recherche()"
-        [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte"
-        (searchChange)="recherche.set($event)"
-      >
-        <select toolbarFilters class="prg-select" [value]="filtreVague()" (change)="filtreVague.set(inputValue($event))">
-          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-          @for (w of vagues(); track w.id) {
-            <option [value]="w.id" [selected]="w.id === filtreVague()">{{ w.code }} — {{ w.title }}</option>
-          }
-        </select>
-        <select toolbarFilters class="prg-select" [value]="filtreStatut()" (change)="filtreStatut.set(inputValue($event))">
-          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-          @for (st of statutsProjet; track st) {
-            <option [value]="st" [selected]="st === filtreStatut()">{{ st }}</option>
-          }
-        </select>
-      </rjs-suite-toolbar>
+        <rjs-suite-tabs [tabs]="modesVue" [active]="modeVue()" (activeChange)="ouvrirOnglet($event)" />
 
-      <!-- Mode 1 : Liste tabulaire enrichie par PROC_PRG_chemin_critique -->
-      @if (modeVue() === 'liste') {
-        <section class="prg-panel prg-panel-accent">
-          <div class="prg-table-wrap">
-            <table class="prg-table">
-              <thead>
-                <tr>
-                  <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.severite' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.avancement' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.sante' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-                  <th>{{ 'libelle.programme.col.actions' | texte }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of projetsFiltres(); track p.id) {
-                  @let cc = cheminDe(p.id);
-                  <tr class="prg-row-click" (click)="ouvrirFiche(p.id)">
-                    <td><span class="prg-code">{{ p.code }}</span></td>
-                    <td>
-                      <strong>{{ p.title }}</strong>
-                      <div class="prg-muted">{{ p.ownerRole }} · {{ vagueCode(p.streamId) }}</div>
-                    </td>
-                    <td><rjs-suite-badge [label]="p.priority" [tone]="p.priority === 'P0' ? 'accent' : 'info'" /></td>
-                    <td>
-                      <rjs-suite-badge [label]="(cc?.avancementPonderePct ?? 0) | pct" tone="info" />
-                    </td>
-                    <td>
-                      <rjs-suite-badge [label]="cc?.santeProjet ?? 'sain'" [tone]="toneSante(cc?.santeProjet ?? 'sain')" />
-                    </td>
-                    <td><rjs-suite-badge [label]="p.status" [tone]="toneProjet(p.status)" /></td>
-                    <td>
-                      <a class="prg-btn" [routerLink]="['/programme/projets', p.id]" (click)="$event.stopPropagation()">
-                        {{ 'libelle.programme.projets.ouvrir-fiche' | texte }}
-                      </a>
-                    </td>
+        <!-- Le calendrier montre toutes les tâches : la recherche et les filtres ne servent qu’aux trois autres vues. -->
+        @if (modeVue() !== 'gantt') {
+          <rjs-suite-toolbar [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte" [(search)]="recherche">
+            <rjs-suite-filter toolbarFilters [label]="'libelle.programme.champ.vague' | texte" [options]="choixVagues()" [(value)]="filtreVague" />
+            <rjs-suite-filter toolbarFilters [label]="'libelle.programme.col.statut' | texte" [options]="statutsProjet" [(value)]="filtreStatut" />
+          </rjs-suite-toolbar>
+        }
+
+        @if (modeVue() === 'liste') {
+          <rjs-suite-panel accent>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.avancement' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.sante' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="7" class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
+                </thead>
+                <tbody>
+                  @for (p of projetsFiltres(); track p.id) {
+                    @let cc = cheminDe(p.id);
+                    <tr (suiteOpen)="ouvrirFiche(p.id)">
+                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a></td>
+                      <td>
+                        <strong>{{ p.title }}</strong>
+                        <div class="suite-muted">{{ p.ownerRole }} · {{ vagueCode(p.streamId) }}</div>
+                      </td>
+                      <td><rjs-suite-state [of]="etats.priorite" [value]="p.priority" /></td>
+                      <td>{{ (cc?.avancementPonderePct ?? 0) | pct }}</td>
+                      <td><rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" /></td>
+                      <td><rjs-suite-state [of]="etats.projet" [value]="p.status" /></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="6" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </rjs-suite-panel>
+        }
 
-      <!-- Mode 2 : Kanban 4 colonnes -->
-      @if (modeVue() === 'kanban') {
-        <div class="prg-kanban">
-          @for (col of kanbanColonnes(); track col.statut) {
-            <section class="prg-kanban-col">
-              <header class="prg-kanban-head">
-                <span>{{ col.libelle }}</span>
-                <rjs-suite-badge [label]="String(col.items.length)" [tone]="toneProjet(col.statut)" />
-              </header>
-              @for (p of col.items; track p.id) {
+        @if (modeVue() === 'kanban') {
+          <div class="kanban">
+            @for (col of kanbanColonnes(); track col.statut) {
+              <section class="kanban-col">
+                <header class="kanban-head">
+                  <span>{{ col.statut | suiteState: etats.projet }}</span>
+                  <rjs-suite-state [of]="etats.projet" [value]="col.statut" [label]="'' + col.items.length" />
+                </header>
+                @for (p of col.items; track p.id) {
+                  @let cc = cheminDe(p.id);
+                  <article class="suite-card" (suiteOpen)="ouvrirFiche(p.id)">
+                    <div class="suite-panel-head">
+                      <span class="suite-code">{{ p.code }}</span>
+                      <rjs-suite-state [of]="etats.priorite" [value]="p.priority" />
+                    </div>
+                    <strong>{{ p.title }}</strong>
+                    <div class="suite-muted">{{ vagueCode(p.streamId) }} · {{ p.ownerRole }}</div>
+                    <div class="suite-progress" aria-hidden="true">
+                      <span [style.width.%]="cc?.avancementPonderePct ?? 0"></span>
+                    </div>
+                    <div class="suite-actions">
+                      @if (p.status !== 'en_cours') {
+                        <button type="button" class="suite-btn" (click)="changerStatut(p, 'en_cours')">
+                          {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
+                        </button>
+                      }
+                      @if (p.status !== 'termine') {
+                        <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatut(p, 'termine')">
+                          {{ 'libelle.programme.gouv.terminer-projet' | texte }}
+                        </button>
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+                }
+              </section>
+            }
+          </div>
+        }
+
+        @if (modeVue() === 'frise') {
+          @for (vague of friseVagues(); track vague.id) {
+            <rjs-suite-panel [title]="nomVague(vague)" accent>
+              <rjs-suite-state panelActions [of]="etats.projet" [value]="vague.status" [label]="vague.avancementPct | pct" />
+              @for (p of vague.projets; track p.id) {
                 @let cc = cheminDe(p.id);
-                <article
-                  class="prg-card prg-card-clickable"
-                  tabindex="0"
-                  role="button"
-                  (click)="ouvrirFiche(p.id)"
-                  (keydown.enter)="$event.target === $event.currentTarget && ouvrirFiche(p.id)"
-                >
-                  <div class="prg-panel-head">
-                    <span class="prg-code">{{ p.code }}</span>
-                    <rjs-suite-badge [label]="p.priority" [tone]="p.priority === 'P0' ? 'accent' : 'info'" />
-                  </div>
-                  <strong>{{ p.title }}</strong>
-                  <div class="prg-muted">{{ vagueCode(p.streamId) }} · {{ p.ownerRole }}</div>
-                  <div class="prg-progress-bar" aria-hidden="true">
-                    <div class="prg-progress-fill" [style.width.%]="cc?.avancementPonderePct ?? 0"></div>
-                  </div>
-                  <div class="prg-actions">
-                    @if (p.status !== 'en_cours') {
-                      <button type="button" class="prg-btn" (click)="changerStatut($event, p, 'en_cours')">
-                        {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-                      </button>
-                    }
-                    @if (p.status !== 'termine') {
-                      <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatut($event, p, 'termine')">
-                        {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-                      </button>
+                <div class="frise-row">
+                  <div>
+                    <a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a>
+                    <div><strong>{{ p.title }}</strong></div>
+                    @if (p.dependsOn.length) {
+                      <div class="suite-muted">{{ 'libelle.programme.projets.dependances' | texte }} : {{ p.dependsOn.join(', ') }}</div>
                     }
                   </div>
-                </article>
+                  <div class="suite-progress" aria-hidden="true">
+                    <span [style.width.%]="cc?.avancementPonderePct ?? 0"></span>
+                  </div>
+                  <div class="suite-actions">
+                    <span>{{ (cc?.avancementPonderePct ?? 0) | pct }}</span>
+                    <rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" />
+                  </div>
+                </div>
               } @empty {
-                <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+                <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
               }
-            </section>
+            </rjs-suite-panel>
+          }
+        }
+
+        @if (modeVue() === 'gantt') {
+          <rjs-suite-panel accent>
+            <rjs-suite-gantt-view
+              [items]="store.gantt()?.items ?? []"
+              [states]="etats.tache"
+              [title]="'libelle.programme.gantt.titre' | texte"
+              [cycleAlertText]="'libelle.programme.gantt.alerte-cycle' | texte"
+              [criticalLabel]="cheminCritique()"
+              [emptyText]="'libelle.programme.gantt.vide' | texte"
+              (selectProject)="ouvrirFiche($event)"
+            />
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="drawerMode() !== null"
+        [title]="(drawerMode() === 'vague' ? 'libelle.programme.gouv.creer-vague' : 'libelle.programme.gouv.creer-projet') | texte"
+        [error]="store.erreur()"
+        (closed)="drawerMode.set(null)"
+      >
+        <div class="suite-form">
+          @if (drawerMode() === 'projet') {
+            <rjs-suite-field name="p-wave" [label]="'libelle.programme.champ.vague' | texte" [options]="choixVagues()" [(value)]="formStreamId" />
+            <rjs-suite-field name="p-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="p-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="p-prio" [label]="'libelle.programme.col.severite' | texte" [options]="prioritesProjet" [(value)]="formPrio" />
+          } @else {
+            <rjs-suite-field name="w-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="w-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="w-nat" [label]="'libelle.programme.champ.nature' | texte" [options]="naturesVague" [(value)]="formNature" />
           }
         </div>
-      }
-
-      <!-- Mode 3 : Frise Vagues (Gantt V0–V5) -->
-      @if (modeVue() === 'frise') {
-        @for (vague of friseVagues(); track vague.id) {
-          <section class="prg-panel prg-panel-accent">
-            <header class="prg-panel-head">
-              <div>
-                <span class="prg-code">{{ vague.code }}</span>
-                <h2 class="prg-panel-title">{{ vague.title }}</h2>
-              </div>
-              <rjs-suite-badge [label]="vague.avancementPct | pct" [tone]="vague.status === 'termine' ? 'ok' : 'info'" />
-            </header>
-            @for (p of vague.projets; track p.id) {
-              @let cc = cheminDe(p.id);
-              <div class="prg-gantt-row">
-                <div>
-                  <a class="prg-code" [routerLink]="['/programme/projets', p.id]">{{ p.code }}</a>
-                  <div><strong>{{ p.title }}</strong></div>
-                  @if (p.dependsOn.length) {
-                    <div class="prg-muted">{{ 'libelle.programme.projets.dependances' | texte }} : {{ p.dependsOn.join(', ') }}</div>
-                  }
-                </div>
-                <div>
-                  <div class="prg-progress-bar" aria-hidden="true">
-                    <div class="prg-progress-fill" [style.width.%]="cc?.avancementPonderePct ?? 0"></div>
-                  </div>
-                </div>
-                <div class="prg-actions">
-                  <rjs-suite-badge [label]="(cc?.avancementPonderePct ?? 0) | pct" tone="info" />
-                  <rjs-suite-badge [label]="cc?.santeProjet ?? 'sain'" [tone]="toneSante(cc?.santeProjet ?? 'sain')" />
-                </div>
-              </div>
-            } @empty {
-              <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
-            }
-          </section>
-        }
-      }
-      <!-- Mode 4 : Gantt SQL (FUNC_PRG_projets_gantt + détection récursive des cycles) -->
-      @if (modeVue() === 'gantt') {
-        <section class="prg-panel prg-panel-accent">
-          <rjs-suite-gantt-view
-            [items]="store.gantt()?.items ?? []"
-            [title]="'libelle.programme.gantt.titre' | texte"
-            [cycleAlertText]="'libelle.programme.gantt.alerte-cycle' | texte"
-            [criticalLabel]="'libelle.programme.gantt.critiques' | texte: { n: store.gantt()?.criticalTasks ?? 0 }"
-            [emptyText]="'libelle.programme.gantt.vide' | texte"
-            (selectProject)="ouvrirFiche($event)"
-          />
-        </section>
-      }
-    </section>
-
-    <!-- Tiroir création Projet ou Vague -->
-    <rjs-suite-drawer
-      [open]="drawerMode() !== null"
-      [title]="(drawerMode() === 'vague' ? 'libelle.programme.gouv.creer-vague' : 'libelle.programme.gouv.creer-projet') | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="drawerMode.set(null)"
-    >
-      <div class="prg-form">
-        @if (drawerMode() === 'projet') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="p-wave">{{ 'libelle.programme.champ.vague' | texte }}</label>
-            <select id="p-wave" class="prg-select" [value]="formStreamId()" (change)="formStreamId.set(inputValue($event))">
-              @for (w of vagues(); track w.id) {
-                <option [value]="w.id" [selected]="w.id === formStreamId()">{{ w.code }} — {{ w.title }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="p-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="p-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="p-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="p-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="p-prio">{{ 'libelle.programme.col.severite' | texte }}</label>
-            <select id="p-prio" class="prg-select" [value]="formPrio()" (change)="formPrio.set(inputValue($event))">
-              @for (opt of prioritesProjet; track opt) {
-                <option [value]="opt" [selected]="opt === formPrio()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-        } @else {
-          <div class="prg-field">
-            <label class="prg-field-label" for="w-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="w-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="w-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="w-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="w-nat">{{ 'libelle.programme.champ.nature' | texte }}</label>
-            <select id="w-nat" class="prg-select" [value]="formNature()" (change)="formNature.set(inputValue($event))">
-              @for (n of naturesVague; track n) {
-                <option [value]="n" [selected]="n === formNature()">{{ n }}</option>
-              }
-            </select>
-          </div>
-        }
-        <div class="prg-actions">
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!formTitre().trim()" (click)="enregistrerCreation()">
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="prg-btn" (click)="drawerMode.set(null)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit drawerActions [disabled]="!formTitre().trim()" (save)="enregistrerCreation()" (cancelled)="drawerMode.set(null)" />
+      </rjs-suite-drawer>
+    </div>
+  `,
+  styles: `
+    .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; gap: var(--a-gap); }
+    .kanban-col {
+      display: flex; flex-direction: column; gap: var(--ecart-10); padding: var(--ecart-10);
+      border: var(--trait-1) solid var(--bpm-line); border-radius: var(--a-radius-sm); background: var(--bpm-soft);
+    }
+    .kanban-head {
+      display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--ecart-6);
+      border-bottom: var(--trait-1) solid var(--bpm-line); font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+    }
+    .frise-row {
+      display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr) auto; align-items: center; gap: var(--ecart-12);
+      padding: var(--ecart-8) 0; border-bottom: var(--trait-1) solid var(--bpm-line);
+    }
+    .frise-row:last-child { border-bottom: 0; }
+    @media (max-width: 760px) { .frise-row { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class ProgrammeProjetsPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
-  protected readonly inputValue = inputValue;
-  protected readonly String = String;
-  private readonly router = inject(Router);
+  private readonly liens = inject(SuiteLinks);
 
-  protected readonly statutsProjet = ['planifie', 'en_cours', 'bloque', 'termine'] as const;
-  protected readonly prioritesProjet = ['P0', 'P1', 'P2', 'P3'] as const;
-  protected readonly naturesVague = ['gouvernance', 'app_n3', 'infra', 'documentation'] as const;
+  protected readonly etats = PROGRAMME_ETATS;
+  protected readonly statutsProjet = suiteStateOptions(PROGRAMME_ETATS.projet);
+  protected readonly prioritesProjet = suiteStateOptions(PROGRAMME_ETATS.priorite);
+  protected readonly naturesVague = suiteStateOptions(PROGRAMME_ETATS.natureVague);
 
+  protected readonly modesVue: readonly SuiteTabItem<ModeVueProjets>[] = [
+    { id: 'liste', key: 'libelle.programme.projets.vue.liste' },
+    { id: 'kanban', key: 'libelle.programme.projets.vue.kanban' },
+    { id: 'frise', key: 'libelle.programme.projets.vue.frise' },
+    { id: 'gantt', key: 'libelle.programme.projets.vue.gantt' },
+  ];
   protected readonly modeVue = signal<ModeVueProjets>('liste');
   protected readonly recherche = signal('');
   protected readonly filtreVague = signal('');
-  protected readonly filtreStatut = signal('');
+  protected readonly filtreStatut = signal<ProjectRow['status'] | ''>('');
   protected readonly drawerMode = signal<'projet' | 'vague' | null>(null);
 
   protected readonly formStreamId = signal('');
   protected readonly formCode = signal('');
   protected readonly formTitre = signal('');
-  protected readonly formPrio = signal('P1');
-  protected readonly formNature = signal('app_n3');
+  protected readonly formPrio = signal<ProjectRow['priority']>('P1');
+  protected readonly formNature = signal<keyof typeof PROGRAMME_ETATS.natureVague>('app_n3');
 
   protected readonly vagues = computed(() => this.store.cockpit()?.feuilleRoute ?? []);
+  protected readonly choixVagues = computed(() => this.vagues().map((vague) => ({ value: vague.id, label: this.nomVague(vague) })));
 
   protected readonly cheminMap = computed(() => {
     const m = new Map<string, CriticalPathRow>();
@@ -337,7 +282,7 @@ export class ProgrammeProjetsPage implements OnInit {
       {
         id: 'avancement',
         label: texteDuSite('libelle.programme.kpi.projets-avancement'),
-        value: `${syn?.avancementProgrammePct ?? 0} %`,
+        value: percentText(syn?.avancementProgrammePct ?? 0),
         hint: texteDuSite('libelle.programme.kpi.projets-hint', {
           termines: syn?.projetsTermines ?? 0,
           total: syn?.projetsTotal ?? 0,
@@ -346,7 +291,7 @@ export class ProgrammeProjetsPage implements OnInit {
       },
       {
         id: 'vagues',
-        label: texteDuSite('libelle.programme.cockpit.feuille-route'),
+        label: texteDuSite('libelle.programme.kpi.vagues'),
         value: syn?.vaguesTotal ?? 0,
         tone: 'accent',
       },
@@ -356,6 +301,7 @@ export class ProgrammeProjetsPage implements OnInit {
         value: syn?.livrablesTotal ?? 0,
         hint: texteDuSite('libelle.programme.kpi.prets-hint', { prets: syn?.livrablesPretsPromotion ?? 0 }),
         tone: 'ok',
+        tool: 'programme-gouvernance',
       },
       {
         id: 'risques',
@@ -363,9 +309,10 @@ export class ProgrammeProjetsPage implements OnInit {
         value: rsk?.risquesCritiques ?? 0,
         hint: texteDuSite('libelle.programme.kpi.risques-hint', {
           ouverts: rsk?.risquesOuverts ?? 0,
-          taux: rsk?.tauxMitigationPct ?? 100,
+          taux: percentText(rsk?.tauxMitigationPct ?? 100),
         }),
         tone: (rsk?.risquesCritiques ?? 0) > 0 ? 'danger' : 'ok',
+        tool: 'programme-gouvernance',
       },
     ];
   });
@@ -383,12 +330,7 @@ export class ProgrammeProjetsPage implements OnInit {
 
   protected readonly kanbanColonnes = computed(() => {
     const list = this.projetsFiltres();
-    return [
-      { statut: 'planifie' as const, libelle: texteDuSite('libelle.programme.projets.col-planifie'), items: list.filter((p) => p.status === 'planifie') },
-      { statut: 'en_cours' as const, libelle: texteDuSite('libelle.programme.projets.col-en-cours'), items: list.filter((p) => p.status === 'en_cours') },
-      { statut: 'bloque' as const, libelle: texteDuSite('libelle.programme.projets.col-bloque'), items: list.filter((p) => p.status === 'bloque') },
-      { statut: 'termine' as const, libelle: texteDuSite('libelle.programme.projets.col-termine'), items: list.filter((p) => p.status === 'termine') },
-    ];
+    return this.statutsProjet.map(({ value: statut }) => ({ statut, items: list.filter((p) => p.status === statut) }));
   });
 
   protected readonly friseVagues = computed(() => {
@@ -403,9 +345,16 @@ export class ProgrammeProjetsPage implements OnInit {
     void this.store.chargerGouvernance();
   }
 
-  protected ouvrirGantt(): void {
-    this.modeVue.set('gantt');
-    void this.store.chargerGantt();
+  protected readonly cheminCritique = computed(() => texteDuSite('libelle.programme.gantt.critiques', { n: this.store.gantt()?.criticalTasks ?? 0 }));
+
+  /** Le calendrier se lit quand on l'ouvre : la base y cherche les tâches qui s'attendent en rond. */
+  protected ouvrirOnglet(vue: ModeVueProjets): void {
+    this.modeVue.set(vue);
+    if (vue === 'gantt') void this.store.chargerGantt();
+  }
+
+  protected nomVague(vague: WaveRow): string {
+    return `${vague.code} · ${vague.title}`;
   }
 
   protected cheminDe(id: string): CriticalPathRow | null {
@@ -416,25 +365,11 @@ export class ProgrammeProjetsPage implements OnInit {
     return this.vagues().find((v) => v.id === streamId)?.code ?? '';
   }
 
-  protected toneProjet(status: string): SuiteTone {
-    if (status === 'termine') return 'ok';
-    if (status === 'en_cours') return 'info';
-    if (status === 'bloque') return 'danger';
-    return 'neutral';
-  }
-
-  protected toneSante(sante: string): SuiteTone {
-    if (sante === 'critique') return 'danger';
-    if (sante === 'vigilance') return 'warn';
-    return 'ok';
-  }
-
   protected ouvrirFiche(id: string): void {
-    void this.router.navigate(['/programme/projets', id]);
+    void this.liens.openItem('programme-projets', id);
   }
 
-  protected changerStatut(event: Event, p: ProjectRow, status: ProjectRow['status']): void {
-    event.stopPropagation();
+  protected changerStatut(p: ProjectRow, status: ProjectRow['status']): void {
     void this.store.modifierProjet(p.id, p.revision, { status });
   }
 
@@ -459,7 +394,7 @@ export class ProgrammeProjetsPage implements OnInit {
         programId: pid,
         code: this.formCode().trim() || 'V-NEW',
         title: this.formTitre().trim(),
-        nature: this.formNature() as 'gouvernance' | 'app_n3' | 'infra' | 'documentation',
+        nature: this.formNature(),
       });
       if (ok) this.drawerMode.set(null);
       return;
@@ -471,7 +406,7 @@ export class ProgrammeProjetsPage implements OnInit {
       streamId,
       code: this.formCode().trim() || 'PRJ-NEW',
       title: this.formTitre().trim(),
-      priority: this.formPrio() as ProjectRow['priority'],
+      priority: this.formPrio(),
     });
     if (created) this.drawerMode.set(null);
   }

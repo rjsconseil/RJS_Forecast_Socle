@@ -131,11 +131,16 @@
     },
     {
      "num": "5.2",
-     "titre": "Textes RJSF TM et accessibilité dès la première ligne",
+     "titre": "Un écran des outils d'exploitation",
      "page": 18
     },
     {
      "num": "5.3",
+     "titre": "Textes RJSF TM et accessibilité dès la première ligne",
+     "page": 19
+    },
+    {
+     "num": "5.4",
      "titre": "Déclaration paresseuse et carte des réglages",
      "page": 19
     }
@@ -435,7 +440,7 @@
    },
    {
     "num": "3.3",
-    "page": 14
+    "page": 15
    },
    {
     "num": "6.1",

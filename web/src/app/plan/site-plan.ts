@@ -20,6 +20,8 @@ export interface PlanPage {
   label: string;
   link: string;
   symbol: string;
+  /** Pictogramme du menu de gauche (`presentation/styles/_icons.scss`) ; absent, le dernier mot de l'adresse. */
+  icon?: string;
   /** Ne correspond qu'à l'adresse exacte, pas à ses sous-pages. */
   exact?: boolean;
   /** Repère de page, distinct de la dominante de sa section. */

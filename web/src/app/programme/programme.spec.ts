@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
+import type { Type } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
+import '../platform/interfaces.gen';
+import { SuiteEcran } from '../suite-cadre/essais/suite-ecran';
 import { ProgrammeCadrePage } from './cadre/programme-cadre.page';
 import { ProgrammeAcces } from './tampon/programme.acces';
 import { ProgrammeStore } from './tampon/programme.store';
@@ -198,7 +201,6 @@ function makeMockAcces() {
     }),
     synchroniserManifesteOutils: vi.fn().mockResolvedValue({ manifesteDisponible: true, synchronises: 9, derives: 0, misAJour: ['OUT-MNT-01'], crees: [] }),
     enregistrerOutil: vi.fn().mockResolvedValue({ toolId: 'tol_3', tool: {} }),
-    rechercherGlobal: vi.fn().mockResolvedValue({ query: 'moteur', total: 1, items: [{ entityType: 'kb', id: 'kba_1', code: 'KB-001', title: 'Runbook', subtitle: 'doc', route: '/programme/connaissance', status: 'publie' }] }),
     suggererKb: vi.fn().mockResolvedValue({ query: 'test', items: [] }),
     rechercherKbSql: vi.fn().mockResolvedValue({ query: 'runbook', mode: 'sql_tsvector', items: [] }),
     ganttProjets: vi.fn().mockResolvedValue({ items: [], total: 0, hasAnyCycle: false, criticalTasks: 0 }),
@@ -206,7 +208,6 @@ function makeMockAcces() {
       global: { id: 'global', severity: 'ALL', slaCibleHeures: 24, total: 1, ouverts: 1, resolus: 0, horsSlaOuverts: 0, conformiteSlaPct: 100, mttrMinutes: 30, evenementsOpsTotal: 1, evenementsIa: 1, evenementsOutil: 0, evenementsHumain: 0 },
       severites: [],
     }),
-    emettreEvenementOps: vi.fn().mockResolvedValue({ schema: 'rjsf-ops-event/v1', deduplique: false, ticketId: 'tck_ops', ticket: { id: 'tck_ops', code: 'TCK-099', title: 'Bug' }, suggestionsKb: [] }),
     budgetProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_1', projectCode: 'PRG-00', hasEnvelope: false, envelope: null, figures: null }),
     creerEnveloppeProjet: vi.fn().mockResolvedValue({ projectId: 'pjt_1', envelopeId: 'env_1', envelope: { id: 'env_1', status: 'active', fundingSource: 'cycle', amountCents: 150000, revision: 1 }, figures: { ceilingCents: 150000, engagedCents: 0, paidCents: 0, availableCents: 150000, remainingCents: 150000, state: 'active', statusLabel: 'Active' } }),
     escaladerRisque: vi.fn().mockResolvedValue({ risk: { id: 'rsk_1', status: 'materialise' }, ticketId: 'tck_esc', ticket: { id: 'tck_esc', code: 'TCK-100' }, deduplique: false }),
@@ -214,557 +215,339 @@ function makeMockAcces() {
   };
 }
 
-describe('Cadre 2 V2 (Pilotage Programme & Exploitation · grammaire Mon projet de vie)', () => {
-  it('ProgrammeCadrePage monte SuiteShell MPV avec 7 entrées, 5 étapes et tiroir de création rapide', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeCadrePage],
-      providers: [provideRouter([]), { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const fixture = TestBed.createComponent(ProgrammeCadrePage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+/** Ouvre un outil, ses données lues. */
+async function ouvrir<T>(page: Type<T>, acces = makeMockAcces(), params: Record<string, string> = {}) {
+  TestBed.configureTestingModule({
+    imports: [page],
+    providers: [
+      provideRouter([]),
+      ProgrammeStore,
+      { provide: ProgrammeAcces, useValue: acces },
+      ...(Object.keys(params).length
+        ? [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap(params)), queryParamMap: of(convertToParamMap({})) } }]
+        : []),
+    ],
+  });
+  await TestBed.inject(ProgrammeStore).chargerTout();
+  const ecran = new SuiteEcran(TestBed.createComponent(page));
+  await ecran.pret();
+  return { acces, ecran };
+}
 
+describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
+  it('montre ses familles, ses pastilles, ses moteurs et l’alerte du moment', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeCadrePage);
     expect(acces.cockpit).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelectorAll('.suite-nav-link').length).toBe(7);
-    expect(fixture.nativeElement.querySelectorAll('.astra-part-steps li').length).toBe(5);
-    expect(fixture.nativeElement.querySelectorAll('.suite-engines rjs-suite-badge').length).toBe(2);
-    expect(fixture.nativeElement.querySelector('.astra-closing-banner')).not.toBeNull();
-
-    // Tester les 6 formulaires du tiroir "+ Nouveau" (project, task, risk, ticket, kb, mco) + synchroniserTout
-    const root = fixture.nativeElement as HTMLElement;
-    const headerBtns = root.querySelectorAll<HTMLButtonElement>('.suite-titlebar-commands .prg-btn');
-    headerBtns[1].click(); // Synchroniser les manifestes (index 0 = Recherche ⌘K)
-    await fixture.whenStable();
+    expect(ecran.tous('.suite-families li')).toHaveLength(2);
+    expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
+    expect(ecran.tous('.suite-engines li')).toHaveLength(1);
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/tickets');
+    await ecran.appuyer('libelle.programme.synchroniser-corpus');
     expect(acces.synchroniserCorpus).toHaveBeenCalled();
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
+  });
 
-    const kinds = ['project', 'task', 'risk', 'ticket', 'kb', 'mco'] as const;
-    for (const kind of kinds) {
-      const btnNew = root.querySelector('.astra-new-button') as HTMLButtonElement;
-      btnNew.click();
-      fixture.detectChanges();
-      const idx = kinds.indexOf(kind);
-      const item = root.querySelectorAll<HTMLButtonElement>('.astra-new-menu button')[idx];
-      item.click();
-      fixture.detectChanges();
-      const inputTitle = root.querySelector('aside input[id$="-title"]') as HTMLInputElement;
-      inputTitle.value = `Rapide ${kind}`;
-      inputTitle.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-      (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-      await fixture.whenStable();
-      fixture.detectChanges();
+  it('« Nouveau » crée les six objets depuis n’importe quel outil, et le dit', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeCadrePage);
+    for (const lettre of ['P', 'J', 'R', 'T', 'K', 'M']) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: lettre, cancelable: true }));
+      await ecran.pret();
+      await ecran.remplir('qc-title', `Rapide ${lettre}`);
+      await ecran.enregistrer();
+      expect(ecran.tiroir).toBeNull();
+      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/programme\//);
     }
-    expect(acces.creerProjet).toHaveBeenCalled();
-    expect(acces.creerTacheProjet).toHaveBeenCalled();
-    expect(acces.creerRisque).toHaveBeenCalled();
-    expect(acces.creerTicket).toHaveBeenCalled();
-    expect(acces.creerKb).toHaveBeenCalled();
-    expect(acces.creerTacheMco).toHaveBeenCalled();
+    for (const creation of [acces.creerProjet, acces.creerTacheProjet, acces.creerRisque, acces.creerTicket, acces.creerKb, acces.creerTacheMco]) {
+      expect(creation).toHaveBeenCalledTimes(1);
+    }
   });
 
-  it('ProgrammeCadrePage gère le mode non initialisé et l’alerte risques critiques', async () => {
-    const acces = makeMockAcces();
-    acces.cockpit.mockResolvedValueOnce({
-      ...COCKPIT_MOCK,
-      initialise: false,
-      statsExploitation: { ...COCKPIT_MOCK.statsExploitation, ticketsP1Ouverts: 0 },
-    });
-    TestBed.configureTestingModule({
-      imports: [ProgrammeCadrePage],
-      providers: [provideRouter([]), { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const fixture = TestBed.createComponent(ProgrammeCadrePage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.prg-alert-info')).not.toBeNull();
+  it('une création refusée garde la saisie et dit pourquoi', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeCadrePage);
+    acces.creerTicket.mockRejectedValueOnce(new Error('refusé'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 't', cancelable: true }));
+    await ecran.pret();
+    await ecran.remplir('qc-title', 'Panne');
+    await ecran.enregistrer();
+    expect(ecran.un<HTMLInputElement>('#qc-title').value).toBe('Panne');
+    expect(ecran.tous('[role="alert"]', ecran.tiroir!)).toHaveLength(1);
+  });
 
-    // Bascule avec P1 = 0 mais critiques > 0 → affiche bannière risque
-    acces.cockpit.mockResolvedValueOnce({
-      ...COCKPIT_MOCK,
-      statsExploitation: { ...COCKPIT_MOCK.statsExploitation, ticketsP1Ouverts: 0 },
-    });
-    (fixture.nativeElement.querySelector('.prg-alert-info .prg-btn-primary') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+  it('vide, propose de se remplir ; sans ticket critique, alerte sur les risques', async () => {
+    const acces = makeMockAcces();
+    const sansP1 = { ...COCKPIT_MOCK, statsExploitation: { ...COCKPIT_MOCK.statsExploitation, ticketsP1Ouverts: 0 } };
+    acces.cockpit.mockResolvedValue({ ...sansP1, initialise: false });
+    const { ecran } = await ouvrir(ProgrammeCadrePage, acces);
+    expect(ecran.tous('.astra-closing-banner')).toHaveLength(0);
+    acces.cockpit.mockResolvedValue(sansP1);
+    await ecran.appuyer('libelle.programme.initialiser');
     expect(acces.initialiser).toHaveBeenCalled();
+    expect(ecran.tous('.suite-empty-state')).toHaveLength(0);
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/gouvernance');
   });
+});
 
-  it('2.0 Cockpit navigue au clic sur une carte KPI et affiche le chemin critique', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeCockpitPage],
-      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const store = TestBed.inject(ProgrammeStore);
-    const router = TestBed.inject(Router);
-    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    await store.chargerTout();
-
-    const f = TestBed.createComponent(ProgrammeCockpitPage);
-    f.detectChanges();
-    const cards = f.nativeElement.querySelectorAll('.suite-kpi-card');
-    expect(cards.length).toBe(6);
-    (cards[1] as HTMLElement).click();
-    expect(navSpy).toHaveBeenCalledWith('/programme/tickets');
-    expect(f.nativeElement.textContent).toContain('PRG-00');
-
-    // Création d'un second programme depuis le tiroir 2.0.1
-    const rootC = f.nativeElement as HTMLElement;
-    (rootC.querySelector('.prg-btn-primary') as HTMLButtonElement).click();
-    f.detectChanges();
-    const pCode = rootC.querySelector('#new-prg-code') as HTMLInputElement;
-    const pTitle = rootC.querySelector('#new-prg-title') as HTMLInputElement;
-    pCode.value = 'PRG-02'; pCode.dispatchEvent(new Event('input'));
-    pTitle.value = 'Programme 2'; pTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (rootC.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
+describe('Pilotage Programme · la famille Pilotage', () => {
+  it('le cockpit mène à l’outil de chaque chiffre, montre le chemin critique et crée un programme', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeCockpitPage);
+    expect(ecran.tous('.suite-kpi-card')).toHaveLength(6);
+    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/programme/tickets');
+    expect(ecran.texte).toContain('PRG-00');
+    await ecran.appuyer('libelle.programme.cockpit.creer-programme');
+    expect(ecran.geste('libelle.commun.enregistrer').disabled).toBe(true);
+    await ecran.remplir('new-prg-code', 'PRG-02');
+    await ecran.remplir('new-prg-title', 'Programme 2');
+    await ecran.enregistrer();
     expect(acces.creerProgramme).toHaveBeenCalled();
   });
 
-  it('Portefeuille Projets V2 couvre Liste, Kanban 4 colonnes, Frise Vagues et création Projet', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeProjetsPage],
-      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const store = TestBed.inject(ProgrammeStore);
-    await store.chargerTout();
+  it('les projets se lisent en liste, par statut, par vague ou en calendrier ; les filtres valent pour les trois premières', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeProjetsPage);
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    expect(ecran.tous('[role="tab"]')).toHaveLength(4);
+    await ecran.ouvrir('tbody tr');
+    expect(naviguer).toHaveBeenCalledWith('/programme/projets/pjt_1');
 
-    const f = TestBed.createComponent(ProgrammeProjetsPage);
-    f.detectChanges();
-    const root = f.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('PRG-00');
+    await ecran.onglet(1);
+    expect(ecran.tous('.kanban-col')).toHaveLength(4);
+    await ecran.appuyer('libelle.programme.gouv.terminer-projet');
+    expect(acces.modifierProjet).toHaveBeenCalledWith(expect.any(String), 1, expect.objectContaining({ status: 'termine' }));
+    // Le geste d'une carte ne l'ouvre pas.
+    expect(naviguer).toHaveBeenCalledTimes(1);
 
-    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs.length).toBe(4);
-    tabs[1].click(); // Kanban
-    f.detectChanges();
-    expect(root.querySelectorAll('.prg-kanban-col').length).toBe(4);
-    // Changer le statut d'un projet directement depuis la carte Kanban
-    const kanbanBtn = root.querySelector('.prg-kanban-col .prg-btn-ok') as HTMLButtonElement;
-    kanbanBtn.click();
-    await f.whenStable();
-    expect(acces.modifierProjet).toHaveBeenCalled();
+    await ecran.onglet(2);
+    expect(ecran.tous('.frise-row')).toHaveLength(2);
+    await ecran.filtrer(0, 'str_0');
+    await ecran.filtrer(1, 'en_cours');
+    expect(ecran.tous('.frise-row')).toHaveLength(1);
 
-    tabs[2].click(); // Frise Vagues
-    f.detectChanges();
-    expect(root.querySelectorAll('.prg-gantt-row').length).toBeGreaterThanOrEqual(2);
+    await ecran.onglet(3);
+    expect(acces.ganttProjets).toHaveBeenCalled();
+    expect(ecran.tous('rjs-suite-toolbar')).toHaveLength(0);
+  });
 
-    // Filtrer par vague et statut
-    const selects = root.querySelectorAll<HTMLSelectElement>('rjs-suite-toolbar select');
-    selects[0].value = 'str_0'; selects[0].dispatchEvent(new Event('change'));
-    selects[1].value = 'en_cours'; selects[1].dispatchEvent(new Event('change'));
-    f.detectChanges();
-    expect(root.querySelectorAll('.prg-gantt-row').length).toBe(1);
-
-    // Créer une vague puis un projet
-    const headBtns = root.querySelectorAll<HTMLButtonElement>('.prg-panel-head .prg-actions button');
-    headBtns[0].click(); // vague
-    f.detectChanges();
-    const wTitle = root.querySelector('#w-title') as HTMLInputElement;
-    wTitle.value = 'Vague V7'; wTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
+  it('une vague et un projet se créent depuis la liste', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeProjetsPage);
+    await ecran.appuyer('libelle.programme.gouv.creer-vague');
+    await ecran.remplir('w-title', 'Vague V7');
+    await ecran.enregistrer();
     expect(acces.creerChantier).toHaveBeenCalled();
-
-    headBtns[1].click(); // projet
-    f.detectChanges();
-    const pTitle = root.querySelector('#p-title') as HTMLInputElement;
-    pTitle.value = 'Nouveau projet V5';
-    pTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
+    await ecran.appuyer('libelle.programme.gouv.creer-projet');
+    await ecran.remplir('p-title', 'Nouveau projet V5');
+    await ecran.enregistrer();
     expect(acces.creerProjet).toHaveBeenCalled();
   });
 
-  it('Fiche Projet dédiée (/programme/projets/:id) gère jauge pondérée, tâches/jalons et risques', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeProjetDetailPage],
-      providers: [
-        provideRouter([]),
-        ProgrammeStore,
-        { provide: ProgrammeAcces, useValue: acces },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'pjt_1' }) }, paramMap: of(convertToParamMap({ id: 'pjt_1' })) } },
-      ],
-    });
-    const f = TestBed.createComponent(ProgrammeProjetDetailPage);
-    f.detectChanges();
-    await f.whenStable();
-    await new Promise((r) => setTimeout(r, 0));
-    f.detectChanges();
-    const root = f.nativeElement as HTMLElement;
-
+  it('la fiche d’un projet fait avancer ses tâches et se termine', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeProjetDetailPage, makeMockAcces(), { id: 'pjt_1' });
     expect(acces.detailProjet).toHaveBeenCalledWith('pjt_1');
-    expect(root.textContent).toContain('PTK-001');
-    // Démarrer + bloquer + annuler tâche PTK-001 + créer une tâche/jalon depuis le tiroir
-    const rowBtns = root.querySelectorAll<HTMLButtonElement>('tbody tr:first-child .prg-actions button');
-    rowBtns[0].click(); // démarrer
-    rowBtns[2].click(); // bloquer
-    rowBtns[3].click(); // annuler
-    await f.whenStable();
+    expect(ecran.texte).toContain('PTK-001');
+    await ecran.appuyer('libelle.programme.projets.tache-demarrer');
     expect(acces.transitionnerTacheProjet).toHaveBeenCalledWith('ptk_1', 1, 'en_cours', undefined);
+    await ecran.appuyer('libelle.programme.projets.tache-bloquer');
+    await ecran.appuyer('libelle.programme.projets.tache-annuler');
     expect(acces.supprimerTacheProjet).toHaveBeenCalledWith('ptk_1', 1);
-
-    // Terminer le projet + ouvrir tiroir tâche et enregistrer
-    const headBtns = root.querySelectorAll<HTMLButtonElement>(':scope > .prg-panel-head .prg-actions button');
-    headBtns[0].click(); // terminer projet
-    headBtns[1].click(); // créer tâche
-    f.detectChanges();
-    const pdTitle = root.querySelector('#pd-title') as HTMLInputElement;
-    pdTitle.value = 'Nouveau jalon'; pdTitle.dispatchEvent(new Event('input'));
-    const pdMile = root.querySelector('#pd-mile') as HTMLInputElement;
-    pdMile.click();
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
+    await ecran.appuyer('libelle.programme.gouv.terminer-projet');
     expect(acces.modifierProjet).toHaveBeenCalled();
-    expect(acces.creerTacheProjet).toHaveBeenCalled();
 
-    // Parcourir les 4 onglets (livrables, risques + création + clôture, décisions)
-    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    tabs[1].click(); // livrables
-    f.detectChanges();
-    expect(root.textContent).toContain('RJSF-ME-01');
-    tabs[3].click(); // décisions
-    f.detectChanges();
-    expect(root.textContent).toContain('Cible hébergement');
-    tabs[2].click(); // risques
-    f.detectChanges();
-    expect(root.textContent).toContain('RSK-001');
-    (root.querySelector('.prg-check-row .prg-btn-ok') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.cloreRisque).toHaveBeenCalledWith('rsk_1', 1, undefined);
-
-    // Créer un risque depuis la fiche projet
-    (root.querySelector('section.prg-panel .prg-panel-head .prg-btn-primary') as HTMLButtonElement).click();
-    f.detectChanges();
-    const rTitle = root.querySelector('#pd-title') as HTMLInputElement;
-    rTitle.value = 'Risque fiche'; rTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerRisque).toHaveBeenCalled();
+    await ecran.appuyer('libelle.programme.projets.tache-creer');
+    await ecran.remplir('pd-title', 'Nouveau jalon');
+    ecran.un('rjs-suite-check input', ecran.tiroir!).click();
+    await ecran.enregistrer();
+    expect(acces.creerTacheProjet).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nouveau jalon', isMilestone: true }));
   });
 
-  it('2.1 Gouvernance couvre les 6 onglets dont Matrice Risques 5×5, livrable/porte 8/8/preuve et création', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeGouvernancePage],
-      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const store = TestBed.inject(ProgrammeStore);
-    await store.chargerTout();
+  it('la fiche d’un projet montre ses livrables, ses décisions, ses risques et son budget', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeProjetDetailPage, makeMockAcces(), { id: 'pjt_1' });
+    await ecran.onglet(1);
+    expect(ecran.texte).toContain('RJSF-ME-01');
+    await ecran.onglet(3);
+    expect(ecran.texte).toContain('Cible hébergement');
+    await ecran.onglet(2);
+    await ecran.appuyer('libelle.programme.risques.clore');
+    expect(acces.cloreRisque).toHaveBeenCalledWith('rsk_1', 1, undefined);
+    await ecran.appuyer('libelle.programme.risques.creer');
+    await ecran.remplir('pd-title', 'Risque fiche');
+    await ecran.enregistrer();
+    expect(acces.creerRisque).toHaveBeenCalled();
+    await ecran.onglet(4);
+    await ecran.remplir('env-amount', '1500');
+    await ecran.appuyer('libelle.programme.budget.creer');
+    expect(acces.creerEnveloppeProjet).toHaveBeenCalled();
+  });
 
-    const f = TestBed.createComponent(ProgrammeGouvernancePage);
-    f.detectChanges();
-    const root = f.nativeElement as HTMLElement;
-
-    // Ouvrir détail livrable + sections + porte 8/8 + preuve
-    (root.querySelector('tbody tr') as HTMLElement).click();
-    await f.whenStable();
-    f.detectChanges();
+  it('un livrable s’ouvre pour ses sections, sa porte de sortie et ses preuves', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeGouvernancePage);
+    await ecran.ouvrir('tbody tr');
     expect(acces.detailLivrable).toHaveBeenCalledWith('dlv_1');
-    const secCodeIn = root.querySelector('#sec-code') as HTMLInputElement;
-    const secTitleIn = root.querySelector('#sec-title') as HTMLInputElement;
-    secCodeIn.value = 'S2'; secCodeIn.dispatchEvent(new Event('input'));
-    secTitleIn.value = 'Section 2'; secTitleIn.dispatchEvent(new Event('input'));
-    const evdInput = root.querySelector('#evd-summary') as HTMLInputElement;
-    evdInput.value = 'Test terrain Mac';
-    evdInput.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    for (const b of [...root.querySelectorAll<HTMLButtonElement>('aside .prg-btn')]) {
-      if (!b.disabled) b.click();
-    }
-    await f.whenStable();
+    await ecran.remplir('sec-code', 'S2');
+    await ecran.remplir('sec-title', 'Section 2');
+    await ecran.appuyer('libelle.programme.gouv.ajouter-section');
     expect(acces.creerSection).toHaveBeenCalled();
-    expect(acces.modifierSection).toHaveBeenCalled();
+    await ecran.appuyer('libelle.programme.porte.a-valider');
     expect(acces.evaluerPromotion).toHaveBeenCalled();
+    await ecran.remplir('evd-summary', 'Test terrain Mac');
+    await ecran.appuyer('libelle.programme.gouv.ajouter-preuve');
     expect(acces.ajouterPreuve).toHaveBeenCalled();
-    (root.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
-    f.detectChanges();
+    for (const geste of ecran.tous<HTMLButtonElement>('.suite-actions .suite-btn', ecran.tiroir!).slice(0, 2)) geste.click();
+    await ecran.pret();
+    expect(acces.modifierLivrable).toHaveBeenCalled();
+    expect(acces.modifierSection).toHaveBeenCalled();
+    await ecran.fermer();
+    expect(ecran.tiroir).toBeNull();
+  });
 
-    // Basculer entre les 6 onglets (livrables, projets, arbitrages, lacunes, auto-évolution, risques 5×5)
-    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs.length).toBe(6);
-    tabs[1].click(); // projets
-    f.detectChanges();
-    expect(root.textContent).toContain('PRG-00');
-    tabs[2].click(); // arbitrages
-    f.detectChanges();
-    expect(root.textContent).toContain('Cible hébergement');
-    tabs[4].click(); // auto-évolution P0
-    f.detectChanges();
-    expect(root.textContent).toContain('Auto-évolution');
-    tabs[5].click(); // Risques 5×5
-    f.detectChanges();
-    expect(root.querySelectorAll('.prg-risk-cell').length).toBe(25);
-    expect(root.textContent).toContain('RSK-001');
-    // Atténuer + escalader + clore + créer un risque depuis Gouvernance
-    const riskBtns = root.querySelectorAll<HTMLButtonElement>('.prg-check-row .prg-actions button');
-    riskBtns[0].click(); // atténuer
-    riskBtns[1].click(); // escalader en ticket
-    riskBtns[2].click(); // clore
-    await f.whenStable();
+  it('la gouvernance tient six registres ; la matrice des risques compte 25 cases', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeGouvernancePage);
+    expect(ecran.tous('[role="tab"]')).toHaveLength(6);
+    await ecran.onglet(1);
+    expect(ecran.texte).toContain('PRG-00');
+    await ecran.onglet(3);
+    await ecran.appuyer('libelle.programme.gouv.resoudre-lacune');
+    expect(acces.resoudreLacune).toHaveBeenCalled();
+    await ecran.onglet(4);
+    expect(ecran.texte).toContain('Auto-évolution');
+    await ecran.onglet(5);
+    expect(ecran.tous('.matrice td')).toHaveLength(25);
+    await ecran.appuyer('libelle.programme.risques.attenuer');
+    await ecran.appuyer('libelle.programme.risques.escalader');
+    await ecran.appuyer('libelle.programme.risques.clore');
     expect(acces.modifierRisque).toHaveBeenCalled();
     expect(acces.escaladerRisque).toHaveBeenCalled();
     expect(acces.cloreRisque).toHaveBeenCalled();
-    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
-    f.detectChanges();
-    const rskInput = root.querySelector('#rsk-title') as HTMLInputElement;
-    rskInput.value = 'Risque gouvernance'; rskInput.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerRisque).toHaveBeenCalled();
-
-    // Créer un arbitrage + valider/ajourner + créer une vague + un livrable depuis Gouvernance
-    tabs[2].click(); // arbitrages
-    f.detectChanges();
-    (root.querySelector('.prg-card .prg-btn-ok') as HTMLButtonElement).click();
-    (root.querySelector('.prg-card .prg-btn-warn') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.arbitrerDecision).toHaveBeenCalled();
-    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
-    f.detectChanges();
-    const decTitle = root.querySelector('#dec-title') as HTMLInputElement;
-    decTitle.value = 'Arbitrage test'; decTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerDecision).toHaveBeenCalled();
-
-    tabs[0].click(); // livrables + création livrable
-    f.detectChanges();
-    (root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
-    f.detectChanges();
-    const dlvTitle = root.querySelector('#dlv-title') as HTMLInputElement;
-    dlvTitle.value = 'Livrable test'; dlvTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    // Le projet du livrable est choisi, jamais supposé.
-    expect((root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).disabled).toBe(true);
-    const dlvProjet = root.querySelector('#dlv-project') as HTMLSelectElement;
-    const projetChoisi = dlvProjet.options[1].value;
-    dlvProjet.value = projetChoisi; dlvProjet.dispatchEvent(new Event('change'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerLivrable).toHaveBeenCalledWith(expect.objectContaining({ projectId: projetChoisi }));
-
-    tabs[1].click(); // projets + création vague
-    f.detectChanges();
-    const prjBtns = root.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
-    prjBtns[0].click(); // créer vague
-    f.detectChanges();
-    const strTitle = root.querySelector('#str-title') as HTMLInputElement;
-    strTitle.value = 'Vague test'; strTitle.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerChantier).toHaveBeenCalled();
-
-    tabs[3].click(); // lacunes
-    f.detectChanges();
-    const btnCreate = root.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement;
-    btnCreate.click();
-    f.detectChanges();
-    const gapInput = root.querySelector('#gap-title') as HTMLInputElement;
-    gapInput.value = 'Nouvelle lacune';
-    gapInput.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    (root.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await f.whenStable();
-    expect(acces.creerLacune).toHaveBeenCalled();
+    await ecran.onglet(2);
+    await ecran.appuyer('libelle.programme.gouv.valider-decision');
+    await ecran.appuyer('libelle.programme.gouv.ajourner-decision');
+    expect(acces.arbitrerDecision).toHaveBeenCalledTimes(2);
   });
 
-  it('2.2 Tickets & 2.3 KB : workflow complet, édition inline Markdown KB et export JSON', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeTicketsPage, ProgrammeKbPage],
-      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const store = TestBed.inject(ProgrammeStore);
-    await store.chargerTout();
+  it('chaque registre de la gouvernance crée son objet', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeGouvernancePage);
+    const creer = async (onglet: number, champ: string, bouton = 0) => {
+      await ecran.onglet(onglet);
+      await ecran.ouvrir('.suite-phase-actions button', bouton);
+      await ecran.remplir(champ, 'Essai');
+    };
+    await creer(5, 'rsk-title');
+    await ecran.enregistrer();
+    await creer(2, 'dec-title');
+    await ecran.enregistrer();
+    await creer(1, 'str-title', 1);
+    await ecran.enregistrer();
+    await creer(3, 'gap-title');
+    await ecran.enregistrer();
+    await creer(0, 'dlv-title');
+    // Le projet du livrable est choisi, jamais supposé.
+    expect(ecran.geste('libelle.commun.enregistrer').disabled).toBe(true);
+    await ecran.remplir('dlv-project', 'pjt_2');
+    await ecran.enregistrer();
+    expect(acces.creerLivrable).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'pjt_2', title: 'Essai' }));
+    for (const creation of [acces.creerRisque, acces.creerDecision, acces.creerChantier, acces.creerLacune]) expect(creation).toHaveBeenCalledTimes(1);
+  });
 
-    // 2.2 Tickets
-    const fTck = TestBed.createComponent(ProgrammeTicketsPage);
-    fTck.detectChanges();
-    const rootT = fTck.nativeElement as HTMLElement;
-    (rootT.querySelector('tbody tr') as HTMLElement).click();
-    await fTck.whenStable();
-    fTck.detectChanges();
-    (rootT.querySelector('aside .prg-btn-ok') as HTMLButtonElement).click();
-    await fTck.whenStable();
-    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
-    const cInput = rootT.querySelector('#tck-comment') as HTMLInputElement;
-    cInput.value = 'Diagnostic confirmé';
-    cInput.dispatchEvent(new Event('input'));
-    fTck.detectChanges();
-    [...rootT.querySelectorAll<HTMLButtonElement>('aside button.prg-btn')].at(-1)?.click();
-    await fTck.whenStable();
+  it('le portail range les outils par famille, ouvre leur fiche et en enregistre un', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammePortailPage);
+    expect(ecran.texte).toContain('OUT-MNT-01');
+    await ecran.filtrer(0, 'maintenance');
+    expect(ecran.tous('.suite-card')).toHaveLength(1);
+    await ecran.appuyer('libelle.programme.portail.spec-bouton');
+    expect(ecran.tiroir?.textContent).toContain('docs/a.pdf');
+    await ecran.fermer();
+    await ecran.appuyer('libelle.programme.portail.synchroniser');
+    expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
+    await ecran.appuyer('libelle.programme.portail.enregistrer');
+    await ecran.remplir('tol-code', 'EXP-P9');
+    await ecran.remplir('tol-title', 'Nouvel outil');
+    await ecran.remplir('tol-route', '/exp-p9');
+    await ecran.enregistrer();
+    expect(acces.enregistrerOutil).toHaveBeenCalled();
+  });
+});
+
+describe('Pilotage Programme · la famille Opérations', () => {
+  it('un ticket s’ouvre, se commente, se range dans la base de connaissance et se crée', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeTicketsPage);
+    await ecran.ouvrir('tbody tr');
+    await ecran.remplir('tck-comment', 'Diagnostic confirmé');
+    await ecran.appuyer('libelle.programme.tickets.commenter');
     expect(acces.commenterTicket).toHaveBeenCalled();
-    (rootT.querySelector('.suite-toolbar-actions .prg-btn-primary') as HTMLButtonElement).click();
-    fTck.detectChanges();
-    const tInput = rootT.querySelector('#new-tck-title') as HTMLInputElement;
-    tInput.value = 'Incident disque';
-    tInput.dispatchEvent(new Event('input'));
-    fTck.detectChanges();
-    [...rootT.querySelectorAll<HTMLButtonElement>('aside .prg-btn-primary')].at(-1)?.click();
-    await fTck.whenStable();
+    await ecran.appuyer('libelle.programme.tickets.capitaliser');
+    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
+    if (ecran.tiroir) await ecran.fermer();
+    await ecran.appuyer('libelle.programme.tickets.creer');
+    await ecran.remplir('new-tck-title', 'Incident disque');
+    await ecran.enregistrer();
     expect(acces.creerTicket).toHaveBeenCalled();
+  });
 
-    // 2.3 KB : rendu rjs-suite-markdown-view, édition inline, archivage et export JSON
-    const fKb = TestBed.createComponent(ProgrammeKbPage);
-    fKb.detectChanges();
-    const rootK = fKb.nativeElement as HTMLElement;
-    (rootK.querySelector('.prg-card-clickable') as HTMLElement).click();
-    await fKb.whenStable();
-    fKb.detectChanges();
-    expect(rootK.querySelector('rjs-suite-markdown-view')).not.toBeNull();
-    // Édition inline
-    (rootK.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    fKb.detectChanges();
-    const editTitle = rootK.querySelector('#kb-edit-title') as HTMLInputElement;
-    editTitle.value = 'Runbook intégrité v2';
-    editTitle.dispatchEvent(new Event('input'));
-    fKb.detectChanges();
-    (rootK.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await fKb.whenStable();
-    expect(acces.modifierKb).toHaveBeenCalled();
+  it('un article se lit mis en forme, se corrige, s’archive et se crée', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
+    await ecran.ouvrir('.suite-row-click');
+    expect(ecran.tous('rjs-suite-markdown-view')).toHaveLength(1);
+    await ecran.appuyer('libelle.programme.kb.editer');
+    await ecran.remplir('kb-title', 'Runbook intégrité v2');
+    await ecran.enregistrer();
+    expect(acces.modifierKb).toHaveBeenCalledWith('kba_1', 1, expect.objectContaining({ title: 'Runbook intégrité v2' }));
+    if (!ecran.tiroir) await ecran.ouvrir('.suite-row-click');
+    await ecran.appuyer('libelle.programme.kb.archiver');
+    expect(acces.modifierKb).toHaveBeenLastCalledWith('kba_1', 1, { status: 'archive' });
+    if (ecran.tiroir) await ecran.fermer();
 
-    // Créer un article KB (index 0 = Rechercher SQL, index 1 = Exporter JSON, index 2 = Nouvel article KB)
-    (rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button')[2]).click();
-    fKb.detectChanges();
-    const kTitle = rootK.querySelector('#kb-title') as HTMLInputElement;
-    const kSum = rootK.querySelector('#kb-sum') as HTMLInputElement;
-    const kBody = rootK.querySelector('#kb-body') as HTMLTextAreaElement;
-    kTitle.value = 'Nouvelle procédure'; kTitle.dispatchEvent(new Event('input'));
-    kSum.value = 'Synthèse'; kSum.dispatchEvent(new Event('input'));
-    kBody.value = '## Étapes\n- Test'; kBody.dispatchEvent(new Event('input'));
-    fKb.detectChanges();
-    [...rootK.querySelectorAll<HTMLButtonElement>('aside .prg-btn-primary')].at(-1)?.click();
-    await fKb.whenStable();
+    await ecran.appuyer('libelle.programme.kb.creer');
+    expect(ecran.un<HTMLInputElement>('#kb-title').value).toBe('');
+    await ecran.remplir('kb-title', 'Nouvelle procédure');
+    await ecran.remplir('kb-sum', 'Synthèse');
+    await ecran.remplir('kb-body', '## Étapes');
+    await ecran.enregistrer();
     expect(acces.creerKb).toHaveBeenCalled();
+  });
 
-    const origCreate = URL.createObjectURL;
-    const origRevoke = URL.revokeObjectURL;
+  it('la base de connaissance se cherche dans le texte des articles et s’exporte', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
+    const { createObjectURL, revokeObjectURL } = URL;
     URL.createObjectURL = vi.fn().mockReturnValue('blob:kb');
     URL.revokeObjectURL = vi.fn();
     try {
-      const tbBtns = rootK.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
-      const champ = rootK.querySelector<HTMLInputElement>('rjs-suite-toolbar input')!;
-      champ.value = 'sauvegardes'; champ.dispatchEvent(new Event('input'));
-      fKb.detectChanges();
-      tbBtns[0].click(); // recherche SQL
-      tbBtns[1].click(); // export JSON
-      await fKb.whenStable();
+      await ecran.chercher('sauvegardes');
+      await ecran.appuyer('libelle.programme.kb.chercher-sql');
+      await ecran.appuyer('libelle.programme.kb.exporter');
       expect(acces.rechercherKbSql).toHaveBeenCalled();
       expect(acces.exporterKb).toHaveBeenCalled();
+      expect(URL.createObjectURL).toHaveBeenCalled();
     } finally {
-      URL.createObjectURL = origCreate;
-      URL.revokeObjectURL = origRevoke;
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
     }
   });
 
-  it('2.4 Exploitation MCO (Calendrier + Pause) & 2.5 Portail 3 Familles (Spec + Synchro Manifeste)', async () => {
-    const acces = makeMockAcces();
-    TestBed.configureTestingModule({
-      imports: [ProgrammeExploitationPage, ProgrammePortailPage],
-      providers: [provideRouter([]), ProgrammeStore, { provide: ProgrammeAcces, useValue: acces }],
-    });
-    const store = TestBed.inject(ProgrammeStore);
-    await store.chargerTout();
-
-    // 2.4 Exploitation
-    const fExp = TestBed.createComponent(ProgrammeExploitationPage);
-    fExp.detectChanges();
-    const rootE = fExp.nativeElement as HTMLElement;
-    (rootE.querySelector('.prg-btn-ok') as HTMLButtonElement).click();
-    (rootE.querySelector('.prg-btn-danger') as HTMLButtonElement).click();
-    const btnReel = rootE.querySelector('tbody .prg-btn-primary') as HTMLButtonElement;
-    // Les actions précédentes finies, le bouton est de nouveau actif.
-    await fExp.whenStable();
-    fExp.detectChanges();
-    btnReel.click();
-    fExp.detectChanges();
-    // Une vraie commande se confirme : le premier clic ne lance rien et la nomme.
-    expect(acces.executerTacheMcoReelle).not.toHaveBeenCalled();
-    expect(btnReel.textContent).toContain('npm run');
-    btnReel.click();
-    // Pause tâche MCO (dernier bouton de la cellule actions)
-    const rowBtns = [...rootE.querySelectorAll<HTMLButtonElement>('tbody tr:first-child .prg-actions button')];
-    rowBtns.at(-1)?.click();
-    await fExp.whenStable();
+  it('une tâche planifiée se note, se met en pause, et ne lance une vraie commande qu’après confirmation', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeExploitationPage);
+    const commande = { commande: 'npm run base:verifier' };
+    await ecran.ouvrir('tbody tr');
+    await ecran.appuyer('libelle.programme.exp.executer-ok');
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'ok' });
+    await ecran.appuyer('libelle.programme.exp.executer-echec');
     expect(acces.executerTacheMco).toHaveBeenCalledWith('mco_1', { triggerMode: 'manuel', outcome: 'fail' });
+    await ecran.appuyer('libelle.programme.exp.executer-reel', commande);
+    expect(acces.executerTacheMcoReelle).not.toHaveBeenCalled();
+    await ecran.appuyer('libelle.programme.exp.confirmer-reel', commande);
     expect(acces.executerTacheMcoReelle).toHaveBeenCalledWith('mco_1', {});
+    expect(ecran.tiroir?.textContent).toContain('anomalies: 0');
+    await ecran.appuyer('libelle.programme.exp.pause');
     expect(acces.modifierTacheMco).toHaveBeenCalledWith('mco_1', 1, { status: 'pause' });
+  });
 
-    // Basculer en vue Calendrier MCO
-    const expTabs = rootE.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expTabs[1].click();
-    fExp.detectChanges();
-    expect(rootE.textContent).toContain('quotidien');
-
-    // Créer tâche MCO
-    const topBtns = rootE.querySelectorAll<HTMLButtonElement>(':scope > .prg-actions > button');
-    topBtns[0].click(); // capture sonde
-    topBtns[1].click(); // ouvrir tiroir tâche MCO
-    fExp.detectChanges();
-    const mCode = rootE.querySelector('#mco-code') as HTMLInputElement;
-    const mTitle = rootE.querySelector('#mco-title') as HTMLInputElement;
-    mCode.value = 'MCO-99'; mCode.dispatchEvent(new Event('input'));
-    mTitle.value = 'Audit PG'; mTitle.dispatchEvent(new Event('input'));
-    fExp.detectChanges();
-    (rootE.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await fExp.whenStable();
+  it('le calendrier range les tâches par cadence ; une sonde et une tâche s’ajoutent', async () => {
+    const { acces, ecran } = await ouvrir(ProgrammeExploitationPage);
+    await ecran.onglet(1);
+    expect(ecran.tous('.suite-grid-2 .suite-row-click')).toHaveLength(1);
+    await ecran.appuyer('libelle.programme.exp.capturer-sonde');
     expect(acces.supervisionCapturer).toHaveBeenCalled();
+    await ecran.appuyer('libelle.programme.exp.creer-mco');
+    await ecran.remplir('mco-code', 'MCO-99');
+    await ecran.remplir('mco-title', 'Audit PG');
+    await ecran.enregistrer();
     expect(acces.creerTacheMco).toHaveBeenCalled();
-
-    // 2.5 Portail Outils 3 Familles
-    const fPort = TestBed.createComponent(ProgrammePortailPage);
-    fPort.detectChanges();
-    const rootP = fPort.nativeElement as HTMLElement;
-    expect(rootP.textContent).toContain('OUT-MNT-01');
-    expect(rootP.textContent).toContain('1_Maintenance');
-    // Filtrer par famille et recherche
-    const selFam = rootP.querySelector('rjs-suite-toolbar select') as HTMLSelectElement;
-    selFam.value = 'maintenance'; selFam.dispatchEvent(new Event('change'));
-    fPort.detectChanges();
-    expect(rootP.querySelectorAll('.prg-card-famille').length).toBe(1);
-    selFam.value = ''; selFam.dispatchEvent(new Event('change'));
-    fPort.detectChanges();
-    // Synchro manifeste + ouverture tiroir Fiche Spec + enregistrement outil
-    const tbBtnsP = rootP.querySelectorAll<HTMLButtonElement>('.suite-toolbar-actions button');
-    tbBtnsP[0].click();
-    await fPort.whenStable();
-    expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
-
-    const specBtn = rootP.querySelector('.prg-card-famille button.prg-btn') as HTMLButtonElement;
-    specBtn.click();
-    fPort.detectChanges();
-    expect(rootP.textContent).toContain('docs/a.pdf');
-    (rootP.querySelector('aside .suite-drawer-close') as HTMLButtonElement).click();
-    fPort.detectChanges();
-
-    tbBtnsP[1].click();
-    fPort.detectChanges();
-    const pCode = rootP.querySelector('#tol-code') as HTMLInputElement;
-    const pTitle = rootP.querySelector('#tol-title') as HTMLInputElement;
-    const pRoute = rootP.querySelector('#tol-route') as HTMLInputElement;
-    pCode.value = 'EXP-P9'; pCode.dispatchEvent(new Event('input'));
-    pTitle.value = 'Nouvel outil'; pTitle.dispatchEvent(new Event('input'));
-    pRoute.value = '/exp-p9'; pRoute.dispatchEvent(new Event('input'));
-    fPort.detectChanges();
-    (rootP.querySelector('aside .prg-btn-primary') as HTMLButtonElement).click();
-    await fPort.whenStable();
-    expect(acces.enregistrerOutil).toHaveBeenCalled();
   });
 });

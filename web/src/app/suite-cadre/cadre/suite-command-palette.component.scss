@@ -1,0 +1,151 @@
+@use '../../presentation/styles/tokens' as *;
+
+:host {
+  display: contents;
+}
+
+.suite-cmdk-dialog {
+  width: min(680px, calc(100vw - 2 * var(--ecart-16)));
+  max-height: 76vh;
+  margin: 10vh auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: var(--trait-1) solid var(--bpm-line);
+  border-radius: 13px;
+  background: var(--bpm-surface);
+  color: var(--bpm-text);
+  box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--slate-950) 60%, transparent);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--slate-950) 42%, transparent);
+    backdrop-filter: blur(2px);
+  }
+}
+
+.suite-cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-10);
+  padding: var(--ecart-12) var(--ecart-16);
+  border-bottom: var(--trait-1) solid var(--bpm-line);
+  color: var(--bpm-muted);
+}
+
+.suite-cmdk-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--bpm-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+}
+
+.suite-cmdk-close {
+  min-height: var(--control-compact-height);
+  padding: 0 var(--ecart-10);
+  border: var(--trait-1) solid var(--control-line);
+  border-radius: 8px;
+  background: var(--bpm-soft);
+  color: var(--bpm-text);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.suite-cmdk-list {
+  flex: 1 1 auto;
+  padding: var(--ecart-8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.suite-cmdk-group {
+  margin: var(--ecart-8) var(--ecart-10) var(--ecart-4);
+  color: var(--bpm-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.suite-cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-10);
+  width: 100%;
+  padding: var(--ecart-8) var(--ecart-10);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bpm-text);
+  text-align: left;
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--astra-wash);
+  }
+}
+
+.suite-cmdk-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--bpm-soft);
+  color: var(--bpm-muted);
+  font-size: 13px;
+
+  @each $key in $part-keys {
+    &[data-teinte='#{$key}'] {
+      background: var(--teinte-#{$key});
+      color: var(--white);
+    }
+  }
+}
+
+.suite-cmdk-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--bpm-muted);
+    font-size: var(--fs-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.suite-cmdk-code {
+  flex: none;
+  color: var(--bpm-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.suite-cmdk-note {
+  margin: 0;
+  padding: var(--ecart-12) var(--ecart-10);
+  color: var(--bpm-muted);
+  font-size: var(--fs-sm);
+}
+
+.suite-cmdk-foot {
+  padding: var(--ecart-8) var(--ecart-16);
+  border-top: var(--trait-1) solid var(--bpm-line);
+  background: var(--bpm-soft);
+  color: var(--bpm-muted);
+  font-size: var(--fs-xs);
+}

@@ -1,0 +1,63 @@
+// Poupées russes de l'exploitation (docs/socle/POUPEES-RUSSES.md) : le garde-fou lit le vrai site, puis le même site abîmé
+// d'une seule manière à la fois. Chaque faute doit être vue, et elle seule.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { applications, controler, lireManifeste, lireSite } from '../../scripts/controle-poupees.mjs';
+
+const site = lireSite();
+const apps = applications(site);
+const exp = apps.find((a) => a.fiche.families.some((f) => f.tools.some((o) => o.code === 'OUT-MCO-01')));
+const autre = apps.find((a) => a !== exp && site.has(`${a.dossier}/${a.dossier}.etats.ts`));
+const vue = (app) => [...site.keys()].filter((f) => f.startsWith(`${app.dossier}/vues/`));
+const bloc = 'suite-cadre/blocs/suite-badge.component.ts';
+
+/** Les écarts du site dont un fichier est remplacé. */
+const abime = (fichier, changer, manifeste = lireManifeste()) => {
+  const avant = site.get(fichier), apres = changer(avant);
+  assert.notEqual(apres, avant, `${fichier} : la faute n'a rien changé`);
+  return controler(new Map(site).set(fichier, apres), manifeste);
+};
+const seul = (ecarts, motif) => {
+  assert.equal(ecarts.length, 1, ecarts.join('\n'));
+  assert.match(ecarts[0], motif);
+};
+
+test('poupées : le site n’a aucun écart, et les neuf outils officiels ont leur fiche', () => {
+  assert.deepEqual(controler(site), []);
+  const codes = new Set(apps.flatMap((a) => a.fiche.families.flatMap((f) => [...f.tools, ...(f.linked ?? [])])).map((o) => o.code).filter(Boolean));
+  assert.equal(codes.size, 9);
+});
+
+test('poupées : chaque niveau n’importe que ce qu’il a le droit de connaître', () => {
+  const importer = (chemin) => (src) => `import { x } from '${chemin}';\n${src}`;
+  const [une, deux] = vue(exp);
+  seul(abime(bloc, importer('../cadre/suite-links')), /un bloc n'importe pas le cadre commun/);
+  seul(abime(bloc, importer(`../../${exp.dossier}/${exp.dossier}.etats`)), /la suite ne connaît aucune application/);
+  seul(abime(une, importer(`./${deux.split('/').at(-1).replace('.ts', '')}`)), /un outil n'importe pas un outil/);
+  seul(abime(une, importer(`../../${autre.dossier}/${autre.dossier}.etats`)), /n'en connaît pas une autre/);
+  seul(abime(une, importer('../../suite-cadre/blocs/suite-badge.component')), /un outil n'importe pas un bloc/);
+  seul(abime(exp.fichier, importer('../suite-cadre')), /la fiche n'importe pas l'entrée de la suite/);
+});
+
+test('poupées : une fiche dit la même chose que le manifeste officiel des outils', () => {
+  seul(abime(exp.fichier, (s) => s.replace("path: 'mco'", "path: 'sauvegardes'")), /OUT-MCO-01 s'ouvre à .*sauvegardes/);
+  const sansCode = abime(exp.fichier, (s) => s.replace("code: 'OUT-SUP-02',", ''));
+  seul(sansCode, /OUT-SUP-02 n'est montré par aucune fiche/);
+  seul(abime(exp.fichier, (s) => s.replace("id: 'admin'", "id: 'inconnu'")), /aucun écran ne s'appelle « inconnu »/);
+});
+
+test('poupées : un écran nomme les outils et ne réinvente ni adresse, ni style, ni mise en forme', () => {
+  const [une] = vue(exp);
+  const gabarit = (ajout) => (s) => s.replace('<div class="astra-page">', `<div class="astra-page">${ajout}`);
+  seul(abime(une, gabarit(`<a href="${exp.fiche.basePath}/mco">x</a>`)), /écrite à la main/);
+  seul(abime(une, gabarit('<a [routerLink]="\'outil-absent\' | suiteLink">x</a>')), /aucun outil ne s'appelle « outil-absent »/);
+  seul(abime(une, gabarit('<b>{{ taux }} %</b>')), /pourcentage/);
+  seul(abime(une, gabarit('<rjs-suite-badge [label]="ligne.status" />')), /rjs-suite-state/);
+  seul(abime(une, gabarit('<i style="color: var(--jeton-absent)"></i>')), /--jeton-absent/);
+  seul(abime(une, (s) => s.replace('<div class="astra-page">', '<section class="page">')), /racine d'un outil/);
+  seul(abime(une, (s) => `${s}\nconst feuille = { styles: \`.suite-card { color: red; }\` };`), /\.suite-card est redéfinie/);
+});
+
+test('poupées : la liste des icônes reste celle de la feuille du site', () => {
+  seul(abime('suite-cadre/contrat/suite-icons.ts', (s) => s.replace("'bilans', ", '')), /« bilans » de la feuille du site manque/);
+});

@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Les interfaces d'exploitation en poupées russes — 1er janvier 2027
+
+- **Six poupées** : plateforme, suite, application, famille, outil, bloc. Chacune ne connaît que celle qui la contient. Programme, Exploitation et la Forge suivent toutes les trois ce modèle ([notice](docs/socle/POUPEES-RUSSES.md)).
+- **Une fiche par application** (`<app>.application.ts`) : menu, familles, onglets, titres, adresses, recherche et signalement en sont tirés. Ajouter un écran, c'est ajouter un outil à la fiche.
+- **Un cadre et des blocs communs** remplacent les versions propres à chaque écran. Les 20 outils gardent leurs adresses, leurs gestes et leurs numéros 2IAM.
+- **À l'écran** : les onglets ne montrent que la famille ouverte ; ⌘K cherche dans toute l'exploitation ; « Signaler » est partout et porte le code de l'outil ; les états se lisent en français ; un chiffre jamais mesuré s'écrit « — ».
+- **Contrôle** : `npm run controle:poupees -- --verifier`, à chaque PR. `npm run app:creer -- --suite <famille>` prépare une application conforme.
+- Fichiers scellés modifiés à dessein : le plan du site et la navigation acceptent un pictogramme par page (`icon`). Aucun changement de la base.
+
 ## Socle — Manuels corrigés sur 2IAM, la Forge et l'installation — 1er janvier 2027
 
 - **2IAM (`RJSF-MR-03`)** : l'exemple qui crée un objectif était refusé par le serveur ; il est remplacé par un exemple essayé. Le manuel dit où lire le résultat, à quoi sert chaque clé, et comment charger les numéros après une installation neuve.

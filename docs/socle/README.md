@@ -86,6 +86,6 @@ Mes projets en sera la première source). Elle est alors documentée ici avec so
 
 ## Faire évoluer le grand noyau (mode socle)
 1. PR à part, sans aucun fichier d'application (le contrôle « Mode de la PR » le vérifie).
-2. Si l'interface `platform/grand-noyau.ts`, le cadre `mon-projet-de-vie/cadre/mpv-cadre.ts` (ou `suite-cadre/`) ou les routes de l'API changent : `npm run contrat -- --maj`, et la photo `api/test/contrat/` modifiée fait partie de la PR.
+2. Si l'interface `platform/grand-noyau.ts`, le cadre `mon-projet-de-vie/cadre/mpv-cadre.ts` (ou `suite-cadre/`, [notice](POUPEES-RUSSES.md)) ou les routes de l'API changent : `npm run contrat -- --maj`, et la photo `api/test/contrat/` modifiée fait partie de la PR.
 3. Non-régression complète : `npm run check` (qui inclut `controle:gel-jambe1`, `bible:chiffres`, `controle:chub`, `controle:moteur`, `npm test`), `npm run controle:moteur2iam`, `npm --prefix web run lint`, `npm --prefix web run test:coverage`, `npm run build`, `npm run seeds:check`, `npm run e2e:ci` (tout est rejoué sur GitHub).
 4. Une ligne dans « Ajouts au socle » ci-dessus, avec ses effets sur les cinq sections ; après la fusion, l'étiquette suivante (`socle-v1.1`…).

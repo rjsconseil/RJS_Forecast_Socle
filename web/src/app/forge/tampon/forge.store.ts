@@ -1,6 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import type { Rjs2iamActionResult, SuiteToastNotice } from '../../suite-cadre';
+import { SuiteLinks, type Rjs2iamActionResult, type SuiteToastNotice } from '../../suite-cadre';
 import { ForgeAcces } from './forge.acces';
 import { FORGE_SEQ } from './forge.seq-2iam';
 import type {
@@ -33,7 +32,7 @@ const parseSeq = (v: string | null | undefined): number | null => {
 @Injectable()
 export class ForgeStore {
   private readonly acces = inject(ForgeAcces);
-  private readonly router = inject(Router);
+  private readonly liens = inject(SuiteLinks);
 
   readonly vue = signal<ForgeVueGlobale | null>(null);
   readonly manuel = signal<Manuel2iamResponse | null>(null);
@@ -60,8 +59,11 @@ export class ForgeStore {
     return this.statutsParElementUi()[triggerRef] ?? null;
   }
 
-  /** Enregistre une navigation pure (Classe A) : renvoie la séquence / cible UI d'arrivée. */
-  naviguer2iam(triggerUiId: string, targetUiId: string, route: string): Rjs2iamActionResult {
+  /**
+   * Enregistre une navigation pure (Classe A) puis ouvre l'outil, ou l'application à modifier quand son code suit. Rend la
+   * séquence et la cible d'arrivée.
+   */
+  naviguer2iam(triggerUiId: string, targetUiId: string, outil: string, ...codes: readonly string[]): Rjs2iamActionResult {
     const resultat: Rjs2iamActionResult = {
       protocol: '2IAM-FORECAST-1.0',
       kind: 'ui_navigation',
@@ -72,7 +74,7 @@ export class ForgeStore {
       status: 'ok',
     };
     this.enregistrerStatut2iam(triggerUiId, resultat);
-    void this.router.navigateByUrl(route);
+    void this.liens.openItem(outil, ...codes);
     return resultat;
   }
 
@@ -314,7 +316,7 @@ export class ForgeStore {
     const queryParams: Record<string, string> = {};
     if (backendActionId) queryParams['backendActionId'] = backendActionId;
     if (runId) queryParams['runId'] = runId;
-    void this.router.navigate(['/forge/journal-2iam'], { queryParams });
+    void this.liens.open('forge-logs', queryParams);
   }
 
   effacerToast(): void {

@@ -10,6 +10,19 @@ Tout nouvel écran Angular 22 suit une découpe systématique en trois fichiers 
 - **Le composant de présentation (`*.page.ts`, Présentation pure)** : `changeDetection: ChangeDetectionStrategy.OnPush`, n'injecte que son relais, lit ses propriétés d'entrée avec `input()`, déclare ses événements avec `output()`, n'utilise que `@if`, `@for`, `@switch`, et n'effectue **aucun calcul arithmétique** sur des montants ou pourcentages (pipes `cents`, `texte`, `chiffre` uniquement).
 - **La feuille de style (`*.page.scss`)** : consomme exclusivement les jetons CSS (`var(--surface)`, `var(--ink)`, `var(--border)`, `var(--space-*)`, `var(--radius-*)`), **zéro couleur hexadécimale en dur**, **zéro classe morte**, et conteneur `.xxx-scroll { overflow-x: auto; max-width: 100%; }` autour de tout tableau large pour garantir `0 px` de débordement sur mobile `390 px`.
 
+## Un écran des outils d'exploitation
+
+Programme, Exploitation et la Forge suivent un modèle commun, les poupées russes : plateforme, suite, application, famille, outil, bloc ({{DA-01 § 7}}). Ajouter un écran à l'une d'elles tient en quatre gestes :
+
+1. Écrire l'écran dans `vues/`, avec les blocs de `web/src/app/suite-cadre/blocs/` : l'état d'abord, les gestes ensuite (`rjs-suite-phase`).
+2. Ajouter un outil à la fiche `<app>.application.ts` : son nom, son adresse, ses textes, son icône, son écran.
+3. Déclarer ses textes, puis `npm run textes:site`.
+4. Lancer `npm run controle:poupees -- --verifier`.
+
+Le menu, le titre, l'onglet, la recherche et le signalement suivent sans autre ligne de code. Un lien vers un autre outil le nomme, sans écrire son adresse : `[routerLink]="'exp-incidents' | suiteLink"`. Une page du plan peut choisir son pictogramme avec `icon`.
+
+La notice complète, avec la liste des blocs et la façon d'essayer un écran, est dans `docs/socle/POUPEES-RUSSES.md`.
+
 ## Textes RJSF TM et accessibilité dès la première ligne
 
 Chaque libellé visible passe par `{{ 'libelle.<domaine>.<cle>' | texte }}` après déclaration dans `api/src/produit/textes/contenus/<domaine>/textes-du-site.json` puis compilation :

@@ -74,7 +74,7 @@
                       @if (page.step && page.step !== section.pages[i - 1]?.step) { <span class="astra-nav-label astra-nav-categorie">{{ page.step }}</span> }
                       <a [routerLink]="page.link" [class.nav-enfant]="!!page.menuParent" [queryParams]="astraReading()" data-navigation-level="page"
                          [attr.aria-current]="location().page?.link === page.link ? (path() === page.link ? 'page' : 'true') : null">
-                        <span [attr.data-astra-icon]="page.link.split('/').at(-1)" aria-hidden="true"></span>
+                        <span [attr.data-astra-icon]="page.icon ?? page.link.split('/').at(-1)" aria-hidden="true"></span>
                         {{ page.label | navigationLabel:page.link }}
                       </a>
                       <!-- Les pages secondaires de la page ouverte, juste sous elle. -->

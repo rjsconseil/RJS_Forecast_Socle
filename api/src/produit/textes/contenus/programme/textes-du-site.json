@@ -32,24 +32,9 @@
       "texte": "Pilotez vos projets et jalons V0–V5, les risques 5×5, la Porte 8/8, l’ordonnanceur MCO, les tickets/KB et le portail des 9 outils en 3 familles."
     },
     {
-      "cle": "libelle.programme.moteur-sous-titre",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Suite Exploitation · Program + Operations"
-    },
-    {
-      "cle": "libelle.programme.moteur1-court",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Moteur 1"
-    },
-    {
       "cle": "libelle.programme.moteur2-court",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Moteur 2"
-    },
-    {
-      "cle": "libelle.programme.retour-accueil",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Retour aux modules Forecast"
     },
     {
       "cle": "libelle.programme.initialiser",
@@ -60,6 +45,21 @@
       "cle": "libelle.programme.initialiser-intro",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Le Moteur 2 est prêt mais vide : initialisez en un clic la feuille de route V0–V5, les 25 projets, les tâches jalons, les risques, les 18 livrables, les 7 arbitrages, les 9 tâches MCO, les 9 outils spécialisés en 3 familles et la KB."
+    },
+    {
+      "cle": "libelle.programme.famille.pilotage",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Pilotage"
+    },
+    {
+      "cle": "libelle.programme.famille.pilotage-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Suivre les projets, les livrables, les risques et les arbitrages du programme."
+    },
+    {
+      "cle": "libelle.programme.famille.operations-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Lancer les tâches d’exploitation, traiter les tickets et garder ce qu’ils ont appris."
     },
     {
       "cle": "libelle.programme.synchroniser-corpus",
@@ -107,41 +107,6 @@
       "texte": "Portail des Outils"
     },
     {
-      "cle": "libelle.programme.etape.cockpit",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Cockpit"
-    },
-    {
-      "cle": "libelle.programme.etape.projets",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Portefeuille Projets"
-    },
-    {
-      "cle": "libelle.programme.etape.gouvernance",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Livrables & Risques"
-    },
-    {
-      "cle": "libelle.programme.etape.operations",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Opérations & KB"
-    },
-    {
-      "cle": "libelle.programme.etape.portail",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Portail 3 Familles"
-    },
-    {
-      "cle": "libelle.programme.phase.etat",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "01 · État des lieux"
-    },
-    {
-      "cle": "libelle.programme.phase.agir",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "02 · Agir"
-    },
-    {
       "cle": "libelle.programme.aide.cockpit",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Vue globale du programme, avancement des vagues V0–V5, urgences P1 et santé live multi-moteurs."
@@ -157,9 +122,19 @@
       "texte": "Suivez les livrables L0–L4, la Porte 8/8, la matrice risques 5×5 et les arbitrages."
     },
     {
-      "cle": "libelle.programme.aide.operations",
+      "cle": "libelle.programme.aide.exploitation",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Exécutez l’ordonnanceur MCO, traitez les tickets/incidents et enrichissez la Base de Connaissance."
+      "texte": "Lancez les tâches d’exploitation planifiées et lisez leurs résultats."
+    },
+    {
+      "cle": "libelle.programme.aide.tickets",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Qualifiez, traitez et clôturez les tickets et les incidents, avec leur délai de résolution."
+    },
+    {
+      "cle": "libelle.programme.aide.kb",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Retrouvez et complétez les fiches qui expliquent comment faire et comment réparer."
     },
     {
       "cle": "libelle.programme.aide.portail",
@@ -169,7 +144,7 @@
     {
       "cle": "libelle.programme.note.avancement",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Avancement {pct} % · {outils} outils prêts"
+      "texte": "Avancement {pct} · {outils} outils prêts"
     },
     {
       "cle": "libelle.programme.creer.projet",
@@ -222,11 +197,6 @@
       "texte": "Outils 3 familles"
     },
     {
-      "cle": "libelle.programme.pont.exploitation",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Suite Exploitation"
-    },
-    {
       "cle": "libelle.programme.pont.exploitation-hint",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Maintenance, MCO & Supervision"
@@ -239,7 +209,7 @@
     {
       "cle": "libelle.programme.alerte.p1-texte",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{p1} ticket(s) critique(s) P1 en cours d’investigation."
+      "texte": "{nombre} ticket(s) critique(s) P1 en cours d’investigation."
     },
     {
       "cle": "libelle.programme.alerte.risque-titre",
@@ -294,7 +264,7 @@
     {
       "cle": "libelle.programme.kpi.p1-hint",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{p1} critique(s) P1"
+      "texte": "{nombre} critique(s) P1"
     },
     {
       "cle": "libelle.programme.kpi.kb-publies",
@@ -309,7 +279,17 @@
     {
       "cle": "libelle.programme.kpi.capitalisation-hint",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{taux} % des tickets résolus capitalisés"
+      "texte": "{taux} des tickets résolus capitalisés"
+    },
+    {
+      "cle": "libelle.programme.kpi.kb-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{total} au total"
+    },
+    {
+      "cle": "libelle.programme.kpi.capitalises-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{nombre} ticket(s) devenus des articles"
     },
     {
       "cle": "libelle.programme.kpi.mco-taux",
@@ -334,7 +314,37 @@
     {
       "cle": "libelle.programme.kpi.risques-hint",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{ouverts} ouvert(s) · mitigation {taux} %"
+      "texte": "{ouverts} ouvert(s) · mitigation {taux}"
+    },
+    {
+      "cle": "libelle.programme.etat.niveau-risque.faible",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Risque faible"
+    },
+    {
+      "cle": "libelle.programme.etat.niveau-risque.majeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Risque majeur"
+    },
+    {
+      "cle": "libelle.programme.etat.niveau-risque.critique",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Risque critique"
+    },
+    {
+      "cle": "libelle.programme.kpi.arbitrages-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{valides} déjà validé(s)"
+    },
+    {
+      "cle": "libelle.programme.kpi.lacunes",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Lacunes ouvertes"
+    },
+    {
+      "cle": "libelle.programme.kpi.lacunes-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "dont {nombre} sur les outils du programme"
     },
     {
       "cle": "libelle.programme.kpi.projets-avancement",
@@ -345,6 +355,11 @@
       "cle": "libelle.programme.kpi.projets-hint",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{termines}/{total} projets terminés"
+    },
+    {
+      "cle": "libelle.programme.kpi.vagues",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Vagues"
     },
     {
       "cle": "libelle.programme.cockpit.feuille-route",
@@ -462,11 +477,6 @@
       "texte": "Ouvrir la fiche →"
     },
     {
-      "cle": "libelle.programme.projets.retour-liste",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "← Retour au portefeuille projets"
-    },
-    {
       "cle": "libelle.programme.projets.avancement-pondere",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Avancement pondéré SQL"
@@ -560,6 +570,626 @@
       "cle": "libelle.programme.projets.col-termine",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Terminé"
+    },
+    {
+      "cle": "libelle.programme.etat.programme.actif",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Actif"
+    },
+    {
+      "cle": "libelle.programme.etat.programme.en-pause",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En pause"
+    },
+    {
+      "cle": "libelle.programme.etat.programme.cloture",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Clôturé"
+    },
+    {
+      "cle": "libelle.programme.etat.nature-vague.gouvernance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Gouvernance"
+    },
+    {
+      "cle": "libelle.programme.etat.nature-vague.app-n3",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Application"
+    },
+    {
+      "cle": "libelle.programme.etat.nature-vague.infra",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Infrastructure"
+    },
+    {
+      "cle": "libelle.programme.etat.nature-vague.documentation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Documentation"
+    },
+    {
+      "cle": "libelle.programme.etat.sante.sain",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sain"
+    },
+    {
+      "cle": "libelle.programme.etat.sante.vigilance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À surveiller"
+    },
+    {
+      "cle": "libelle.programme.etat.sante.critique",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Critique"
+    },
+    {
+      "cle": "libelle.programme.etat.tache.a-faire",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À faire"
+    },
+    {
+      "cle": "libelle.programme.etat.tache.en-cours",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En cours"
+    },
+    {
+      "cle": "libelle.programme.etat.tache.bloque",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bloquée"
+    },
+    {
+      "cle": "libelle.programme.etat.tache.termine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Terminée"
+    },
+    {
+      "cle": "libelle.programme.etat.tache.annule",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Annulée"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-risque.technique",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Technique"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-risque.exploitation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exploitation"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-risque.securite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sécurité"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-risque.planning",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Planning"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-risque.qualite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Qualité"
+    },
+    {
+      "cle": "libelle.programme.etat.risque.identifie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Identifié"
+    },
+    {
+      "cle": "libelle.programme.etat.risque.attenue",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Atténué"
+    },
+    {
+      "cle": "libelle.programme.etat.risque.materialise",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Survenu"
+    },
+    {
+      "cle": "libelle.programme.etat.risque.clos",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Clos"
+    },
+    {
+      "cle": "libelle.programme.etat.type-livrable.document-pdf",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Document PDF"
+    },
+    {
+      "cle": "libelle.programme.etat.type-livrable.app-n3",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Application"
+    },
+    {
+      "cle": "libelle.programme.etat.type-livrable.outil-infra",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Outil d’infrastructure"
+    },
+    {
+      "cle": "libelle.programme.etat.type-livrable.banc-test",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Banc d’essai"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.brouillon-md",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Brouillon écrit"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.ebauche-pdf",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ébauche en PDF"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.en-approfondissement",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En approfondissement"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.eprouve-terrain",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Éprouvé sur le terrain"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.pret-promotion",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Prêt à promouvoir"
+    },
+    {
+      "cle": "libelle.programme.etat.maturite.promu-officiel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Document officiel"
+    },
+    {
+      "cle": "libelle.programme.etat.validation.soumis-validation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À valider"
+    },
+    {
+      "cle": "libelle.programme.etat.validation.a-reprendre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À reprendre"
+    },
+    {
+      "cle": "libelle.programme.etat.validation.valide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Validé"
+    },
+    {
+      "cle": "libelle.programme.etat.synchro.inconnu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Jamais comparé"
+    },
+    {
+      "cle": "libelle.programme.etat.synchro.synchronise",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À jour"
+    },
+    {
+      "cle": "libelle.programme.etat.synchro.derive",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Modifié depuis"
+    },
+    {
+      "cle": "libelle.programme.etat.synchro.absent-local",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fichier absent"
+    },
+    {
+      "cle": "libelle.programme.etat.synchro.promu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Promu"
+    },
+    {
+      "cle": "libelle.programme.etat.type-preuve.test-terrain",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Essai sur le terrain"
+    },
+    {
+      "cle": "libelle.programme.etat.type-preuve.pr-ci",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Contrôles d’une PR"
+    },
+    {
+      "cle": "libelle.programme.etat.type-preuve.benchmark",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Banc de mesure"
+    },
+    {
+      "cle": "libelle.programme.etat.type-preuve.game-day",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exercice Game Day"
+    },
+    {
+      "cle": "libelle.programme.etat.type-preuve.audit",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Audit"
+    },
+    {
+      "cle": "libelle.programme.etat.preuve.pass",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Réussi"
+    },
+    {
+      "cle": "libelle.programme.etat.preuve.partial",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Partiel"
+    },
+    {
+      "cle": "libelle.programme.etat.preuve.fail",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Échoué"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-lacune.profondeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Profondeur"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-lacune.cas-limite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cas limite"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-lacune.hors-perimetre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Hors périmètre"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-lacune.evolution-outil-prg",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Évolution de l’outil"
+    },
+    {
+      "cle": "libelle.programme.etat.gravite-lacune.bloquant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bloquante"
+    },
+    {
+      "cle": "libelle.programme.etat.gravite-lacune.majeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Majeure"
+    },
+    {
+      "cle": "libelle.programme.etat.gravite-lacune.mineur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Mineure"
+    },
+    {
+      "cle": "libelle.programme.etat.lacune.ouvert",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ouverte"
+    },
+    {
+      "cle": "libelle.programme.etat.lacune.en-cours",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En cours"
+    },
+    {
+      "cle": "libelle.programme.etat.lacune.resolu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Résolue"
+    },
+    {
+      "cle": "libelle.programme.etat.profondeur.contour",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Contour"
+    },
+    {
+      "cle": "libelle.programme.etat.profondeur.detaille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Détaillé"
+    },
+    {
+      "cle": "libelle.programme.etat.profondeur.exhaustif",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exhaustif"
+    },
+    {
+      "cle": "libelle.programme.etat.profondeur.eprouve",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Éprouvé"
+    },
+    {
+      "cle": "libelle.programme.etat.decision.en-attente",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En attente"
+    },
+    {
+      "cle": "libelle.programme.etat.decision.valide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Validé"
+    },
+    {
+      "cle": "libelle.programme.etat.decision.a-reprendre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À reprendre"
+    },
+    {
+      "cle": "libelle.programme.etat.type-ticket.incident",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Incident"
+    },
+    {
+      "cle": "libelle.programme.etat.type-ticket.maintenance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Maintenance"
+    },
+    {
+      "cle": "libelle.programme.etat.type-ticket.demande",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demande"
+    },
+    {
+      "cle": "libelle.programme.etat.type-ticket.exercice",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exercice"
+    },
+    {
+      "cle": "libelle.programme.etat.ticket.qualifie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Qualifié"
+    },
+    {
+      "cle": "libelle.programme.etat.ticket.en-cours",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En cours"
+    },
+    {
+      "cle": "libelle.programme.etat.ticket.resolu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Résolu"
+    },
+    {
+      "cle": "libelle.programme.etat.ticket.clos",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Clos"
+    },
+    {
+      "cle": "libelle.programme.etat.evenement.creation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ouverture"
+    },
+    {
+      "cle": "libelle.programme.etat.evenement.commentaire",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Commentaire"
+    },
+    {
+      "cle": "libelle.programme.etat.evenement.statut",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Changement d’état"
+    },
+    {
+      "cle": "libelle.programme.etat.evenement.diagnostic",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Diagnostic"
+    },
+    {
+      "cle": "libelle.programme.etat.evenement.capitalisation-kb",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Article rédigé"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-article.incident-resolu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Incident résolu"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-article.runbook",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Runbook"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-article.architecture",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Architecture"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-article.procedure",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Procédure"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-article.postmortem",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bilan d’incident"
+    },
+    {
+      "cle": "libelle.programme.etat.article.publie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Publié"
+    },
+    {
+      "cle": "libelle.programme.etat.article.archive",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Archivé"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-mco.integrite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Intégrité"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-mco.performance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Performance"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-mco.securite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sécurité"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-mco.documentation",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Documentation"
+    },
+    {
+      "cle": "libelle.programme.etat.categorie-mco.supervision",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Supervision"
+    },
+    {
+      "cle": "libelle.programme.etat.cadence.quotidien",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Chaque jour"
+    },
+    {
+      "cle": "libelle.programme.etat.cadence.trimestriel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Chaque trimestre"
+    },
+    {
+      "cle": "libelle.programme.etat.cadence.ponctuel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À la demande"
+    },
+    {
+      "cle": "libelle.programme.etat.tache-mco.active",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Active"
+    },
+    {
+      "cle": "libelle.programme.etat.tache-mco.pause",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En pause"
+    },
+    {
+      "cle": "libelle.programme.etat.tache-mco.archivee",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Archivée"
+    },
+    {
+      "cle": "libelle.programme.etat.passage-mco.ok",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Réussi"
+    },
+    {
+      "cle": "libelle.programme.etat.passage-mco.warning",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À vérifier"
+    },
+    {
+      "cle": "libelle.programme.etat.passage-mco.fail",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En échec"
+    },
+    {
+      "cle": "libelle.programme.etat.passage-mco.never",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Jamais lancé"
+    },
+    {
+      "cle": "libelle.programme.etat.declenchement.manuel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Lancé à la main"
+    },
+    {
+      "cle": "libelle.programme.etat.declenchement.planifie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Planifié"
+    },
+    {
+      "cle": "libelle.programme.etat.declenchement.nuit",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Travaux de nuit"
+    },
+    {
+      "cle": "libelle.programme.etat.releve.ok",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nominal"
+    },
+    {
+      "cle": "libelle.programme.etat.releve.degraded",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Dégradé"
+    },
+    {
+      "cle": "libelle.programme.etat.releve.critical",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Critique"
+    },
+    {
+      "cle": "libelle.programme.etat.source-releve.manuel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Relevé à la main"
+    },
+    {
+      "cle": "libelle.programme.etat.source-releve.sonde",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sonde"
+    },
+    {
+      "cle": "libelle.programme.etat.source-releve.nuit",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Travaux de nuit"
+    },
+    {
+      "cle": "libelle.programme.etat.famille-outil.maintenance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Maintenance"
+    },
+    {
+      "cle": "libelle.programme.etat.famille-outil.mco",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "MCO"
+    },
+    {
+      "cle": "libelle.programme.etat.famille-outil.supervision",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Supervision"
+    },
+    {
+      "cle": "libelle.programme.etat.famille-outil.metier",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Métier"
+    },
+    {
+      "cle": "libelle.programme.etat.famille-outil.programme",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Programme"
+    },
+    {
+      "cle": "libelle.programme.etat.outil.operationnel",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Opérationnel"
+    },
+    {
+      "cle": "libelle.programme.etat.outil.en-cours",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En construction"
+    },
+    {
+      "cle": "libelle.programme.etat.outil.planifie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Planifié"
+    },
+    {
+      "cle": "libelle.programme.etat.fiche-outil.inconnu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Jamais comparée"
+    },
+    {
+      "cle": "libelle.programme.etat.fiche-outil.synchronise",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fiche à jour"
+    },
+    {
+      "cle": "libelle.programme.etat.fiche-outil.derive",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fiche à relire"
+    },
+    {
+      "cle": "libelle.programme.etat.fiche-outil.pdf-manquant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "PDF absent"
+    },
+    {
+      "cle": "libelle.programme.etat.fiche-outil.absent-local",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Source absente"
     },
     {
       "cle": "libelle.programme.risques.onglet",
@@ -832,6 +1462,21 @@
       "texte": "Passer à « {etat} »"
     },
     {
+      "cle": "libelle.programme.tickets.passage",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Passage de « {de} » à « {vers} »"
+    },
+    {
+      "cle": "libelle.programme.tickets.ouvert-le",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ouvert le"
+    },
+    {
+      "cle": "libelle.programme.tickets.resolu-le",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Résolu le"
+    },
+    {
       "cle": "libelle.programme.tickets.capitaliser",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Capitaliser en Base de Connaissance"
@@ -875,16 +1520,6 @@
       "cle": "libelle.programme.kb.editer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Modifier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.copier",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Copier"
-    },
-    {
-      "cle": "libelle.programme.kb.copie",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Copié"
     },
     {
       "cle": "libelle.programme.kb.source-ref",
@@ -972,6 +1607,16 @@
       "texte": "Dernière sortie MCO"
     },
     {
+      "cle": "libelle.programme.exp.derniere-execution",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Dernière exécution"
+    },
+    {
+      "cle": "libelle.programme.exp.runbook",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Runbook à suivre"
+    },
+    {
       "cle": "libelle.programme.exp.historique-runs",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Exécutions MCO récentes"
@@ -1037,19 +1682,9 @@
       "texte": "Dossier de la documentation officielle"
     },
     {
-      "cle": "libelle.programme.portail.sha-sync",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "PDF ↔ MD synchronisé"
-    },
-    {
-      "cle": "libelle.programme.portail.sha-derive",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Dérive SHA-256"
-    },
-    {
       "cle": "libelle.programme.portail.pages-info",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "v{ver} · {pages} p."
+      "texte": "v{ver} · {pages} p."
     },
     {
       "cle": "libelle.programme.portail.ouvrir",
@@ -1059,17 +1694,17 @@
     {
       "cle": "libelle.programme.portail.famille-maintenance",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "1_Maintenance"
+      "texte": "Maintenance"
     },
     {
       "cle": "libelle.programme.portail.famille-mco",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "2_MCO"
+      "texte": "MCO"
     },
     {
       "cle": "libelle.programme.portail.famille-supervision",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "3_Supervision"
+      "texte": "Supervision"
     },
     {
       "cle": "libelle.programme.portail.famille-sync",
@@ -1245,66 +1880,6 @@
       "cle": "libelle.programme.risques.axe-p",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "P{n}"
-    },
-    {
-      "cle": "libelle.programme.cmdk.bouton",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Recherche (⌘K)"
-    },
-    {
-      "cle": "libelle.programme.cmdk.titre",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Recherche globale Moteur 2"
-    },
-    {
-      "cle": "libelle.programme.cmdk.placeholder",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher un projet, une tâche, un risque, un ticket, la KB ou un outil…"
-    },
-    {
-      "cle": "libelle.programme.cmdk.vide",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Saisissez un mot-clé pour interroger PostgreSQL 17 sur Program et Operations."
-    },
-    {
-      "cle": "libelle.programme.cmdk.aucun",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Aucun résultat trouvé pour cette recherche."
-    },
-    {
-      "cle": "libelle.programme.ops.signaler",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Signaler (OPS)"
-    },
-    {
-      "cle": "libelle.programme.ops.titre-tiroir",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Émettre un événement RJSF-OPS-EVENT v1.0"
-    },
-    {
-      "cle": "libelle.programme.ops.categorie",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Nature de l’événement"
-    },
-    {
-      "cle": "libelle.programme.ops.dedup",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Clé de déduplication (optionnelle)"
-    },
-    {
-      "cle": "libelle.programme.ops.envoyer",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Émettre vers ops-tickets"
-    },
-    {
-      "cle": "libelle.programme.ops.emis-nouveau",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Événement OPS enregistré sous le ticket {code}."
-    },
-    {
-      "cle": "libelle.programme.ops.emis-dedup",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Événement rattaché au ticket existant {code} (dédupliqué)."
     },
     {
       "cle": "libelle.programme.ops.suggestions-kb",

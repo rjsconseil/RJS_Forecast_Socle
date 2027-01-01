@@ -1,121 +1,117 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TextePipe } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   Rjs2iamDirective,
   Rjs2iamStatusForDirective,
-  SuiteBadgeComponent,
+  SuiteCheckComponent,
+  SuiteFieldComponent,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  suiteStateOptions,
 } from '../../suite-cadre';
+import { FORGE_ETATS } from '../forge.etats';
 import { ForgeStore } from '../tampon/forge.store';
-import type { ForgeSpecPayload } from '../tampon/forge.types';
+import type { ForgeApplicationItem, ForgeSpecPayload } from '../tampon/forge.types';
 
 interface LigneDraft {
   code: string;
   nom: string;
   description: string;
   moduleN2: string;
-  transverses: string[];
+  transverses: readonly string[];
 }
 
+const LIGNE_VIDE: LigneDraft = { code: '', nom: '', description: '', moduleN2: '', transverses: [] };
+
+/**
+ * Outil « Créer / Modifier N3 + N2 » : une saisie en trois temps, l'application, ses lignes de service, puis la simulation qui
+ * dit quels fichiers seraient écrits avant tout enregistrement. La même page modifie une application déjà là
+ * (`modifier/<code>`).
+ */
 @Component({
   selector: 'forge-formulaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, SuiteBadgeComponent, Rjs2iamDirective, Rjs2iamStatusForDirective],
-  styleUrls: ['../forge-ui.scss'],
+  imports: [
+    TextePipe,
+    Rjs2iamDirective,
+    Rjs2iamStatusForDirective,
+    SuiteCheckComponent,
+    SuiteFieldComponent,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+  ],
   template: `
-    <section class="forge-card">
-      <div class="forge-head-row">
-        <h3>{{ 'libelle.forge.form.section-n3' | texte }}</h3>
+    <div class="astra-page">
+      <rjs-suite-phase [label]="'libelle.forge.form.section-n3' | texte">
         <button
+          phaseActions
           type="button"
-          class="forge-btn forge-btn--ghost"
+          class="suite-btn suite-btn-ghost"
           attribut="NAV_RETOUR_LISTE"
           rjs2iam="15"
           rjs2iamKind="ui_navigation"
           rjs2iamTarget="1"
-          (click)="store.naviguer2iam('15', '1', '/forge')"
+          (click)="store.naviguer2iam('15', '1', 'forge-catalogue')"
         >
           {{ 'libelle.forge.btn.retour' | texte }}
         </button>
-      </div>
 
-      <div class="forge-grid">
-        <div class="forge-field">
-          <label for="forge-code">{{ 'libelle.forge.form.code' | texte }}</label>
-          <input
-            id="forge-code"
-            type="text"
-            attribut="CHAMP_CODE_N3"
-            rjs2iam="9"
+        <rjs-suite-panel accent>
+          <div class="suite-grid-2">
+            <rjs-suite-field
+              name="forge-code"
+              attribut="CHAMP_CODE_N3"
+              rjs2iam="9"
+              rjs2iamKind="ui_field"
+              rjs2iamTarget="2"
+              [label]="'libelle.forge.form.code' | texte"
+              [disabled]="mode() === 'modifier'"
+              [(value)]="code"
+            />
+            <rjs-suite-field
+              name="forge-nom"
+              attribut="CHAMP_NOM_N3"
+              rjs2iam="10"
+              rjs2iamKind="ui_field"
+              rjs2iamTarget="2"
+              [label]="'libelle.forge.form.nom' | texte"
+              [(value)]="nom"
+            />
+            <rjs-suite-field
+              name="forge-jambe"
+              attribut="CHAMP_JAMBE_N3"
+              rjs2iam="12"
+              rjs2iamKind="ui_field"
+              rjs2iamTarget="2"
+              [label]="'libelle.forge.form.jambe' | texte"
+              [options]="jambes"
+              [(value)]="jambe"
+            />
+          </div>
+          <rjs-suite-field
+            name="forge-desc"
+            kind="longtext"
+            attribut="CHAMP_DESC_N3"
+            rjs2iam="11"
             rjs2iamKind="ui_field"
             rjs2iamTarget="2"
-            [disabled]="mode() === 'modifier'"
-            [value]="code()"
-            (input)="code.set(val($event))"
+            [label]="'libelle.forge.form.description' | texte"
+            [(value)]="description"
           />
-        </div>
+          <rjs-suite-check [label]="'libelle.forge.form.generer-code' | texte" [(checked)]="genererCode" />
+        </rjs-suite-panel>
+      </rjs-suite-phase>
 
-        <div class="forge-field">
-          <label for="forge-nom">{{ 'libelle.forge.form.nom' | texte }}</label>
-          <input
-            id="forge-nom"
-            type="text"
-            attribut="CHAMP_NOM_N3"
-            rjs2iam="10"
-            rjs2iamKind="ui_field"
-            rjs2iamTarget="2"
-            [value]="nom()"
-            (input)="nom.set(val($event))"
-          />
-        </div>
-
-        <div class="forge-field">
-          <label for="forge-jambe">{{ 'libelle.forge.form.jambe' | texte }}</label>
-          <select
-            id="forge-jambe"
-            attribut="CHAMP_JAMBE_N3"
-            rjs2iam="12"
-            rjs2iamKind="ui_field"
-            rjs2iamTarget="2"
-            [value]="jambe()"
-            (change)="jambe.set(val($event) === 'jambe1' ? 'jambe1' : 'jambe2')"
-          >
-            <option value="jambe2">{{ 'libelle.forge.form.jambe2' | texte }}</option>
-            <option value="jambe1">{{ 'libelle.forge.form.jambe1' | texte }}</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="forge-field" style="margin-top: 0.75rem;">
-        <label for="forge-desc">{{ 'libelle.forge.form.description' | texte }}</label>
-        <textarea
-          id="forge-desc"
-          rows="2"
-          attribut="CHAMP_DESC_N3"
-          rjs2iam="11"
-          rjs2iamKind="ui_field"
-          rjs2iamTarget="2"
-          [value]="description()"
-          (input)="description.set(val($event))"
-        ></textarea>
-      </div>
-
-      <label class="forge-actions" style="margin-top: 0.75rem;">
-        <input type="checkbox" [checked]="genererCode()" (change)="genererCode.set(!genererCode())" />
-        <span>{{ 'libelle.forge.form.generer-code' | texte }}</span>
-      </label>
-    </section>
-
-    <section class="forge-card">
-      <div class="forge-head-row">
-        <div>
-          <h3>{{ 'libelle.forge.form.section-lignes' | texte }}</h3>
-          <p class="forge-muted">{{ 'libelle.forge.form.regle-lignes' | texte }}</p>
-        </div>
+      <rjs-suite-phase [label]="'libelle.forge.form.section-lignes' | texte">
         <button
+          phaseActions
           type="button"
-          class="forge-btn"
+          class="suite-btn"
           attribut="NAV_AJOUTER_LIGNE"
           rjs2iam="13"
           rjs2iamKind="ui_navigation"
@@ -124,72 +120,44 @@ interface LigneDraft {
         >
           {{ 'libelle.forge.btn.ajouter-ligne' | texte }}
         </button>
-      </div>
 
-      @for (ligne of lignes(); track $index; let idx = $index) {
-        <div class="forge-ligne-box">
-          <div class="forge-grid">
-            <div class="forge-field">
-              <label [attr.for]="'forge-l-code-' + idx">{{ 'libelle.forge.form.ligne-code' | texte }}</label>
-              <input [id]="'forge-l-code-' + idx" type="text" [value]="ligne.code" (input)="majLigne(idx, 'code', val($event))" />
-            </div>
-            <div class="forge-field">
-              <label [attr.for]="'forge-l-nom-' + idx">{{ 'libelle.forge.form.ligne-nom' | texte }}</label>
-              <input [id]="'forge-l-nom-' + idx" type="text" [value]="ligne.nom" (input)="majLigne(idx, 'nom', val($event))" />
-            </div>
-            <div class="forge-field">
-              <label [attr.for]="'forge-l-n2-' + idx">{{ 'libelle.forge.form.ligne-n2' | texte }}</label>
-              <input [id]="'forge-l-n2-' + idx" type="text" [value]="ligne.moduleN2" (input)="majLigne(idx, 'moduleN2', val($event))" />
-            </div>
-            <div class="forge-field">
-              <label [attr.for]="'forge-l-desc-' + idx">{{ 'libelle.forge.form.ligne-desc' | texte }}</label>
-              <input [id]="'forge-l-desc-' + idx" type="text" [value]="ligne.description" (input)="majLigne(idx, 'description', val($event))" />
-            </div>
-          </div>
+        <p class="suite-muted">{{ 'libelle.forge.form.regle-lignes' | texte }}</p>
 
-          <div style="margin-top: 0.65rem;">
-            <strong class="forge-muted">{{ 'libelle.forge.form.ligne-transverses' | texte }}</strong>
-            <div
-              class="forge-transverses-grid"
-              attribut="CHAMP_TRANSVERSES_N2"
-              rjs2iam="14"
-              rjs2iamKind="ui_field"
-              rjs2iamTarget="2"
-            >
-              @for (tr of store.transverses(); track tr.id) {
-                <label class="forge-transverse-opt" [class.forge-transverse-opt--actif]="ligne.transverses.includes(tr.id)">
-                  <span class="forge-actions">
-                    <input
-                      type="checkbox"
-                      [checked]="ligne.transverses.includes(tr.id)"
-                      (change)="basculerTransverse(idx, tr.id)"
-                    />
-                    <code class="forge-mono">{{ tr.id }}</code>
-                    <rjs-suite-badge
-                      [tone]="tr.perfTier === 'lourd' ? 'danger' : tr.perfTier === 'modere' ? 'warn' : 'ok'"
-                      [label]="tr.perfTier === 'lourd' ? ('libelle.forge.form.perf-lourd' | texte) : tr.perfTier === 'modere' ? ('libelle.forge.form.perf-modere' | texte) : ('libelle.forge.form.perf-leger' | texte)"
-                    />
-                  </span>
-                  <span class="forge-muted">{{ tr.perfWarning }}</span>
-                </label>
-              }
-            </div>
-          </div>
-
-          @if (lignes().length > 1) {
-            <div style="margin-top: 0.6rem;">
-              <button type="button" class="forge-btn forge-btn--ghost" (click)="retirerLigne(idx)">
+        @for (ligne of lignes(); track $index; let rang = $index) {
+          <rjs-suite-panel [title]="'libelle.forge.form.ligne-titre' | texte: { rang: rang + 1 }">
+            @if (lignes().length > 1) {
+              <button panelActions type="button" class="suite-btn suite-btn-ghost" (click)="retirerLigne(rang)">
                 {{ 'libelle.commun.retirer' | texte }}
               </button>
+            }
+            <div class="suite-grid-2">
+              <rjs-suite-field [name]="'forge-l-code-' + rang" [label]="'libelle.forge.form.ligne-code' | texte" [value]="ligne.code" (valueChange)="nommerLigne(rang, $event)" />
+              <rjs-suite-field [name]="'forge-l-nom-' + rang" [label]="'libelle.forge.form.ligne-nom' | texte" [value]="ligne.nom" (valueChange)="majLigne(rang, { nom: $event })" />
+              <rjs-suite-field [name]="'forge-l-n2-' + rang" [label]="'libelle.forge.form.ligne-n2' | texte" [value]="ligne.moduleN2" (valueChange)="majLigne(rang, { moduleN2: $event })" />
+              <rjs-suite-field [name]="'forge-l-desc-' + rang" [label]="'libelle.forge.form.ligne-desc' | texte" [value]="ligne.description" (valueChange)="majLigne(rang, { description: $event })" />
             </div>
-          }
-        </div>
-      }
 
-      <div class="forge-actions" style="margin-top: 1rem;">
+            <h3 class="suite-subtitle">{{ 'libelle.forge.form.ligne-transverses' | texte }}</h3>
+            <div class="transverses" attribut="CHAMP_TRANSVERSES_N2" rjs2iam="14" rjs2iamKind="ui_field" rjs2iamTarget="2">
+              @for (transverse of store.transverses(); track transverse.id) {
+                <div class="suite-card" [class.transverse-choisi]="ligne.transverses.includes(transverse.id)">
+                  <div class="suite-chips">
+                    <rjs-suite-check [label]="transverse.id" [checked]="ligne.transverses.includes(transverse.id)" (checkedChange)="basculerTransverse(rang, transverse.id)" />
+                    <rjs-suite-state [of]="etats.perf" [value]="transverse.perfTier" />
+                  </div>
+                  <span class="suite-muted">{{ transverse.perfWarning }}</span>
+                </div>
+              }
+            </div>
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
+
+      <rjs-suite-phase [label]="'libelle.forge.form.section-valider' | texte">
         <button
+          phaseActions
           type="button"
-          class="forge-btn"
+          class="suite-btn"
           attribut="ACT_SIMULER_APP"
           rjs2iam="16"
           rjs2iamKind="back_action"
@@ -200,11 +168,11 @@ interface LigneDraft {
         >
           {{ 'libelle.forge.btn.simuler' | texte }}
         </button>
-
         @if (mode() === 'creer') {
           <button
+            phaseActions
             type="button"
-            class="forge-btn forge-btn--primary"
+            class="suite-btn suite-btn-primary"
             attribut="ACT_CREER_APP"
             rjs2iam="17"
             rjs2iamKind="back_action"
@@ -217,8 +185,9 @@ interface LigneDraft {
           </button>
         } @else {
           <button
+            phaseActions
             type="button"
-            class="forge-btn forge-btn--primary"
+            class="suite-btn suite-btn-primary"
             attribut="ACT_MODIFIER_APP"
             rjs2iam="18"
             rjs2iamKind="back_action"
@@ -230,144 +199,159 @@ interface LigneDraft {
             {{ 'libelle.forge.btn.enregistrer' | texte }}
           </button>
         }
-      </div>
 
-      @if (store.dernierDryRun(); as dry) {
-        <div
-          class="forge-2iam-status"
-          attribut="ZONE_RESULTAT_SIMUL"
-          rjs2iam="22"
-          [class.forge-2iam-status--ok]="dry.ok && dry.avertissements.length === 0"
-          [class.forge-2iam-status--warn]="dry.ok && dry.avertissements.length > 0"
-          [class.forge-2iam-status--err]="!dry.ok"
-          rjs2iamStatusFor="16"
-          [rjs2iamResult]="dry._2iamResult ?? null"
-        >
-          <strong>{{ 'libelle.forge.form.resultat-titre' | texte }}</strong>
-          @for (e of dry.erreurs; track e) {
-            <div>✖ {{ e }}</div>
-          }
-          @for (a of dry.avertissements; track a) {
-            <div>⚠ {{ a }}</div>
-          }
-          @for (f of dry.fichiersPrevus; track f.cheminRelatif) {
-            <div class="forge-mono">[{{ f.action }}] {{ f.cheminRelatif }} ({{ f.nature }})</div>
-          }
-        </div>
-      }
-    </section>
+        @if (store.dernierDryRun(); as essai) {
+          <rjs-suite-panel
+            attribut="ZONE_RESULTAT_SIMUL"
+            rjs2iam="22"
+            rjs2iamStatusFor="16"
+            [rjs2iamResult]="essai._2iamResult ?? null"
+            [title]="'libelle.forge.form.resultat-titre' | texte"
+          >
+            @if (!essai.ok) {
+              <div class="suite-alert suite-alert-error">{{ 'libelle.forge.form.resultat-erreurs' | texte }}</div>
+              <ul class="suite-issues">
+                @for (erreur of essai.erreurs; track erreur) {
+                  <li>{{ erreur }}</li>
+                }
+              </ul>
+            } @else if (essai.avertissements.length > 0) {
+              <div class="suite-alert suite-alert-warn">{{ 'libelle.forge.form.resultat-avertissements' | texte }}</div>
+            } @else {
+              <div class="suite-alert suite-alert-ok">{{ 'libelle.forge.form.resultat-ok' | texte }}</div>
+            }
+            @for (avertissement of essai.avertissements; track avertissement) {
+              <p class="suite-muted">{{ avertissement }}</p>
+            }
+            @if (essai.fichiersPrevus.length > 0) {
+              <div class="suite-table-wrap">
+                <table class="suite-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'libelle.forge.form.col.geste' | texte }}</th>
+                      <th>{{ 'libelle.forge.form.col.contenu' | texte }}</th>
+                      <th>{{ 'libelle.forge.form.col.fichier' | texte }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (fichier of essai.fichiersPrevus; track fichier.cheminRelatif) {
+                      <tr>
+                        <td><rjs-suite-state [of]="etats.gesteFichier" [value]="fichier.action" /></td>
+                        <td>{{ fichier.nature | suiteState: etats.natureFichier }}</td>
+                        <td><code class="suite-code">{{ fichier.cheminRelatif }}</code></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
+    </div>
   `,
+  styles: [`
+    .transverses {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+      gap: var(--ecart-10);
+    }
+    .transverse-choisi {
+      border-color: var(--astra-iris);
+      background: var(--astra-wash);
+    }
+  `],
 })
 export class ForgeFormulairePage {
   protected readonly store = inject(ForgeStore);
-  private readonly route = inject(ActivatedRoute);
+  protected readonly etats = FORGE_ETATS;
+  protected readonly jambes = suiteStateOptions(FORGE_ETATS.jambe);
 
-  protected readonly codeParam = signal<string | null>(null);
-  protected readonly mode = computed<'creer' | 'modifier'>(() => (this.codeParam() ? 'modifier' : 'creer'));
+  /** Le code de l'application à modifier, lu dans l'adresse ; sans lui, la page en crée une. */
+  private readonly aModifier = inject(ActivatedRoute).snapshot.paramMap.get('code');
+  protected readonly mode = computed<'creer' | 'modifier'>(() => (this.aModifier ? 'modifier' : 'creer'));
 
   protected readonly code = signal('');
   protected readonly nom = signal('');
   protected readonly description = signal('');
-  protected readonly jambe = signal<'jambe2' | 'jambe1'>('jambe2');
+  protected readonly jambe = signal<ForgeApplicationItem['jambe']>('jambe2');
   protected readonly genererCode = signal(false);
-  protected readonly lignes = signal<LigneDraft[]>([
-    { code: 'principal', nom: 'Service principal', description: '', moduleN2: '', transverses: ['ops-2iam'] },
+  protected readonly lignes = signal<readonly LigneDraft[]>([
+    { ...LIGNE_VIDE, code: 'principal', nom: 'Service principal', transverses: ['ops-2iam'] },
   ]);
 
-  protected readonly val = inputValue;
-
   constructor() {
-    const param = this.route.snapshot.paramMap.get('code');
-    this.codeParam.set(param);
-    if (!param) return;
+    // Le résultat d'une simulation ne vaut que pour la saisie qui l'a demandée.
+    this.store.dernierDryRun.set(null);
+    if (!this.aModifier) return;
     // Ouverte par son adresse, la page attend la liste des applications ; elle remplit le formulaire une seule fois.
     const remplissage = effect(() => {
       this.store.applications();
-      const app = untracked(() => this.store.trouverApplication(param));
+      const app = untracked(() => this.store.trouverApplication(this.aModifier));
       if (!app) return;
       remplissage.destroy();
-      untracked(() => {
-        this.code.set(app.code);
-        this.nom.set(app.nom);
-        this.description.set(app.description);
-        this.jambe.set(app.jambe);
-        if (app.lignesService.length > 0) {
-          this.lignes.set(app.lignesService.map((l) => ({
-            code: l.code,
-            nom: l.nom,
-            description: l.description,
-            moduleN2: l.moduleN2,
-            transverses: [...l.transverses],
-          })));
-        }
-      });
+      untracked(() => this.remplir(app));
     });
   }
 
-  ajouterLigne(): void {
-    this.lignes.update((arr) => [
-      ...arr,
-      { code: '', nom: '', description: '', moduleN2: '', transverses: [] },
-    ]);
+  private remplir(app: ForgeApplicationItem): void {
+    this.code.set(app.code);
+    this.nom.set(app.nom);
+    this.description.set(app.description);
+    this.jambe.set(app.jambe);
+    if (app.lignesService.length === 0) return;
+    this.lignes.set(app.lignesService.map(({ code, nom, description, moduleN2, transverses }) => ({ code, nom, description, moduleN2, transverses })));
   }
 
-  retirerLigne(idx: number): void {
-    this.lignes.update((arr) => arr.filter((_, i) => i !== idx));
+  protected ajouterLigne(): void {
+    this.lignes.update((lignes) => [...lignes, LIGNE_VIDE]);
   }
 
-  majLigne(idx: number, champ: 'code' | 'nom' | 'description' | 'moduleN2', valeur: string): void {
-    this.lignes.update((arr) => arr.map((l, i) => {
-      if (i !== idx) return l;
-      const next = { ...l, [champ]: valeur };
-      if (champ === 'code' && !l.moduleN2 && this.code()) {
-        next.moduleN2 = `${this.code()}-${valeur}`;
-      }
-      return next;
-    }));
+  protected retirerLigne(rang: number): void {
+    this.lignes.update((lignes) => lignes.filter((_, i) => i !== rang));
   }
 
-  basculerTransverse(idx: number, transverseId: string): void {
-    this.lignes.update((arr) => arr.map((l, i) => {
-      if (i !== idx) return l;
-      const existe = l.transverses.includes(transverseId);
-      return {
-        ...l,
-        transverses: existe ? l.transverses.filter((t) => t !== transverseId) : [...l.transverses, transverseId],
-      };
-    }));
+  protected majLigne(rang: number, saisie: Partial<LigneDraft>): void {
+    this.lignes.update((lignes) => lignes.map((ligne, i) => (i === rang ? { ...ligne, ...saisie } : ligne)));
+  }
+
+  /** Le code d'une ligne propose le nom de son module, tant que personne n'en a écrit un autre. */
+  protected nommerLigne(rang: number, code: string): void {
+    const { moduleN2, code: avant } = this.lignes()[rang];
+    const suit = this.code() !== '' && (moduleN2 === '' || moduleN2 === `${this.code()}-${avant}`);
+    this.majLigne(rang, suit ? { code, moduleN2: `${this.code()}-${code}` } : { code });
+  }
+
+  protected basculerTransverse(rang: number, id: string): void {
+    const choisis = this.lignes()[rang].transverses;
+    this.majLigne(rang, { transverses: choisis.includes(id) ? choisis.filter((choisi) => choisi !== id) : [...choisis, id] });
   }
 
   private construirePayload(): ForgeSpecPayload {
-    const appCode = this.code().trim().toLowerCase();
+    const code = this.code().trim().toLowerCase();
     return {
-      code: appCode,
+      code,
       nom: this.nom().trim(),
       description: this.description().trim(),
       jambe: this.jambe(),
       genererCode: this.genererCode(),
       mode: this.mode(),
-      lignesService: this.lignes().map((l) => ({
-        code: l.code.trim().toLowerCase(),
-        nom: l.nom.trim(),
-        description: l.description.trim(),
-        moduleN2: (l.moduleN2.trim() || `${appCode}-${l.code.trim()}`).toLowerCase(),
-        transverses: [...l.transverses],
+      lignesService: this.lignes().map((ligne) => ({
+        code: ligne.code.trim().toLowerCase(),
+        nom: ligne.nom.trim(),
+        description: ligne.description.trim(),
+        moduleN2: (ligne.moduleN2.trim() || `${code}-${ligne.code.trim()}`).toLowerCase(),
+        transverses: [...ligne.transverses],
       })),
     };
   }
 
-  async simuler(): Promise<void> {
+  protected async simuler(): Promise<void> {
     await this.store.simulerApplication(this.construirePayload());
   }
 
-  async enregistrer(): Promise<void> {
-    const ok = await this.store.sauvegarderApplication(this.mode(), this.construirePayload());
-    if (ok) {
-      this.store.naviguer2iam(
-        this.mode() === 'creer' ? '17' : '18',
-        '1',
-        '/forge',
-      );
-    }
+  protected async enregistrer(): Promise<void> {
+    if (!(await this.store.sauvegarderApplication(this.mode(), this.construirePayload()))) return;
+    this.store.naviguer2iam(this.mode() === 'creer' ? '17' : '18', '1', 'forge-catalogue');
   }
 }

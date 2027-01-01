@@ -25,9 +25,17 @@ Le numéro 1 était celui de BPM-Astra, retirée de la plateforme le 25 décembr
 - **Un composant affiche.** Il reçoit des valeurs déjà calculées et déjà formées, prend ses libellés dans le catalogue de textes et ne connaît pas le réseau.
 - **Son relais parle à CHUB.** Les fichiers `*.relais.ts` et les dossiers `tampon/` appellent `ChubClient`, posent la clé qui évite les doublons, se remettent à jour quand un changement est annoncé et traduisent les erreurs.
 
-## Un cadre commun aux outils
+## Des interfaces d'exploitation en poupées russes
 
-Programme, Exploitation et Forge partagent le même cadre (`web/src/app/suite-cadre/`), dessiné sur celui de Mon projet de vie : mêmes onglets, même colonne d'outils à droite, mêmes thèmes. Une amélioration du cadre profite aux trois.
+Programme, Exploitation et la Forge sont construites de la même façon : six poupées, et chacune ne connaît que celle qui la contient.
+
+{{figure: poupees-russes | Les six poupées des interfaces d'exploitation. :: Une application, ses familles et ses outils s'écrivent une seule fois, dans une fiche.}}
+
+- **La suite** (`web/src/app/suite-cadre/`) est le cadre commun, dessiné sur celui de Mon projet de vie : bandeau, onglets, colonne de droite, recherche et signalement. Une amélioration profite aux trois applications.
+- **La fiche** (`<app>.application.ts`) nomme les familles et les outils d'une application. Le menu, les adresses, les titres, les onglets et la recherche en sont tirés.
+- **Un outil ne connaît pas l'adresse d'un autre** : il le nomme. Un outil rangé dans une autre application se montre quand même dans sa famille, et s'ouvre chez lui.
+
+`npm run controle:poupees` vérifie ces règles à chaque PR. Le mode d'emploi est dans {{MD-01 § 5}}.
 
 ## Un démarrage léger
 
@@ -38,5 +46,5 @@ Ajouter une application n'alourdit pas le démarrage des autres et ne change pas
 :::
 
 :::detail
-`web/src/app/chub/forecast-host.page.ts`, `web/src/app/chub/chub-route.guard.ts`, `scripts/build-budgets.mjs`.
+`web/src/app/chub/forecast-host.page.ts`, `web/src/app/chub/chub-route.guard.ts`, `scripts/build-budgets.mjs`, `docs/socle/POUPEES-RUSSES.md`.
 :::

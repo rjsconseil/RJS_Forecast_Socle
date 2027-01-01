@@ -2,16 +2,21 @@
 titre: Pilotage Programme
 chapeau: Le poste de commande du développement et de l'exploitation : projets, livrables, décisions, tickets et savoir.
 ---
-| Écran | Contenu |
-|---|---|
-| `/programme` | La synthèse du programme |
-| `/programme/portail` | Les outils et l'état de chacun |
-| `/programme/projets` | Projets, tâches et risques |
-| `/programme/livrables` | Livrables et preuves |
-| `/programme/decisions`, `/programme/gouvernance` | Décisions, écarts, passages de contrôle |
-| `/programme/tickets` | Demandes et incidents suivis |
-| `/programme/connaissance` | Articles, avec leurs versions |
-| `/programme/exploitation` | Tâches planifiées |
+| Famille | Écran | Contenu |
+|---|---|---|
+| Pilotage | `/programme` | La synthèse du programme |
+| Pilotage | `/programme/projets` | Projets, tâches et risques ; chaque projet a sa page |
+| Pilotage | `/programme/gouvernance` | Livrables, preuves, écarts, risques et décisions |
+| Pilotage | `/programme/portail` | Les outils et l'état de chacun |
+| Opérations | `/programme/exploitation` | Tâches planifiées |
+| Opérations | `/programme/tickets` | Demandes et incidents suivis |
+| Opérations | `/programme/connaissance` | Articles, avec leurs versions |
+
+Les onglets montrent les outils de la famille ouverte ; l'autre famille s'ouvre depuis le bandeau. Les anciennes adresses `/programme/livrables` et `/programme/decisions` mènent à la gouvernance.
+
+:::note Retrouver et signaler
+⌘K cherche dans toute l'exploitation : outils, projets, tâches, livrables, risques, tickets et articles. « Signaler » ouvre un événement depuis l'outil affiché, sans changer d'écran. Les deux sont aussi dans Exploitation et la Forge.
+:::
 
 Il appelle cinq services de la jambe 2 : savoir, états des outils, gouvernance, tickets et maintien.
 
