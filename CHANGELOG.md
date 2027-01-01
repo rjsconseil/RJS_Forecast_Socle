@@ -10,6 +10,7 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **À plusieurs dès le départ** : un pilote invite ses collègues avec un code, comme dans Budget Famille. Tous travaillent sur les mêmes projets, budgets, tickets et livrables. Un pilote décide, un contributeur tient le quotidien, un observateur lit.
 - Sans équipe, rien ne change : un compte travaille seul dans son espace. La Forge et 2IAM restent personnels.
 - **Base à mettre à jour** (`npm run base:mettre-a-jour`) : 68 tables de plus dans `Program`, et le schéma `Financement_Program`. La jambe 1 ne change pas.
+- **Restaurer une sauvegarde** : dans une base vide, la restauration passe maintenant en trois étapes. En une seule, la base agrandie dépassait les limites d'un PostgreSQL réglé d'origine.
 - Les pages de Mon Projet de Vie arrivent dans Programme à la prochaine livraison.
 
 ## Socle — Forecast_Jambe_2 sur l'accueil — 1er janvier 2027

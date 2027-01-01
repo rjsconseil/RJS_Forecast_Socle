@@ -108,7 +108,7 @@ psql "$(adresse postgres)" -c "CREATE DATABASE \"${BASE}_restauree\" TEMPLATE te
 TARGET_PG_URL="$(adresse ${BASE}_restauree)" ./deploy/restore-pg.sh base-de-donnees/sauvegardes/LE_FICHIER.dump
 ```
 
-La commande contrôle l'empreinte et restaure tout ou rien. Le résultat attendu est « Restauration vérifiée ».
+La commande contrôle l'empreinte, puis restaure en trois étapes : structure, données, index et liens. Le résultat attendu est « Restauration vérifiée ». Si elle s'interrompt avant, supprime cette base et recommence : la base du site n'a pas bougé.
 
 Si elle dit que la base **ne correspond pas aux scripts d'installation**, les données sont bien là, mais la sauvegarde vient d'une autre version du site. Mets la base restaurée à niveau :
 

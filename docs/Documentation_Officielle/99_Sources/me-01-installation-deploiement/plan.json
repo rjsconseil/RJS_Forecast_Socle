@@ -7,7 +7,7 @@
  "version": "3.0",
  "date": "31 décembre 2026",
  "fichier": "5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf",
- "pages": 20,
+ "pages": 21,
  "chapitres": [
   {
    "n": null,
@@ -171,7 +171,7 @@
     {
      "num": "8.3",
      "titre": "Ce que l'outil fait seul",
-     "page": 16
+     "page": 17
     }
    ]
   },
@@ -179,12 +179,12 @@
    "n": 9,
    "partie": "II",
    "titre": "Automatiser une installation",
-   "page": 17,
+   "page": 18,
    "sections": [
     {
      "num": "9.1",
      "titre": "Installer un moteur seul",
-     "page": 17
+     "page": 18
     }
    ]
   },
@@ -192,14 +192,14 @@
    "n": "A",
    "partie": null,
    "titre": "Les variables d'environnement",
-   "page": 19,
+   "page": 20,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Table des figures",
-   "page": 20,
+   "page": 21,
    "sections": []
   }
  ],

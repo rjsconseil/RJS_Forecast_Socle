@@ -49,7 +49,7 @@ test('Pivot N2 360° `ops-etats-outils` : contrat 5 familles, simulation, bascul
     const uRes = await client.demande('CHUB.PROFILS.CREER', {
       entree: { label: 'Pilote Pivot 360', userType: 'individuel', openingStock: 0, anchorDay: 1, requestKey: rk('usr') },
     });
-    assert.equal(uRes.status, 201);
+    assert.equal(uRes.status, 201, JSON.stringify(uRes.body));
     const userId = uRes.body.user?.id ?? uRes.body.userId ?? uRes.body.id;
     const call = (demande, entree = {}) => client.demande(demande, { entree, userId });
 
