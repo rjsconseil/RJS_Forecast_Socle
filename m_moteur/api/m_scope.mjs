@@ -105,7 +105,11 @@ function moduleScope(socle, mod) {
     inspector: socle.inspector, principles: socle.principles, stateOf: socle.stateOf,
     get state() { return socle.state; },
     get config() { return socle.config; },
-    ...(mod.canResetData && { resetData: socle.resetData }),
+    ...(mod.canResetData && {
+      resetData: socle.resetData,
+      /** La vue du contexte avec les collections lues à la demande : inspection et exports, jamais un écran courant. */
+      completeView: (ctx) => socle.store.completeView(socle.stateOf(ctx), ctx?.userId ?? null),
+    }),
     ...(mod.observabiliteSql && {
       observabilite: Object.freeze({
         appelerFonctionSql: (fnName, params = []) => socle.store.callReadOnlyFunction(fnName, params),

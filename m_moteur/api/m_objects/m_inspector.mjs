@@ -7,6 +7,7 @@ import { runWithModuleScope } from '../m_context.mjs';
 import { fail } from '../m_errors.mjs';
 import { today } from '../m_clock.mjs';
 import { date } from '../m_validation.mjs';
+import { onDemandContent } from '../m_storage/m_on_demand.mjs';
 
 export const DEBUG_SCHEMA = 'socle-debug/0.3';
 /** Nombre d'écritures du journal montrées sans autre précision : page Administration et export de diagnostic. */
@@ -31,6 +32,15 @@ export class Inspector {
     return this.registry.collections().flatMap((c) => Object.values(state[c] ?? {}));
   }
 
+  /**
+   * La nature d'un objet lu à la demande que cette vue ne porte pas (sinon `null`) : son absence n'est pas une anomalie,
+   * et la clé étrangère de la base garantit déjà qu'il existe.
+   */
+  #notLoaded(state, id) {
+    const kind = this.registry.kindOfId(id);
+    return kind && this.registry.kind(kind).onDemand && onDemandContent(state) !== 'complete' ? kind : null;
+  }
+
   /** Relations réellement enregistrées (références déclarées) et relations dérivées par les modules. */
   relations(state) {
     const byId = new Map(this.allObjects(state).map((o) => [o.id, o]));
@@ -40,7 +50,7 @@ export class Inspector {
       for (const field of Object.keys(def.references ?? {})) {
         const targetId = o[field];
         if (!targetId) continue;
-        rels.push({ sourceId: o.id, sourceKind: o.kind, relation: field, targetId, targetKind: byId.get(targetId)?.kind ?? 'absent', userId: o.userId, derived: false });
+        rels.push({ sourceId: o.id, sourceKind: o.kind, relation: field, targetId, targetKind: byId.get(targetId)?.kind ?? this.#notLoaded(state, targetId) ?? 'absent', userId: o.userId, derived: false });
       }
     }
     for (const m of this.registry.modules.values()) {
@@ -78,6 +88,7 @@ export class Inspector {
           continue;
         }
         const t = byId.get(targetId);
+        if (!t && this.#notLoaded(state, targetId)) continue;
         if (!t) add('target-absent', `${field} désigne ${targetId}, introuvable.`);
         else if (!kinds.includes(t.kind)) add('incompatible-kind', `${field} désigne un objet de nature ${t.kind} ; attendu : ${kinds.join(' ou ')}.`);
         else if (!ref.crossUser && t.userId !== o.userId) add('other-user', `${field} désigne un objet d'un autre user (${t.userId}).`);
@@ -91,7 +102,7 @@ export class Inspector {
     const reqAnomalies = [];
     for (const r of Object.values(state.creationRequests)) {
       for (const c of r.createdObjects) {
-        if (!byId.has(c.id)) reqAnomalies.push({ id: c.id, kind: c.kind, requestKey: r.requestKey, problem: 'created-object-missing', message: `La demande ${r.requestKey} (${r.command}) a créé ${c.id}, introuvable.` });
+        if (!byId.has(c.id) && !this.#notLoaded(state, c.id)) reqAnomalies.push({ id: c.id, kind: c.kind, requestKey: r.requestKey, problem: 'created-object-missing', message: `La demande ${r.requestKey} (${r.command}) a créé ${c.id}, introuvable.` });
       }
     }
     const reqIds = [...new Set(reqAnomalies.flatMap((a) => Object.values(state.creationRequests[a.requestKey].createdObjects).map((c) => c.id).filter((id) => byId.has(id))))];
@@ -359,20 +370,22 @@ export const m_objectManagementModule = {
   routes(socle) {
     const { inspector } = socle;
     const scopeOf = (query) => query.get('scope') || 'all';
+    // Inspection et exports montrent tout : ils demandent aussi à la base les collections lues à la demande.
+    const complete = (ctx) => socle.completeView(ctx);
     return [
-      ['GET', '/api/om/objects', ({ ctx, query }) => inspector.inventory(socle.stateOf(ctx), { q: query.get('q') || undefined, kind: query.get('kind') || undefined, scope: scopeOf(query) })],
-      ['GET', '/api/om/objects/:id', ({ ctx, params }) => inspector.inspectObject(socle.stateOf(ctx), params.id) ?? fail('NOT_FOUND', 'Objet introuvable.', { id: params.id })],
+      ['GET', '/api/om/objects', async ({ ctx, query }) => inspector.inventory(await complete(ctx), { q: query.get('q') || undefined, kind: query.get('kind') || undefined, scope: scopeOf(query) })],
+      ['GET', '/api/om/objects/:id', async ({ ctx, params }) => inspector.inspectObject(await complete(ctx), params.id) ?? fail('NOT_FOUND', 'Objet introuvable.', { id: params.id })],
       ['GET', '/api/om/kinds', () => [...socle.registry.kinds.values()].map(({ kind, label, prefix, module, level, domain, references }) => ({ kind, label, prefix, module, level, domain, references }))],
-      ['GET', '/api/om/checks', ({ ctx }) => inspector.checks(socle.stateOf(ctx))],
-      ['GET', '/api/om/debug', ({ ctx, query }) => inspector.exportDebug(socle.stateOf(ctx), scopeOf(query))],
+      ['GET', '/api/om/checks', async ({ ctx }) => inspector.checks(await complete(ctx))],
+      ['GET', '/api/om/debug', async ({ ctx, query }) => inspector.exportDebug(await complete(ctx), scopeOf(query))],
       ['GET', '/api/om/csv', () => inspector.csvFiles()],
-      ['GET', '/api/om/csv/:file', ({ ctx, params, query }) => {
-        const body = inspector.exportCsv(socle.stateOf(ctx), params.file, scopeOf(query));
+      ['GET', '/api/om/csv/:file', async ({ ctx, params, query }) => {
+        const body = inspector.exportCsv(await complete(ctx), params.file, scopeOf(query));
         if (body === null) fail('NOT_FOUND', 'Fichier CSV inconnu.', { file: params.file, files: inspector.csvFiles() });
         return { __download: params.file, __type: 'text/csv; charset=utf-8', __body: body };
       }],
-      ['GET', '/api/om/export.zip', ({ ctx, query }) => {
-        const { manifest, zip } = inspector.exportArchive(socle.stateOf(ctx), scopeOf(query));
+      ['GET', '/api/om/export.zip', async ({ ctx, query }) => {
+        const { manifest, zip } = inspector.exportArchive(await complete(ctx), scopeOf(query));
         return { __download: `preuve-om-${manifest.snapshotId}.zip`, __type: 'application/zip', __body: zip };
       }],
       ['GET', '/api/om/architecture', async () => ({ principles: socle.principles, modules: socle.registry.describe(), data: await socle.store.describe() })],

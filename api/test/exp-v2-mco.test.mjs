@@ -366,8 +366,9 @@ test('ep_mco_creerServiceMcoV2 sur PostgreSQL 17 Moteur #2 (bout-en-bout réel)'
       expSocle.modules.programme.initialiserExploitation(ctx, { requestKey: rk() }),
     );
 
+    // Le chemin du site : l'article est écrit par son propriétaire, `ops-savoir`.
     const kb1 = await expSocle.store.within(userId, () =>
-      svcDirect.capitaliserIncidentEnKb(ctx, incResolu.incident.id, { requestKey: rk() }),
+      svcDelegue.capitaliserIncidentEnKb(ctx, incResolu.incident.id, { requestKey: rk() }),
     );
     assert.ok(kb1.kbArticleId.startsWith('kba_'));
 

@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { DomainError, fail } from '../m_errors.mjs';
 import { expectedRevisionOf } from '../m_validation.mjs';
 import { baseOf, deepFreeze, filterCollection } from '../m_storage/m_manager.mjs';
+import { onDemandContent } from '../m_storage/m_on_demand.mjs';
 import { identifiant } from '../m_storage/m_manager.mjs';
 import { MANAGED_FIELDS } from '../m_storage/m_schemas.mjs';
 import { tableOf } from '../m_storage/m_table_names.mjs';
@@ -34,7 +35,7 @@ function checkFields(tx, collection, id, fields) {
  * @param {Input} input
  * @returns {{draft: Draft, before: ReturnType<typeof baseOf>, command: string, now: string,
  *   created: TraceObjet[], updated: TraceObjet[], effects: any[], unchanged: boolean, input: Input,
- *   userId?: string | null, requestKey?: string}}
+ *   userId?: string | null, requestKey?: string, loaded?: Record<string, any>}}
  */
 function transaction(draft, action, input) {
   return { draft, before: baseOf(draft), command: action, now: new Date().toISOString(), created: [], updated: [], effects: [], unchanged: false, input };
@@ -126,6 +127,18 @@ export class ObjectManager {
         checkRead(kind);
         return this.by(state, kind, field, value);
       },
+      fetch: async (ctx, kind, id) => {
+        checkRead(kind);
+        return this.fetch(ctx, kind, id);
+      },
+      fetchOwned: async (ctx, kind, id) => {
+        checkRead(kind);
+        return this.fetchOwned(ctx, kind, id);
+      },
+      fetchList: async (ctx, kind, options) => {
+        checkRead(kind);
+        return this.fetchList(ctx, kind, options);
+      },
       requireUser: this.requireUser.bind(this),
       reference: this.reference.bind(this),
       checkRevision: this.checkRevision.bind(this),
@@ -210,8 +223,20 @@ export class ObjectManager {
 
   // ---------- lecture ----------
 
+  /**
+   * Une nature lue à la demande n'est pas dans les vues : la chercher là rendrait une absence trompeuse. Une commande
+   * retrouve par son identifiant un objet qu'elle a chargé (`load`) ; une liste ne se lit que sur une vue complète.
+   */
+  #checkLoaded(state, kind, needed) {
+    if (!this.registry.kind(kind).onDemand) return;
+    const content = onDemandContent(state);
+    if (content === 'complete' || content === needed) return;
+    fail('PARTITION_NOT_LOADED', `La nature « ${kind} » se lit à la demande : om.fetch ou om.fetchList pour une lecture, l’option « load » pour une commande.`, { kind });
+  }
+
   get(state, kind, id) {
     if (typeof id !== 'string') return null;
+    this.#checkLoaded(state, kind, 'loaded');
     return objectById(state[this.registry.kind(kind).collection], id);
   }
 
@@ -235,6 +260,7 @@ export class ObjectManager {
 
   /** Sur un brouillon, le filtre lit les originaux gelés : seuls les objets retenus sont copiés (lecture sans copie). */
   list(state, kind, predicate = () => true) {
+    this.#checkLoaded(state, kind, 'complete');
     return filterCollection(state[this.registry.kind(kind).collection], predicate);
   }
 
@@ -244,9 +270,35 @@ export class ObjectManager {
    * que les objets retenus.
    */
   by(state, kind, field, value) {
+    this.#checkLoaded(state, kind, 'complete');
     const collection = state[this.registry.kind(kind).collection] ?? {};
     if (Object.isFrozen(collection)) return objectsWith(collection, field, value);
     return filterCollection(collection, (o) => o?.[field] === value);
+  }
+
+  // ---------- lecture à la demande (natures `onDemand`) ----------
+
+  /**
+   * Objets d'une nature lue à la demande, pour le user du contexte, dans l'ordre de leur création.
+   * @param {{userId?: string | null}} ctx
+   * @param {string} kind
+   * @param {{ where?: Record<string, string>, fields?: string[] | null, limit?: number | null }} [options]
+   *   `where` : valeurs imposées ; `fields` : seuls champs rendus, en plus de l'identité ; `limit` : lignes au plus.
+   */
+  async fetchList(ctx, kind, { where = {}, fields = null, limit = null } = {}) {
+    if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Contexte absent : choisir un user.');
+    return this.store.fetchOnDemand(this.registry.kind(kind).collection, { userId: ctx.userId, where, fields, limit });
+  }
+
+  /** L'objet de ce user, ou `null`. */
+  async fetch(ctx, kind, id) {
+    if (typeof id !== 'string') return null;
+    return (await this.fetchList(ctx, kind, { where: { id }, limit: 1 }))[0] ?? null;
+  }
+
+  /** L'objet de ce user, ou un refus : absent et appartenant à un autre user donnent la même réponse. */
+  async fetchOwned(ctx, kind, id) {
+    return (await this.fetch(ctx, kind, id)) ?? fail('NOT_FOUND', 'Objet introuvable dans ce périmètre.', { id, kind });
   }
 
   requireUser(state, ctx) {
@@ -383,6 +435,12 @@ export class ObjectManager {
     }
   }
 
+  #unchangedOnDemand(state, def, obj, field) {
+    const target = this.registry.kindOfId(obj[field]);
+    return Boolean(target && this.registry.kind(target).onDemand)
+      && objectById(baseOf(state)?.[def.collection], obj.id)?.[field] === obj[field];
+  }
+
   #checkDeclaredReferences(state, def, obj) {
     for (const [field, ref] of Object.entries(def.references ?? {})) {
       const value = obj[field];
@@ -390,6 +448,8 @@ export class ObjectManager {
         if (ref.required) fail('VALIDATION', `La référence ${field} est obligatoire pour ${def.label}.`, { field });
         continue;
       }
+      // Un lien inchangé vers un objet lu à la demande a été contrôlé à sa pose, et la base le garantit : pas de relecture.
+      if (this.#unchangedOnDemand(state, def, obj, field)) continue;
       this.reference(state, { field, id: value, kinds: ref.kind, userId: ref.crossUser ? undefined : obj.userId, nullable: false });
     }
   }
@@ -416,9 +476,11 @@ export class ObjectManager {
    * Exécute une commande en une seule écriture atomique.
    * - `creation: true` : clé de demande requise ; même clé + mêmes entrées = même résultat (J1-OM-03).
    * - `anonymous: true` : pas de user de contexte (création d'un user).
+   * - `load` : lit les objets à la demande que la commande modifie ou relie, et rend `{ objects, … }` ; la commande les
+   *   trouve dans `tx.draft` et lit le reste du rendu dans `tx.loaded`. Relu à chaque nouvelle tentative.
    * `fn(tx)` renvoie le résultat ; `tx.unchanged = true` évite une écriture inutile.
    */
-  async command(action, ctx, input, fn, { creation = false, anonymous = false, partition = undefined } = {}) {
+  async command(action, ctx, input, fn, { creation = false, anonymous = false, partition = undefined, load = null } = {}) {
     const key = creation ? input?.requestKey : undefined;
     const validKey = typeof key === 'string' && key.length >= 8 && key.length <= 200;
     const { requestKey: _rk, _fault: _f, ...payloadForFp } = input ?? {};
@@ -427,8 +489,9 @@ export class ObjectManager {
       // Une clé de demande est unique pour tout le site : son reçu se cherche dans la base, quelle que soit la partition.
       const stored = validKey ? await this.store.receipt(key) : null;
       return await this.store.mutate(
-        (draft) => {
+        (draft, loaded) => {
           const tx = transaction(draft, action, input);
+          tx.loaded = loaded ?? {};
           tx.userId = anonymous ? null : this.requireUser(draft, ctx);
           let fingerprint;
           if (creation) {
@@ -480,7 +543,7 @@ export class ObjectManager {
             audit: (objects) => this.#audit(tx, objects),
           };
         },
-        { partition: partition !== undefined ? partition : (anonymous ? null : ctx?.userId ?? null), beforeCommit: this.#faultHook(input) },
+        { partition: partition !== undefined ? partition : (anonymous ? null : ctx?.userId ?? null), beforeCommit: this.#faultHook(input), load },
       );
     } catch (err) {
       // Concurrence sur une même clé d'idempotence (ex. double inscription simultanée) : si l'autre écrivain
