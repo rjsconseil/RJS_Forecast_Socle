@@ -98,7 +98,7 @@ export async function createSocle({ pgUrl, schema = null, modules, faultInjectio
     return socle.store.close();
   };
   /** Remise à zéro de recette : primitive d'administration du socle, hors des commandes métier. */
-  socle.resetData = () => socle.store.mutate((draft) => {
+  socle.resetData = () => socle.store.resetAll((draft) => {
     for (const k of Object.keys(draft)) delete draft[k];
     Object.assign(draft, emptyState(registry.collections()));
     return { value: { reset: true } };

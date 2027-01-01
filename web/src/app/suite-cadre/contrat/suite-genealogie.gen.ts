@@ -71,7 +71,7 @@ export interface SuiteLivraisonGenealogie {
 
 /** Livraison à l'origine de la compilation généalogique (issue de la note de livraison). */
 export const SUITE_LIVRAISON_GENEALOGIE: SuiteLivraisonGenealogie = {
-  "note": "Socle — Mon Projet de Vie dans Programme — 1er janvier 2027",
+  "note": "Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027",
   "applicationsSuite": [
     "exp",
     "forge",
