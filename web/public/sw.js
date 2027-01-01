@@ -1,11 +1,18 @@
 // Service Worker léger de RJS Forecast (Lot 3B) :
 //   - Cache-first strictement réservé aux actifs statiques immuables (chunks hashés, icônes, polices, manifeste).
+//     Un fichier hashé n'est gardé que si le serveur le dit `immutable` (site de production). Le serveur de développement
+//     Angular répond `no-cache` : ses chunks citent une version des bibliothèques (`?v=…`) qui change d'un lancement à
+//     l'autre, et les garder donnait une page blanche.
 //   - Jamais de mise en cache sur `/api/*` (données multi-utilisateurs privées, CHUB, SSE) ni sur les documents HTML
 //     (qui portent un nonce CSP neuf à chaque requête).
 //   - En cas de coupure réseau totale lors d'une navigation, renvoie une page hors-ligne autonome sans dépendance externe.
-const CACHE_NAME = 'rjs-forecast-static-v1';
+// v2 : l'activation supprime le cache v1, qui pouvait contenir des chunks de développement périmés.
+const CACHE_NAME = 'rjs-forecast-static-v2';
 const HASHED_ASSET = /\/(?:main|chunk|styles)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const STATIC_ASSET = /\/(?:icons\/[^/]+\.svg|favicon\.ico|manifest\.webmanifest)$|\.(?:woff2?|svg)$/;
+
+const gardable = (url, response) => response.ok && response.type === 'basic'
+  && (!HASHED_ASSET.test(url.pathname) || /\bimmutable\b/.test(response.headers.get('cache-control') ?? ''));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,7 +44,7 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response.ok && response.type === 'basic') {
+          if (gardable(url, response)) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }
