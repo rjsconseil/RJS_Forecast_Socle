@@ -50,12 +50,12 @@ import type { TicketingUnifiedRow } from '../tampon/ticketing.types';
               <thead>
                 <tr>
                   <th>{{ 'libelle.ticketing.col.severite' | texte }}</th>
-                  <th>{{ 'libelle.ticketing.sla.col.cible' | texte }}</th>
-                  <th>{{ 'libelle.ticketing.sla.col.total' | texte }}</th>
+                  <th>{{ 'libelle.object-management.object-management.cible' | texte }}</th>
+                  <th>{{ 'libelle.projets.reglements.total' | texte }}</th>
                   <th>{{ 'libelle.ticketing.sla.col.ouverts' | texte }}</th>
                   <th>{{ 'libelle.ticketing.sla.col.resolus' | texte }}</th>
                   <th>{{ 'libelle.ticketing.sla.col.hors-sla' | texte }}</th>
-                  <th>{{ 'libelle.ticketing.sla.col.conformite' | texte }}</th>
+                  <th>{{ 'libelle.astra.controle-ecrans.conformite' | texte }}</th>
                   <th>{{ 'libelle.ticketing.kpi.mtta' | texte }}</th>
                   <th>{{ 'libelle.ticketing.kpi.mttr' | texte }}</th>
                 </tr>
@@ -86,7 +86,7 @@ import type { TicketingUnifiedRow } from '../tampon/ticketing.types';
         </rjs-suite-panel>
 
         <rjs-suite-toolbar [searchPlaceholder]="'libelle.ticketing.file.filtrer' | texte" [(search)]="recherche">
-          <rjs-suite-filter toolbarFilters [label]="'libelle.ticketing.sla.col.source' | texte" [options]="sources" [(value)]="filtreSource" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.astra.controle-ecrans.source' | texte" [options]="sources" [(value)]="filtreSource" />
         </rjs-suite-toolbar>
 
         <rjs-suite-panel [title]="'libelle.ticketing.sla.titre-unifies' | texte">
@@ -94,8 +94,8 @@ import type { TicketingUnifiedRow } from '../tampon/ticketing.types';
             <table class="suite-table">
               <thead>
                 <tr>
-                  <th>{{ 'libelle.ticketing.sla.col.source' | texte }}</th>
-                  <th>{{ 'libelle.ticketing.col.code' | texte }}</th>
+                  <th>{{ 'libelle.astra.controle-ecrans.source' | texte }}</th>
+                  <th>{{ 'libelle.admin.admin.code' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.titre' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.composant' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.severite' | texte }}</th>
