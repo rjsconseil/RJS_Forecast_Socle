@@ -121,11 +121,6 @@
       "texte": "Synchroniser incidents"
     },
     {
-      "cle": "libelle.ticketing.alerte.ouvrir",
-      "famille": "actions",
-      "texte": "Ouvrir"
-    },
-    {
       "cle": "libelle.ticketing.alerte.p1-titre",
       "famille": "navigation",
       "texte": "Ticket critique P1 ouvert"
@@ -226,19 +221,9 @@
       "texte": "Aucun ticket ne correspond à ces critères."
     },
     {
-      "cle": "libelle.ticketing.col.code",
-      "famille": "file",
-      "texte": "Code"
-    },
-    {
       "cle": "libelle.ticketing.col.titre",
       "famille": "file",
       "texte": "Titre"
-    },
-    {
-      "cle": "libelle.ticketing.col.type",
-      "famille": "file",
-      "texte": "Type"
     },
     {
       "cle": "libelle.ticketing.col.composant",
@@ -254,11 +239,6 @@
       "cle": "libelle.ticketing.col.severite",
       "famille": "file",
       "texte": "Gravité"
-    },
-    {
-      "cle": "libelle.ticketing.col.statut",
-      "famille": "file",
-      "texte": "Statut"
     },
     {
       "cle": "libelle.ticketing.col.tache",
@@ -289,11 +269,6 @@
       "cle": "libelle.ticketing.detail.ouvrir-taches",
       "famille": "actions",
       "texte": "Voir dans les tâches"
-    },
-    {
-      "cle": "libelle.ticketing.detail.tache-debut",
-      "famille": "file",
-      "texte": "Début prévu"
     },
     {
       "cle": "libelle.ticketing.detail.tache-echeance",
@@ -491,11 +466,6 @@
       "texte": "Titre"
     },
     {
-      "cle": "libelle.ticketing.champ.description",
-      "famille": "file",
-      "texte": "Description"
-    },
-    {
       "cle": "libelle.ticketing.champ.suggestions-kb",
       "famille": "file",
       "texte": "Articles existants dans la Connaissance"
@@ -504,16 +474,6 @@
       "cle": "libelle.ticketing.sla.titre-ventilation",
       "famille": "sla",
       "texte": "Objectifs SLA par gravité"
-    },
-    {
-      "cle": "libelle.ticketing.sla.col.cible",
-      "famille": "sla",
-      "texte": "Cible"
-    },
-    {
-      "cle": "libelle.ticketing.sla.col.total",
-      "famille": "sla",
-      "texte": "Total"
     },
     {
       "cle": "libelle.ticketing.sla.col.ouverts",
@@ -531,19 +491,9 @@
       "texte": "Hors SLA"
     },
     {
-      "cle": "libelle.ticketing.sla.col.conformite",
-      "famille": "sla",
-      "texte": "Conformité"
-    },
-    {
       "cle": "libelle.ticketing.sla.titre-unifies",
       "famille": "sla",
       "texte": "Vue unifiée Tickets ↔ Incidents MCO"
-    },
-    {
-      "cle": "libelle.ticketing.sla.col.source",
-      "famille": "sla",
-      "texte": "Source"
     },
     {
       "cle": "libelle.ticketing.sla.col.synchro",
@@ -666,11 +616,6 @@
       "texte": "Exercice"
     },
     {
-      "cle": "libelle.ticketing.etat.ticket.nouveau",
-      "famille": "etats",
-      "texte": "Nouveau"
-    },
-    {
       "cle": "libelle.ticketing.etat.ticket.qualifie",
       "famille": "etats",
       "texte": "Qualifié"
@@ -699,11 +644,6 @@
       "cle": "libelle.ticketing.etat.evenement.commentaire",
       "famille": "etats",
       "texte": "Commentaire"
-    },
-    {
-      "cle": "libelle.ticketing.etat.evenement.statut",
-      "famille": "etats",
-      "texte": "Statut"
     },
     {
       "cle": "libelle.ticketing.etat.evenement.diagnostic",

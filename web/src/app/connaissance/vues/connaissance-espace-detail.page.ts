@@ -102,7 +102,7 @@ import type { KbArticleCategory, KbArticleRow, KbArticleStatus, KbSpaceDetailDat
                     <rjs-suite-markdown-view [content]="art.content" />
                     <div class="suite-actions">
                       <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirSaisie(art)">
-                        {{ 'libelle.connaissance.btn.editer-article' | texte }}
+                        {{ 'libelle.commun.modifier' | texte }}
                       </button>
                       @if (det.space.homeArticleId !== art.id) {
                         <button type="button" class="suite-btn" [disabled]="store.actionEnCours()" (click)="definirAccueil(art)">
@@ -123,14 +123,14 @@ import type { KbArticleCategory, KbArticleRow, KbArticleStatus, KbSpaceDetailDat
 
       <rjs-suite-drawer
         [open]="saisie() !== null"
-        [title]="(saisie() === 'nouveau' ? 'libelle.connaissance.btn.creer-article-espace' : 'libelle.connaissance.btn.editer-article') | texte"
+        [title]="(saisie() === 'nouveau' ? 'libelle.connaissance.btn.creer-article-espace' : 'libelle.commun.modifier') | texte"
         [error]="store.erreur()"
         (closed)="saisie.set(null)"
       >
         <div class="suite-form">
           <rjs-suite-field name="espart-title" [label]="'libelle.connaissance.champ.titre' | texte" [(value)]="formTitre" />
-          <rjs-suite-field name="espart-cat" [label]="'libelle.connaissance.champ.categorie' | texte" [options]="categories" [(value)]="formCat" />
-          <rjs-suite-field name="espart-status" [label]="'libelle.connaissance.champ.statut' | texte" [options]="statuts" [(value)]="formStatut" />
+          <rjs-suite-field name="espart-cat" [label]="'libelle.object-management.object-management.categorie' | texte" [options]="categories" [(value)]="formCat" />
+          <rjs-suite-field name="espart-status" [label]="'libelle.site.calc-trace.statut' | texte" [options]="statuts" [(value)]="formStatut" />
           <rjs-suite-field name="espart-sum" [label]="'libelle.connaissance.champ.resume' | texte" [(value)]="formResume" />
           <rjs-suite-field name="espart-body" kind="longtext" [label]="'libelle.connaissance.champ.contenu' | texte" [(value)]="formContenu" />
           <rjs-suite-field name="espart-tags" [label]="'libelle.connaissance.champ.tags' | texte" [(value)]="formTags" />

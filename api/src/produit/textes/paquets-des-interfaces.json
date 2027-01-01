@@ -288,7 +288,6 @@
     "libelle.suite.genealogie.lignee.maintenance",
     "libelle.suite.genealogie.lignee.mco",
     "libelle.suite.genealogie.lignee.supervision",
-    "libelle.suite.genealogie.membre.administration",
     "libelle.suite.genealogie.membre.alertes",
     "libelle.suite.genealogie.membre.catalogue",
     "libelle.suite.genealogie.membre.connaissance",
@@ -300,7 +299,6 @@
     "libelle.suite.genealogie.membre.ordonnanceur",
     "libelle.suite.genealogie.membre.performances",
     "libelle.suite.genealogie.membre.programme",
-    "libelle.suite.genealogie.membre.sauvegarde",
     "libelle.suite.genealogie.membre.ticketing",
     "libelle.suite.genealogie.parente.aine",
     "libelle.suite.genealogie.parente.enfant",
@@ -466,10 +464,20 @@
     "libelle.projets.reglements.etat-a-cloturer",
     "libelle.projets.reglements.etat-clos",
     "libelle.projets.reglements.etat-en-cours",
-    "libelle.projets.reglements.total",
     "libelle.projets.suivi.envoyer-la-demande",
     "libelle.projets.suivi.il-reste",
     "libelle.quotidien.apercu.en-retard"
+   ]
+  },
+  {
+   "interfaces": [
+    "famille",
+    "mon-projet-de-vie",
+    "programme",
+    "ticketing"
+   ],
+   "cles": [
+    "libelle.projets.reglements.total"
    ]
   },
   {
@@ -1850,7 +1858,6 @@
     "libelle.patrimoine.objectifs.tous-les-types",
     "libelle.patrimoine.objectifs.tous-vos-objectifs-sont-couverts-dans",
     "libelle.patrimoine.objectifs.toutes-les-situations",
-    "libelle.patrimoine.objectifs.type",
     "libelle.patrimoine.objectifs.un-montant-et-une-date-suffisent",
     "libelle.patrimoine.objectifs.un-objectif-prepare-une-intention-creez",
     "libelle.patrimoine.objectifs.verifiez-sa-date-ou-retirez-cette",
@@ -2350,6 +2357,16 @@
     "libelle.quotidien.vues.objectif-atteint",
     "libelle.quotidien.vues.ouvrir-les-projets",
     "libelle.quotidien.vues.tableau-de-bord"
+   ]
+  },
+  {
+   "interfaces": [
+    "mon-projet-de-vie",
+    "programme",
+    "ticketing"
+   ],
+   "cles": [
+    "libelle.patrimoine.objectifs.type"
    ]
   }
  ]
