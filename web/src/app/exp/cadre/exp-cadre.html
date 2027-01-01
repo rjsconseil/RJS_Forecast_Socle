@@ -1,0 +1,35 @@
+<rjs-suite-application
+  [application]="fiche"
+  [badges]="pastilles()"
+  [note]="note()"
+  [creations]="creations()"
+  [bridges]="ponts()"
+  [alert]="alerte()"
+  [focus]="priorite()"
+  [engines]="moteurs()"
+  [toast]="store.toast()"
+  [busy]="store.chargement() || store.actionEnCours()"
+  [error]="store.erreur()"
+  [emptyState]="aInitialiser()"
+  [reportContext]="contexteDuSignalement()"
+  (reload)="store.chargerTout()"
+  (initialize)="store.initialiserSuite()"
+  (create)="lancer($event)"
+  (toastDismiss)="store.effacerToast()"
+>
+  @if (store.instances().length > 0) {
+    <select
+      suiteActions
+      class="suite-input"
+      [attr.aria-label]="'libelle.exp.selecteur-instance' | texte"
+      (change)="store.selectionnerInstance(inputValue($event))"
+    >
+      @for (inst of store.instances(); track inst.id) {
+        <option [value]="inst.id" [selected]="inst.id === store.instanceId()">{{ inst.code }}</option>
+      }
+    </select>
+  }
+  @if (store.syntheseCourante(); as synthese) {
+    <rjs-suite-state suiteActions [of]="etats.sante" [value]="synthese.niveauSante" />
+  }
+</rjs-suite-application>

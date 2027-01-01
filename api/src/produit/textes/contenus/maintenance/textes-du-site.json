@@ -1,0 +1,1851 @@
+{
+  "$commentaire": "Textes de la famille Maintenance (module `exp`), de ce que les trois unions partagent et du cadre commun de la suite. Tout autre texte suit le contenu standard (contenus/standard/textes-du-site.json). Les différences se règlent ensuite dans Réglages › RJSF TM › Contenus des interfaces.",
+  "interface": "maintenance",
+  "label": "Maintenance",
+  "familles": [
+    "Textes des écrans : Maintenance",
+    "Textes communs : suite d’exploitation"
+  ],
+  "textes": [
+    {
+      "cle": "libelle.exp.moteur2-court",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Moteur Operations"
+    },
+    {
+      "cle": "libelle.exp.initialiser",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Initialiser l’exploitation"
+    },
+    {
+      "cle": "libelle.exp.initialiser-intro",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Initialisez en un clic l’instance locale Mac (M2), son manifeste forecast-instance.yaml, les 6 rituels MCO standard et les 12 fiches runbook I-01 à I-12."
+    },
+    {
+      "cle": "libelle.exp.selecteur-instance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance Forecast active"
+    },
+    {
+      "cle": "libelle.exp.aucune-instance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucune instance enregistrée pour le moment."
+    },
+    {
+      "cle": "libelle.exp.sante.en-ordre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Santé en ordre"
+    },
+    {
+      "cle": "libelle.exp.sante.attention",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Santé en vigilance"
+    },
+    {
+      "cle": "libelle.exp.sante.critique",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Santé critique"
+    },
+    {
+      "cle": "libelle.exp.nav.inventaire",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Inventaire & Santé"
+    },
+    {
+      "cle": "libelle.exp.nav.installation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installation"
+    },
+    {
+      "cle": "libelle.exp.nav.catalogue-n3",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Catalogue"
+    },
+    {
+      "cle": "libelle.exp.aide.inventaire",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Les instances installées, leur santé et ce qui demande une action."
+    },
+    {
+      "cle": "libelle.exp.aide.installation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Le fichier de configuration d’une instance, ses révisions, ses déploiements et ses contrôles."
+    },
+    {
+      "cle": "libelle.exp.aide.catalogue-n3",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Les applications du site : versions publiées, compatibilité et distribution sur chaque instance."
+    },
+    {
+      "cle": "libelle.exp.aide.admin",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Les schémas, les modules et les moteurs du site, dans la page d’administration."
+    },
+    {
+      "cle": "libelle.exp.famille.maintenance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Maintenance"
+    },
+    {
+      "cle": "libelle.exp.famille.maintenance-aide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installer, configurer et faire évoluer les instances et leurs applications."
+    },
+    {
+      "cle": "libelle.exp.kpi.score-sante",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Score de santé"
+    },
+    {
+      "cle": "libelle.exp.kpi.score-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance {code} ({mode})"
+    },
+    {
+      "cle": "libelle.exp.kpi.derniere-nuit",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Âge dernière nuit"
+    },
+    {
+      "cle": "libelle.exp.kpi.nuit-heures",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Il y a {heures} h"
+    },
+    {
+      "cle": "libelle.exp.kpi.nuit-aucune",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucune nuit"
+    },
+    {
+      "cle": "libelle.exp.kpi.nuit-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernier état : {etat}"
+    },
+    {
+      "cle": "libelle.exp.kpi.regle-321",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Règle 3-2-1"
+    },
+    {
+      "cle": "libelle.exp.kpi.conforme",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Conforme"
+    },
+    {
+      "cle": "libelle.exp.kpi.incomplete",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Incomplète"
+    },
+    {
+      "cle": "libelle.exp.kpi.regle-321-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{locales} locale(s) · {externes} hors-site chiffrée(s)"
+    },
+    {
+      "cle": "libelle.exp.kpi.rituels-retard",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Rituels en retard"
+    },
+    {
+      "cle": "libelle.exp.kpi.rituels-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{actifs} rituels MCO actifs"
+    },
+    {
+      "cle": "libelle.exp.kpi.incidents-critiques",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Incidents P1 / P2"
+    },
+    {
+      "cle": "libelle.exp.kpi.incidents-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{ouverts} ticket(s) ouvert(s) au total"
+    },
+    {
+      "cle": "libelle.exp.kpi.runbooks-eprouves",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Runbooks éprouvés"
+    },
+    {
+      "cle": "libelle.exp.kpi.runbooks-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{pct} des 12 fiches I-01 à I-12"
+    },
+    {
+      "cle": "libelle.exp.inv.titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Parc des instances Forecast"
+    },
+    {
+      "cle": "libelle.exp.inv.recherche",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Filtrer une instance par code, nom ou URL"
+    },
+    {
+      "cle": "libelle.exp.inv.filtre-env",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Environnement"
+    },
+    {
+      "cle": "libelle.exp.inv.env-local",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Local"
+    },
+    {
+      "cle": "libelle.exp.inv.env-staging",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Staging"
+    },
+    {
+      "cle": "libelle.exp.inv.env-prod",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Production"
+    },
+    {
+      "cle": "libelle.exp.inv.creer-btn",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Créer une instance"
+    },
+    {
+      "cle": "libelle.exp.inv.modifier-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Modifier l’instance Forecast"
+    },
+    {
+      "cle": "libelle.exp.inv.col-code",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Code instance"
+    },
+    {
+      "cle": "libelle.exp.inv.col-env",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Environnement"
+    },
+    {
+      "cle": "libelle.exp.inv.col-mode",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Méthode"
+    },
+    {
+      "cle": "libelle.exp.inv.col-versions",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Versions PG / App"
+    },
+    {
+      "cle": "libelle.exp.inv.versions-val",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "PG {pg} · {app}"
+    },
+    {
+      "cle": "libelle.exp.inv.col-sante",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Santé SQL"
+    },
+    {
+      "cle": "libelle.exp.inv.col-actions",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Actions opérateur"
+    },
+    {
+      "cle": "libelle.exp.inv.champ-code",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Code unique (ex. VPS-PROD-01)"
+    },
+    {
+      "cle": "libelle.exp.inv.champ-url",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "URL de base"
+    },
+    {
+      "cle": "libelle.exp.inv.champ-pg",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Version PostgreSQL"
+    },
+    {
+      "cle": "libelle.exp.inv.champ-app",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Version applicative"
+    },
+    {
+      "cle": "libelle.exp.inv.champ-notes",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Notes d’exploitation"
+    },
+    {
+      "cle": "libelle.exp.inv.statut-actif",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Active"
+    },
+    {
+      "cle": "libelle.exp.inv.statut-maintenance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "En maintenance"
+    },
+    {
+      "cle": "libelle.exp.inv.statut-hors-ligne",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Hors ligne"
+    },
+    {
+      "cle": "libelle.exp.inv.statut-archive",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Archivée"
+    },
+    {
+      "cle": "libelle.exp.inv.selectionner",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Sélectionner"
+    },
+    {
+      "cle": "libelle.exp.inv.active",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Ciblée"
+    },
+    {
+      "cle": "libelle.exp.inst.onglet-manifestes",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Manifestes forecast-instance.yaml"
+    },
+    {
+      "cle": "libelle.exp.inst.onglet-deploiements",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Journal des déploiements"
+    },
+    {
+      "cle": "libelle.exp.inst.onglet-controles",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Contrôles de réception"
+    },
+    {
+      "cle": "libelle.exp.inst.editeur-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Éditeur & validateur forecast-instance.yaml"
+    },
+    {
+      "cle": "libelle.exp.inst.version-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Étiquette de version du manifeste"
+    },
+    {
+      "cle": "libelle.exp.inst.yaml-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Contenu déclaratif YAML (zéro secret en clair)"
+    },
+    {
+      "cle": "libelle.exp.inst.enregistrer-manifeste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Enregistrer un manifeste"
+    },
+    {
+      "cle": "libelle.exp.inst.valider-manifeste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Valider ce manifeste"
+    },
+    {
+      "cle": "libelle.exp.inst.manifeste-valide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Manifeste conforme"
+    },
+    {
+      "cle": "libelle.exp.inst.manifeste-invalide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Manifeste non conforme"
+    },
+    {
+      "cle": "libelle.exp.inst.manifestes-historique",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Manifestes enregistrés"
+    },
+    {
+      "cle": "libelle.exp.inst.aucun-manifeste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucun manifeste enregistré pour cette instance."
+    },
+    {
+      "cle": "libelle.exp.inst.enregistrer-deploiement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Enregistrer un déploiement"
+    },
+    {
+      "cle": "libelle.exp.inst.aucun-deploiement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucun déploiement consigné pour cette instance."
+    },
+    {
+      "cle": "libelle.exp.inst.dep-source",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Source de release"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-ref",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Référence cible (tag ou branche)"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-sha",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Empreinte commit Git"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-resume",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Synthèse du déploiement"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-dryrun",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Tir à blanc (--a-blanc)"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-db",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Migration PostgreSQL appliquée"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-col-date",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Date d’exécution"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-col-ref",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Référence & source"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-col-options",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Options"
+    },
+    {
+      "cle": "libelle.exp.inst.executer-local",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Exécuter le contrôle local"
+    },
+    {
+      "cle": "libelle.exp.inst.aucun-controle",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucun contrôle de réception archivé."
+    },
+    {
+      "cle": "libelle.exp.inst.controle-score",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{ok} réussi(s) · {ko} en échec"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-conforme",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Conforme"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-a-verifier",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "À vérifier"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-en-echec",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "En échec"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-deploiement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Déploiement"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-base",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Base de données"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-installation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installation certifiée"
+    },
+    {
+      "cle": "libelle.exp.inst.controle-poste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Contrôle local"
+    },
+    {
+      "cle": "libelle.exp.inst.source-github",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "GitHub Release"
+    },
+    {
+      "cle": "libelle.exp.inst.source-local",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Paquet local"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-reussi",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Réussi"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-echec",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Échec"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-rollback",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Retour arrière"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-planifie",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Planifié"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-en-cours",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "En cours"
+    },
+    {
+      "cle": "libelle.exp.inst.dep-annule",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Annulé"
+    },
+    {
+      "cle": "libelle.exp.dist.intro",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Recensez les applications N3, vérifiez leur compatibilité en SQL, suivez la matrice flotte et préparez les installations à blanc ou désinstallations en 2 temps."
+    },
+    {
+      "cle": "libelle.exp.dist.onglet-catalogue",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Catalogue des paquets N3"
+    },
+    {
+      "cle": "libelle.exp.dist.onglet-matrice",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Matrice Flotte"
+    },
+    {
+      "cle": "libelle.exp.dist.onglet-assistant",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Assistant install & désinstall 2 temps"
+    },
+    {
+      "cle": "libelle.exp.dist.recherche",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Filtrer un paquet N3 par identifiant, préfixe ou route"
+    },
+    {
+      "cle": "libelle.exp.dist.cat-metier",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Métier"
+    },
+    {
+      "cle": "libelle.exp.dist.cat-programme",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Programme"
+    },
+    {
+      "cle": "libelle.exp.dist.cat-exploitation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Exploitation"
+    },
+    {
+      "cle": "libelle.exp.dist.publier-paquet",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Publier un paquet N3"
+    },
+    {
+      "cle": "libelle.exp.dist.enregistrer-release",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Enregistrer une version"
+    },
+    {
+      "cle": "libelle.exp.dist.aucun-paquet",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucun paquet applicatif N3 ne correspond aux filtres."
+    },
+    {
+      "cle": "libelle.exp.dist.meta-prefix",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma {schema} · Préfixe SQL {sql} · Demandes {chub} · Route {path}"
+    },
+    {
+      "cle": "libelle.exp.dist.services-n2",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Services N2 : {services}"
+    },
+    {
+      "cle": "libelle.exp.dist.aucun-service-n2",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Autonome (aucun service N2 requis)"
+    },
+    {
+      "cle": "libelle.exp.dist.nb-releases",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{nombre} version(s) archivée(s)"
+    },
+    {
+      "cle": "libelle.exp.dist.verifier-compat",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Vérifier compatibilité"
+    },
+    {
+      "cle": "libelle.exp.dist.planifier-install",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Planifier installation"
+    },
+    {
+      "cle": "libelle.exp.dist.planifier-desinstall",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Planifier désinstallation"
+    },
+    {
+      "cle": "libelle.exp.dist.standard-protege",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Interface standard protégée"
+    },
+    {
+      "cle": "libelle.exp.dist.compat-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Rapport de compatibilité SQL (FUNC_EP_DST_compatibilite)"
+    },
+    {
+      "cle": "libelle.exp.dist.compat-ok",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Compatible"
+    },
+    {
+      "cle": "libelle.exp.dist.compat-ko",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Incompatible"
+    },
+    {
+      "cle": "libelle.exp.dist.conflits-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Collisions détectées en SQL"
+    },
+    {
+      "cle": "libelle.exp.dist.deps-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Prérequis ou versions manquantes"
+    },
+    {
+      "cle": "libelle.exp.dist.matrice-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Matrice Flotte Instances × Applications N3"
+    },
+    {
+      "cle": "libelle.exp.dist.matrice-vide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucune entrée dans la matrice flotte. Initialisez la suite pour recenser les 5 applications N3 du socle."
+    },
+    {
+      "cle": "libelle.exp.dist.col-instance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance"
+    },
+    {
+      "cle": "libelle.exp.dist.col-app",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Application N3"
+    },
+    {
+      "cle": "libelle.exp.dist.col-categorie",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Catégorie N3"
+    },
+    {
+      "cle": "libelle.exp.dist.col-installee",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Version installée"
+    },
+    {
+      "cle": "libelle.exp.dist.col-derniere",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernière version"
+    },
+    {
+      "cle": "libelle.exp.dist.col-maj",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Mise à jour"
+    },
+    {
+      "cle": "libelle.exp.dist.maj-dispo",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Mise à jour disponible"
+    },
+    {
+      "cle": "libelle.exp.dist.a-jour",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "À jour"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-installe",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installée"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-maj-dispo",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Mise à jour dispo"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-planifie",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Planifiée"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-desinstalle-code",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Code retiré (données conservées)"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-retire",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Retirée (purgée)"
+    },
+    {
+      "cle": "libelle.exp.dist.statut-non-installe",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Non installée"
+    },
+    {
+      "cle": "libelle.exp.dist.assistant-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Assistant d’installation à blanc & désinstallation 2 temps"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-instance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance cible"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-paquet",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Paquet applicatif N3"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-release",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Version (release)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-cible",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Répertoire cible (--cible, facultatif)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-remplacer",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Autoriser le remplacement (--remplacer)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-tables",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Tables à purger en Temps 2 (séparées par des virgules)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-backup-ref",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Référence de sauvegarde préalable"
+    },
+    {
+      "cle": "libelle.exp.dist.enregistrer-install",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Enregistrer dans la matrice flotte"
+    },
+    {
+      "cle": "libelle.exp.dist.plan-install-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Plan d’installation à blanc et commandes CLI"
+    },
+    {
+      "cle": "libelle.exp.dist.cmd-empaqueter",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Empaquetage portable (.tgz + SHA-256)"
+    },
+    {
+      "cle": "libelle.exp.dist.cmd-dryrun",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Simulation d’installation (--dry-run)"
+    },
+    {
+      "cle": "libelle.exp.dist.cmd-installer",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installation effective"
+    },
+    {
+      "cle": "libelle.exp.dist.plan-desinstall-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Plan de désinstallation symétrique en 2 temps"
+    },
+    {
+      "cle": "libelle.exp.dist.temps1-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Temps 1 — Retrait du code seul (données PostgreSQL préservées)"
+    },
+    {
+      "cle": "libelle.exp.dist.temps2-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Temps 2 — Purge explicite sans CASCADE (DROP TABLE RESTRICT · SQLSTATE 2BP01)"
+    },
+    {
+      "cle": "libelle.exp.dist.etapes-apres",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Étapes de régénération après opération"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-appid",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Identifiant d’application (ex. suivi-projet)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-desc",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Description fonctionnelle"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-sql-schema",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma SQL cible (public, Program, Operations)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-sql-prefix",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Préfixe de tables SQL (ex. SP)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-chub-prefix",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Préfixe CHUB (ex. CHUB.SP.)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-base-path",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Route frontale de base (ex. /suivi-projet)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-services-n2",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Services N2 requis (séparés par des virgules)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-version",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Numéro de version SemVer (ex. 1.4.0)"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-archive",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Nom de l’archive .tgz"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-sha",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Empreinte SHA-256 de l’archive"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-socle-req",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Plage de version socle requise"
+    },
+    {
+      "cle": "libelle.exp.dist.champ-notes-version",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Notes de version"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.note-instance",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance active : {code} · Santé {score} / 100"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.action-capturer",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Capturer les métriques live"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.action-sondes",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Exécuter les 5 sondes SLO"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.action-nuits",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Synchroniser les nuits MCO"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.action-incident",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Déclarer un incident ou exercice"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.action-yaml",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Éditer forecast-instance.yaml"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-crit-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Alerte de supervision critique active"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-crit-texte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{nb} alerte(s) critique(s) demandent une escalade ou un runbook immédiat."
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-mco-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Vigilance MCO & sauvegardes 3-2-1"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-mco-texte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Vérifiez la dernière nuit ou la règle 3-2-1 sur l’instance {code}."
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-slo-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Budget d’erreur SLO sous tension"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-slo-texte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{pct} du budget d’erreur mensuel consommé : arbitrez avant livraison."
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-perf-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Régression de performance détectée"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-perf-texte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{nb} banc(s) dépassent la tolérance officielle RJSF-ME-03."
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.alerte-ouvrir",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Consulter l’outil"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.focus-detail",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{code} · {score} / 100 · {urgents} incident(s) P1 ou P2 ouvert(s)"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-incidents",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Incidents ouverts"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-slo",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Disponibilité sur 30 jours"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-tickets",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Tickets et base de connaissance"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-tickets-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Garder ce qu’un incident a appris"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-portail-outils",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Portail des outils"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-portail-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Toute la famille, de l’interface mère aux enfants"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.pont-slo-hint",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Objectif 99,9 % · 5 sondes"
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.toast-capture",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instantané de supervision capturé en base Operations."
+    },
+    {
+      "cle": "libelle.exp.v2.cadre.toast-sondes",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Les 5 sondes synthétiques OBS-04 ont été exécutées."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schémas et moteurs de la plateforme"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-chargement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Topologie PostgreSQL en cours de lecture…"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-moteur-principal",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Moteur 1 (principal)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-moteur-exploitation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Moteur 2 (exploitation)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-moteur-ok",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Opérationnel"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-moteur-ko",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Indisponible"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-sbom-ok",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "SBOM CycloneDX présent"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-sbom-absent",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "SBOM CycloneDX non généré"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-tables",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{nombre} table(s) recensée(s)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-schema-ok",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma actif"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-schema-warn",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma à vérifier"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.topo-schema-missing",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma absent"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.lien-admin",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Administration Modules"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.lien-reglages",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Réglages Forecast"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.lien-portail",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Portail Programme"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Fiche détaillée de l’instance"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-identite",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Identité & socle technique"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-node",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Version Node.js"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-resume-ops",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Derniers jalons d’exploitation"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-manifeste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernier manifeste actif"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-deploiement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernier déploiement"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-nuit",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernière nuit MCO"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-slo",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Disponibilité SLO (30 j)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-aucune-donnee",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucune donnée enregistrée"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-edition-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Édition rapide de l’instance"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-enregistre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Fiche instance mise à jour."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-raccourcis",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Accès directs aux outils"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-aller-install",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Ouvrir Installation"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-aller-mco",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Ouvrir Sauvegarde"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.fiche-aller-sup",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Ouvrir Alertes"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.inst-kpi-manifeste",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Manifeste actif"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.inst-kpi-revisions",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Révisions YAML archivées"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.inst-kpi-deploiement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernière livraison"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.inst-kpi-controle",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernier contrôle de réception"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cap-brouillon-msg",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Un brouillon YAML issu du simulateur capacitaire T1–T4 est prêt à être injecté dans l’éditeur."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cap-brouillon-charger",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Charger le brouillon capacitaire"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cap-brouillon-ignorer",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Écarter le brouillon"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cap-brouillon-charge",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Brouillon YAML capacitaire chargé dans l’éditeur."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-ouvrir",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Comparer 2 révisions YAML"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Comparaison ligne à ligne des révisions YAML"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-rev-a",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Révision de référence (A)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-rev-b",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Révision comparée (B)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-besoin-deux",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Enregistrez au moins deux révisions de manifeste pour visualiser les écarts."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-identiques",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Les deux révisions sélectionnées ont un contenu YAML strictement identique."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.diff-resume",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{ajouts} ajout(s) · {retraits} retrait(s) · {communes} ligne(s) inchangée(s)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-ouvrir",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Assistant CLI (M1–M6)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Assistant de génération des commandes CLI (M1–M6)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-mode-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Méthode de déploiement cible (M1 à M6)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-contexte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instance {code} · Manifeste {version} · Méthode {mode}"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-setup-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "1. Validation, plan et génération depuis forecast-instance.yaml"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-mode-cmd",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "2. Application selon la méthode sélectionnée ({mode})"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-ansible-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "3. Déploiement automatisé Ansible (M3 / M5)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cli-helm-label",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "4. Déploiement Kubernetes Helm (M6)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cat-kpi-paquets",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Applications N3 cataloguées"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cat-kpi-instances",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Instances suivies"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cat-kpi-actives",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Installations actives"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cat-kpi-maj",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Mises à jour prêtes"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cross-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Matrice croisée Instances × Applications N3"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cross-vide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Initialisez au moins une instance et un paquet N3 pour afficher la matrice croisée."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.cross-sim-desinstall",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Simuler désinstall 2 temps"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-ouvrir",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Importer manifeste-app.json"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Import guidé de manifeste-app.json"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-intro",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Collez ici le contenu JSON produit par « npm run app:empaqueter » pour pré-remplir la publication du paquet et de sa version."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-champ-json",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Contenu JSON de manifeste-app.json"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-placeholder",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Coller le JSON de manifeste-app.json (id, libelle, version, database, chubPrefix, empreinteGlobale…)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-analyser",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Analyser le manifeste JSON"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-invalide",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "JSON manifeste-app.json invalide ou champ identifiant manquant."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-apercu",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Paquet détecté : {appId} ({label}) · v{version} · {categorie}"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-apercu-tech",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma {schema} · SQL {sql} · CHUB {chub} · SHA-256 {sha}"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-vers-paquet",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Pré-remplir Publier un paquet"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-vers-release",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Pré-remplir Enregistrer une version"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-pret-paquet",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Formulaire de publication pré-rempli depuis manifeste-app.json."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-pret-release",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Formulaire de version pré-rempli depuis manifeste-app.json."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.import-paquet-absent",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Aucun paquet du catalogue ne porte l’application « {app} » : importez d’abord le paquet."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Simulateur de désinstallation en 2 temps"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape1-badge",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Étape 1 · Réversible"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape1-desc",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Retire uniquement le code applicatif ; toutes les tables et données PostgreSQL restent intactes."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape1-sim",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Simulation sans effet (dry-run)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape1-app",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Désactivation confirmée (--confirmer)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape2-badge",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Étape 2 · RESTRICT (2BP01)"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape2-desc",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Purge explicite sans CASCADE : PostgreSQL refuse automatiquement toute suppression référencée (SQLSTATE 2BP01)."
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape2-meta",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Schéma cible : {schema} · Préfixe SQL : {prefix} · Garde : {garde}"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-etape2-purge",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Commande de purge contrôlée"
+    },
+    {
+      "cle": "libelle.exp.v2.mnt.des-chargement",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Calcul du plan de désinstallation en 2 temps…"
+    },
+    {
+      "cle": "libelle.suite.cadre.applications",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Applications de la suite"
+    },
+    {
+      "cle": "libelle.suite.cadre.familles",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Familles d’outils"
+    },
+    {
+      "cle": "libelle.suite.cadre.outils-de-la-famille",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Outils de la famille {famille}"
+    },
+    {
+      "cle": "libelle.suite.cadre.code-outil",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Code officiel de l’outil"
+    },
+    {
+      "cle": "libelle.suite.cadre.outil-ailleurs",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "S’ouvre dans une autre application"
+    },
+    {
+      "cle": "libelle.suite.cadre.toutes-les-applications",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Toutes les applications"
+    },
+    {
+      "cle": "libelle.suite.cadre.moteurs",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Moteurs"
+    },
+    {
+      "cle": "libelle.suite.phase.etat",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "01 · État des lieux"
+    },
+    {
+      "cle": "libelle.suite.phase.agir",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "02 · Agir"
+    },
+    {
+      "cle": "libelle.suite.bloc.copier",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Copier"
+    },
+    {
+      "cle": "libelle.suite.bloc.copie",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Copié"
+    },
+    {
+      "cle": "libelle.suite.bloc.filtre-tout",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "{filtre} : tout"
+    },
+    {
+      "cle": "libelle.suite.bloc.jours",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "{nombre} j"
+    },
+    {
+      "cle": "libelle.suite.bloc.la-suite",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Afficher la suite ({reste} de plus)"
+    },
+    {
+      "cle": "libelle.suite.bloc.caracteres",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "{nombre} caractères"
+    },
+    {
+      "cle": "libelle.suite.bloc.sans-mesure",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Pas encore de mesure."
+    },
+    {
+      "cle": "libelle.suite.nuit.conforme",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Nuit conforme"
+    },
+    {
+      "cle": "libelle.suite.nuit.anomalies",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Anomalies relevées"
+    },
+    {
+      "cle": "libelle.suite.nuit.echec",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Nuit en échec"
+    },
+    {
+      "cle": "libelle.suite.nuit.inconnue",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Nuit inconnue"
+    },
+    {
+      "cle": "libelle.suite.jour.ok",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Toutes les sondes ont répondu"
+    },
+    {
+      "cle": "libelle.suite.jour.partiel",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Service dégradé"
+    },
+    {
+      "cle": "libelle.suite.jour.coupure",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Service indisponible"
+    },
+    {
+      "cle": "libelle.suite.jour.vide",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Aucune mesure"
+    },
+    {
+      "cle": "libelle.suite.moteur.ok",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "En service"
+    },
+    {
+      "cle": "libelle.suite.moteur.arret",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Ne répond pas"
+    },
+    {
+      "cle": "libelle.suite.moteur.attente",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Pas encore lu"
+    },
+    {
+      "cle": "libelle.suite.recherche.titre",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Rechercher dans toute la suite"
+    },
+    {
+      "cle": "libelle.suite.recherche.invite",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Un outil, un projet, un ticket, un incident, une fiche…"
+    },
+    {
+      "cle": "libelle.suite.recherche.resultats",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Résultats de la recherche"
+    },
+    {
+      "cle": "libelle.suite.recherche.aucun",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Rien ne correspond à « {demande} »."
+    },
+    {
+      "cle": "libelle.suite.recherche.clavier",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Les flèches pour choisir, Entrée pour ouvrir, Échap pour fermer."
+    },
+    {
+      "cle": "libelle.suite.recherche.groupe-objets",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Éléments trouvés"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-tache",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Tâche"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-livrable",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Livrable"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-risque",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Risque"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-ticket",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Ticket"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-incident",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Incident"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-instance",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Instance"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-outil",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Outil"
+    },
+    {
+      "cle": "libelle.suite.recherche.type-capacite",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Capacité"
+    },
+    {
+      "cle": "libelle.suite.signaler.bouton",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Signaler"
+    },
+    {
+      "cle": "libelle.suite.signaler.titre",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Signaler un événement"
+    },
+    {
+      "cle": "libelle.suite.signaler.aide",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Votre signalement ouvre un ticket dans Pilotage Programme, ou rejoint celui qui existe déjà pour la même cause."
+    },
+    {
+      "cle": "libelle.suite.signaler.gravite",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Gravité"
+    },
+    {
+      "cle": "libelle.suite.signaler.resume",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Résumé"
+    },
+    {
+      "cle": "libelle.suite.signaler.description",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Ce qui s’est passé"
+    },
+    {
+      "cle": "libelle.suite.signaler.composant",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Élément concerné"
+    },
+    {
+      "cle": "libelle.suite.signaler.dedup",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Clé de regroupement (facultative)"
+    },
+    {
+      "cle": "libelle.suite.signaler.dedup-aide",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Deux signalements qui portent la même clé se rangent dans le même ticket."
+    },
+    {
+      "cle": "libelle.suite.signaler.envoyer",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Envoyer le signalement"
+    },
+    {
+      "cle": "libelle.suite.signaler.envoye",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Signalement envoyé : ticket {code} ouvert."
+    },
+    {
+      "cle": "libelle.suite.signaler.rattache",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Signalement rattaché au ticket {code}, déjà ouvert."
+    },
+    {
+      "cle": "libelle.suite.signaler.voir",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Voir les tickets"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-bug",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Défaut"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-incident",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Incident"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-alerte",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Alerte d’exploitation"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-evolution",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Demande d’évolution"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-demande",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Demande de service"
+    },
+    {
+      "cle": "libelle.suite.signaler.cat-preuve",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Preuve de terrain"
+    },
+    {
+      "cle": "libelle.suite.signaler.sev-p1",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "P1 · Critique"
+    },
+    {
+      "cle": "libelle.suite.signaler.sev-p2",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "P2 · Majeure"
+    },
+    {
+      "cle": "libelle.suite.signaler.sev-p3",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "P3 · Modérée"
+    },
+    {
+      "cle": "libelle.suite.signaler.sev-p4",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "P4 · Mineure"
+    },
+    {
+      "cle": "libelle.suite.genealogie.lignee.fratrie",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Fratrie Forecast"
+    },
+    {
+      "cle": "libelle.suite.genealogie.lignee.maintenance",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "1re union · Maintenance"
+    },
+    {
+      "cle": "libelle.suite.genealogie.lignee.mco",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "2e union · MCO"
+    },
+    {
+      "cle": "libelle.suite.genealogie.lignee.supervision",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "3e union · Supervision"
+    },
+    {
+      "cle": "libelle.suite.genealogie.air.cadre",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Cadre commun de la fratrie"
+    },
+    {
+      "cle": "libelle.suite.genealogie.air.colonne",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Air de famille : colonne verte à gauche"
+    },
+    {
+      "cle": "libelle.suite.genealogie.air.chapelet",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Air de famille : chapelet d’étapes framboise"
+    },
+    {
+      "cle": "libelle.suite.genealogie.air.bandeau",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Air de famille : bandeau de mesures ambre"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.mere",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Mère de la fratrie"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.pere",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Père de la fratrie"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.frere-aine",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Frère aîné de la fratrie"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.soeur-ainee",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Sœur aînée de la fratrie"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.frere",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Petit frère"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.soeur",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Petite sœur"
+    },
+    {
+      "cle": "libelle.suite.genealogie.parente.enfant",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Enfant de {parent}"
+    },
+    {
+      "cle": "libelle.exp.union.surtitre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Union de Programme · Schéma Operations"
+    },
+    {
+      "cle": "libelle.exp.union.maintenance-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Maintenance Forecast"
+    },
+    {
+      "cle": "libelle.exp.union.maintenance-sigle",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "MNT"
+    },
+    {
+      "cle": "libelle.exp.union.pont-supervision",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Alertes, disponibilité et performances"
+    },
+    {
+      "cle": "libelle.exp.union.alerte-maj-titre",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Applications à mettre à jour"
+    },
+    {
+      "cle": "libelle.exp.union.alerte-maj-texte",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "{nb} installation(s) n’ont pas la dernière version publiée."
+    },
+    {
+      "cle": "libelle.exp.union.etat-installation",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "Dernier contrôle de réception"
+    },
+    {
+      "cle": "libelle.exp.union.etat-catalogue",
+      "famille": "Textes des écrans : Maintenance",
+      "texte": "installation(s) à mettre à jour"
+    },
+    {
+      "cle": "libelle.suite.famille.titre",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "La famille {nom}"
+    },
+    {
+      "cle": "libelle.suite.famille.ascendance",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Lignée, de l’interface mère à cette famille"
+    },
+    {
+      "cle": "libelle.suite.famille.ouvrir-enfant",
+      "famille": "Textes communs : suite d’exploitation",
+      "texte": "Ouvrir {prenom}"
+    }
+  ]
+}

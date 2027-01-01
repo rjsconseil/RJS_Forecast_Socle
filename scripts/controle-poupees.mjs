@@ -49,7 +49,7 @@ function lireFiche(src) {
   return fiche;
 }
 
-/** Les applications de la suite : { dossier, fichier, fiche }. */
+/** Les applications de la suite : { dossier, fichier, fiche }. Un dossier peut en porter plusieurs, servies par le même module. */
 export const applications = (site) => [...site]
   .filter(([f, src]) => /^[^/]+\/[^/]+\.application\.ts$/.test(f) && src.includes('defineSuiteApplication('))
   .map(([fichier, src]) => ({ dossier: fichier.split('/')[0], fichier, fiche: lireFiche(src) }));
@@ -58,9 +58,9 @@ export const applications = (site) => [...site]
 function etage(fichier, apps) {
   const [dossier, sous] = fichier.split('/');
   if (dossier === SUITE) return fichier.split('/').length > 2 ? `suite:${sous}` : sous === 'index.ts' ? 'suite:index' : 'suite:numeros';
-  const app = apps.find((a) => a.dossier === dossier);
-  if (!app) return null;
-  if (fichier === app.fichier) return 'app:fiche';
+  const siennes = apps.filter((a) => a.dossier === dossier);
+  if (!siennes.length) return null;
+  if (siennes.some((a) => a.fichier === fichier)) return 'app:fiche';
   if (fichier.endsWith('.etats.ts')) return 'app:etats';
   return `app:${sous}`;
 }
@@ -177,7 +177,7 @@ function pictogrammes(site, ecart) {
 }
 
 // L'arbre du site est celui de la base, et chaque outil officiel y est dans la famille que le manifeste lui donne.
-function genealogie(site, manifeste, ecart) {
+function genealogie(site, apps, manifeste, ecart) {
   const fichier = `${SUITE}/contrat/suite-genealogie.gen.ts`, notes = 'base-de-donnees/installation/ops-genealogie/notes';
   const arbre = arbreDuSite();
   if (site.get(fichier) !== ecrireArbre(arbre)) ecart(fichier, "l'arbre ne suit plus les notes de version : lancer « npm run genealogie:suite »");
@@ -186,6 +186,25 @@ function genealogie(site, manifeste, ecart) {
     if (!personne) ecart(notes, `${doc.cle} manque à la généalogie de la suite`);
     else if (personne.mere !== doc.famille) ecart(notes, `${doc.cle} est enfant de « ${personne.mere} », le manifeste dit « ${doc.famille} »`);
   }
+  for (const { fichier: fiche, fiche: { id, basePath, families } } of apps) famille(arbre, fiche, id, basePath, families, ecart);
+}
+
+/** L'application d'une personne de l'arbre : son accueil est l'écran que l'arbre lui donne, et tous ses enfants s'y montrent. */
+function famille(arbre, fichier, id, basePath, families, ecart) {
+  const personne = arbre.find((p) => p.id === id);
+  if (!personne) return;
+  const accueil = families[0].tools[0];
+  if (personne.ecran !== accueil.id) ecart(fichier, `l'accueil de « ${id} » est ${accueil.id}, l'arbre dit ${personne.ecran}`);
+  const outils = families.flatMap((f) => f.tools);
+  const montres = [...outils, ...families.flatMap((f) => f.linked ?? [])].map((o) => o.id);
+  const enfants = arbre.filter((p) => p.mere === id);
+  for (const enfant of enfants) {
+    if (!montres.includes(enfant.ecran)) ecart(fichier, `« ${enfant.prenom} », enfant de « ${id} », ne se montre pas dans sa famille`);
+    const outil = outils.find((o) => o.id === enfant.ecran);
+    if (outil && outil.path !== enfant.id) ecart(fichier, `« ${enfant.prenom} » s'ouvre à ${basePath}/${outil.path}, son prénom dans l'arbre donne ${basePath}/${enfant.id}`);
+  }
+  const ordre = enfants.map((e) => montres.indexOf(e.ecran)).filter((rang) => rang >= 0);
+  if (ordre.some((rang, i) => i && rang < ordre[i - 1])) ecart(fichier, `les enfants de « ${id} » ne suivent pas l'ordre des naissances`);
 }
 
 /** Tous les écarts, `fichier : ce qui ne va pas`. */
@@ -198,7 +217,7 @@ export function controler(site = lireSite(), manifeste = lireManifeste()) {
   const connu = fiches(site, apps, manifeste, ecart);
   ecrans(site, apps, connu, ecart);
   pictogrammes(site, ecart);
-  genealogie(site, manifeste, ecart);
+  genealogie(site, apps, manifeste, ecart);
   return [...new Set(ecarts)];
 }
 

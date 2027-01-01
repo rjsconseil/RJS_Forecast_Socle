@@ -59,7 +59,7 @@ import type {
 } from './exp.types';
 
 /**
- * Passerelle CHUB unique de « Suite Exploitation » (`exp`, Frontière #1).
+ * Passerelle CHUB unique de Maintenance, MCO et Supervision (`exp`, Frontière #1).
  * 100 % des 26 opérations transitent par `ChubClient` sous des intentions `CHUB.EXP.*` :
  *   - `entree` (Classe 2) : données métier uniquement (jamais de `requestKey` ni d'`expectedRevision`) ;
  *   - `contexte` (Classe 3) : `{ expectedRevision }` en 3e argument (et `requestKey` géré par `ChubClient`).

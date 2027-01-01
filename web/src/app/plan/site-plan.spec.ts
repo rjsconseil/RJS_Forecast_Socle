@@ -5,7 +5,7 @@ import { PAGE_WORKSPACES } from './page-workspaces';
 describe('plan du site', () => {
   it('range les zones : Mon projet de vie, Budget Famille, Financement et Pilotage Programme d’abord, puis le socle et l’administration', () => {
     // Une application de plus s’ajoute par sa seule fiche : seul l’ordre des zones nommées ici est tenu.
-    const ordre = ['Mon projet de vie', 'Budget Famille', 'Financement', 'Pilotage Programme', 'Suite Exploitation', 'Forge Forecast', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system'];
+    const ordre = ['Mon projet de vie', 'Budget Famille', 'Financement', 'Pilotage Programme', 'Maintenance', 'Forge Forecast', 'Budget management', 'Patrimoine Management', 'Cycle et temps', 'Noyau transverse', 'Applications autonomes', 'Administration du site', 'Navigation system'];
     expect(PLAN_ZONES.map((z) => z.label).filter((label) => ordre.includes(label))).toEqual(ordre);
     expect(planZone('bpm'), 'l’ancienne application BPM n’existe plus').toBeNull();
     expect(planZone('bpm-astra'), 'l’ancienne archive BPM-Astra n’existe plus').toBeNull();

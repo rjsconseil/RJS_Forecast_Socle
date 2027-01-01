@@ -1,19 +1,37 @@
 {
   "id": "exp",
   "ordre": 5,
-  "libelle": "Suite Exploitation",
+  "libelle": "Maintenance, MCO et Supervision",
   "categorie": "exploitation",
   "moteur": "exploitation",
   "module": "api/src/modules/exp/index.mjs",
   "interfaces": [
     {
       "id": 6,
-      "code": "exploitation",
-      "libelle": "Suite Exploitation",
+      "code": "maintenance",
+      "libelle": "Maintenance",
       "role": "specifique",
-      "basePath": "/exploitation",
-      "description": "Suite d’exploitation autonome Forecast : inventaire des instances, manifestes forecast-instance.yaml, déploiements et contrôles de réception, nuits & sauvegardes 3-2-1, rituels MCO, rotations de secrets, 12 runbooks I-01 à I-12, supervision 23+ métriques & 12 alertes, sondes synthétiques & SLO/Error Budget SQL, performances & simulateur capacitaire T1–T4, catalogue & distribution d’applications N3.",
-      "site": "web/src/app/exp/exp.application.ts#EP_EXP_APPLICATION"
+      "basePath": "/maintenance",
+      "description": "Première union de Programme : inventaire et santé des instances, réglages forecast-instance.yaml, déploiements et contrôles de réception, catalogue et distribution des applications N3.",
+      "site": "web/src/app/exp/maintenance.application.ts#MAINTENANCE_APPLICATION"
+    },
+    {
+      "id": 10,
+      "code": "mco",
+      "libelle": "MCO",
+      "role": "specifique",
+      "basePath": "/mco",
+      "description": "Deuxième union de Programme : nuits, sauvegardes 3-2-1, rituels, rotations de secrets, incidents et fiches I-01 à I-12.",
+      "site": "web/src/app/exp/mco.application.ts#MCO_APPLICATION"
+    },
+    {
+      "id": 11,
+      "code": "supervision",
+      "libelle": "Supervision",
+      "role": "specifique",
+      "basePath": "/supervision",
+      "description": "Troisième union de Programme : métriques et alertes, sondes, disponibilité et budget d’erreur, performances et simulateur de capacité.",
+      "site": "web/src/app/exp/supervision.application.ts#SUPERVISION_APPLICATION"
     }
   ],
   "demandes": "api/src/modules/exp/demandes.mjs",

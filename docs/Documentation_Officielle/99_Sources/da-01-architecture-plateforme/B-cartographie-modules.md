@@ -43,5 +43,5 @@ La jambe 2 porte tous les services du socle, sur ses propres tables et sa propre
 | N2 | `dev-fab-maj-code-ids` | Report des numéros dans le code |
 | N2 | `dev-fab-chub` | Réglages de la topologie et de CHUB |
 | N3 | `programme` | Pilotage Programme |
-| N3 | `exp` | Suite Exploitation, neuf outils |
+| N3 | `exp` | Maintenance, MCO et Supervision : trois applications, neuf outils |
 | N3 | `forge` | Forge Forecast |

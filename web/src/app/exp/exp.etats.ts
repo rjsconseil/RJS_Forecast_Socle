@@ -26,7 +26,7 @@ import type {
   ExpTopologieSchemaRow,
 } from './tampon/exp.types';
 
-/** Les états de la Suite Exploitation : comment chacun se dit et se colore, une fois pour tous ses écrans. */
+/** Les états de Maintenance, MCO et Supervision : comment chacun se dit et se colore, une fois pour tous ses écrans. */
 export const EXP_ETATS = {
   environnement: {
     local: { key: 'libelle.exp.inv.env-local', tone: 'info' },

@@ -6,8 +6,12 @@ import '../platform/interfaces.gen';
 import { suiteTools } from '../suite-cadre';
 import { texteDuSite } from '../core/textes';
 import { SuiteEcran } from '../suite-cadre/essais/suite-ecran';
-import { EP_EXP_APPLICATION, EP_EXP_SUITE } from './exp.application';
-import { ExpCadrePage } from './cadre/exp-cadre.page';
+import { MaintenanceCadrePage } from './cadre/maintenance-cadre.page';
+import { McoCadrePage } from './cadre/mco-cadre.page';
+import { SupervisionCadrePage } from './cadre/supervision-cadre.page';
+import { MAINTENANCE_APPLICATION, MAINTENANCE_SUITE } from './maintenance.application';
+import { MCO_APPLICATION, MCO_SUITE } from './mco.application';
+import { SUPERVISION_APPLICATION, SUPERVISION_SUITE } from './supervision.application';
 import { ExpAcces } from './tampon/exp.acces';
 import { ExpStore } from './tampon/exp.store';
 import type { ExpSyntheseData } from './tampon/exp.types';
@@ -19,6 +23,8 @@ import { ExpMcoPage } from './vues/exp-mco.page';
 import { ExpSupervisionPage } from './vues/exp-supervision.page';
 import { ExpDisponibilitePage } from './vues/exp-disponibilite.page';
 import { ExpPerformancesPage } from './vues/exp-performances.page';
+import { McoAccueilPage } from './vues/mco-accueil.page';
+import { SupervisionAccueilPage } from './vues/supervision-accueil.page';
 
 const SYNTHESE_MOCK: ExpSyntheseData = {
   initialise: true,
@@ -185,7 +191,7 @@ function makeMockAcces() {
         {
           id: 'edp_3', appId: 'exp', label: 'Suite Exploitation', categorie: 'exploitation',
           description: 'Suite Operations', sqlSchema: 'Operations', sqlPrefix: 'EXP', chubPrefix: 'CHUB.EXP.',
-          basePath: '/exploitation', latestVersion: '1.3.0', servicesN2: [], revision: 1,
+          basePath: '/maintenance', latestVersion: '1.3.0', servicesN2: [], revision: 1,
           releases: [{ id: 'edr_3', packageId: 'edp_3', version: '1.3.0', archiveName: 'exp-1.3.0.tgz', sizeBytes: 190000, sha256: 'ccc', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 }],
           latestRelease: { id: 'edr_3', packageId: 'edp_3', version: '1.3.0', archiveName: 'exp-1.3.0.tgz', sizeBytes: 190000, sha256: 'ccc', manifest: {}, releaseNotes: '', publishedAt: '2026-12-27T08:00:00Z', revision: 1 },
         },
@@ -383,7 +389,7 @@ function makeMockAcces() {
         { nom: 'public', role: 'Moteur 1 · Socle & applications métier', moteur: 'Moteur Principal', present: true, tablesCount: 28, status: 'ok' },
         { nom: 'Financement', role: 'Moteur de financement isolé', moteur: 'Moteur Financement', present: true, tablesCount: 8, status: 'ok' },
         { nom: 'Program', role: 'Moteur 2 · Pilotage Programme', moteur: 'Moteur Exploitation', present: true, tablesCount: 11, status: 'ok' },
-        { nom: 'Operations', role: 'Moteur 2 · Suite Exploitation & MCO', moteur: 'Moteur Exploitation', present: true, tablesCount: 22, status: 'ok' },
+        { nom: 'Operations', role: 'Moteur 2 · Maintenance, MCO et Supervision', moteur: 'Moteur Exploitation', present: true, tablesCount: 22, status: 'ok' },
       ],
       liensAdmin: [
         { code: 'ADMIN', label: 'Administration Modules', route: '/admin' },
@@ -425,13 +431,14 @@ function makeMockAcces() {
 }
 
 /** Ouvre un outil, ses données lues ; `avant` change ces données avant qu'il ne se dessine. */
-async function ouvrir<T>(page: Type<T>, { acces = makeMockAcces(), avant }: { acces?: ReturnType<typeof makeMockAcces>; avant?: (store: ExpStore) => void } = {}) {
+async function ouvrir<T>(page: Type<T>, { acces = makeMockAcces(), avant, seul = false }: { acces?: ReturnType<typeof makeMockAcces>; avant?: (store: ExpStore) => void; seul?: boolean } = {}) {
   TestBed.configureTestingModule({
     imports: [page],
     providers: [provideRouter([]), ExpStore, { provide: ExpAcces, useValue: acces }],
   });
   const commun = TestBed.inject(ExpStore);
-  await commun.chargerTout();
+  // Un cadre lit lui-même ce dont sa famille a besoin.
+  if (!seul) await commun.chargerTout();
   avant?.(commun);
   const router = TestBed.inject(Router);
   const naviguer = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -443,77 +450,157 @@ async function ouvrir<T>(page: Type<T>, { acces = makeMockAcces(), avant }: { ac
   return { acces, ecran, store, naviguer };
 }
 
-describe('Exploitation · la fiche et son cadre', () => {
-  it('la fiche charge le cadre et ses huit écrans à l’ouverture', async () => {
-    const racine = EP_EXP_APPLICATION.routes[0];
-    expect(await racine.loadComponent?.()).toBe(ExpCadrePage);
-    const ecrans = await Promise.all(suiteTools(EP_EXP_SUITE).map(({ tool }) => tool.load()));
-    expect(new Set(ecrans)).toEqual(new Set([
-      ExpInventairePage, ExpInstallationPage, ExpCatalogueN3Page, ExpMcoPage, ExpIncidentsPage, ExpSupervisionPage, ExpDisponibilitePage, ExpPerformancesPage,
-    ]));
+describe('Les trois unions · leurs fiches et leurs cadres', () => {
+  it('chaque fiche charge son cadre et ses écrans à l’ouverture', async () => {
+    const cadres = await Promise.all([MAINTENANCE_APPLICATION, MCO_APPLICATION, SUPERVISION_APPLICATION].map((a) => a.routes[0].loadComponent?.()));
+    expect(cadres).toEqual([MaintenanceCadrePage, McoCadrePage, SupervisionCadrePage]);
+    const ecrans = await Promise.all([MAINTENANCE_SUITE, MCO_SUITE, SUPERVISION_SUITE].map((fiche) => Promise.all(suiteTools(fiche).map(({ tool }) => tool.load()))));
+    expect(ecrans).toEqual([
+      [ExpInventairePage, ExpInstallationPage, ExpCatalogueN3Page],
+      [McoAccueilPage, ExpMcoPage, ExpIncidentsPage],
+      [SupervisionAccueilPage, ExpSupervisionPage, ExpDisponibilitePage, ExpPerformancesPage],
+    ]);
   });
 
-  it('montre ses trois familles, les outils de la famille ouverte et l’instance choisie', async () => {
-    const { acces, ecran } = await ouvrir(ExpCadrePage);
-    expect(ecran.tous('.suite-families li')).toHaveLength(3);
-    // Ses trois outils, et la page Administration qui vit ailleurs.
+  it('une ancienne adresse d’Exploitation mène à l’enfant, sans perdre ce qu’on lui demandait', () => {
+    const anciennes = [MAINTENANCE_APPLICATION, MCO_APPLICATION, SUPERVISION_APPLICATION].flatMap((a) => a.routes.slice(1));
+    expect(anciennes.map((route) => [route.path, route.redirectTo])).toEqual([
+      ['exploitation', 'maintenance'], ['exploitation/installation', 'maintenance/installation'], ['exploitation/catalogue-n3', 'maintenance/catalogue'],
+      ['exploitation/mco', 'mco/sauvegarde'], ['exploitation/incidents', 'mco/incidents'],
+      ['exploitation/supervision', 'supervision/alertes'], ['exploitation/disponibilite', 'supervision/disponibilite'], ['exploitation/performances', 'supervision/performances'],
+    ]);
+  });
+
+  it('un cadre montre ses enfants, même celui qui vit ailleurs, et ne lit que ce qu’ils montrent', async () => {
+    const { acces, ecran } = await ouvrir(McoCadrePage, { seul: true });
+    expect(ecran.tous('.suite-families li')).toHaveLength(0);
     expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
     expect(ecran.tous('.suite-tab-out')).toHaveLength(1);
-    expect(ecran.tous('.astra-bridge')).toHaveLength(4);
+    expect(ecran.tous('.astra-bridge').map((pont) => pont.getAttribute('href'))).toEqual(['/maintenance', '/supervision', '/ticketing', '/programme/portail']);
+    expect(ecran.tous('.suite-apps [data-teinte]')).toHaveLength(2);
+    expect(acces.listerRituels).toHaveBeenCalled();
+    expect(acces.listerAlertes).not.toHaveBeenCalled();
+    expect(acces.listerManifestes).not.toHaveBeenCalled();
+  });
+
+  it('l’instance choisie reste la même d’une famille à l’autre', async () => {
+    const { acces, ecran } = await ouvrir(MaintenanceCadrePage, { seul: true });
     const choix = ecran.un<HTMLSelectElement>('.suite-titlebar-commands select');
     expect(choix.value).toBe('eci_1');
     choix.value = 'eci_2';
     choix.dispatchEvent(new Event('change'));
     await ecran.pret();
+    const voisine = new SuiteEcran(TestBed.createComponent(SupervisionCadrePage));
+    await voisine.pret();
     expect(acces.lireSynthese).toHaveBeenLastCalledWith('eci_2');
   });
 
-  it('« Nouveau » lance une mesure ou ouvre l’outil où saisir', async () => {
-    const { acces, ecran, naviguer } = await ouvrir(ExpCadrePage);
-    const choisir = async (lettre: string) => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: lettre, cancelable: true }));
-      await ecran.pret();
-    };
-    await choisir('C');
+  const choisir = async (ecran: SuiteEcran<unknown>, lettre: string) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: lettre, cancelable: true }));
+    await ecran.pret();
+  };
+
+  it('« Nouveau » lance une mesure de Supervision', async () => {
+    const { acces, ecran } = await ouvrir(SupervisionCadrePage);
+    await choisir(ecran, 'C');
     expect(acces.capturerMetriques).toHaveBeenCalled();
-    expect(ecran.un('.astra-toast a').getAttribute('href')).toBe('/exploitation/supervision');
-    await choisir('S');
+    expect(ecran.un('.astra-toast a').getAttribute('href')).toBe('/supervision/alertes');
+    await choisir(ecran, 'S');
     expect(acces.executerSondes).toHaveBeenCalled();
-    await choisir('N');
-    expect(acces.synchroniserNuits).toHaveBeenCalled();
-    await choisir('I');
-    await choisir('Y');
-    expect(naviguer.mock.calls.map(([adresse]) => adresse)).toEqual([['/exploitation/mco'], ['/exploitation/incidents'], ['/exploitation/installation']]);
+    expect(ecran.un('.astra-toast a').getAttribute('href')).toBe('/supervision/disponibilite');
   });
 
-  it('une seule alerte à la fois, de la plus pressante à la moins pressante', async () => {
-    const { ecran, store } = await ouvrir(ExpCadrePage);
-    const alerte = async () => { await ecran.pret(); return ecran.racine.querySelector('.astra-closing-banner a')?.getAttribute('href') ?? null; };
-    expect(await alerte()).toBeNull();
+  it('« Nouveau » relit les nuits ou ouvre l’outil où saisir', async () => {
+    const mco = await ouvrir(McoCadrePage);
+    await choisir(mco.ecran, 'N');
+    expect(mco.acces.synchroniserNuits).toHaveBeenCalled();
+    await choisir(mco.ecran, 'I');
+    expect(mco.naviguer.mock.calls.map(([adresse]) => adresse)).toEqual([['/mco/sauvegarde'], ['/mco/incidents']]);
+    TestBed.resetTestingModule();
+    const maintenance = await ouvrir(MaintenanceCadrePage);
+    await choisir(maintenance.ecran, 'Y');
+    expect(maintenance.naviguer).toHaveBeenCalledWith(['/maintenance/installation'], { queryParams: {} });
+  });
+
+  const alerte = async (ecran: SuiteEcran<unknown>) => { await ecran.pret(); return ecran.racine.querySelector('.astra-closing-banner a')?.getAttribute('href') ?? null; };
+
+  it('Supervision montre une seule alerte, la plus pressante', async () => {
+    const { ecran, store } = await ouvrir(SupervisionCadrePage);
+    expect(await alerte(ecran)).toBeNull();
     store.bancs.set([{ ...store.bancs()[0], status: 'regression' }]);
-    expect(await alerte()).toBe('/exploitation/performances');
+    expect(await alerte(ecran)).toBe('/supervision/performances');
     store.sloData.set({ ...store.sloData()!, slo: { ...store.sloCourant()!, etatSlo: 'critical', budgetConsommePct: 85 } });
-    expect(await alerte()).toBe('/exploitation/disponibilite');
-    store.syntheseData.set({ ...SYNTHESE_MOCK, synthese: { ...SYNTHESE_MOCK.synthese!, dernierEtatNuit: 'echec' } });
-    expect(await alerte()).toBe('/exploitation/mco');
+    expect(await alerte(ecran)).toBe('/supervision/disponibilite');
     store.alertes.set([{ ...store.alertes()[0], severity: 'critical', status: 'active' }]);
-    expect(await alerte()).toBe('/exploitation/supervision');
+    expect(await alerte(ecran)).toBe('/supervision/alertes');
+  });
+
+  it('MCO fait passer un incident grave avant une sauvegarde à reprendre', async () => {
+    const { ecran, store } = await ouvrir(McoCadrePage);
+    expect(await alerte(ecran)).toBeNull();
+    store.syntheseData.set({ ...SYNTHESE_MOCK, synthese: { ...SYNTHESE_MOCK.synthese!, dernierEtatNuit: 'echec' } });
+    expect(await alerte(ecran)).toBe('/mco/sauvegarde');
+    store.syntheseData.set({ ...SYNTHESE_MOCK, synthese: { ...SYNTHESE_MOCK.synthese!, dernierEtatNuit: 'echec', incidentsP1P2Ouverts: 1 } });
+    expect(await alerte(ecran)).toBe('/mco/incidents');
+  });
+
+  it('Maintenance signale les applications à mettre à jour', async () => {
+    const { ecran, store } = await ouvrir(MaintenanceCadrePage);
+    store.matriceFlotte.set(store.matriceFlotte().map((m) => ({ ...m, aMettreAJour: false })));
+    expect(await alerte(ecran)).toBeNull();
+    store.matriceFlotte.set(store.matriceFlotte().map((m) => ({ ...m, aMettreAJour: true })));
+    expect(await alerte(ecran)).toBe('/maintenance/catalogue');
   });
 
   it('vide, propose de se remplir', async () => {
     const acces = makeMockAcces();
     acces.lireSynthese.mockResolvedValue({ ...SYNTHESE_MOCK, initialise: false });
-    const { ecran } = await ouvrir(ExpCadrePage, { acces });
+    const { ecran } = await ouvrir(MaintenanceCadrePage, { acces });
     await ecran.appuyer('libelle.exp.initialiser');
     expect(acces.initialiser).toHaveBeenCalled();
+  });
+});
+
+describe('Les trois unions · leurs accueils', () => {
+  it('l’accueil de MCO dit ce qui attend quelqu’un', async () => {
+    const { acces, ecran, store } = await ouvrir(McoAccueilPage);
+    expect(ecran.textes('[data-enfant] h3')).toEqual(['Sauvegarde', 'Incidents', 'Ordonnanceur']);
+    expect(ecran.textes('.suite-ascendance li')).toEqual(['Interface', 'Programme', 'MCO']);
+    const etat = store.etatMco()!;
+    store.etatMco.set({ ...etat, etat: { ...etat.etat, regle321Conforme: false, rituelsEnRetard: 2, rotationsDues: 1, secretsEnAttenteRetrait: 1 } });
+    store.syntheseData.set({ ...SYNTHESE_MOCK, synthese: { ...SYNTHESE_MOCK.synthese!, dernierEtatNuit: 'echec', ageDerniereNuitHeures: null, incidentsP1P2Ouverts: 1 } });
+    await ecran.pret();
+    expect(ecran.texte).toContain(texteDuSite('libelle.exp.union.echeance-rituels', { nb: 2 }));
+    store.etatMco.set({ ...etat, etat: { ...etat.etat, regle321Conforme: true, rituelsEnRetard: 0, rotationsDues: 0, secretsEnAttenteRetrait: 0 } });
+    store.incidents.set([]);
+    await ecran.pret();
+    expect(ecran.texte).toContain(texteDuSite('libelle.exp.union.echeances-vide'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.exp.union.incidents-vide'));
+    await ecran.appuyer('libelle.exp.v2.cadre.action-nuits');
+    expect(acces.synchroniserNuits).toHaveBeenCalled();
+  });
+
+  it('l’accueil de Supervision montre ses mesures, et « — » pour ce qui n’a jamais été mesuré', async () => {
+    const { acces, ecran, store } = await ouvrir(SupervisionAccueilPage);
+    expect(ecran.textes('[data-enfant] h3')).toEqual(['Alertes', 'Disponibilité', 'Performances']);
+    await ecran.appuyer('libelle.exp.sup.capturer');
+    await ecran.appuyer('libelle.exp.dispo.lancer-sondes');
+    expect(acces.capturerMetriques).toHaveBeenCalled();
+    expect(acces.executerSondes).toHaveBeenCalled();
+    store.alertes.set([]);
+    store.bancs.set([]);
+    store.sloData.set(null);
+    await ecran.pret();
+    expect(ecran.textes('.suite-kpi-value')).toEqual(['0', '—', '—', '—']);
+    expect(ecran.texte).toContain(texteDuSite('libelle.exp.union.alertes-vide'));
   });
 });
 
 describe('Exploitation · la famille Maintenance', () => {
   it('l’inventaire mène à l’outil de chaque chiffre, filtre et lance ses mesures', async () => {
     const { acces, ecran } = await ouvrir(ExpInventairePage);
-    expect(ecran.tous('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/exploitation/mco');
+    expect(ecran.tous('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/mco/sauvegarde');
     expect(ecran.texte).toContain('PostgreSQL 17.2');
     await ecran.filtrer(0, 'staging');
     expect(ecran.tous('tbody tr')).toHaveLength(1);
@@ -719,7 +806,7 @@ describe('Exploitation · la famille MCO', () => {
         store.etatMco.set({ ...store.etatMco()!, nuits: [nuit] });
       },
     });
-    expect(ecran.geste('libelle.exp.v2.mco.ouvrir-runbook-i11').getAttribute('href')).toBe('/exploitation/incidents?runbook=I-11');
+    expect(ecran.geste('libelle.exp.v2.mco.ouvrir-runbook-i11').getAttribute('href')).toBe('/mco/incidents?runbook=I-11');
     await ecran.onglet(1);
     await ecran.appuyer('libelle.exp.v2.mco.clore-ancien-secret');
     expect(acces.cloreRotationSecret).toHaveBeenCalled();
@@ -776,7 +863,7 @@ describe('Exploitation · la famille Supervision', () => {
     expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'acknowledged' });
     await ecran.appuyer('libelle.exp.sup.resoudre');
     expect(acces.acquitterAlerte).toHaveBeenCalledWith('esa_1', 1, { status: 'resolved' });
-    expect(ecran.geste('libelle.exp.sup.ouvrir-runbook', { code: 'I-09' }).getAttribute('href')).toBe('/exploitation/incidents?runbook=I-09');
+    expect(ecran.geste('libelle.exp.sup.ouvrir-runbook', { code: 'I-09' }).getAttribute('href')).toBe('/mco/incidents?runbook=I-09');
   });
 
   it('une alerte critique se voit d’abord ; déjà rattachée, elle mène à son incident', async () => {
@@ -785,7 +872,7 @@ describe('Exploitation · la famille Supervision', () => {
     });
     expect(ecran.tous('.suite-alert-error')).toHaveLength(1);
     expect(ecran.geste('libelle.exp.v2.sup.escalader-incident').disabled).toBe(true);
-    expect(ecran.geste('libelle.exp.v2.sup.voir-incident-lie').getAttribute('href')).toBe('/exploitation/incidents');
+    expect(ecran.geste('libelle.exp.v2.sup.voir-incident-lie').getAttribute('href')).toBe('/mco/incidents');
   });
 
   it('les mesures se filtrent par famille, se relèvent, et leurs seuils se règlent avec un aperçu', async () => {
@@ -880,6 +967,6 @@ describe('Exploitation · la famille Supervision', () => {
     await ecran.pret();
     await ecran.appuyer('libelle.exp.v2.sup.generer-yaml-capacite');
     expect(store.brouillonYamlCapacite()).toContain('apiVersion: forecast.rjs/v1');
-    expect(naviguer).toHaveBeenCalledWith(['/exploitation/installation'], { queryParams: {} });
+    expect(naviguer).toHaveBeenCalledWith(['/maintenance/installation'], { queryParams: {} });
   });
 });

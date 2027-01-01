@@ -142,7 +142,7 @@ describe('Poupée 2 · la recherche de la suite', () => {
     const fixture = TestBed.createComponent(SuiteCommandPaletteComponent);
     fixture.componentRef.setInput('tools', [
       { id: 'tickets', label: 'Tickets', help: 'Suivre les demandes', code: '', place: 'Programme › Opérations', link: '/programme/tickets', icon: 'meteo', teinte: 'cycles' },
-      { id: 'mco', label: 'Maintien', help: 'Sauvegardes', code: 'OUT-MCO-01', place: 'Exploitation › MCO', link: '/exploitation/mco', icon: 'cycle', teinte: 'cycles' },
+      { id: 'mco', label: 'Maintien', help: 'Sauvegardes', code: 'OUT-MCO-01', place: 'Exploitation › MCO', link: '/mco/sauvegarde', icon: 'cycle', teinte: 'cycles' },
     ]);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -202,7 +202,7 @@ describe('Poupée 2 · la recherche de la suite', () => {
     key('ArrowDown');
     key('ArrowDown');
     key('Enter');
-    expect(picked).toHaveBeenLastCalledWith('/exploitation/mco');
+    expect(picked).toHaveBeenLastCalledWith('/mco/sauvegarde');
     all<HTMLButtonElement>(el, '.suite-cmdk-item')[2].click();
     expect(picked).toHaveBeenLastCalledWith('/programme/connaissance?article=k1');
   });
@@ -248,11 +248,11 @@ describe('Poupée 2 · les liens par nom', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    expect(links.link('exp-incidents')).toBe('/exploitation/incidents');
+    expect(links.link('exp-incidents')).toBe('/mco/incidents');
     expect(links.link('admin')).toMatch(/^\/admin/);
     expect(links.link('inconnu')).toBe('/modules');
     await links.open('exp-incidents', { runbook: 'I-04' });
-    expect(navigate).toHaveBeenCalledWith(['/exploitation/incidents'], { queryParams: { runbook: 'I-04' } });
+    expect(navigate).toHaveBeenCalledWith(['/mco/incidents'], { queryParams: { runbook: 'I-04' } });
     await links.openItem('programme-projets', 'pjt_1');
     expect(navigateByUrl).toHaveBeenCalledWith('/programme/projets/pjt_1');
   });
@@ -305,7 +305,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
 
   it('tire de la fiche les applications, les familles, les onglets de la famille ouverte, le titre et les voisins', async () => {
     const { el } = await open('/programme/exploitation');
-    expect(all(el, '.suite-apps a')).toHaveLength(5);
+    expect(all(el, '.suite-apps a')).toHaveLength(7);
     expect(all(el, '.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(texts(el, '.suite-tab-label')).toEqual([
       ...PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)),
@@ -317,7 +317,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     expect(all(el, '.suite-nav-link rjs-suite-badge')).toHaveLength(1);
     expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/portail', '/programme/gestion']);
     // L'outil ouvert ne se propose pas lui-même.
-    expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/exploitation/mco']);
+    expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/mco/sauvegarde']);
   });
 
   it('une fiche ouverte garde l’onglet de son outil et propose d’y revenir', async () => {
@@ -349,7 +349,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     fixture.detectChanges();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     el.querySelector<HTMLButtonElement>('.suite-cmdk-item')?.click();
-    expect(navigate).toHaveBeenCalledWith('/exploitation/supervision');
+    expect(navigate).toHaveBeenCalledWith('/supervision/alertes');
   });
 
   it('un signalement part avec l’outil, sa famille et l’adresse ; le tiroir ne se ferme que s’il est reçu', async () => {

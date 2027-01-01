@@ -22,6 +22,7 @@ import {
 } from '../contrat/suite-application';
 import {
   suiteLigneeDe,
+  suiteLigneeDuMembre,
   suiteMembre,
   suiteMembreDe,
   suiteOrdreApplications,
@@ -222,6 +223,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
       link: entry.basePath,
       active: entry.id === this.application().id,
       lineage: membre ? `${membre.nom} · ${suitePlaceFamiliale(membre)}` : undefined,
+      teinte: membre?.conjoint ? suiteLigneeDuMembre(membre).teinte : undefined,
     };
   }));
   protected readonly steps = computed(() => this.application().families.map((family): SuiteStepItem => ({

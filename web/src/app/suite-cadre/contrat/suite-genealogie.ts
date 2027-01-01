@@ -6,7 +6,7 @@
  * de chaque nom, et les mots de la parenté.
  */
 import { texteDuSite } from '../../core/textes';
-import type { SuiteApplication, SuiteOpsFamily, SuitePlace } from './suite-application';
+import { suiteApplications, type SuiteApplication, type SuiteOpsFamily, type SuitePlace } from './suite-application';
 import type { SuiteAirDeFamille, SuitePartTone, SuiteText } from './suite-display';
 import { SUITE_GENEALOGIE, type SuiteLien, type SuiteMembre } from './suite-genealogie.gen';
 
@@ -59,8 +59,14 @@ export const suiteMembre = (repere: string | null | undefined): SuiteMembre | nu
   ? SUITE_GENEALOGIE.find((m) => m.id === repere || m.ecran === repere || m.code === repere || m.table === repere) ?? null
   : null);
 
-/** Une personne vit dans sa propre application quand celle-ci porte son id ; sinon un écran l'héberge. */
-export const suiteAutonome = (membre: SuiteMembre): boolean => membre.application === membre.id;
+/** Une personne vit dans sa propre application quand une fiche de la suite porte son id ; sinon un écran l'héberge. */
+export const suiteAutonome = (membre: SuiteMembre): boolean => suiteApplications().some((application) => application.id === membre.id);
+
+/** De la mère tout en haut jusqu'à elle : une union se tient à côté de celui qu'elle a rejoint. */
+export function suiteAscendance(membre: SuiteMembre): SuiteMembre[] {
+  const suivant = suiteMembre(membre.conjoint ?? membre.mere ?? membre.pere);
+  return suivant ? [...suiteAscendance(suivant), membre] : [membre];
+}
 
 /** Ce que `autre` est pour `moi`. */
 export const suiteLienEntre = (moi: string, autre: string): SuiteLien | null => suiteMembre(moi)?.relations[suiteMembre(autre)?.id ?? ''] ?? null;

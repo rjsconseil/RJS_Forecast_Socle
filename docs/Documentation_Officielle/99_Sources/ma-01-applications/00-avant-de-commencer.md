@@ -1,8 +1,8 @@
 ---
 titre: Avant de commencer
-chapeau: Six applications vivent sur la plateforme. Chacune a ses écrans et ses règles, toutes appellent les mêmes services.
+chapeau: Plusieurs applications vivent sur la plateforme. Chacune a ses écrans et ses règles, toutes appellent les mêmes services.
 ---
-{{figure: carte | Les six applications :: Trois servent les personnes, trois servent la plateforme elle-même.}}
+{{figure: carte | Les applications :: Trois servent les personnes, trois servent la plateforme elle-même.}}
 
 | Numéro | Application | Adresse |
 |---|---|---|
@@ -10,10 +10,14 @@ chapeau: Six applications vivent sur la plateforme. Chacune a ses écrans et ses
 | 3 | Budget Famille | `/famille` |
 | 4 | Financement | `/financement` |
 | 5 | Pilotage Programme | `/programme` |
-| 6 | Suite Exploitation | `/exploitation` |
+| 6 | Maintenance | `/maintenance` |
 | 7 | Forge Forecast | `/forge` |
+| 8 | Ticketing | `/ticketing` |
+| 9 | Connaissance | `/connaissance` |
+| 10 | MCO | `/mco` |
+| 11 | Supervision | `/supervision` |
 
-L'adresse `/forecast` ouvre l'interface active, choisie dans `/admin/interfaces`. Changer d'interface ne touche aucune donnée. L'adresse `/forecast-jambe-2` fait de même pour Programme, Exploitation et la Forge, avec le choix fait dans `/admin/interfaces-jambe-2`.
+L'adresse `/forecast` ouvre l'interface active, choisie dans `/admin/interfaces`. Changer d'interface ne touche aucune donnée. L'adresse `/forecast-jambe-2` fait de même pour les applications de la jambe 2, avec le choix fait dans `/admin/interfaces-jambe-2`.
 
 :::note Le numéro 1 n'existe plus
 C'était BPM-Astra, retirée du code le 25 décembre 2026. Mon projet de vie a pris sa place. Certains noms internes, comme `bpm.patrimoineDisponible`, en gardent la trace : ils restent stables pour ne rien casser.

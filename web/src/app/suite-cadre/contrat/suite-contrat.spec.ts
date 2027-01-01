@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import '../../platform/interfaces.gen';
 import { CONNAISSANCE_SUITE } from '../../connaissance/connaissance.application';
 import { texteDuSite } from '../../core/textes';
-import { EP_EXP_SUITE } from '../../exp/exp.application';
+import { MAINTENANCE_SUITE } from '../../exp/maintenance.application';
+import { MCO_SUITE } from '../../exp/mco.application';
+import { SUPERVISION_SUITE } from '../../exp/supervision.application';
 import { FORGE_SUITE } from '../../forge/forge.application';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
 import { TICKETING_SUITE } from '../../ticketing/ticketing.application';
@@ -20,7 +22,7 @@ import {
   suiteTools,
 } from './suite-application';
 import {
-  SUITE_GENEALOGIE, SUITE_LIGNEES, suiteLienEntre, suiteLigneeDe, suiteMembre, suiteMembreDe, suiteOrdreApplications, suiteParente, suitePlaceFamiliale,
+  SUITE_GENEALOGIE, SUITE_LIGNEES, suiteAscendance, suiteAutonome, suiteLienEntre, suiteLigneeDe, suiteMembre, suiteMembreDe, suiteOrdreApplications, suiteParente, suitePlaceFamiliale,
 } from './suite-genealogie';
 import { suiteChoices } from './suite-display';
 import { SUITE_DAYS, suiteState, suiteStateOptions, type SuiteStates } from './suite-states';
@@ -29,7 +31,7 @@ const OUTILS_OFFICIELS = ['OUT-MNT-01', 'OUT-MNT-02', 'OUT-MNT-03', 'OUT-MCO-01'
 
 describe('Poupées russes · les fiches', () => {
   it('chaque application est dans la suite, et chaque outil un nom et une adresse à lui', () => {
-    expect(suiteApplications().map((application) => application.id)).toEqual(expect.arrayContaining(['exploitation', 'forge', 'programme']));
+    expect(suiteApplications().map((application) => application.id)).toEqual(expect.arrayContaining(['maintenance', 'mco', 'supervision', 'forge', 'programme']));
     const places = suiteApplications().flatMap((application) => suiteTools(application));
     const noms = places.map(({ tool }) => tool.id);
     const adresses = noms.map((id) => suiteAddress(id));
@@ -55,7 +57,7 @@ describe('Poupées russes · les fiches', () => {
     expect(fiche?.tool.id).toBe('programme-projets');
     expect(fiche?.detail?.path).toBe('projets/:id');
     expect(suitePlace(PROGRAMME_SUITE, '/programme/livrables')?.tool.id).toBe('programme-gouvernance');
-    expect(suitePlace(EP_EXP_SUITE, '/exploitation/mco')?.family.ops).toBe('mco');
+    expect(suitePlace(MCO_SUITE, '/mco/sauvegarde')?.family.ops).toBe('mco');
     expect(suitePlace(FORGE_SUITE, '/programme')).toBeNull();
     expect(suitePlace(PROGRAMME_SUITE, '/programme/inconnu')).toBeNull();
     expect(suitePlace(PROGRAMME_SUITE, '/programmes')).toBeNull();
@@ -88,7 +90,7 @@ describe('Poupées russes · les fiches', () => {
     const outils = suiteTools(PROGRAMME_SUITE).map(({ tool }) => tool);
     expect(suiteNeighbours(PROGRAMME_SUITE, outils[0])).toEqual({ previous: null, next: outils[1] });
     expect(suiteNeighbours(PROGRAMME_SUITE, outils[outils.length - 1]).next).toBeNull();
-    expect(suiteNeighbours(EP_EXP_SUITE, outils[0])).toEqual({ previous: null, next: null });
+    expect(suiteNeighbours(MCO_SUITE, outils[0])).toEqual({ previous: null, next: null });
   });
 
   it('un signalement porte le code officiel de l’outil, sinon le nom de l’application', () => {
@@ -164,15 +166,28 @@ describe('Poupées russes · la généalogie de la suite', () => {
     expect(suitePlaceFamiliale(suiteMembre('mco')!)).toBe(texteDuSite('libelle.suite.genealogie.lignee.mco'));
   });
 
+  it('remonte d’une personne à la mère, et sait qui a son application', () => {
+    expect(suiteAscendance(suiteMembre('supervision')!).map((m) => m.id)).toEqual(['interface', 'programme', 'supervision']);
+    expect(suiteAscendance(suiteMembre('alertes')!).map((m) => m.id)).toEqual(['interface', 'programme', 'supervision', 'alertes']);
+    expect(['mco', 'forge', 'sauvegarde', 'interface'].map((id) => suiteAutonome(suiteMembre(id)!))).toEqual([true, true, false, false]);
+  });
+
+  it('une adresse venue d’une autre application mène à l’outil, avec sa question', () => {
+    const { routes, aliases } = suiteDeclaration(MCO_SUITE);
+    expect(aliases).toMatchObject({ '/exploitation/incidents': '/mco/incidents' });
+    expect(routes?.slice(1)).toContainEqual({ path: 'exploitation/incidents', pathMatch: 'full', redirectTo: 'mco/incidents' });
+  });
+
   it('donne à chaque écran sa personne et son air de famille', () => {
     const air = (fiche: Parameters<typeof suiteMembreDe>[0], adresse: string) => suiteLigneeDe(fiche, suitePlace(fiche, adresse)).air;
     expect(suiteMembreDe(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme'))?.id).toBe('programme');
     expect(air(PROGRAMME_SUITE, '/programme')).toBe('cadre');
     expect(air(PROGRAMME_SUITE, '/programme/exploitation')).toBe('chapelet');
-    expect(air(EP_EXP_SUITE, '/exploitation/installation')).toBe('colonne');
-    expect(air(EP_EXP_SUITE, '/exploitation/supervision')).toBe('bandeau');
-    expect(suiteLigneeDe(EP_EXP_SUITE, suitePlace(EP_EXP_SUITE, '/exploitation')).nomFamille).toBe('Forecast-Maintenance');
+    expect(air(MAINTENANCE_SUITE, '/maintenance/installation')).toBe('colonne');
+    expect(air(SUPERVISION_SUITE, '/supervision/alertes')).toBe('bandeau');
+    expect(suiteLigneeDe(MCO_SUITE, suitePlace(MCO_SUITE, '/mco')).nomFamille).toBe('Forecast-MCO');
     expect(suiteLigneeDe(FORGE_SUITE, suitePlace(FORGE_SUITE, '/forge')).nomFamille).toBe('Forecast');
-    expect(suiteOrdreApplications([EP_EXP_SUITE, FORGE_SUITE, TICKETING_SUITE, PROGRAMME_SUITE]).map((a) => a.id)).toEqual(['programme', 'ticketing', 'forge', 'exploitation']);
+    expect(suiteOrdreApplications([SUPERVISION_SUITE, MCO_SUITE, FORGE_SUITE, TICKETING_SUITE, MAINTENANCE_SUITE, PROGRAMME_SUITE]).map((a) => a.id))
+      .toEqual(['programme', 'ticketing', 'forge', 'maintenance', 'mco', 'supervision']);
   });
 });

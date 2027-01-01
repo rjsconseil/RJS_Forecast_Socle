@@ -34,7 +34,7 @@ import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { ToolEntryRow, ToolFamilyCode } from '../tampon/programme.types';
 
-/** La teinte de chaque famille d'outils, la même que dans la Suite Exploitation. */
+/** La teinte de chaque famille d'outils, la même que chez elle. */
 const TEINTES: Readonly<Record<ToolFamilyCode, SuitePartTone>> = {
   maintenance: 'quotidien',
   mco: 'cycles',

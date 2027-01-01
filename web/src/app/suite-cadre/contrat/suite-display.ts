@@ -32,6 +32,15 @@ export interface SuiteAppItem {
   readonly active: boolean;
   /** Nom de famille et lien de parenté lus dans la généalogie, affichés au survol. */
   readonly lineage?: string;
+  /** Sa teinte, quand elle porte un autre nom que la fratrie : on reconnaît les unions dans le bandeau. */
+  readonly teinte?: SuitePartTone;
+}
+
+/** Ce qu'un enfant d'une famille a à dire en ce moment : un chiffre, ce qu'il compte, et s'il faut y aller. */
+export interface SuiteEnfantEtat {
+  readonly value: string | number;
+  readonly label: string;
+  readonly tone?: SuiteTone;
 }
 
 /** Poupée 5 dans la barre d'onglets : un outil de la famille ouverte. */

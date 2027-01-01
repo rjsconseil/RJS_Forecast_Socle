@@ -208,7 +208,7 @@ Angular 22 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vitest
 | `core/`, `presentation/`, `reglages/`, `plan/`, `home/`, `sections/` | Socle Front | `SiteBootstrapService`, `AuthSession`, `DataChanges`, RJSF Texte Management, thèmes, 18 pages Réglages, 5 espaces autonomes |
 | `mon-projet-de-vie/`, `famille/`, `financement/` | Jambe 1 (Démo) | Applications N3 Jambe 1 (actives en mode `demo`, exclues en livraison `nue`, protégées en écriture par Gel J1 optionnel) |
 | `programme/` | Jambe 2 (N3) | Pilotage Programme, Gouvernance, Gantt, Risques, Décisions, Portail 3 Familles (`/programme/*`) |
-| `exp/` | Jambe 2 (N3) | Suite Exploitation (9 outils, 8 vues : `/exploitation/{installation,mco,incidents,supervision,disponibilite,performances,catalogue-n3}`) |
+| `exp/` | Jambe 2 (N3) | Maintenance, MCO et Supervision (3 applications, 9 outils : `/maintenance/{installation,catalogue}`, `/mco/{sauvegarde,incidents}`, `/supervision/{alertes,disponibilite,performances}`) |
 | `forge/` | Jambe 2 (N3) | Atelier souverain Forge Forecast (5 écrans : `/forge`, `/forge/creer`, `/forge/manuel`, `/forge/chub`, `/forge/journal-2iam` ; marquage Anneau 1 `FORGE_SEQ` 1..94) |
 
 ---

@@ -22,7 +22,7 @@ Aux côtés de *Mon projet de vie*, cinq applications `N3` inscrites via `shared
 - **`id = 3` · Budget Famille (`/famille`)** : application du foyer sur partition partagée (budget commun, comptes individuels, projets et décisions familiales).
 - **`id = 4` · Financement (`/financement`)** : vitrine interactive du Moteur Autonome de Financement `F_` (organes, pistons et enveloppes du compte, [Tome 11](./Tome11-DOCUMENTATION-MOTEUR-FINANCEMENT.md)).
 - **`id = 5` · Pilotage Programme (`/programme`)** : poste de commandement du Programme Exploitation (livrables L0–L4, tickets/incidents, base de connaissance et ordonnanceur MCO sur Jambe 2).
-- **`id = 6` · Suite Exploitation (`/exploitation`)** : suite d'exploitation autonome (inventaire d'instances, manifestes, sauvegardes 3-2-1, runbooks `I-01..I-12`, supervision et SLO sur Jambe 2).
+- **`id = 6` · Maintenance (`/maintenance`)**, **`id = 10` · MCO (`/mco`)**, **`id = 11` · Supervision (`/supervision`)** : les trois familles d'outils de la Jambe 2 (instances et catalogue ; sauvegardes 3-2-1 et runbooks `I-01..I-12` ; mesures et SLO), servies par le module `exp`.
 - **`id = 7` · Forge Forecast (`/forge`)** : atelier de création et gouvernance d'applications `N3` et de leurs lignes de service `N2` sur Jambe 2.
 
 *(Note historique : l'ancienne vitrine `BPM-Astra` — autrefois `id = 1` — a été supprimée du dépôt et de `M_interfaces` après l'intégration complète des capacités dans Mon projet de vie.)*
@@ -103,7 +103,7 @@ En parallèle des 75 demandes déjà exposées dans *Mon projet de vie*, le back
 | `famille` | `3` | `specifique` | Budget Famille sur partition partagée (Jambe 1) | Budget commun, comptes du foyer, projets et décisions partagées |
 | `financement` | `4` | `specifique` | Vitrine Moteur Financement `F_` (Option 3A `:3440`) | Organes `F1`–`F9`, pistons et gestion des enveloppes du compte |
 | `programme` | `5` | `specifique` | Pilotage Programme Exploitation (Jambe 2) | Livrables L0–L4, tickets/incidents, base de connaissance, MCO |
-| `exploitation` | `6` | `specifique` | Suite Exploitation autonome (Jambe 2) | Instances, sauvegardes 3-2-1, runbooks `I-01..I-12`, métriques & SLO |
+| `maintenance`, `mco`, `supervision` | `6`, `10`, `11` | `specifique` | Familles d'outils (Jambe 2) | Instances et catalogue ; sauvegardes 3-2-1, runbooks `I-01..I-12` ; métriques & SLO |
 | `forge` | `7` | `specifique` | Forge Forecast (Jambe 2) | Atelier de création d'applications `N3`, lignes `N2`, manuel & 2IAM |
 
 *(L'ancienne interface `bpm-astra` — ancien `id = 1` — a été supprimée.)*

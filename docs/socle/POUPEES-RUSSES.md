@@ -11,8 +11,8 @@ Chaque poupée ne connaît que celle qui la contient.
 | ---: | --- | --- | --- |
 | 1 | **Plateforme** | Le site : connexion, thème, menu, page des modules | `web/src/app/platform/`, `plan/`, `presentation/` |
 | 2 | **Suite** | Le cadre commun : bandeau, onglets, colonne de droite, recherche, signalement | `web/src/app/suite-cadre/` |
-| 3 | **Application** | Programme, Exploitation, Forge | sa fiche `<app>.application.ts` et son cadre `cadre/` |
-| 4 | **Famille** | Les outils qui servent le même geste : Maintenance, MCO, Supervision… | dans la fiche |
+| 3 | **Application** | Programme, ses sœurs, et les trois familles d'outils : Maintenance, MCO, Supervision | sa fiche `<app>.application.ts` et son cadre `cadre/` |
+| 4 | **Famille** | Les outils qui servent le même geste | dans la fiche |
 | 5 | **Outil** | Un écran, avec son code officiel (`OUT-MNT-01`) s'il est au manifeste | dans la fiche, puis un fichier de `vues/` |
 | 6 | **Bloc** | Panneau, onglets, tableau, tiroir, chiffre clé | `web/src/app/suite-cadre/blocs/` |
 
@@ -45,7 +45,7 @@ précédent et suivant, recherche, origine d'un signalement. Rien d'autre n'est 
 | `id` | Son nom, unique dans tout le site. C'est par lui qu'un autre écran l'ouvre. |
 | `code` | Son code officiel. Il doit être au manifeste des outils, dans la même famille et à la même adresse. |
 | `details` | Les pages d'un objet de l'outil (`projets/:id`). Elles gardent l'onglet de l'outil. |
-| `aliases` | Ses anciennes adresses. Elles mènent toujours à lui. |
+| `aliases` | Ses anciennes adresses. Elles mènent toujours à lui. Une adresse qui commence par `/` vient d'une autre application. |
 | `under` | L'outil sous lequel il se range : en retrait dans le menu, et leurs onglets ensemble. |
 
 `linked`, sur une famille, montre un outil rangé dans une autre application : l'onglet le dit et l'ouvre chez lui.
@@ -68,6 +68,19 @@ hors de sa famille.
 | `Forecast-Maintenance` | `quotidien` | une colonne verte à gauche |
 | `Forecast-MCO` | `cycles` | un chapelet d'étapes framboise |
 | `Forecast-Supervision` | `patrimoine` | un bandeau de mesures ambre |
+
+### Une famille d'outils
+
+Maintenance, MCO et Supervision sont les trois unions de Programme. Chacune est une application : sa fiche
+(`web/src/app/exp/<famille>.application.ts`), son cadre, son accueil. Les trois cadres héritent d'`ExpCadre`
+(`cadre/exp-cadre.ts`), qui tient ce qu'elles partagent : l'installation observée et le premier démarrage. Chacun n'ajoute que sa
+personnalité : ses lectures, ses gestes « Nouveau », ses chiffres, son alerte.
+
+`<rjs-suite-famille membre="mco" [etats]="…" />` montre la lignée puis les enfants, lus dans l'arbre. L'écran ne donne que l'état
+du moment de chacun. Un enfant qui naît dans les notes se montre donc sans rien ajouter ici, dès que sa fiche existe.
+
+`controle:poupees` compare la fiche à l'arbre : l'accueil est l'écran que l'arbre donne à la famille, tous ses enfants s'y montrent
+dans l'ordre des naissances, et l'adresse de chacun est son prénom.
 
 ## Le cadre d'une application
 
@@ -175,6 +188,7 @@ et tourne à chaque PR. Il refuse :
 - une poupée qui importe ce qu'elle ne contient pas, ou une application qui en importe une autre ;
 - un écran de Programme qui s'appuie sur le bloc repris ;
 - une adresse de la suite écrite à la main, ou le nom d'un outil qui n'existe pas ;
+- une famille d'outils qui ne montre pas ses enfants comme l'arbre le dit ;
 - un code officiel absent du manifeste, mal rangé, ou qu'aucune fiche ne montre ;
 - un état du serveur affiché tel quel, un pourcentage mis en forme à la main ;
 - une classe commune redéfinie dans un écran, un jeton de couleur ou une icône qui n'existe pas.

@@ -100,7 +100,7 @@ function calculerDiffLignesYaml(texteA: string, texteB: string): readonly ExpYam
   return resultat;
 }
 
-/** Vue `/exploitation/installation` (OUT-MNT-01) : éditeur/validateur YAML, diff visuel, assistant CLI M1–M6 & contrôles. */
+/** Outil « Installation » (OUT-MNT-01) : éditeur/validateur YAML, diff visuel, assistant CLI M1–M6 & contrôles. */
 @Component({
   selector: 'exp-installation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

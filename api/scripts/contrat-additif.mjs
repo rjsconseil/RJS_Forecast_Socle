@@ -26,7 +26,7 @@ export function champsRetires(avant, maintenant) {
 }
 
 /**
- * Trois demandes d'administration font l'inventaire de la base : le nom d'une table ou d'une nature y est une clé. Ces clés
+ * Des demandes d'administration font l'inventaire de la base : le nom d'une table ou d'une nature y est une clé. Ces clés
  * suivent la base ; seul le reste de leur réponse est un contrat.
  */
 const INVENTAIRES = Object.freeze({
@@ -39,6 +39,9 @@ const INVENTAIRES = Object.freeze({
   // La Jambe 2 a retrouvé son moteur de Financement : l'ancien refus « moteur détaché » n'était pas une réponse à tenir.
   'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^error(?:\.|$)/,
   'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:financementDetache|message)$/,
+  // Le nom d'une interface est une clé : Exploitation est devenue Maintenance, MCO et Supervision (1/1/2027), ses textes avec elle.
+  'CHUB.REGLAGES.BOOTSTRAP.LIRE': /^textes\.interfaces\.exploitation(?:\.|$)/,
+  'CHUB.REGLAGES.TEXTES.LIRE': /^interfaces\.exploitation(?:\.|$)/,
 });
 
 /** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */

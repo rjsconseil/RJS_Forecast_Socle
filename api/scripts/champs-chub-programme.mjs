@@ -25,13 +25,13 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     documents: [
       {
         cle: 'out-mnt-01', reference: 'OUT-MNT-01', famille: 'maintenance', dossierOutil: '1_Maintenance/OUT-MNT-01',
-        titre: 'Installation, Déploiement & Configuration', routeApp: '/exploitation/installation',
+        titre: 'Installation, Déploiement & Configuration', routeApp: '/maintenance/installation',
         moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.INSTALL.*', statut: 'operationnel',
         source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 6,
       },
       {
         cle: 'out-ctr-new', reference: 'OUT-CTR-NEW', famille: 'supervision', dossierOutil: '3_Supervision/OUT-CTR-NEW',
-        titre: 'Outil manifeste contrat', routeApp: '/exploitation/supervision',
+        titre: 'Outil manifeste contrat', routeApp: '/supervision/alertes',
         moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.SUPERVISION.*', statut: 'operationnel',
         source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 3,
       },
@@ -403,7 +403,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       title: 'Outil auto-enregistré Pool #1',
       categorie: 'exploitation',
       familyCode: 'maintenance',
-      routePath: '/exploitation/installation',
+      routePath: '/maintenance/installation',
       version: '1.0.0',
       description: 'Auto-inscription contrat Pool N2 #1',
       capabilities: ['CHUB.OPS.*'],
@@ -417,7 +417,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       title: 'Outil direct ops-savoir',
       categorie: 'exploitation',
       familyCode: 'supervision',
-      routePath: '/exploitation/supervision',
+      routePath: '/supervision/alertes',
       version: '1.0.0',
     });
 
