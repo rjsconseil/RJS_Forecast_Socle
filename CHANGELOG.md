@@ -19,6 +19,16 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
 - **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
 
+## Socle — Un seul projet, une seule tâche — 1er janvier 2027
+
+- **Programme et Mon Projet de Vie partagent leurs projets et leurs tâches** (`MP_core_projects`, `MP_tasks`). `PRG_projects` et `PRG_project_tasks` n'en gardent que ce qui est propre à Programme : vague, code, responsable, priorité de tâche, poids, jalon, dépendances. 15 colonnes en double sont parties.
+- **Un projet ouvert dans Mon Projet de Vie se suit dans Programme** sans rien saisir ; il attend sa vague.
+- **L'état d'un projet se déduit de ses tâches**, avec les mots du noyau. Les boutons « Passer en cours » et « Marquer terminé » partent. Priorités : élevée, moyenne, basse.
+- **Retirer une tâche d'un projet ne l'efface plus**, et n'en fait plus une tâche annulée.
+- **Un point unique pour demander une tâche** depuis un autre service : `ouvrirTacheDans`, `changerEtatTacheDans`, `planifierTacheDans` (`ops-gouvernance`).
+- Contrat : les champs en double quittent les demandes de projets et de tâches de Programme (liste dans `api/scripts/contrat-additif.mjs`).
+- Base : lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
 
 - **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.

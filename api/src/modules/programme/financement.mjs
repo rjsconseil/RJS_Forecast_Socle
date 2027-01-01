@@ -1,25 +1,13 @@
-// Ce que Programme branche sur le middleware Financement : un projet du programme est une cible financée.
-// L'enveloppe vit dans la copie du moteur de Financement propre à la Jambe 2, le projet n'en garde que la référence.
-export const PROJET_DE_PROGRAMME = 'prgProject';
-
+// Ce que Programme branche sur le middleware Financement. L'enveloppe d'un projet est celle que le noyau lui ouvre à sa
+// création (cible `coreProject`, portée par Budget) : Programme n'en crée pas une seconde, il lui donne un montant.
 export const programmeFinancementSql = [
   {
-    // Le lien entre une enveloppe et le projet qu'elle finance : chaque ligne appartient à l'espace de l'équipe.
+    // Le lien entre une enveloppe et son projet, quand aucun budget ne le porte encore : chaque ligne appartient à l'espace de l'équipe.
     bus: 'M_EXT_0_envelope_links',
-    tablesRequises: ['PRG_projects'],
+    tablesRequises: ['MP_core_projects', 'MB_budgets', 'PRG_projects'],
     sql: `SELECT p.user_id, p."envelopeId" AS enveloppe_id, p.id AS conteneur_id, false AS partage
-          FROM "PRG_projects" p
-          WHERE p."envelopeId" IS NOT NULL`,
+          FROM "MP_core_projects" p
+          WHERE p."envelopeId" IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM "MB_budgets" b WHERE b.user_id = p.user_id AND b."coreProjectId" = p.id)`,
   },
 ];
-
-/** Le projet derrière une enveloppe, pour les écrans du middleware. */
-export const programmeCibles = (socle) => ({
-  [PROJET_DE_PROGRAMME]: {
-    label: 'Projet du programme',
-    resolveTarget(etat, _userId, envelopeId) {
-      const projet = socle.om.list(etat, PROJET_DE_PROGRAMME, (p) => p.envelopeId === envelopeId)[0];
-      return projet ? { targetType: PROJET_DE_PROGRAMME, projectId: projet.id, title: projet.title } : null;
-    },
-  },
-});

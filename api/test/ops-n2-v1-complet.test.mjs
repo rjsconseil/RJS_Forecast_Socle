@@ -146,8 +146,8 @@ test('Couche N2 Jambe 2 — Couverture complète des 14 manquants V1 Indispensab
     const charge = await call('CHUB.OPS.GOUVERNANCE.CHARGE.LIRE', { programId, projectId: prj.id });
     assert.equal(charge.status, 200);
     assert.equal(charge.body.items.length, 1);
-    assert.equal(Number(charge.body.items[0].effectivePlannedHours), 20);
-    assert.equal(Number(charge.body.items[0].effectiveSpentHours), 25);
+    assert.equal(Number(charge.body.items[0].plannedHours), 20);
+    assert.equal(Number(charge.body.items[0].spentHours), 25);
     assert.equal(charge.body.items[0].burnRatioPct, 125);
     assert.equal(charge.body.items[0].overloaded, true);
 

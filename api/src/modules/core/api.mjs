@@ -3,6 +3,9 @@
 // afin que toute évolution de leur stockage soit localisée en un point unique (Lot B.4).
 import { codesDe, ETATS, PREDICATS_ETATS } from '../../../../shared/produit/etats.mjs';
 
+/** Priorités et état déduit d'un projet : les mêmes pour tout service qui présente des projets. */
+export { PRIORITIES, deriveProjectStatus } from './rules.mjs';
+
 export const TASK_STATUSES = codesDe('statutTache');
 export const { estTacheOuverte, estTacheBloquee, estTacheTerminee } = PREDICATS_ETATS;
 export const STATUTS_TACHE = ETATS.statutTache;

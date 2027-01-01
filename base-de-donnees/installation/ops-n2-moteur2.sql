@@ -52,27 +52,25 @@ RETURNS TABLE (
   WITH RECURSIVE tasks_base AS (
     SELECT
       t.id,
-      t."programId",
+      p."programId",
       t."projectId",
       p.code AS project_code,
       p.title AS project_title,
       coalesce(s.code, '')::text AS stream_code,
       t.code,
       t.title,
-      coalesce(t.owner, '')::text AS owner,
+      t.owner,
       t.status,
-      coalesce(t.priority, 'P2')::text AS priority,
-      greatest(coalesce(t.weight, 1), 1)::integer AS weight,
-      coalesce(t."isMilestone", false) AS is_milestone,
+      t.priority,
+      t.weight,
+      t."isMilestone" AS is_milestone,
       t."dependsOnTaskId" AS dep_id,
       t."startDate" AS explicit_start,
       t."dueDate" AS due_date,
       p."startDate" AS project_start
-    FROM "PRG_project_tasks" t
-    JOIN "PRG_projects" p ON p.user_id = profil AND p.id = t."projectId"
+    FROM "FUNC_PRG_taches_communes"(profil) t
+    JOIN "FUNC_PRG_projets_communs"(profil) p ON p.id = t."projectId"
     LEFT JOIN "PRG_streams" s ON s.user_id = profil AND s.id = p."streamId"
-    WHERE t.user_id = profil
-      AND t.status <> 'annule'
   ),
   walk AS (
     SELECT
@@ -148,13 +146,13 @@ RETURNS TABLE (
     d.start_d AS "startDate",
     greatest(d.start_d, d.end_d) AS "endDate",
     greatest(1, (greatest(d.start_d, d.end_d) - d.start_d))::integer AS "durationDays",
-    (d.status NOT IN ('termine', 'annule') AND d.due_date IS NOT NULL AND d.due_date < jour) AS "isOverdue",
+    (d.status <> 'done' AND d.due_date IS NOT NULL AND d.due_date < jour) AS "isOverdue",
     (
-      d.status = 'bloque'
+      d.status = 'blocked'
       OR d.has_cycle
-      OR (d.status NOT IN ('termine', 'annule') AND d.due_date IS NOT NULL AND d.due_date < jour)
-      OR (d.is_milestone AND d.status <> 'termine')
-      OR d.priority = 'P1'
+      OR (d.status <> 'done' AND d.due_date IS NOT NULL AND d.due_date < jour)
+      OR (d.is_milestone AND d.status <> 'done')
+      OR d.priority = 'high'
     ) AS "isCritical"
   FROM dates d
   ORDER BY d.start_d, d.project_code, d.code
@@ -169,65 +167,34 @@ RETURNS TABLE (
   code text,
   title text,
   status text,
-  "projectPlannedHours" double precision,
-  "projectSpentHours" double precision,
-  "tasksPlannedHours" double precision,
-  "tasksSpentHours" double precision,
-  "effectivePlannedHours" double precision,
-  "effectiveSpentHours" double precision,
+  "plannedHours" double precision,
+  "spentHours" double precision,
   "remainingHours" double precision,
   "burnRatioPct" integer,
   "varianceHours" double precision,
-  "overloaded" boolean,
+  overloaded boolean,
   "budgetCents" bigint,
   "hasEnvelope" boolean
 ) LANGUAGE sql STABLE AS $$
-  WITH agg AS (
-    SELECT
-      p.id,
-      p."programId",
-      p.code,
-      p.title,
-      p.status,
-      coalesce(p."plannedHours", 0)::numeric AS p_planned,
-      coalesce(p."spentHours", 0)::numeric AS p_spent,
-      coalesce((SELECT sum(coalesce(t."plannedHours", 0))::numeric FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS t_planned,
-      coalesce((SELECT sum(coalesce(t."spentHours", 0))::numeric FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS t_spent,
-      coalesce(p."budgetCents", 0)::bigint AS budget_cents,
-      (coalesce(p."envelopeId", '') <> '') AS has_env
-    FROM "PRG_projects" p
-    WHERE p.user_id = profil
-  ),
-  eff AS (
-    SELECT
-      a.*,
-      CASE WHEN a.t_planned > 0 THEN a.t_planned ELSE a.p_planned END AS eff_planned,
-      CASE WHEN a.t_spent > 0 THEN a.t_spent ELSE a.p_spent END AS eff_spent
-    FROM agg a
-  )
   SELECT
-    e.id,
-    e."programId",
-    e.code,
-    e.title,
-    e.status,
-    round(e.p_planned, 2)::double precision AS "projectPlannedHours",
-    round(e.p_spent, 2)::double precision AS "projectSpentHours",
-    round(e.t_planned, 2)::double precision AS "tasksPlannedHours",
-    round(e.t_spent, 2)::double precision AS "tasksSpentHours",
-    round(e.eff_planned, 2)::double precision AS "effectivePlannedHours",
-    round(e.eff_spent, 2)::double precision AS "effectiveSpentHours",
-    round(greatest(0, e.eff_planned - e.eff_spent), 2)::double precision AS "remainingHours",
+    p.id,
+    p."programId",
+    p.code,
+    p.title,
+    p.status,
+    round(p."plannedHours", 2)::double precision AS "plannedHours",
+    round(p."spentHours", 2)::double precision AS "spentHours",
+    round(greatest(0, p."plannedHours" - p."spentHours"), 2)::double precision AS "remainingHours",
     CASE
-      WHEN e.eff_planned <= 0 THEN 0
-      ELSE round((e.eff_spent / e.eff_planned) * 100)::integer
+      WHEN p."plannedHours" <= 0 THEN 0
+      ELSE round((p."spentHours" / p."plannedHours") * 100)::integer
     END AS "burnRatioPct",
-    round(e.eff_spent - e.eff_planned, 2)::double precision AS "varianceHours",
-    (e.eff_planned > 0 AND e.eff_spent > e.eff_planned) AS "overloaded",
-    e.budget_cents AS "budgetCents",
-    e.has_env AS "hasEnvelope"
-  FROM eff e
-  ORDER BY e.code, e.id
+    round(p."spentHours" - p."plannedHours", 2)::double precision AS "varianceHours",
+    (p."plannedHours" > 0 AND p."spentHours" > p."plannedHours") AS overloaded,
+    coalesce(p."budgetCents", 0) AS "budgetCents",
+    (p."budgetCents" IS NOT NULL) AS "hasEnvelope"
+  FROM "FUNC_PRG_projets_communs"(profil) p
+  ORDER BY p.code, p.id
 $$;
 CALL "M_PROC_declare_procedure"('PRG', 'projets_charge', 9, 'ops-n2-moteur2.sql', 'prgProjetsCharge');
 
@@ -309,19 +276,22 @@ RETURNS TABLE (
   "lacunesBloquantes" integer,
   "meteoGlobale" text
 ) LANGUAGE sql STABLE AS $$
-  WITH agg AS (
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p.status, p."plannedHours", p."spentHours" FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  agg AS (
     SELECT
       p.id,
       p.code,
       p.title,
       p.status,
       coalesce((SELECT count(*)::integer FROM "PRG_streams" s WHERE s.user_id = profil AND s."programId" = p.id), 0) AS v_tot,
-      coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id), 0) AS p_tot,
-      coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id AND pr.status = 'termine'), 0) AS p_ok,
-      coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id AND pr.status = 'en_cours'), 0) AS p_run,
-      coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id AND pr.status = 'bloque'), 0) AS p_blq,
-      coalesce((SELECT sum(coalesce(pr."plannedHours", 0))::numeric FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id), 0) AS h_plan,
-      coalesce((SELECT sum(coalesce(pr."spentHours", 0))::numeric FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id), 0) AS h_spent,
+      coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id), 0) AS p_tot,
+      coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id AND pr.status = 'done'), 0) AS p_ok,
+      coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id AND pr.status IN ('active', 'toFinish')), 0) AS p_run,
+      coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id AND pr.status IN ('paused', 'toResume')), 0) AS p_blq,
+      coalesce((SELECT sum(pr."plannedHours") FROM projets pr WHERE pr."programId" = p.id), 0) AS h_plan,
+      coalesce((SELECT sum(pr."spentHours") FROM projets pr WHERE pr."programId" = p.id), 0) AS h_spent,
       coalesce((SELECT count(*)::integer FROM "PRG_deliverables" d WHERE d.user_id = profil AND d."programId" = p.id), 0) AS d_tot,
       coalesce((SELECT count(*)::integer FROM "PRG_deliverables" d WHERE d.user_id = profil AND d."programId" = p.id AND d."maturityStage" IN ('pret_promotion', 'promu_officiel')), 0) AS d_pret,
       coalesce((SELECT count(*)::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."programId" = p.id AND r.status <> 'clos'), 0) AS r_ouv,
@@ -761,13 +731,13 @@ RETURNS TABLE (
       p.id,
       p.code,
       p.title,
-      coalesce(p.priority, 'P1') || ' · ' || coalesce(p."ownerRole", '') AS subtitle,
+      p."ownerRole" AS subtitle,
       '/programme/projets/' || p.id AS route,
       p.status,
       (CASE WHEN p.code ILIKE '%' || q.q || '%' THEN 2.0 ELSE 1.0 END)::numeric AS rank
-    FROM "PRG_projects" p CROSS JOIN params q
-    WHERE p.user_id = profil AND q.q <> ''
-      AND (p.code ILIKE '%' || q.q || '%' OR p.title ILIKE '%' || q.q || '%' OR coalesce(p."ownerRole", '') ILIKE '%' || q.q || '%')
+    FROM "FUNC_PRG_projets_communs"(profil) p CROSS JOIN params q
+    WHERE q.q <> ''
+      AND (p.code ILIKE '%' || q.q || '%' OR p.title ILIKE '%' || q.q || '%' OR p."ownerRole" ILIKE '%' || q.q || '%')
 
     UNION ALL
 
@@ -776,13 +746,13 @@ RETURNS TABLE (
       t.id,
       t.code,
       t.title,
-      coalesce(t.owner, '') || ' · ' || coalesce(t.priority, 'P2') AS subtitle,
+      t.owner AS subtitle,
       '/programme/projets/' || t."projectId" AS route,
       t.status,
       (CASE WHEN t.code ILIKE '%' || q.q || '%' THEN 1.9 ELSE 0.95 END)::numeric AS rank
-    FROM "PRG_project_tasks" t CROSS JOIN params q
-    WHERE t.user_id = profil AND q.q <> '' AND t.status <> 'annule'
-      AND (t.code ILIKE '%' || q.q || '%' OR t.title ILIKE '%' || q.q || '%' OR coalesce(t.notes, '') ILIKE '%' || q.q || '%')
+    FROM "FUNC_PRG_taches_communes"(profil) t CROSS JOIN params q
+    WHERE q.q <> ''
+      AND (t.code ILIKE '%' || q.q || '%' OR t.title ILIKE '%' || q.q || '%' OR t.description ILIKE '%' || q.q || '%')
 
     UNION ALL
 
@@ -900,15 +870,15 @@ RETURNS TABLE (
   revision integer
 ) LANGUAGE sql STABLE AS $$
   WITH objets AS (
-    SELECT 'project'::text AS etype, 'PRG_projects'::text AS tname, p.id, p.code, p.title, coalesce(p.revision, 1)::integer AS rev
-    FROM "PRG_projects" p
-    WHERE p.user_id = profil AND p.id = projet_id
+    SELECT 'project'::text AS etype, 'MP_core_projects'::text AS tname, p.id, p.code, p.title, p.revision AS rev
+    FROM "FUNC_PRG_projets_communs"(profil) p
+    WHERE p.id = projet_id
 
     UNION ALL
 
-    SELECT 'task'::text, 'PRG_project_tasks'::text, t.id, t.code, t.title, coalesce(t.revision, 1)::integer
-    FROM "PRG_project_tasks" t
-    WHERE t.user_id = profil AND t."projectId" = projet_id
+    SELECT 'task'::text, 'MP_tasks'::text, t.id, t.code, t.title, t.revision
+    FROM "FUNC_PRG_taches_communes"(profil) t
+    WHERE t."projectId" = projet_id
 
     UNION ALL
 
@@ -1323,30 +1293,9 @@ RETURNS TABLE (
           AND (att."entityId" = ts.id OR lower(att."entityId") = lower(ts."toolCode"))
       ), 0) AS att_cnt,
       -- Gouvernance : tâches, risques, lacunes, preuves, porte 8/8 (ops-gouvernance)
-      coalesce((
-        SELECT count(*)::integer
-        FROM "PRG_project_tasks" pt
-        WHERE pt.user_id = profil
-          AND p.id IS NOT NULL
-          AND pt."projectId" = p.id
-          AND pt.status <> 'annule'
-      ), 0) AS ptasks_total,
-      coalesce((
-        SELECT count(*)::integer
-        FROM "PRG_project_tasks" pt
-        WHERE pt.user_id = profil
-          AND p.id IS NOT NULL
-          AND pt."projectId" = p.id
-          AND pt.status = 'termine'
-      ), 0) AS ptasks_done,
-      coalesce((
-        SELECT count(*)::integer
-        FROM "PRG_project_tasks" pt
-        WHERE pt.user_id = profil
-          AND p.id IS NOT NULL
-          AND pt."projectId" = p.id
-          AND pt.status = 'bloque'
-      ), 0) AS ptasks_blocked,
+      coalesce(p.t_tot, 0) AS ptasks_total,
+      coalesce(p.t_ok, 0) AS ptasks_done,
+      coalesce(p.t_blq, 0) AS ptasks_blocked,
       coalesce((
         SELECT count(*)::integer
         FROM "PRG_risks" rk
@@ -1409,9 +1358,8 @@ RETURNS TABLE (
           AND hist."toolStateId" = ts.id
       ), 0) AS exch_cnt
     FROM "Operations"."EP_OUT_tool_states" ts
-    LEFT JOIN "PRG_projects" p
-      ON p.user_id = profil
-     AND (
+    LEFT JOIN "FUNC_PRG_projets_communs"(profil) p
+      ON (
        (coalesce(ts."projectId", '') <> '' AND p.id = ts."projectId")
        OR (coalesce(ts."projectId", '') = '' AND coalesce(ts."projectCode", '') <> '' AND lower(p.code) = lower(ts."projectCode"))
      )
@@ -1845,9 +1793,8 @@ RETURNS TABLE (
       coalesce(p.id, ts."projectId") AS proj_id,
       coalesce(d.id, ts."deliverableId") AS deliv_id
     FROM "Operations"."EP_OUT_tool_states" ts
-    LEFT JOIN "PRG_projects" p
-      ON p.user_id = profil
-     AND ((coalesce(ts."projectId", '') <> '' AND p.id = ts."projectId")
+    LEFT JOIN "FUNC_PRG_projets_communs"(profil) p
+      ON ((coalesce(ts."projectId", '') <> '' AND p.id = ts."projectId")
        OR (coalesce(ts."projectCode", '') <> '' AND lower(p.code) = lower(ts."projectCode")))
     LEFT JOIN "PRG_deliverables" d
       ON d.user_id = profil
@@ -1859,8 +1806,8 @@ RETURNS TABLE (
   ),
   liens AS (
     -- Gouvernance : projet, livrable, risques, lacunes
-    SELECT 'ops-gouvernance'::text AS dom, 'project'::text AS etype, p.id, p.code, p.title, p.status, coalesce(p.priority, 'P2')::text AS sev, coalesce(p."dueDate"::text, '') AS upd
-    FROM cible c JOIN "PRG_projects" p ON p.user_id = profil AND p.id = c.proj_id
+    SELECT 'ops-gouvernance'::text AS dom, 'project'::text AS etype, p.id, p.code, p.title, p.status, p.priority AS sev, coalesce(p."dueDate"::text, '') AS upd
+    FROM cible c JOIN "FUNC_PRG_projets_communs"(profil) p ON p.id = c.proj_id
 
     UNION ALL
 
