@@ -11,8 +11,13 @@ chapeau: Le poste de commande du développement et de l'exploitation : projets, 
 | Opérations | `/programme/exploitation` | Tâches planifiées |
 | Opérations | `/programme/tickets` | Demandes et incidents suivis |
 | Opérations | `/programme/connaissance` | Articles, avec leurs versions |
+| Quotidien | `/programme/gestion` | La situation du cycle, puis prévisions, budget récurrent, mouvements, patrimoine et calendrier |
+| Mes projets | `/programme/gestion/projets` | Projets financés, leur budget et leurs tâches ; règlements par cycle |
+| Cycles | `/programme/gestion/cloture` | Clôture du cycle et bilans |
 
-Les onglets montrent les outils de la famille ouverte ; l'autre famille s'ouvre depuis le bandeau. Les anciennes adresses `/programme/livrables` et `/programme/decisions` mènent à la gouvernance.
+Les onglets montrent les outils de la famille ouverte ; les autres familles s'ouvrent depuis le bandeau. Les anciennes adresses `/programme/livrables` et `/programme/decisions` mènent à la gouvernance.
+
+Les familles Quotidien, Mes projets et Cycles reproduisent les écrans de {{MA-01 § 1}} sur les données de la jambe 2. Elles sont provisoires : Programme en reprend peu à peu les fonctions.
 
 :::note Retrouver et signaler
 ⌘K cherche dans toute l'exploitation : outils, projets, tâches, livrables, risques, tickets et articles. « Signaler » ouvre un événement depuis l'outil affiché, sans changer d'écran. Les deux sont aussi dans Exploitation et la Forge.

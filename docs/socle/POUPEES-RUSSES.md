@@ -44,11 +44,12 @@ précédent et suivant, recherche, origine d'un signalement. Rien d'autre n'est 
 | `code` | Son code officiel. Il doit être au manifeste des outils, dans la même famille et à la même adresse. |
 | `details` | Les pages d'un objet de l'outil (`projets/:id`). Elles gardent l'onglet de l'outil. |
 | `aliases` | Ses anciennes adresses. Elles mènent toujours à lui. |
+| `under` | L'outil sous lequel il se range : en retrait dans le menu, et leurs onglets ensemble. |
 
 `linked`, sur une famille, montre un outil rangé dans une autre application : l'onglet le dit et l'ouvre chez lui.
 
 `ops` rattache la famille à l'une des cinq grandes familles (`pilotage`, `maintenance`, `mco`, `supervision`, `plateforme`).
-Elle donne la teinte, la même dans toutes les applications, et classe ce qu'on signale.
+Elle donne la teinte, la même dans toutes les applications, et classe ce qu'on signale. `hue` donne à une famille sa propre teinte.
 
 ## Le cadre d'une application
 
@@ -65,6 +66,9 @@ des adresses.
 | `focus` | Le point à regarder d'abord, en tête de la colonne de droite |
 | `engines` | Le moteur sur lequel l'écran tourne ; `ok: null` tant qu'il n'est pas mesuré |
 | `emptyState` | Ce qu'on propose quand l'application est encore vide |
+
+Un outil peut compléter le cadre tant qu'il est ouvert : il pose dans `SuiteScreenSlot` ses gestes « Nouveau », ses liens « Aller
+vers », ses commandes de la barre de titre et les paramètres à garder d'un onglet à l'autre. Il les retire en se fermant.
 
 La recherche (⌘K) et « Signaler » viennent avec le cadre. `suite-cadre/tampon/suite-relais.ts` est le seul fichier de la suite qui
 parle à CHUB.
@@ -104,6 +108,18 @@ parle à CHUB.
 
 Un bloc ne connaît aucune application. S'il en manque un, il se crée dans `suite-cadre/blocs/`, pas dans un écran.
 
+## Un bloc repris
+
+`web/src/app/programme/gestion/` reproduit les écrans de Mon projet de vie dans Programme, après « Opérations », sur les données de
+la jambe 2. Ce bloc est **provisoire** : il sert d'appui pendant que Programme en reprend les fonctions, puis il s'enlève d'un coup.
+
+- **Il ne tient que par la fiche** : ses familles, et `avecGestion(…)` qui ajoute à la déclaration ses liens et ses raccourcis.
+  Aucun outil, cadre ou tampon de Programme ne peut l'importer. Le contrôle le refuse.
+- **Son hôte** (`cadre/gestion-hote.ts`) pose dans le cadre commun la période, les créations et les liens chiffrés. Il fait servir ses
+  demandes par la jambe 2 (`ChubClient.orienter`), y compris celles des composants communs qu'il emploie.
+- **Première visite** : le budget et le patrimoine de l'espace se préparent une fois, sans rien demander.
+- **L'enlever** : supprimer le dossier, ses trois familles et `avecGestion` dans la fiche, puis relancer `npm run textes:site`.
+
 ## Ajouter
 
 **Un écran à une application** : un fichier dans `vues/`, un outil dans la fiche, ses textes dans
@@ -139,6 +155,7 @@ Les essais du bloc et du cadre sont déjà écrits : un écran n'essaie que ce q
 et tourne à chaque PR. Il refuse :
 
 - une poupée qui importe ce qu'elle ne contient pas, ou une application qui en importe une autre ;
+- un écran de Programme qui s'appuie sur le bloc repris ;
 - une adresse de la suite écrite à la main, ou le nom d'un outil qui n'existe pas ;
 - un code officiel absent du manifeste, mal rangé, ou qu'aucune fiche ne montre ;
 - un état du serveur affiché tel quel, un pourcentage mis en forme à la main ;

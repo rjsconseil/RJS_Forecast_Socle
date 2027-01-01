@@ -8,6 +8,8 @@ import {
   suiteAddress,
   suiteApplications,
   suiteDeclaration,
+  suiteGroup,
+  suiteHue,
   suiteNeighbours,
   suitePlace,
   suiteReportOrigin,
@@ -61,6 +63,16 @@ describe('Poupées russes · les fiches', () => {
     expect(suiteToolCard('programme-exploitation')).toMatchObject({ hue: SUITE_HUES.mco, icon: 'cycle' });
     expect(suiteToolCard('admin')).toMatchObject({ icon: 'ouvrir' });
     expect(suiteToolCard('inconnu')).toBeNull();
+  });
+
+  it('une famille peut avoir sa teinte, et ranger des outils sous un autre : même menu, mêmes onglets', () => {
+    const outil = (id: string, under?: string) => ({ id, path: id, label: id, icon: 'cycle', help: id, under }) as never;
+    const famille = { id: 'f', ops: 'mco', label: 'F', tools: [outil('a'), outil('b', 'a'), outil('c')] } as never as Parameters<typeof suiteGroup>[0];
+    expect(suiteGroup(famille, famille.tools[1]).map((tool) => tool.id)).toEqual(['a', 'b']);
+    expect(suiteGroup(famille, famille.tools[2]).map((tool) => tool.id)).toEqual(['c']);
+    expect(suiteGroup(PROGRAMME_SUITE.families[0], PROGRAMME_SUITE.families[0].tools[0])).toBe(PROGRAMME_SUITE.families[0].tools);
+    expect(suiteHue(famille)).toBe(SUITE_HUES.mco);
+    expect(suiteHue({ ...famille, hue: 'quotidien' })).toBe('quotidien');
   });
 
   it('les voisins suivent l’ordre de la fiche et s’arrêtent aux deux bouts', () => {

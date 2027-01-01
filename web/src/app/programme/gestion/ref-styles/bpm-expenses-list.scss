@@ -1,0 +1,213 @@
+@use 'contrat-ruptures' as *;
+.expense-row {
+  border: var(--trait-1) solid var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--raised-surface);
+  overflow-wrap: anywhere;
+}
+.expense-row[data-selected] {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 var(--trait-2) var(--app-accent-soft);
+}
+.expense-row > summary,
+.expense-charge-summary {
+  display: grid;
+  grid-template-columns: var(--dim-140) minmax(0, var(--fr-1)) auto auto;
+  align-items: center;
+  gap: var(--ecart-12);
+  padding: var(--ecart-16);
+  cursor: pointer;
+}
+.expense-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--ecart-4);
+}
+.expense-main small,
+.expense-date {
+  color: var(--muted);
+}
+.expense-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.expense-state {
+  padding: var(--ecart-4) var(--ecart-8);
+  border-radius: var(--rayon-999);
+  background: var(--soft);
+  font-size: var(--fs-xs);
+}
+@media (max-width: $rupture-640) {
+  .expense-row > summary,
+  .expense-charge-summary {
+    grid-template-columns: minmax(0, var(--fr-1)) auto;
+  }
+  .expense-date,
+  .expense-state {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+.expense-date small {
+  display: block;
+  font-size: var(--fs-xs);
+}
+.expense-charge-summary .expense-main {
+  min-width: 0;
+}
+.expense-charge-summary .expense-amount {
+  display: grid;
+  gap: var(--ecart-4);
+}
+.expense-charge-summary .expense-amount small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  white-space: normal;
+}
+.expense-charge-summary:hover {
+  border-color: var(--app-accent);
+}
+.expense-charge-summary:focus-visible {
+  outline: var(--trait-2) solid var(--app-accent);
+  outline-offset: var(--trait-2);
+}
+.expense-row > summary {
+  position: relative;
+  list-style: none;
+  padding-inline-end: var(--ecart-40);
+}
+.expense-row > summary::-webkit-details-marker {
+  display: none;
+}
+.expense-row > summary::after {
+  content: '⌄';
+  position: absolute;
+  inset-inline-end: var(--ecart-16);
+  inset-block-start: var(--ecart-20);
+  color: var(--app-accent);
+  font-weight: var(--fw-bold);
+}
+.expense-row[open] > summary::after {
+  transform: rotate(var(--angle-180));
+}
+.expense-row > summary:hover,
+.expense-row[open] > summary {
+  background: var(--app-accent-soft);
+}
+.expense-row > summary:focus-visible {
+  outline: var(--trait-2) solid var(--app-accent);
+  outline-offset: calc(-1 * var(--trait-2));
+}
+.expense-row[open] {
+  border-color: var(--app-accent-line);
+}
+.expense-amount {
+  display: grid;
+  gap: var(--ecart-4);
+  text-align: end;
+}
+.expense-amount small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  white-space: normal;
+  font-weight: var(--fw-regular);
+}
+.expense-state {
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+[data-status='recorded'] .expense-state {
+  color: var(--status-success);
+  background: color-mix(in srgb, var(--status-success) var(--part-10), var(--raised-surface));
+}
+[data-status='pending'] .expense-state {
+  color: var(--status-warning);
+  background: color-mix(in srgb, var(--status-warning) var(--part-10), var(--raised-surface));
+}
+@media (max-width: $rupture-640) {
+  .expense-amount {
+    white-space: normal;
+  }
+  .expense-row > summary {
+    padding: var(--ecart-12);
+    padding-inline-end: var(--ecart-32);
+  }
+}
+.expense-group[data-flow] .expense-amount > strong {
+  color: var(--section-heading-ink);
+}
+.expense-amount[data-flow='expense'] > strong {
+  color: var(--status-danger);
+}
+.expense-row > summary:has(.expense-date) {
+  grid-template-columns: minmax(0, var(--fr-1)) minmax(var(--dim-140), auto) auto auto;
+  gap: var(--ecart-16);
+  min-height: var(--dim-80);
+}
+.expense-row > summary:has(.expense-date) > .expense-main {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.expense-row > summary:has(.expense-date) > .expense-date {
+  grid-column: 2;
+  grid-row: 1;
+  padding-inline-start: var(--ecart-16);
+  border-inline-start: var(--trait-1) solid var(--card-border);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+.expense-row > summary:has(.expense-date) > .expense-date small {
+  color: var(--muted);
+  font-weight: var(--fw-regular);
+}
+.expense-row > summary:has(.expense-date) > .expense-amount {
+  grid-column: 3;
+  grid-row: 1;
+}
+.expense-row > summary:has(.expense-date) > .expense-state {
+  grid-column: 4;
+  grid-row: 1;
+}
+.expense-main > strong {
+  font-size: var(--fs-md);
+  line-height: var(--lh-tight);
+}
+.expense-row > summary:has(.expense-date) .expense-amount > strong {
+  font-size: var(--fs-lg);
+}
+@media (max-width: $rupture-820) {
+  .expense-row > summary:has(.expense-date) {
+    grid-template-columns: minmax(0, var(--fr-1)) auto;
+    gap: var(--ecart-8) var(--ecart-16);
+  }
+  .expense-row > summary:has(.expense-date) > .expense-date {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 0;
+    border: 0;
+  }
+  .expense-row > summary:has(.expense-date) > .expense-amount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .expense-row > summary:has(.expense-date) > .expense-state {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+.expense-register-page {
+  .expense-group > .expense-row {
+    border: 0;
+    border-block-start: var(--trait-1) solid var(--card-border);
+    border-radius: 0;
+  }
+  .expense-group > .expense-row > summary {
+    padding-block: var(--ecart-20);
+    padding-inline-start: var(--ecart-24);
+  }
+}

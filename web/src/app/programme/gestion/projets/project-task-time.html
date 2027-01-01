@@ -1,0 +1,26 @@
+@let t = task();
+@let tb = t.budget;
+<div class="task-time" [attr.data-tone]="page.timeTone(t)">
+  <div>
+    <span>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</span
+    ><strong>{{ 'libelle.projets.commun.heures-sur' | texte: { faites: t.task.spentHours, prevues: t.task.plannedHours ?? '—' } }}</strong>
+  </div>
+  <div
+    class="task-time-track"
+    role="progressbar"
+    [attr.aria-label]="'libelle.projets.fiche.temps-consomme' | texte"
+    [attr.aria-valuenow]="page.timeWidth(t)"
+    [attr.aria-valuetext]="
+      tb?.timeConsumptionPercent === null ? ('libelle.projets.commun.temps-a-estimer' | texte) : (tb?.timeConsumptionPercent | pct)
+    "
+    aria-valuemin="0"
+    aria-valuemax="100"
+  >
+    <span [style.width.%]="page.timeWidth(t)"></span>
+  </div>
+  <p>
+    {{ (tb?.timeConsumptionPercent === null ? 'libelle.projets.commun.temps-prevu-a-renseigner' : 'libelle.projets.commun.temps-prevu-consomme') | texte: { pourcentage: tb?.timeConsumptionPercent ?? '' } }}
+    {{ (tb?.timeConsumedCents === null ? 'libelle.projets.commun.budget-au-temps-a-estimer' : 'libelle.projets.commun.budget-au-temps') | texte: { montant: tb?.timeConsumedCents ?? '' } }}
+  </p>
+  <p class="bpm-note">{{ 'libelle.projets.fiche.le-temps-effectif-retient-le-plus-eleve' | texte }}</p>
+</div>
