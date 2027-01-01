@@ -63,6 +63,9 @@ jobs:
     env:
       SOCLE_PG_URL_ESSAIS: postgres://rjs:rjs@localhost:5432/socle_test
       TZ: Europe/Paris
+      # Une erreur 500 pendant un essai laisse son message dans le journal du lot (niveau error seulement).
+      SOCLE_LOG: '1'
+      SOCLE_LOG_LEVEL: error
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
