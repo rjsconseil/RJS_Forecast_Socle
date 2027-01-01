@@ -21,7 +21,8 @@ const IMPORT_NU = /(?:^|;)\s*import\s*['"]([^'"]+)['"]/gm;
 const IMPORT_A_LA_DEMANDE = /\bimport\(\s*([^)]*?)\s*\)/g;
 const GABARIT = /templateUrl:\s*['"`]([^'"`]+)['"`]/;
 const CLE = /['"`]([a-z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+)+)['"`]/g;
-const DECLARATION = /:\s*ApplicationDeclaration\s*=\s*\{\s*(?:id:\s*(?:['"]([^'"]+)['"]|(\w+))\s*,|(\.\.\.))?/g;
+/** Une déclaration, écrite telle quelle ou passée à une fonction qui la complète (`= avecUnBloc({ id: …`). */
+const DECLARATION = /:\s*ApplicationDeclaration\s*=\s*(?:\w+\(\s*)?\{\s*(?:id:\s*(?:['"]([^'"]+)['"]|(\w+))\s*,|(\.\.\.))?/g;
 
 /** Le fichier du site qu'un import désigne ; null pour une bibliothèque. */
 function fichierImporte(depuis, chemin) {
@@ -59,7 +60,9 @@ function lecteur(connues) {
 /** L'interface qu'un fichier déclare ; null s'il n'en déclare pas (une déclaration qui en complète une autre, `...X`, n'en est pas une). */
 function interfaceDeclaree(fichier, lire) {
   const { nu, imports } = lire(fichier);
-  const ids = [...nu.matchAll(DECLARATION)].filter((m) => !m[3]).map(([, ecrit, constante]) => {
+  const declarations = [...nu.matchAll(DECLARATION)];
+  if (declarations.length !== [...nu.matchAll(/:\s*ApplicationDeclaration\s*=(?![=>])/g)].length) throw new Error(`${fichier} : déclaration d'application illisible, l'écrire en toutes lettres ({ id: … }).`);
+  const ids = declarations.filter((m) => !m[3]).map(([, ecrit, constante]) => {
     const valeur = constante && new RegExp(`\\bconst\\s+${constante}\\b[^=;]*=\\s*['"]([^'"]+)['"]`);
     const id = ecrit ?? (valeur ? [fichier, ...imports].map((f) => valeur.exec(lire(f).nu)?.[1]).find(Boolean) : undefined);
     if (!id) throw new Error(`${fichier} : déclaration d'application sans identifiant lisible (première propriété : id).`);

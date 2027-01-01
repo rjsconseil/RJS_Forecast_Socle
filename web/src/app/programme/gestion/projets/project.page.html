@@ -1,0 +1,259 @@
+<div class="page page-wide bpm-projects bpm-project-page project-workspace">
+  @if (ctrl.error() && !ctrl.data()) {
+    <div class="empty-state" role="alert">
+      <h2>{{ 'libelle.commun.projet-indisponible' | texte }}</h2>
+      <p>{{ ctrl.error() }}</p>
+      <button type="button" class="btn btn-secondary" (click)="ctrl.load()">{{ 'libelle.commun.reessayer' | texte }}</button
+      ><a routerLink="/projet-de-vie/projets">{{ 'libelle.projets.fiche.projets-et-financement' | texte }}</a>
+    </div>
+  } @else if (!ctrl.data()) {
+    <div class="empty-state" role="status"><h2>{{ 'libelle.projets.fiche.chargement-du-projet' | texte }}</h2></div>
+  } @else {
+    @let d = ctrl.data()!;
+    <bpm-project-banner />
+      @if (ctrl.coreLinks) { <bpm-compass /> }
+
+    @if (ctrl.abandonOpen() && d.abandon; as a) {
+      <bpm-project-abandon-panel
+        [projectTitle]="d.project.project.title"
+        [abandon]="a"
+        [reason]="ctrl.abandonReason()"
+        [busy]="ctrl.busy()"
+        (reasonChange)="ctrl.abandonReason.set($event)"
+        (confirm)="ctrl.abandonProject()"
+        (cancelled)="ctrl.abandonOpen.set(false)"
+      />
+    }
+    @if (d.project.project.description && d.project.project.description.length > 240) {
+      <details class="bpm-project-description">
+        <summary>{{ 'libelle.projets.fiche.lire-lobjectif-et-la-description-du-proj' | texte }}</summary>
+        <p>{{ d.project.project.description }}</p>
+      </details>
+    }
+    @if (ctrl.windows.decisions()) {
+      <bpm-modal
+        [open]="true"
+        [headed]="true"
+        [title]="'libelle.projets.fiche.decisions-de-financement' | texte"
+        [busy]="ctrl.busy()"
+        (closed)="ctrl.windows.decisions.set(false)"
+      >
+        @if (ctrl.notice(); as n) {
+          <p
+            class="bpm-feedback"
+            [class.is-error]="n.error"
+            [attr.role]="n.error ? 'alert' : 'status'"
+          >
+            {{ n.text }}
+          </p>
+        }
+        @for (o of ctrl.selection.pendingDecisions(); track o.id) {
+          <bpm-overrun-request [overrun]="o" [busy]="ctrl.busy()" (decide)="ctrl.decide(o, $event)" />
+        }
+        <bpm-task-requests
+          [requests]="ctrl.selection.pendingRequests()"
+          [funded]="d.budget?.regime ?? false"
+          [busy]="ctrl.busy()"
+          (decide)="ctrl.taskFunding.decideRequest($event)"
+        />
+        @if (!ctrl.selection.pendingCount()) {
+          <p>{{ 'libelle.projets.fiche.toutes-les-decisions-ont-ete-traitees' | texte }}</p>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="ctrl.busy()"
+          (click)="ctrl.windows.decisions.set(false)"
+        >
+          {{ 'libelle.commun.fermer' | texte }}
+        </button>
+      </bpm-modal>
+    }
+    <!-- Le résultat d'une action s'affiche seulement dans la note en haut à droite (toolbarResult), sans bandeau. -->
+    @if (ctrl.error()) {
+      <p class="bpm-feedback is-error" role="alert">
+        {{ 'libelle.projets.fiche.actualisation-impossible' | texte: { erreur: ctrl.error() ?? '' } }}
+        <button type="button" class="text-link" (click)="ctrl.load()">{{ 'libelle.commun.reessayer' | texte }}</button>
+      </p>
+    }
+    @if (d.role === 'standard' && d.budget; as b) {
+      <div class="project-layout">
+        @if (ctrl.workspaceKey() !== 'project-tasks') {
+        <section class="project-cockpit" [attr.aria-label]="'libelle.projets.fiche.chiffres-cles-et-suivi-du-projet' | texte">
+          <div class="cockpit-body">
+            <div class="life-summary project-summary-band">
+              <section class="cockpit-progress" aria-labelledby="progress-title">
+                <div class="cockpit-section-heading">
+                  <h2 id="progress-title">{{ 'libelle.commun.avancement' | texte }}</h2>
+                  <strong>{{ 'libelle.projets.commun.taches-faites' | texte: { faites: ctrl.selection.doneCount(), nombre: d.tasks.length } }}</strong>
+                </div>
+                <div
+                  class="cockpit-progress-track"
+                  role="progressbar"
+                  [attr.aria-label]="'libelle.projets.fiche.taches-terminees' | texte"
+                  [attr.aria-valuenow]="ctrl.selection.progress()"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span [style.width.%]="ctrl.selection.progress()"></span>
+                </div>
+                <dl class="cockpit-facts">
+                  <div>
+                    <dt>{{ 'libelle.projets.fiche.temps-consomme' | texte }}</dt>
+                    <dd>
+                      {{ 'libelle.projets.fiche.h' | texte: { heures: d.project.view.time.spentHoursTotal } }}
+                      <small>{{ (d.project.view.time.plannedIsPartial ? 'libelle.projets.commun.heures-prevues-au-moins' : 'libelle.projets.commun.heures-prevues') | texte: { heures: d.project.view.time.plannedHoursKnown } }}</small>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.commun.debut' | texte }}</dt>
+                    <dd>{{ (d.project.project.startDate | shortDate) || ('libelle.projets.commun.a-definir' | texte) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'libelle.commun.echeance' | texte }}</dt>
+                    <dd>{{ (d.project.project.dueDate | shortDate) || ('libelle.projets.commun.a-definir' | texte) }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <dl
+                id="budget-title"
+                class="life-financial-stats"
+                [attr.aria-label]="'libelle.projets.fiche.chiffres-essentiels-du-projet' | texte"
+              >
+                @for (tile of ctrl.budgetTiles(); track tile.id) {
+                  <div class="life-financial-stat" [attr.data-tone]="tile.tone">
+                    <dt>{{ tile.label }}</dt>
+                    <dd>{{ tile.value }}</dd>
+                    <span>{{ tile.note }}</span>
+                  </div>
+                }
+              </dl>
+            </div>
+            @if (ctrl.envelope.editing()) {
+              <bpm-project-envelope-form
+                [budget]="b"
+                [mode]="ctrl.envelope.mode()"
+                [allocation]="ctrl.envelope.amount()"
+                [source]="ctrl.envelope.source()"
+                [spreadEnabled]="ctrl.envelope.spreadEnabled()"
+                [spreadPeriods]="ctrl.envelope.spreadPeriods()"
+                [spreadStartKey]="ctrl.envelope.spreadStartKey()"
+                [error]="ctrl.envelope.error()"
+                [busy]="ctrl.busy()"
+                (modeChange)="ctrl.envelope.setMode($event)"
+                (allocationChange)="ctrl.envelope.amount.set($event)"
+                (sourceChange)="ctrl.envelope.source.set($event)"
+                (spreadEnabledChange)="ctrl.envelope.spreadEnabled.set($event)"
+                (spreadPeriodsChange)="ctrl.envelope.spreadPeriods.set($event)"
+                (spreadStartKeyChange)="ctrl.envelope.spreadStartKey.set($event)"
+                (submitForm)="ctrl.envelope.save(b.budgetId, ctrl.envelope.revision())"
+                (cancelled)="ctrl.envelope.editing.set(false)"
+              />
+            }
+            <div class="cockpit-details">
+              <!-- Parcours de financement : sur la page, ou dans la fenêtre de la tâche quand elle est ouverte. -->
+              @if (!ctrl.openTask() && (ctrl.writes.shareFlow() || ctrl.writes.flow())) {
+                <bpm-project-funding-flows />
+              }
+              @if (b.pendingOverrun && !b.pendingOverrun.taskId && !ctrl.writes.flow()?.request) {
+                <bpm-overrun-request
+                  [overrun]="b.pendingOverrun"
+                  [busy]="ctrl.busy()"
+                  (decide)="ctrl.decide(b.pendingOverrun, $event)"
+                />
+              }
+              <!-- Dépassements, fin de cycle et dépenses sans tâche : sur « Budget du projet » seulement (la fiche reste allégée). -->
+              @if (ctrl.workspaceKey() === 'project-budget') {
+              <bpm-project-overruns-panel
+                [open]="ctrl.workspaceKey() === 'project-budget'"
+                [overruns]="d.overruns"
+                [checks]="d.checks"
+                [busy]="ctrl.busy()"
+                (applyCheck)="ctrl.envelope.applyCheck(b.budgetId, $event.amountCents, $event.label)"
+              />
+              <details [open]="ctrl.workspaceKey() === 'project-budget'" class="cockpit-disclosure" id="charges-title">
+                <summary>{{ 'libelle.projets.fiche.depenses-sans-tache' | texte: { nombre: ctrl.selection.unassignedCharges().length } }}</summary>
+                <div class="cockpit-disclosure-body">
+                  <p class="bpm-note">{{ 'libelle.projets.fiche.historique-des-depenses-non-rattachees-a' | texte }}</p>
+                  <bpm-project-charge-list
+                    [charges]="ctrl.selection.unassignedCharges()"
+                    [busy]="ctrl.busy()"
+                    [settlingId]="ctrl.taskWindow.settling()"
+                    [today]="ctrl.today"
+                    (open)="ctrl.windows.openCharge($event)"
+                    (settle)="ctrl.commands.settle($event.charge, $event.fields, $event.draft)"
+                    (cancelSettle)="ctrl.taskWindow.settling.set(null)"
+                  />
+                </div>
+              </details>
+              }
+            </div>
+          </div>
+        </section>
+        }
+        @if (ctrl.workspaceKey() === 'project-budget' && d.budget) {
+          <bpm-project-flows source="all" [projectId]="d.project.project.id" anchor="project-flow-history" />
+        }
+        @if (ctrl.workspaceKey() === 'project-budget') {
+          <section class="bpm-section" [attr.aria-label]="'libelle.projets.fiche.parts-des-taches-a-decider' | texte">
+            <header><h2 id="project-requests-title">{{ 'libelle.projets.fiche.demandes-de-part-des-taches' | texte }}</h2><a class="btn btn-secondary" [routerLink]="['/app/gestion-projet', d.project.project.id, 'taches']" queryParamsHandling="preserve">{{ 'libelle.projets.fiche.repartir-et-suivre-les-taches' | texte }}</a></header>
+            <bpm-task-requests [requests]="ctrl.selection.pendingRequests()" [funded]="b.regime" [busy]="ctrl.busy()" (decide)="ctrl.taskFunding.decideRequest($event)" />
+          </section>
+        }
+        @if (ctrl.workspaceKey() !== 'project-budget') {
+          <bpm-project-task-board />
+        }
+        @if (!ctrl.windows.entryOpen() && !ctrl.windows.taskOpen() && !ctrl.windows.lineId() && ctrl.openTask(); as t) {
+          <!-- Fenêtre de la tâche : tout ce que la carte de taille fixe ne montre pas (project-task-panel.ts). -->
+          <bpm-project-task-panel [task]="t" />
+        }
+      </div>
+    }
+    @if (d.role === 'life' && d.life) {
+      <!-- Variante non standard (projet de vie) : son cockpit dans son propre composant (life-project-cockpit.ts). -->
+      <bpm-life-project-cockpit
+        [detail]="d"
+        [tiles]="ctrl.budgetTiles()"
+        [busy]="ctrl.busy()"
+        [workspaceKey]="ctrl.workspaceKey() ?? null"
+        (decide)="ctrl.decide($event.overrun, $event.decision)"
+      />
+    }
+  }
+</div>
+@if (ctrl.budgetRef(); as ref) {
+  <bpm-entry-flow
+    [budgets]="[ref]"
+    [defaults]="{ budgetId: ref.id, direction: ctrl.windows.expenseDirection(), taskId: ctrl.windows.expenseTaskId() }"
+    [taskFundingRequired]="ctrl.data()?.budget?.taskFundingRequired ?? false"
+    [clearOnClose]="['expenseTask', 'expenseDirection']"
+    (saved)="ctrl.onSaved($event)"
+  />
+}
+
+@if (ctrl.windows.lineId(); as id) {
+  <bpm-line-detail [lineId]="id" (closed)="ctrl.closeCharge()" (edit)="ctrl.windows.editCharge($event)" />
+}
+@if (ctrl.windows.project() && ctrl.data(); as d) {
+  <bpm-project-editor
+    [project]="d.project.project"
+    [budget]="d.budget && d.budget.kind === 'standard' ? { budgetId: d.budget.budgetId, revision: d.budget.revision, hourlyRateCents: d.budget.taskCost?.hourlyRateCents ?? null, mode: d.budget.taskCost?.mode ?? 'time-left', essential: d.budget.essential === true } : null"
+    (closed)="ctrl.windows.project.set(false)"
+    (saved)="ctrl.projectSaved()"
+  />
+}
+@if (ctrl.windows.taskOpen() && ctrl.data()?.role === 'standard' && (ctrl.windows.taskId() === 'new' || ctrl.windows.task())) {
+  <bpm-task-editor
+    [task]="ctrl.windows.task()"
+    [projects]="ctrl.windows.taskProjects()"
+    [defaultProjectId]="ctrl.data()?.project?.project?.id ?? ''"
+    (closed)="ctrl.windows.taskId.set('')"
+    (saved)="ctrl.taskSaved($event)"
+  />
+}
+
+@if (ctrl.windows.share(); as st) {
+  @if (ctrl.data()?.budget; as sb) {
+    <bpm-task-share-dialog [budget]="sb" [task]="st" (closed)="ctrl.windows.share.set(null)" (saved)="ctrl.shareSaved($event)" />
+  }
+}

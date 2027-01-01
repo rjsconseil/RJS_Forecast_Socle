@@ -1,0 +1,28 @@
+/* The life workspace uses the application surfaces, typography and status tokens.*/
+:host { display: block; min-width: 0; }
+:host .bpm-life-management {
+  --period-nav-accent: var(--app-accent);
+  --life-surface: var(--bpm-surface, var(--raised-surface));
+  --life-soft: var(--bpm-soft, var(--soft));
+  --life-space: clamp(16px, 2.3vw, 28px);
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+
+  h2, h3, p, dl { margin-block-start: 0; }
+  :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 4px; }
+
+  /* All subpages have the same inset, heading rhythm and table boundary.*/
+  .life-context-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; width: 100%; min-width: 0; }
+  .life-context-tools > label { flex: 1 1 180px; }
+  .life-context-tools select { min-width: 0; width: 100%; }
+  /* Échéance reportée d'un cycle clôturé : elle garde sa marque et se revoit dans ce cycle.*/
+  .life-reading-note { padding: 14px 18px; margin: 0; border: 1px solid var(--app-accent-line); border-radius: 10px; background: var(--app-accent-soft); font-size: 13px; line-height: 1.65; }
+  .life-reading-note a { font-weight: 650; }
+
+}
+@media(max-width: 600px) {
+  :host .bpm-life-management {
+    gap: 18px
+  }
+}

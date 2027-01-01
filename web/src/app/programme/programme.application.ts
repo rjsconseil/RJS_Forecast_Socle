@@ -1,7 +1,11 @@
 import type { ApplicationDeclaration } from '../platform/application';
 import { defineSuiteApplication, suiteDeclaration } from '../suite-cadre/contrat/suite-application';
+import { avecGestion } from './gestion/gestion.declaration';
 
 export const PROGRAMME_ID = 'programme';
+
+/** L'hôte des écrans repris de *Mon projet de vie* (bloc `gestion/`). */
+const ecranRepris = () => import('./gestion/cadre/gestion-hote').then((m) => m.GestionHote);
 
 /**
  * La fiche de Pilotage Programme : ses familles et leurs outils. Le menu, les onglets, les titres, les adresses et la
@@ -106,14 +110,167 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
         },
       ],
     },
+    // Les écrans repris de *Mon projet de vie* : un bloc provisoire, à enlever d'un coup avec `gestion/` et `avecGestion`.
+    {
+      id: 'gestion-famille-quotidien',
+      label: 'libelle.mpv.menu.quotidien',
+      help: 'libelle.mpv.quotidien.role',
+      ops: 'pilotage',
+      hue: 'quotidien',
+      tools: [
+        {
+          id: 'gestion-quotidien',
+          path: 'gestion',
+          label: 'libelle.mpv.quotidien.accueil',
+          help: 'libelle.mpv.quotidien.accueil.aide',
+          icon: 'quotidien',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-previsions',
+          path: 'gestion/previsions',
+          label: 'libelle.mpv.previsions',
+          help: 'libelle.mpv.previsions.aide',
+          icon: 'meteo',
+          under: 'gestion-quotidien',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-budget',
+          path: 'gestion/budget',
+          label: 'libelle.cycles.synthese.budget-recurrent',
+          help: 'libelle.mpv.preparer.budget.aide',
+          icon: 'budget',
+          under: 'gestion-quotidien',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-mouvements',
+          path: 'gestion/mouvements',
+          label: 'libelle.quotidien.apercu.mouvements',
+          help: 'libelle.mpv.vivre.mouvements.aide',
+          icon: 'mouvements',
+          under: 'gestion-quotidien',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-patrimoine',
+          path: 'gestion/patrimoine',
+          label: 'libelle.commun.patrimoine',
+          help: 'libelle.patrimoine.situation.ce-que-vos-cycles-ont-construit-constate',
+          icon: 'patrimoine',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-objectif',
+          path: 'gestion/objectif',
+          label: 'libelle.patrimoine.projection.objectif-et-projection',
+          help: 'libelle.mpv.patrimoine.objectif.aide',
+          icon: 'objectif',
+          under: 'gestion-patrimoine',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-echeances',
+          path: 'gestion/objectif/echeances',
+          label: 'libelle.patrimoine.objectifs.objectifs-dates',
+          help: 'libelle.mpv.patrimoine.objectifs-dates.aide',
+          icon: 'objectifs',
+          under: 'gestion-patrimoine',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-calendrier',
+          path: 'gestion/calendrier',
+          label: 'libelle.mpv.vivre.calendrier',
+          help: 'libelle.mpv.vivre.calendrier.aide',
+          icon: 'calendrier',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-taches',
+          path: 'gestion/taches',
+          label: 'libelle.site.tasks-board.taches',
+          help: 'libelle.mpv.projets.taches.aide',
+          icon: 'taches',
+          under: 'gestion-calendrier',
+          load: ecranRepris,
+        },
+      ],
+    },
+    {
+      id: 'gestion-famille-projets',
+      label: 'libelle.mpv.menu.projets',
+      help: 'libelle.mpv.projets.role',
+      ops: 'pilotage',
+      tools: [
+        {
+          id: 'gestion-projets',
+          path: 'gestion/projets',
+          label: 'libelle.quotidien.gestion.projets-de-la-vie',
+          help: 'libelle.mpv.projets.projets.aide',
+          icon: 'projets',
+          load: ecranRepris,
+          details: [
+            { path: 'gestion/projets/:id', label: 'libelle.navigation.ecrans.fiche-du-projet', load: ecranRepris },
+            { path: 'gestion/projets/:id/budget', label: 'libelle.navigation.ecrans.budget-du-projet', load: ecranRepris },
+            { path: 'gestion/projets/:id/taches', label: 'libelle.projets.fiche.taches-du-projet', load: ecranRepris },
+          ],
+        },
+        {
+          id: 'gestion-reglements',
+          path: 'gestion/reglements',
+          label: 'libelle.projets.reglements.titre',
+          help: 'libelle.mpv.projets.reglements.aide',
+          icon: 'reglements',
+          under: 'gestion-projets',
+          load: ecranRepris,
+        },
+      ],
+    },
+    {
+      id: 'gestion-famille-cycles',
+      label: 'libelle.mpv.menu.cycles',
+      help: 'libelle.mpv.cloturer.role',
+      ops: 'pilotage',
+      hue: 'cycles',
+      tools: [
+        {
+          id: 'gestion-cloture',
+          path: 'gestion/cloture',
+          label: 'libelle.mpv.cloturer.cloture',
+          help: 'libelle.mpv.cloturer.cloture.aide',
+          icon: 'cloture',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-cycle-reglages',
+          path: 'gestion/cloture/reglages',
+          label: 'libelle.mpv.cloturer.reglages-du-cycle',
+          help: 'libelle.mpv.cloturer.reglages-du-cycle.aide',
+          icon: 'reglages',
+          under: 'gestion-cloture',
+          load: ecranRepris,
+        },
+        {
+          id: 'gestion-bilans',
+          path: 'gestion/bilans',
+          label: 'libelle.mpv.cloturer.bilans',
+          help: 'libelle.mpv.cloturer.bilans.aide',
+          icon: 'bilans',
+          under: 'gestion-cloture',
+          load: ecranRepris,
+        },
+      ],
+    },
   ],
 });
 
 /** Pilotage Programme : application de niveau 3 sur le Moteur #2 (schémas « Program » et « Operations »). */
-export const PROGRAMME_APPLICATION: ApplicationDeclaration = {
+export const PROGRAMME_APPLICATION: ApplicationDeclaration = avecGestion({
   id: PROGRAMME_ID,
   categorie: 'programme',
   moteur: 'exploitation',
   role: 'specifique',
   ...suiteDeclaration(PROGRAMME_SUITE),
-};
+});
