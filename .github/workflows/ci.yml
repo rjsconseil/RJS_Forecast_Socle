@@ -266,7 +266,7 @@ jobs:
             echo "✗ Échec amont : api-tests=${{ needs.api-tests.result }}, api-controls=${{ needs.api-controls.result }}"
             exit 1
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.mode.outputs.docs_only != 'true'
         with:
           pattern: api-coverage-shard-*
@@ -355,7 +355,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: .
