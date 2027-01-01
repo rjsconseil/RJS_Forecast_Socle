@@ -89,7 +89,7 @@ export class TicketingCadrePage implements OnInit {
     if (p1 > 0) {
       return {
         tool: 'ticketing-file',
-        action: texteDuSite('libelle.ticketing.alerte.ouvrir'),
+        action: texteDuSite('libelle.site.calendar.ouvrir'),
         title: texteDuSite('libelle.ticketing.alerte.p1-titre'),
         text: texteDuSite('libelle.ticketing.alerte.p1-texte', { nombre: p1 }),
       };
@@ -98,7 +98,7 @@ export class TicketingCadrePage implements OnInit {
     if (horsSla > 0) {
       return {
         tool: 'ticketing-sla',
-        action: texteDuSite('libelle.ticketing.alerte.ouvrir'),
+        action: texteDuSite('libelle.site.calendar.ouvrir'),
         title: texteDuSite('libelle.ticketing.alerte.sla-titre'),
         text: texteDuSite('libelle.ticketing.alerte.sla-texte', { nombre: horsSla }),
       };
@@ -185,7 +185,7 @@ export class TicketingCadrePage implements OnInit {
     this.store.notifier({
       text: texteDuSite('libelle.ticketing.toast.synchro', { crees: res.createdCount, verifies: res.checked }),
       link: this.liens.link('ticketing-sla'),
-      linkLabel: texteDuSite('libelle.ticketing.alerte.ouvrir'),
+      linkLabel: texteDuSite('libelle.site.calendar.ouvrir'),
     });
   }
 

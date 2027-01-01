@@ -80,9 +80,9 @@ const decouperListe = (valeur: string): string[] =>
         </button>
 
         <rjs-suite-toolbar [searchPlaceholder]="'libelle.ticketing.file.filtrer' | texte" [(search)]="recherche">
-          <rjs-suite-filter toolbarFilters [label]="'libelle.ticketing.col.statut' | texte" [options]="statutsTicket" [(value)]="filtreStatut" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.site.calc-trace.statut' | texte" [options]="statutsTicket" [(value)]="filtreStatut" />
           <rjs-suite-filter toolbarFilters [label]="'libelle.ticketing.col.severite' | texte" [options]="severitesTicket" [(value)]="filtreSeverite" />
-          <rjs-suite-filter toolbarFilters [label]="'libelle.ticketing.col.type' | texte" [options]="typesTicket" [(value)]="filtreType" />
+          <rjs-suite-filter toolbarFilters [label]="'libelle.patrimoine.objectifs.type' | texte" [options]="typesTicket" [(value)]="filtreType" />
         </rjs-suite-toolbar>
 
         <rjs-suite-panel accent>
@@ -90,12 +90,12 @@ const decouperListe = (valeur: string): string[] =>
             <table class="suite-table">
               <thead>
                 <tr>
-                  <th>{{ 'libelle.ticketing.col.code' | texte }}</th>
+                  <th>{{ 'libelle.admin.admin.code' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.titre' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.composant' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.assigne' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.severite' | texte }}</th>
-                  <th>{{ 'libelle.ticketing.col.statut' | texte }}</th>
+                  <th>{{ 'libelle.site.calc-trace.statut' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.tache' | texte }}</th>
                   <th>{{ 'libelle.ticketing.col.connaissance' | texte }}</th>
                 </tr>
@@ -189,7 +189,7 @@ const decouperListe = (valeur: string): string[] =>
               </div>
             }
             <div class="suite-grid-2">
-              <rjs-suite-field name="tck-task-start" kind="date" [label]="'libelle.ticketing.detail.tache-debut' | texte" [(value)]="draftTaskStart" />
+              <rjs-suite-field name="tck-task-start" kind="date" [label]="'libelle.site.projects-board.debut-prevu' | texte" [(value)]="draftTaskStart" />
               <rjs-suite-field name="tck-task-due" kind="date" [label]="'libelle.ticketing.detail.tache-echeance' | texte" [(value)]="draftTaskDue" />
             </div>
             <button type="button" class="suite-btn" [disabled]="store.actionEnCours()" (click)="planifierTache(det.ticket)">
@@ -280,7 +280,7 @@ const decouperListe = (valeur: string): string[] =>
             </section>
           }
           <div class="suite-grid-2">
-            <rjs-suite-field name="new-tck-type" [label]="'libelle.ticketing.col.type' | texte" [options]="typesTicket" [(value)]="newType" />
+            <rjs-suite-field name="new-tck-type" [label]="'libelle.patrimoine.objectifs.type' | texte" [options]="typesTicket" [(value)]="newType" />
             <rjs-suite-field name="new-tck-sev" [label]="'libelle.ticketing.col.severite' | texte" [options]="severitesTicket" [(value)]="newSev" />
           </div>
           <div class="suite-grid-2">
@@ -291,7 +291,7 @@ const decouperListe = (valeur: string): string[] =>
             <rjs-suite-field name="new-tck-due" kind="date" [label]="'libelle.ticketing.detail.tache-echeance' | texte" [(value)]="newDueDate" />
             <rjs-suite-field name="new-tck-tags" [label]="'libelle.ticketing.detail.etiquettes' | texte" [(value)]="newTags" />
           </div>
-          <rjs-suite-field name="new-tck-desc" kind="longtext" [label]="'libelle.ticketing.champ.description' | texte" [(value)]="newDesc" />
+          <rjs-suite-field name="new-tck-desc" kind="longtext" [label]="'libelle.astra.calculs-saisis.description' | texte" [(value)]="newDesc" />
         </div>
         <rjs-suite-submit drawerActions [disabled]="!newTitre().trim()" (save)="creerTicket()" (cancelled)="creationOuverte.set(false)" />
       </rjs-suite-drawer>

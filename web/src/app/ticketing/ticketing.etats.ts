@@ -18,7 +18,7 @@ export const TICKETING_ETATS = {
     exercice: { key: 'libelle.ticketing.etat.type.exercice' },
   } satisfies SuiteStates<TicketingRow['ticketType']>,
   ticket: {
-    nouveau: { key: 'libelle.ticketing.etat.ticket.nouveau', tone: 'warn' },
+    nouveau: { key: 'libelle.navigation.cadre.nouveau', tone: 'warn' },
     qualifie: { key: 'libelle.ticketing.etat.ticket.qualifie', tone: 'warn' },
     en_cours: { key: 'libelle.ticketing.etat.ticket.en-cours', tone: 'info' },
     resolu: { key: 'libelle.ticketing.etat.ticket.resolu', tone: 'ok' },
@@ -27,7 +27,7 @@ export const TICKETING_ETATS = {
   evenement: {
     creation: { key: 'libelle.ticketing.etat.evenement.creation' },
     commentaire: { key: 'libelle.ticketing.etat.evenement.commentaire' },
-    statut: { key: 'libelle.ticketing.etat.evenement.statut', tone: 'info' },
+    statut: { key: 'libelle.site.calc-trace.statut', tone: 'info' },
     diagnostic: { key: 'libelle.ticketing.etat.evenement.diagnostic' },
     capitalisation_kb: { key: 'libelle.ticketing.etat.evenement.capitalisation-kb', tone: 'ok' },
   } satisfies SuiteStates<TicketingEventRow['eventType']>,

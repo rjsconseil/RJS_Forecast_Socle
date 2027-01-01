@@ -64,7 +64,7 @@ import type { TicketingOpsActorType, TicketingOpsFamily, TicketingOpsNature, Tic
               <rjs-suite-field name="ops-dedup" [label]="'libelle.ticketing.ecoute.dedup' | texte" [(value)]="cleDeduplication" />
             </div>
             <rjs-suite-field name="ops-titre" [label]="'libelle.ticketing.champ.titre' | texte" [(value)]="titre" />
-            <rjs-suite-field name="ops-desc" kind="longtext" [label]="'libelle.ticketing.champ.description' | texte" [(value)]="description" />
+            <rjs-suite-field name="ops-desc" kind="longtext" [label]="'libelle.astra.calculs-saisis.description' | texte" [(value)]="description" />
             <div class="suite-actions">
               <button
                 type="button"

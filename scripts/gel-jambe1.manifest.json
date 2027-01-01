@@ -1,7 +1,7 @@
 {
   "schema": "rjs-gel-jambe1-v1",
   "objet": "Scellement SHA-256 de la Plateforme Forecast (Jambe 1 + 3 apps de démonstration + socle partagé + enregistrement commun). Le moteur de Financement (f_moteur/) et la Jambe 2 (Plateforme d’exploitation) restent explicitement ouverts.",
-  "scelleLe": "2027-01-01T18:54:56.316Z",
+  "scelleLe": "2027-01-01T20:10:53.761Z",
   "zonesOuvertes": [
     "f_moteur/** (Moteur de Financement unique partagé)",
     "base-de-donnees/installation/financement.mjs",
@@ -876,7 +876,7 @@
     "web/src/app/financement/financer.page.spec.ts": "1d2a56da2ceeb9de908cb51b32374dc70e025d7d11992f3ab876895d8537643d",
     "web/src/app/financement/financer.page.ts": "c5b5ed8fb3015b54f5ae9322ceb56659a3552654f7c465988dbab364c0e89642",
     "web/src/app/financement/financer.relais.ts": "e6dfd7fb6c57ee4ce937647062f11fa325a5507f47b27b2d6d9356919a769237",
-    "web/src/app/home/home.spec.ts": "714b2d64cc77a096b3ea4db8ab3edf406bc7f48fdfbeb868b47dbc6b459b4f0f",
+    "web/src/app/home/home.spec.ts": "b7992cf694539bcc2b4d5eb6293938020f42eec51e60147c80a4a25fd746468b",
     "web/src/app/home/home.ts": "332e6d1e404e2410a9d183e4fcc509b2c7a5da58e4e6ce234ceb5860e9a01e9e",
     "web/src/app/home/plan-cards.ts": "968d45574280eb11e3867213d60e7e1c9e3944de75ae83b7ca6a6e711da068d7",
     "web/src/app/home/section-landing.ts": "7e17a3af7b1825ea3b881891fae6ef9425b622d1bada31f056129056b9ec6059",
@@ -1260,7 +1260,7 @@
     "web/src/app/plan/section-page-menu.component.spec.ts": "88355b1491ee67e061e4ec8957978775da7a1ebe94b61630d5b5cf07fbbf6512",
     "web/src/app/plan/section-page-menu.component.ts": "d29ab42a4e60fcd8fa87f65c752fec3df0b30c4ccea939a1258cab44edeee5fb",
     "web/src/app/plan/shell-preferences.ts": "8497745b17b15a07f948ed7fae18673010c5a01a4e696a2aa538f54faac9ccb7",
-    "web/src/app/plan/site-plan.spec.ts": "d572f9bac6a35c3bb4e99edd64de5c2e9b23687e30e0a7205acb901af917170e",
+    "web/src/app/plan/site-plan.spec.ts": "14800fc7593370d1c2db612e106afad1f4eb04321a59ccb27902546498cd0495",
     "web/src/app/plan/site-plan.ts": "24d2767c89fc287a892e90a61e9fa146af7f898343039862cb6046d06bd42100",
     "web/src/app/plan/tab-links.ts": "3bbcb670fe4ce780d30a7a7ca1278baa5858dc11e4c03cf00314066c6ad52fe0",
     "web/src/app/platform/applications.ts": "c05c7a743a79fb7563ac39d0ec0c19d77f157434184857a6ae562bc636bd3063",
