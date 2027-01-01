@@ -7,6 +7,7 @@ import { FINANCER_APPLICATION } from '../financement/financer.application';
 import { PROGRAMME_APPLICATION } from '../programme/programme.application';
 import { EP_EXP_APPLICATION } from '../exp/exp.application';
 import { FORGE_APPLICATION } from '../forge/forge.application';
+import { TICKETING_APPLICATION } from '../ticketing/ticketing.application';
 
 /** Les interfaces inscrites, dans l'ordre de leur numéro. */
-export const INTERFACES_INSCRITES: readonly ApplicationDeclaration[] = [MPV_APPLICATION, FAMILLE_APPLICATION, FINANCER_APPLICATION, PROGRAMME_APPLICATION, EP_EXP_APPLICATION, FORGE_APPLICATION];
+export const INTERFACES_INSCRITES: readonly ApplicationDeclaration[] = [MPV_APPLICATION, FAMILLE_APPLICATION, FINANCER_APPLICATION, PROGRAMME_APPLICATION, EP_EXP_APPLICATION, FORGE_APPLICATION, TICKETING_APPLICATION];

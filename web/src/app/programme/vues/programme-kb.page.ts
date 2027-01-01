@@ -197,7 +197,7 @@ export class ProgrammeKbPage implements OnInit {
         value: stats.ticketsResolus + stats.ticketsClos > 0 ? percentText(stats.tauxCapitalisationKbPct) : '—',
         hint: texteDuSite('libelle.programme.kpi.capitalises-hint', { nombre: stats.ticketsCapitalisesKb }),
         tone: 'info',
-        tool: 'programme-tickets',
+        tool: 'ticketing-file',
       },
     ];
   });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import '../../platform/interfaces.gen';
+import { texteDuSite } from '../../core/textes';
 import { EP_EXP_SUITE } from '../../exp/exp.application';
 import { FORGE_SUITE } from '../../forge/forge.application';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
+import { TICKETING_SUITE } from '../../ticketing/ticketing.application';
 import {
   SUITE_HUES,
   suiteAddress,
@@ -16,14 +18,17 @@ import {
   suiteToolCard,
   suiteTools,
 } from './suite-application';
+import {
+  SUITE_GENEALOGIE, SUITE_LIGNEES, suiteLienEntre, suiteLigneeDe, suiteMembre, suiteMembreDe, suiteOrdreApplications, suiteParente, suitePlaceFamiliale,
+} from './suite-genealogie';
 import { suiteChoices } from './suite-display';
 import { SUITE_DAYS, suiteState, suiteStateOptions, type SuiteStates } from './suite-states';
 
 const OUTILS_OFFICIELS = ['OUT-MNT-01', 'OUT-MNT-02', 'OUT-MNT-03', 'OUT-MCO-01', 'OUT-MCO-02', 'OUT-MCO-03', 'OUT-SUP-01', 'OUT-SUP-02', 'OUT-SUP-03'];
 
 describe('Poupées russes · les fiches', () => {
-  it('la suite compte ses trois applications, et chaque outil un nom et une adresse à lui', () => {
-    expect(suiteApplications().map((application) => application.id).sort()).toEqual(['exploitation', 'forge', 'programme']);
+  it('chaque application est dans la suite, et chaque outil un nom et une adresse à lui', () => {
+    expect(suiteApplications().map((application) => application.id)).toEqual(expect.arrayContaining(['exploitation', 'forge', 'programme']));
     const places = suiteApplications().flatMap((application) => suiteTools(application));
     const noms = places.map(({ tool }) => tool.id);
     const adresses = noms.map((id) => suiteAddress(id));
@@ -41,7 +46,7 @@ describe('Poupées russes · les fiches', () => {
 
   it('une adresse mène à sa famille et à son outil : accueil, page d’objet, ancienne adresse, paramètres', () => {
     expect(suitePlace(PROGRAMME_SUITE, '/programme')?.tool.id).toBe('programme-cockpit');
-    expect(suitePlace(PROGRAMME_SUITE, '/programme/tickets/?q=1#bas')?.tool.id).toBe('programme-tickets');
+    expect(suitePlace(TICKETING_SUITE, '/ticketing/?q=1#bas')?.tool.id).toBe('ticketing-file');
     const fiche = suitePlace(PROGRAMME_SUITE, '/programme/projets/pjt_1');
     expect(fiche?.tool.id).toBe('programme-projets');
     expect(fiche?.detail?.path).toBe('projets/:id');
@@ -55,7 +60,7 @@ describe('Poupées russes · les fiches', () => {
   it('un outil s’ouvre par son nom, seul ou sur un de ses objets', () => {
     expect(suiteAddress('programme-projets')).toBe('/programme/projets');
     expect(suiteAddress('programme-projets', 'a b')).toBe('/programme/projets/a%20b');
-    expect(suiteAddress('programme-tickets', 'sans-page')).toBe('/programme/tickets');
+    expect(suiteAddress('ticketing-file', 'sans-page')).toBe('/ticketing');
     expect(suiteAddress('inconnu')).toBeNull();
   });
 
@@ -85,8 +90,8 @@ describe('Poupées russes · les fiches', () => {
   it('un signalement porte le code officiel de l’outil, sinon le nom de l’application', () => {
     expect(suiteReportOrigin(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme/exploitation')))
       .toEqual({ sourceOutil: 'OUT-MCO-03', famille: 'mco', composant: 'programme-exploitation' });
-    expect(suiteReportOrigin(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme/tickets')))
-      .toEqual({ sourceOutil: 'pilotage-programme', famille: 'mco', composant: 'programme-tickets' });
+    expect(suiteReportOrigin(TICKETING_SUITE, suitePlace(TICKETING_SUITE, '/ticketing')))
+      .toEqual({ sourceOutil: 'ticketing-forecast', famille: 'pilotage', composant: 'ticketing-file' });
     expect(suiteReportOrigin(PROGRAMME_SUITE, null)).toMatchObject({ sourceOutil: 'pilotage-programme', famille: 'pilotage' });
   });
 
@@ -117,5 +122,50 @@ describe('Poupées russes · les états', () => {
     expect(suiteChoices(['P1', { value: 'x' }, { value: 'y', label: 'Y' }])).toEqual([
       { value: 'P1', label: 'P1' }, { value: 'x', label: 'x' }, { value: 'y', label: 'Y' },
     ]);
+  });
+});
+
+describe('Poupées russes · la généalogie de la suite', () => {
+  it('chaque lien a deux côtés, lus dans l’arbre de la base', () => {
+    for (const moi of SUITE_GENEALOGIE) {
+      expect(moi.table).toBe(`GEN_${moi.niveau}_${moi.parente}_${moi.id}`);
+      expect(Object.keys(moi.relations)).toHaveLength(SUITE_GENEALOGIE.length - 1);
+    }
+    expect(suiteLienEntre('programme', 'interface')).toBe('mere');
+    expect(suiteLienEntre('interface', 'programme')).toBe('enfant');
+    expect(suiteLienEntre('sauvegarde', 'ticketing')).toBe('tante');
+    expect(suiteLienEntre('ticketing', 'sauvegarde')).toBe('niece');
+    expect(suiteLienEntre('sauvegarde', 'alertes')).toBe('demi_soeur');
+    expect(suiteLienEntre('sauvegarde', 'inconnu')).toBeNull();
+    expect(suiteMembre(null)).toBeNull();
+  });
+
+  it('chaque nom de famille a son allure, et chaque outil officiel sa personne', () => {
+    expect([...new Set(SUITE_GENEALOGIE.map((m) => m.nom))].sort()).toEqual(Object.values(SUITE_LIGNEES).map((l) => l.nomFamille).sort());
+    expect(SUITE_GENEALOGIE.flatMap((m) => m.code ?? []).sort()).toEqual([...OUTILS_OFFICIELS].sort());
+  });
+
+  it('dit les parents, la fratrie, les tantes et les enfants de quelqu’un', () => {
+    const noms = (repere: string) => {
+      const { parents, fratrie, tantes, enfants } = suiteParente(suiteMembre(repere)!);
+      return [parents, fratrie, tantes, enfants].map((liste) => liste.map((m) => m.id));
+    };
+    expect(noms('programme').slice(0, 2)).toEqual([['interface'], ['ticketing', 'connaissance', 'forge']]);
+    expect(noms('programme')[3]).toHaveLength(9);
+    expect(noms('OUT-MCO-01')).toEqual([['programme', 'mco'], ['incidents', 'ordonnanceur'], ['ticketing', 'connaissance', 'forge'], []]);
+    expect(suitePlaceFamiliale(suiteMembre('sauvegarde')!)).toBe(texteDuSite('libelle.suite.genealogie.parente.enfant', { parent: 'Programme' }));
+    expect(suitePlaceFamiliale(suiteMembre('mco')!)).toBe(texteDuSite('libelle.suite.genealogie.lignee.mco'));
+  });
+
+  it('donne à chaque écran sa personne et son air de famille', () => {
+    const air = (fiche: Parameters<typeof suiteMembreDe>[0], adresse: string) => suiteLigneeDe(fiche, suitePlace(fiche, adresse)).air;
+    expect(suiteMembreDe(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme'))?.id).toBe('programme');
+    expect(air(PROGRAMME_SUITE, '/programme')).toBe('cadre');
+    expect(air(PROGRAMME_SUITE, '/programme/exploitation')).toBe('chapelet');
+    expect(air(EP_EXP_SUITE, '/exploitation/installation')).toBe('colonne');
+    expect(air(EP_EXP_SUITE, '/exploitation/supervision')).toBe('bandeau');
+    expect(suiteLigneeDe(EP_EXP_SUITE, suitePlace(EP_EXP_SUITE, '/exploitation')).nomFamille).toBe('Forecast-Maintenance');
+    expect(suiteLigneeDe(FORGE_SUITE, suitePlace(FORGE_SUITE, '/forge')).nomFamille).toBe('Forecast');
+    expect(suiteOrdreApplications([EP_EXP_SUITE, FORGE_SUITE, TICKETING_SUITE, PROGRAMME_SUITE]).map((a) => a.id)).toEqual(['programme', 'ticketing', 'forge', 'exploitation']);
   });
 });

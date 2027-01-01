@@ -452,11 +452,6 @@
       "texte": "{valeur} s"
     },
     {
-      "cle": "libelle.programme.unite.minutes",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{valeur} min"
-    },
-    {
       "cle": "libelle.programme.projets.vue.liste",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Liste"
@@ -1437,66 +1432,6 @@
       "texte": "Ouvrir un ticket"
     },
     {
-      "cle": "libelle.programme.tickets.badge-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisé KB"
-    },
-    {
-      "cle": "libelle.programme.tickets.cause-racine",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Cause racine identifiée"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolution",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolution validée"
-    },
-    {
-      "cle": "libelle.programme.tickets.passer-a",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer à « {etat} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.passage",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passage de « {de} » à « {vers} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.ouvert-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ouvert le"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolu-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolu le"
-    },
-    {
-      "cle": "libelle.programme.tickets.capitaliser",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitaliser en Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.deja-capitalise",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Déjà capitalisé dans la Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.chronologie",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Journal chronologique du ticket"
-    },
-    {
-      "cle": "libelle.programme.tickets.commenter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ajouter au journal"
-    },
-    {
-      "cle": "libelle.programme.tickets.mttr",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Temps moyen (MTTR)"
-    },
-    {
       "cle": "libelle.programme.kb.recherche",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Rechercher un article, un code ou un mot-clé…"
@@ -1762,11 +1697,6 @@
       "texte": "Famille"
     },
     {
-      "cle": "libelle.programme.col.composant",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Composant"
-    },
-    {
       "cle": "libelle.programme.col.cadence",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Rythme MCO"
@@ -1837,11 +1767,6 @@
       "texte": "Route Angular (/...)"
     },
     {
-      "cle": "libelle.programme.champ.commentaire",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Nouvelle entrée au journal"
-    },
-    {
       "cle": "libelle.programme.champ.source-path",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Chemin source Markdown"
@@ -1875,11 +1800,6 @@
       "cle": "libelle.programme.risques.axe-p",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "P{n}"
-    },
-    {
-      "cle": "libelle.programme.ops.suggestions-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Articles KB suggérés (SQL ts_rank)"
     },
     {
       "cle": "libelle.programme.projets.vue.gantt",
@@ -1960,26 +1880,6 @@
       "cle": "libelle.programme.decisions.exporter-md",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Exporter ADR (.md)"
-    },
-    {
-      "cle": "libelle.programme.tickets.sla-conformite",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Conformité SLA"
-    },
-    {
-      "cle": "libelle.programme.tickets.sla-hors",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{n} hors SLA"
-    },
-    {
-      "cle": "libelle.programme.tickets.ops-events",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Événements OPS"
-    },
-    {
-      "cle": "libelle.programme.tickets.ops-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{ia} IA · {outil} outil · {humain} humain"
     },
     {
       "cle": "libelle.programme.kb.chercher-sql",

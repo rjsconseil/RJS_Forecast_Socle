@@ -112,6 +112,35 @@
     display: none;
   }
 
+  // Airs de famille tirés de la généalogie (1re union Maintenance, 2e union MCO, 3e union Supervision).
+  // 1re union · Maintenance : la colonne verte à gauche.
+  &[data-air-famille='colonne'] .suite-screen {
+    border-inline-start: 4px solid var(--teinte-quotidien);
+    padding-inline-start: var(--ecart-14);
+  }
+
+  // 2e union · MCO : le chapelet d'étapes framboise dans la barre d'onglets.
+  &[data-air-famille='chapelet'] .astra-tabs .suite-nav-link::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: var(--ecart-6);
+    border-radius: var(--radius-pill);
+    border: var(--trait-1) solid var(--teinte-cycles);
+    background: var(--bpm-surface);
+  }
+
+  &[data-air-famille='chapelet'] .astra-tabs .suite-nav-link.is-current::before {
+    background: var(--teinte-cycles);
+  }
+
+  // 3e union · Supervision : le bandeau de mesures ambre.
+  &[data-air-famille='bandeau'] .astra-tabs {
+    border-top: 3px solid var(--teinte-patrimoine);
+    background: var(--astra-wash);
+  }
+
   @media (max-width: 900px) {
     .suite-part-band {
       grid-template-columns: minmax(0, 1fr);

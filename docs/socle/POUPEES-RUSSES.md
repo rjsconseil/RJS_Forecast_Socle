@@ -53,6 +53,22 @@ précédent et suivant, recherche, origine d'un signalement. Rien d'autre n'est 
 `ops` rattache la famille à l'une des cinq grandes familles (`pilotage`, `maintenance`, `mco`, `supervision`, `plateforme`).
 Elle donne la teinte, la même dans toutes les applications, et classe ce qu'on signale. `hue` donne à une famille sa propre teinte.
 
+## La généalogie de la suite
+
+Il n'y a qu'un arbre : celui de la base, tiré des notes de version ([GENEALOGIE.md](GENEALOGIE.md)).
+`npm run genealogie:suite` en donne une copie au site (`web/src/app/suite-cadre/contrat/suite-genealogie.gen.ts`), pour que le menu
+et le portail n'attendent pas le serveur. `controle:poupees` refuse une copie qui ne suit plus les notes, et un outil officiel rangé
+hors de sa famille.
+
+`suite-genealogie.ts` n'ajoute que ce qui se voit, par nom de famille :
+
+| Nom de famille | Teinte | Air de famille |
+| --- | --- | --- |
+| `Forecast` | `projets` | le cadre commun |
+| `Forecast-Maintenance` | `quotidien` | une colonne verte à gauche |
+| `Forecast-MCO` | `cycles` | un chapelet d'étapes framboise |
+| `Forecast-Supervision` | `patrimoine` | un bandeau de mesures ambre |
+
 ## Le cadre d'une application
 
 `cadre/<app>-cadre.page.ts` pose `<rjs-suite-application>` et le remplit avec les chiffres du moment. Il nomme des outils, jamais

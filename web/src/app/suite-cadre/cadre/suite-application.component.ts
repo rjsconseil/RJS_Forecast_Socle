@@ -20,6 +20,13 @@ import {
   type SuiteCreation,
   type SuiteTool,
 } from '../contrat/suite-application';
+import {
+  suiteLigneeDe,
+  suiteMembre,
+  suiteMembreDe,
+  suiteOrdreApplications,
+  suitePlaceFamiliale,
+} from '../contrat/suite-genealogie';
 import type {
   SuiteAppItem,
   SuiteBannerAlert,
@@ -27,6 +34,7 @@ import type {
   SuiteCreateItem,
   SuiteEmptyState,
   SuiteEngineStatus,
+  SuiteLineageInfo,
   SuiteNavItem,
   SuiteOpsEventDraft,
   SuiteRailFocus,
@@ -68,6 +76,8 @@ import { SuiteShellComponent } from './suite-shell.component';
       [steps]="steps()"
       [family]="familyLabel()"
       [part]="hue()"
+      [familyAir]="lineage().air"
+      [lineage]="lineage()"
       [title]="title()"
       [code]="place().tool.code ?? ''"
       [helpText]="help()"
@@ -181,6 +191,21 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   protected readonly place = computed(() => suitePlace(this.application(), this.url()) ?? suiteTools(this.application())[0]);
   protected readonly hue = computed(() => suiteHue(this.place().family));
   protected readonly familyLabel = computed(() => texteDuSite(this.place().family.label));
+  protected readonly lineage = computed((): SuiteLineageInfo => {
+    const application = this.application();
+    const place = this.place();
+    const lignee = suiteLigneeDe(application, place);
+    const membre = suiteMembreDe(application, place);
+    const relation = membre
+      ? suitePlaceFamiliale(membre)
+      : texteDuSite(lignee.label);
+    return {
+      familyName: lignee.nomFamille,
+      relation,
+      air: lignee.air,
+      airLabel: texteDuSite(lignee.airLabel),
+    };
+  });
   protected readonly title = computed(() => {
     const { tool, detail } = this.place();
     return detail ? this.objectLabels.labelFor(this.url()) ?? texteDuSite(detail.label) : texteDuSite(tool.label);
@@ -189,9 +214,16 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   protected readonly up = computed(() => (this.place().detail ? this.linkTo(this.place().tool) : null));
 
   // ---------- Où l'on peut aller : applications, familles, outils ----------
-  protected readonly apps = computed(() => suiteApplications().map((entry): SuiteAppItem => ({
-    id: entry.id, label: texteDuSite(entry.texts.shortTitle), link: entry.basePath, active: entry.id === this.application().id,
-  })));
+  protected readonly apps = computed(() => suiteOrdreApplications(suiteApplications()).map((entry): SuiteAppItem => {
+    const membre = suiteMembre(entry.id);
+    return {
+      id: entry.id,
+      label: texteDuSite(entry.texts.shortTitle),
+      link: entry.basePath,
+      active: entry.id === this.application().id,
+      lineage: membre ? `${membre.nom} · ${suitePlaceFamiliale(membre)}` : undefined,
+    };
+  }));
   protected readonly steps = computed(() => this.application().families.map((family): SuiteStepItem => ({
     id: family.id, label: texteDuSite(family.label), help: texteDuSite(family.help), link: suiteToolLink(this.application(), family.tools[0]),
     teinte: suiteHue(family), active: family.id === this.place().family.id,
@@ -273,7 +305,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
     const code = receipt.ticket?.code ?? '';
     this.ownToast.set({
       text: receipt.deduplique ? texteDuSite('libelle.suite.signaler.rattache', { code }) : texteDuSite('libelle.suite.signaler.envoye', { code }),
-      link: this.links.link('programme-tickets'),
+      link: this.links.link('ticketing-file'),
       linkLabel: texteDuSite('libelle.suite.signaler.voir'),
     });
     this.reported.emit();

@@ -3,15 +3,25 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
-## Socle — Un seul projet, une seule tâche — 1er janvier 2027
+## Socle — Ticketing a son application — 1er janvier 2027
 
-- **Programme et Mon Projet de Vie partagent leurs projets et leurs tâches** (`MP_core_projects`, `MP_tasks`). `PRG_projects` et `PRG_project_tasks` n'en gardent que ce qui est propre à Programme : vague, code, responsable, priorité de tâche, poids, jalon, dépendances. 15 colonnes en double sont parties.
-- **Un projet ouvert dans Mon Projet de Vie se suit dans Programme** sans rien saisir ; il attend sa vague.
-- **L'état d'un projet se déduit de ses tâches**, avec les mots du noyau. Les boutons « Passer en cours » et « Marquer terminé » partent. Priorités : élevée, moyenne, basse.
-- **Retirer une tâche d'un projet ne l'efface plus**, et n'en fait plus une tâche annulée.
-- **Un point unique pour demander une tâche** depuis un autre service : `ouvrirTacheDans`, `changerEtatTacheDans`, `planifierTacheDans` (`ops-gouvernance`).
-- Contrat : les champs en double quittent les demandes de projets et de tâches de Programme (liste dans `api/scripts/contrat-additif.mjs`).
-- Base : lancer `npm run base:mettre-a-jour -- --jambe2`.
+- **Ticketing, petite sœur de Programme** : `/ticketing`, ses demandes `CHUB.TCK.*`, une file, un suivi des délais et l'écoute des événements. `/programme/tickets` y mène.
+- **Un ticket est une tâche dès son ouverture** : elle est demandée à Programme (`tacheDemandee`, `ops-gouvernance`), jamais écrite à côté. Ouvrir, planifier, avancer et confier un ticket change la tâche dans la même écriture : les deux passent, ou aucun.
+- **Une tâche ne sert qu'un ticket**, et seulement une tâche de la même équipe.
+- Base : colonne `taskId` sur les tickets, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Chaque écran de la suite dit sa famille — 1er janvier 2027
+
+- **Le cadre commun montre le lien de parenté** : sous le titre, le nom de famille et la place de l'application (« Petite sœur », « Enfant de Programme »). Le menu range les applications dans l'ordre de la famille.
+- **Trois airs de famille** : colonne verte pour Maintenance, chapelet d'étapes framboise pour MCO, bandeau de mesures ambre pour Supervision.
+- **Un seul arbre** : le site reçoit une copie de celui de la base (`npm run genealogie:suite`), et `controle:poupees` refuse une copie en retard.
+- Aucun changement de la base.
+
+## Socle — Une saisie ne tombe plus en erreur quand un calcul s'enregistre au même instant — 1er janvier 2027
+
+- **Défaut corrigé** : une commande qui relisait ses chiffres pendant qu'un résultat du même profil se gardait en arrière-plan rendait « Erreur interne inattendue ». Elle se rejoue maintenant d'elle-même, et rien n'est écrit deux fois.
+- **Réinstaller le moteur de Financement pendant que le site lit** ne s'arrête plus sur un blocage croisé de PostgreSQL : l'installation se refait, en entier, jusqu'à cinq fois.
+- Aucun changement de la base.
 
 ## Socle — L’arbre de la suite devient un modèle de données — 1er janvier 2027
 
@@ -21,6 +31,16 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
 - **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
 - **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
+## Socle — Un seul projet, une seule tâche — 1er janvier 2027
+
+- **Programme et Mon Projet de Vie partagent leurs projets et leurs tâches** (`MP_core_projects`, `MP_tasks`). `PRG_projects` et `PRG_project_tasks` n'en gardent que ce qui est propre à Programme : vague, code, responsable, priorité de tâche, poids, jalon, dépendances. 15 colonnes en double sont parties.
+- **Un projet ouvert dans Mon Projet de Vie se suit dans Programme** sans rien saisir ; il attend sa vague.
+- **L'état d'un projet se déduit de ses tâches**, avec les mots du noyau. Les boutons « Passer en cours » et « Marquer terminé » partent. Priorités : élevée, moyenne, basse.
+- **Retirer une tâche d'un projet ne l'efface plus**, et n'en fait plus une tâche annulée.
+- **Un point unique pour demander une tâche** depuis un autre service : `ouvrirTacheDans`, `changerEtatTacheDans`, `planifierTacheDans` (`ops-gouvernance`).
+- Contrat : les champs en double quittent les demandes de projets et de tâches de Programme (liste dans `api/scripts/contrat-additif.mjs`).
+- Base : lancer `npm run base:mettre-a-jour -- --jambe2`.
 
 ## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
 

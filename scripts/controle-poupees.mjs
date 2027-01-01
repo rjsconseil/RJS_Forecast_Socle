@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { arbreDuSite, ecrireArbre } from './generer-genealogie-suite.mjs';
 import { FAMILLES_OPS_EVENT } from '../shared/produit/protocole-ops-event.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -175,6 +176,18 @@ function pictogrammes(site, ecart) {
   for (const nom of feuille) if (!liste.has(nom)) ecart(fichier, `l'icône « ${nom} » de la feuille du site manque à la liste`);
 }
 
+// L'arbre du site est celui de la base, et chaque outil officiel y est dans la famille que le manifeste lui donne.
+function genealogie(site, manifeste, ecart) {
+  const fichier = `${SUITE}/contrat/suite-genealogie.gen.ts`, notes = 'base-de-donnees/installation/ops-genealogie/notes';
+  const arbre = arbreDuSite();
+  if (site.get(fichier) !== ecrireArbre(arbre)) ecart(fichier, "l'arbre ne suit plus les notes de version : lancer « npm run genealogie:suite »");
+  for (const doc of manifeste) {
+    const personne = arbre.find((p) => p.codeOutil === doc.cle);
+    if (!personne) ecart(notes, `${doc.cle} manque à la généalogie de la suite`);
+    else if (personne.mere !== doc.famille) ecart(notes, `${doc.cle} est enfant de « ${personne.mere} », le manifeste dit « ${doc.famille} »`);
+  }
+}
+
 /** Tous les écarts, `fichier : ce qui ne va pas`. */
 export function controler(site = lireSite(), manifeste = lireManifeste()) {
   const ecarts = [];
@@ -185,6 +198,7 @@ export function controler(site = lireSite(), manifeste = lireManifeste()) {
   const connu = fiches(site, apps, manifeste, ecart);
   ecrans(site, apps, connu, ecart);
   pictogrammes(site, ecart);
+  genealogie(site, manifeste, ecart);
   return [...new Set(ecarts)];
 }
 

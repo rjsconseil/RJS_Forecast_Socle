@@ -570,7 +570,21 @@ export type ChubDemande =
   | 'CHUB.DEV.MAJ_IDS.VERIFIER_COHERENCE'
   | 'CHUB.DEV.CHUB.PARAMETRES.LIRE'
   | 'CHUB.DEV.CHUB.PARAMETRES.SIMULER'
-  | 'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER';
+  | 'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER'
+  | 'CHUB.TCK.SLA.LIRE'
+  | 'CHUB.TCK.UNIFIES.LIRE'
+  | 'CHUB.TCK.SYNCHRONISER_INCIDENTS'
+  | 'CHUB.TCK.KB.SUGGERER'
+  | 'CHUB.TCK.EVENEMENTS.EMETTRE'
+  | 'CHUB.TCK.TICKETS.LISTER'
+  | 'CHUB.TCK.TICKETS.CREER'
+  | 'CHUB.TCK.TICKETS.DETAIL.LIRE'
+  | 'CHUB.TCK.TICKETS.MODIFIER'
+  | 'CHUB.TCK.TICKETS.TRANSITIONNER'
+  | 'CHUB.TCK.TICKETS.COMMENTER'
+  | 'CHUB.TCK.TICKETS.CAPITALISER_KB'
+  | 'CHUB.TCK.TICKETS.LIER_INCIDENT'
+  | 'CHUB.TCK.TICKETS.PLANIFIER_TACHE';
 
 export interface ChubContratMeta {
   readonly demande: ChubDemande;
@@ -1160,6 +1174,20 @@ const ECARTS: Readonly<Record<ChubDemande, Ecart>> = {
   'CHUB.DEV.CHUB.PARAMETRES.LIRE': {"domaine":"forge","acteur":"forge","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/forge/chub/parametres"},
   'CHUB.DEV.CHUB.PARAMETRES.SIMULER': {"domaine":"forge","acteur":"forge","effet":"apercu","exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/simuler"},
   'CHUB.DEV.CHUB.PARAMETRES.APPLIQUER': {"domaine":"forge","acteur":"forge","effet":"mutation","exigeUtilisateur":true,"methode":"POST","route":"/api/forge/chub/parametres/appliquer"},
+  'CHUB.TCK.SLA.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/sla"},
+  'CHUB.TCK.UNIFIES.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/unifies"},
+  'CHUB.TCK.SYNCHRONISER_INCIDENTS': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/synchroniser-incidents"},
+  'CHUB.TCK.KB.SUGGERER': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/suggestions-kb"},
+  'CHUB.TCK.EVENEMENTS.EMETTRE': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/events"},
+  'CHUB.TCK.TICKETS.LISTER': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/tickets"},
+  'CHUB.TCK.TICKETS.CREER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets"},
+  'CHUB.TCK.TICKETS.DETAIL.LIRE': {"domaine":"ticketing","acteur":"ticketing","effet":"lecture","exigeUtilisateur":true,"methode":"GET","route":"/api/ticketing/tickets/:id","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.MODIFIER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"PUT","route":"/api/ticketing/tickets/:id","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.TRANSITIONNER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/statut","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.COMMENTER': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/commentaires","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.CAPITALISER_KB': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","idempotence":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/capitaliser-kb","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.LIER_INCIDENT': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/lier-incident","paramsChemin":["id"]},
+  'CHUB.TCK.TICKETS.PLANIFIER_TACHE': {"domaine":"ticketing","acteur":"ticketing","effet":"mutation","revision":true,"exigeUtilisateur":true,"methode":"POST","route":"/api/ticketing/tickets/:id/tache","paramsChemin":["id"]},
 };
 
 export const CHUB_CONTRATS = Object.freeze(Object.fromEntries(

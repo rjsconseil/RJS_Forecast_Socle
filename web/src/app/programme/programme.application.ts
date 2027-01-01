@@ -91,14 +91,6 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           load: () => import('./vues/programme-exploitation.page').then((m) => m.ProgrammeExploitationPage),
         },
         {
-          id: 'programme-tickets',
-          path: 'tickets',
-          label: 'libelle.programme.nav.tickets',
-          help: 'libelle.programme.aide.tickets',
-          icon: 'meteo',
-          load: () => import('./vues/programme-tickets.page').then((m) => m.ProgrammeTicketsPage),
-        },
-        {
           id: 'programme-kb',
           path: 'connaissance',
           label: 'libelle.programme.nav.kb',
@@ -108,6 +100,9 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
           // La recherche du serveur rend encore cette adresse pour un article.
           aliases: ['kb'],
         },
+      ],
+      linked: [
+        { id: 'ticketing-file', label: 'libelle.programme.nav.tickets', help: 'libelle.programme.aide.tickets' },
       ],
     },
     // Les écrans repris de *Mon projet de vie* : un bloc provisoire, à enlever d'un coup avec `gestion/` et `avecGestion`.
@@ -266,11 +261,23 @@ export const PROGRAMME_SUITE = defineSuiteApplication({
   ],
 });
 
+const declarationProgramme = suiteDeclaration(PROGRAMME_SUITE);
+
 /** Pilotage Programme : application de niveau 3 sur le Moteur #2 (schémas « Program » et « Operations »). */
 export const PROGRAMME_APPLICATION: ApplicationDeclaration = avecGestion({
   id: PROGRAMME_ID,
   categorie: 'programme',
   moteur: 'exploitation',
   role: 'specifique',
-  ...suiteDeclaration(PROGRAMME_SUITE),
+  ...declarationProgramme,
+  routes: declarationProgramme.routes?.map((route, i) => (i === 0
+    ? {
+      ...route,
+      children: [
+        ...(route.children ?? []),
+        // Ancienne adresse des tickets, désormais portés par l'application sœur Ticketing Forecast.
+        { path: 'tickets', pathMatch: 'full', redirectTo: '/ticketing' },
+      ],
+    }
+    : route)),
 });

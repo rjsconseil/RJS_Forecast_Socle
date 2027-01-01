@@ -273,7 +273,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     template: `
       <rjs-suite-application
         [application]="fiche" [badges]="badges" [creations]="creations" [bridges]="bridges" [toast]="toast()" [error]="error()"
-        [alert]="{ tool: 'programme-tickets', title: 'Alerte', text: 'P1', action: 'Voir' }"
+        [alert]="{ tool: 'ticketing-file', title: 'Alerte', text: 'P1', action: 'Voir' }"
         [emptyState]="{ title: 'Vide', text: 'Rien', action: 'Remplir' }"
         [reportContext]="{ programId: 'prg_1', contexte: { instance: 'i1' } }"
         (create)="seen('create', $event)" (reload)="seen('reload')" (initialize)="seen('initialize')" (reported)="seen('reported')" (toastDismiss)="seen('dismiss')"
@@ -281,11 +281,11 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   })
   class Hote {
     readonly fiche = PROGRAMME_SUITE;
-    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-tickets': { value: 4, tone: 'warn' }, 'programme-kb': { value: null } };
-    readonly creations: SuiteCreation[] = [{ kind: 'ticket', label: 'Ticket', key: 'T', tool: 'programme-tickets' }];
+    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-exploitation': { value: 4, tone: 'warn' }, 'programme-kb': { value: null } };
+    readonly creations: SuiteCreation[] = [{ kind: 'ticket', label: 'Ticket', key: 'T', tool: 'ticketing-file' }];
     readonly bridges: SuiteBridge[] = [
       { tool: 'exp-mco', label: 'Sauvegardes', value: 2 },
-      { tool: 'programme-tickets', label: 'Ouverts', value: 4 },
+      { tool: 'programme-kb', label: 'Articles', value: 4 },
     ];
     readonly toast = signal<{ text: string } | null>(null);
     readonly error = signal<string | null>(null);
@@ -304,13 +304,18 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   };
 
   it('tire de la fiche les applications, les familles, les onglets de la famille ouverte, le titre et les voisins', async () => {
-    const { el } = await open('/programme/tickets');
-    expect(all(el, '.suite-apps a')).toHaveLength(3);
+    const { el } = await open('/programme/connaissance');
+    expect(all(el, '.suite-apps a')).toHaveLength(4);
     expect(all(el, '.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
-    expect(texts(el, '.suite-tab-label')).toEqual(PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)));
-    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.tickets'));
+    expect(texts(el, '.suite-tab-label')).toEqual([
+      ...PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)),
+      ...(PROGRAMME_SUITE.families[1].linked ?? []).map((tool) => texteDuSite(tool.label)),
+    ]);
+    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.kb'));
+    expect(el.querySelector('.suite-lineage')?.textContent?.trim()).toBe('Forecast');
+    expect(el.querySelector('rjs-suite-shell')?.getAttribute('data-air-famille')).toBe('cadre');
     expect(all(el, '.suite-nav-link rjs-suite-badge')).toHaveLength(1);
-    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/exploitation', '/programme/connaissance']);
+    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/exploitation', '/programme/gestion']);
     // L'outil ouvert ne se propose pas lui-même.
     expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/exploitation/mco']);
   });
@@ -367,7 +372,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     await settle();
     expect(el.querySelector('#ops-ev-title')).toBeNull();
     expect(el.querySelector('.astra-toast')?.textContent).toContain('TCK-9');
-    expect(el.querySelector('.astra-toast a')?.getAttribute('href')).toBe('/programme/tickets');
+    expect(el.querySelector('.astra-toast a')?.getAttribute('href')).toBe('/ticketing');
     expect(host.seen).toHaveBeenCalledWith('reported');
     el.querySelector<HTMLButtonElement>('.astra-toast button')?.click();
     fixture.detectChanges();

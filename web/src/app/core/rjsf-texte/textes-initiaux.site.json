@@ -417,6 +417,28 @@
     "libelle.programme.aide.portail": "Accédez aux 9 outils spécialisés classés en 3 familles (Maintenance, MCO, Supervision) avec contrôle SHA-256."
    },
    "mots": {}
+  },
+  "ticketing": {
+   "textes": {
+    "libelle.ticketing.titre": "Ticketing Forecast — File, SLA & Écoute OPS",
+    "libelle.ticketing.titre-court": "Ticketing",
+    "libelle.ticketing.sigle": "TK",
+    "libelle.ticketing.surtitre": "Suite Forecast · Petite sœur de la fratrie",
+    "libelle.ticketing.intro": "Elle écoute toute la plateforme : tout ticket s’ouvre comme une tâche, se suit jusqu’à sa résolution et se capitalise dans la Connaissance.",
+    "libelle.ticketing.famille.suivi": "Tickets & Écoute",
+    "libelle.ticketing.famille.suivi-aide": "Traiter la file des tickets, suivre les SLA, unifier les incidents et recevoir les événements OPS.",
+    "libelle.ticketing.nav.file": "File des tickets",
+    "libelle.ticketing.aide.file": "Ouvrir, qualifier, assigner, résoudre un ticket et capitaliser la solution dans la Connaissance.",
+    "libelle.ticketing.nav.sla": "SLA & Incidents unifiés",
+    "libelle.ticketing.aide.sla": "Mesurer la conformité SLA (MTTA, MTTR) par gravité et synchroniser les incidents MCO.",
+    "libelle.ticketing.nav.ecoute": "Écoute OPS-EVENT",
+    "libelle.ticketing.aide.ecoute": "Émettre ou éprouver une enveloppe RJSF-OPS-EVENT v1.0, vérifier la déduplication et les suggestions KB.",
+    "libelle.ticketing.nav.connaissance": "Base de Connaissance",
+    "libelle.ticketing.aide.connaissance": "Lire les articles issus des tickets résolus.",
+    "libelle.ticketing.nav.incidents": "Incidents & Runbooks",
+    "libelle.ticketing.aide.incidents": "Ouvrir l’outil Incidents (OUT-MCO-02) dans la Suite Exploitation."
+   },
+   "mots": {}
   }
  }
 }
