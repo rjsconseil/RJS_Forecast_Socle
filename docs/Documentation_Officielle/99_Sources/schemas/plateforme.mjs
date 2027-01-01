@@ -143,6 +143,26 @@ export default () => ({
     return s;
   },
 
+  'poupees-russes': () => {
+    const s = new Scene(627, 300);
+    const poupees = [
+      ['Plateforme', 'connexion, thème, menu du site', 'n'],
+      ['Suite', 'le cadre commun à toutes les applications', 'v'],
+      ['Application', 'Programme, Exploitation, Forge', 'm'],
+      ['Famille', 'Maintenance, MCO, Supervision…', 'o'],
+      ['Outil', 'un écran, par exemple OUT-SUP-01', 'g'],
+    ];
+    poupees.forEach(([nom, , ton], i) => s.zone(i * 16, i * 32, 400 - i * 32, 300 - i * 44, `${i + 1} · ${nom}`, { ton }));
+    s.boite('bloc', 96, 194, 208, 46, '6 · Bloc', 'panneau, tableau, tiroir', { ton: 'b', plein: true });
+    poupees.forEach(([nom, role], i) => {
+      s.texte(430, 4 + i * 48, 197, nom, { gras: true });
+      s.texte(430, 20 + i * 48, 197, role);
+    });
+    s.texte(430, 244, 197, 'Bloc', { gras: true });
+    s.texte(430, 260, 197, 'ce qui s’affiche, sans connaître d’application');
+    return s;
+  },
+
   'quatre-barrieres': () => {
     const s = new Scene(627, 150);
     const b = [['Navigateur', 'Jeton de page, même origine', 'v'], ['Connexion', 'Mot de passe, second facteur, session signée', 'o'], ['Serveur', 'Droits, partition du compte, schéma', 'n'], ['Base', 'Clés, contraintes, états autorisés', 'm']];

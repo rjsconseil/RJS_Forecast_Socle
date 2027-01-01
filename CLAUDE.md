@@ -31,6 +31,10 @@
   [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
 - **Inscrire une application (niveau 3) : une seule fiche**, `shared/applications/<app>.json` ; aucune liste centrale ni aucun test ne la nomme.
   Voir [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
+- **Interfaces d'exploitation en poupées russes** (Programme, Exploitation, Forge) : plateforme, suite, application, famille, outil,
+  bloc ; chacune ne connaît que celle qui la contient. Un écran = un outil dans la fiche `<app>.application.ts` ; un lien nomme
+  l'outil, jamais son adresse. Garde-fou : `npm run controle:poupees -- --verifier`. Voir
+  [docs/socle/POUPEES-RUSSES.md](docs/socle/POUPEES-RUSSES.md).
 - **Plusieurs CHUB** : un CHUB = un lot d'applications sur sa pile complète (services, moteur du site, copie du moteur de
   Financement), déclaré dans `chubs` de la topologie. La jambe 2 ne lit jamais les tables d'un CHUB : elle passe par l'annuaire
   (`shared/exploitation/identity-directory.mjs`). Voir [docs/socle/MULTI-CHUB.md](docs/socle/MULTI-CHUB.md).

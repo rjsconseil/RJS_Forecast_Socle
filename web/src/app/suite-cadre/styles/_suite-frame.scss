@@ -1,0 +1,117 @@
+// Poupée 2 · ce que le cadre de la suite ajoute au cadre natif (`presentation/styles/_frame.scss`), et rien d'autre.
+@use '../../presentation/styles/tokens' as *;
+
+// La page d'une application et `rjs-suite-application` sont des enveloppes : sans boîte à elles, le cadre garde les bords
+// de *Mon projet de vie*. Sans cette règle, la marge des pages sans gabarit (`_app-shell.scss`) décale l'écran de 37 px.
+.app-shell .main-shell main > :has(> rjs-suite-application) {
+  display: contents;
+}
+
+#{$frame} {
+  @each $key in $part-keys {
+    .suite-families [data-teinte='#{$key}'],
+    .suite-mobile-quickbar [data-teinte='#{$key}'] {
+      --suite-hue: var(--teinte-#{$key});
+    }
+  }
+
+  // Le bandeau : toutes les familles portent leur nom et leur teinte ; celle qui est ouverte est pleine.
+  .suite-families {
+    gap: var(--ecart-2);
+
+    a {
+      padding: var(--ecart-4) var(--ecart-10);
+      border-radius: var(--radius-pill);
+
+      &:hover {
+        background: var(--bpm-soft);
+      }
+    }
+
+    .astra-step-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--suite-hue);
+    }
+
+    .is-current .astra-step-dot {
+      width: 20px;
+      background: var(--suite-hue);
+    }
+
+    .is-current a {
+      background: var(--astra-wash);
+    }
+
+    .astra-step-label {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+  }
+
+  .suite-up {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ecart-4);
+    color: var(--astra-link);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  // La priorité du moment, dans la boîte à outils : les mêmes teintes que les pastilles (sans teinte : à surveiller).
+  .suite-rail-focus {
+    &[data-tone='danger'] {
+      --mod-accent: var(--status-danger);
+    }
+
+    &[data-tone='ok'] {
+      --mod-accent: var(--status-success);
+    }
+
+    &:is([data-tone='info'], [data-tone='accent'], [data-tone='neutral']) {
+      --mod-accent: var(--astra-iris);
+    }
+  }
+
+  // La touche de « Nouveau » se lit sur le bouton plein.
+  .astra-new-button kbd {
+    border-color: transparent;
+    color: var(--white);
+  }
+
+  // L'écran commence en haut : la sortie du routeur est un repère sans boîte, elle ne prend pas sa part de la hauteur.
+  .suite-screen > router-outlet {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .suite-part-band {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  // Au téléphone, les familles passent sous le pouce (`.suite-mobile-quickbar`).
+  @media (max-width: 760px) {
+    .suite-families {
+      display: none;
+    }
+
+    .suite-up {
+      flex-basis: 100%;
+    }
+
+    .astra-titlebar-title {
+      flex-wrap: wrap;
+      gap: var(--ecart-4) var(--ecart-10);
+    }
+  }
+}

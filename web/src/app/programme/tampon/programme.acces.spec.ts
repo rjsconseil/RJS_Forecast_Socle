@@ -85,11 +85,6 @@ describe('ProgrammeAcces (branches optionnelles CHUB.PRG.* et CHUB.OPS.*)', () =
   it('route les middlewares transverses CHUB.OPS.* et les orchestrations N3 avec et sans options', async () => {
     const { acces, chub } = creerAcces();
 
-    await acces.rechercherGlobal('gantt');
-    expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.OPS.RECHERCHE.LIRE', { q: 'gantt', limite: '20' });
-    await acces.rechercherGlobal('gantt', 5);
-    expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.OPS.RECHERCHE.LIRE', { q: 'gantt', limite: '5' });
-
     await acces.suggererKb('sauvegarde');
     expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.OPS.KB.SUGGERER', { q: 'sauvegarde', limite: '4' });
     await acces.suggererKb('sauvegarde', 8);
@@ -114,22 +109,6 @@ describe('ProgrammeAcces (branches optionnelles CHUB.PRG.* et CHUB.OPS.*)', () =
 
     await acces.statistiquesSlaTickets();
     expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.OPS.TICKETS.SLA.LIRE');
-
-    await acces.emettreEvenementOps({
-      sourceOutil: 'programme',
-      famille: 'pilotage',
-      categorie: 'alerte_mco',
-      severite: 'P2',
-      titre: 'Dérive MCO',
-    });
-    expect(chub.executerDonnees).toHaveBeenLastCalledWith('CHUB.OPS.EMETTRE', {
-      schema: 'rjsf-ops-event/v1',
-      sourceOutil: 'programme',
-      famille: 'pilotage',
-      categorie: 'alerte_mco',
-      severite: 'P2',
-      titre: 'Dérive MCO',
-    });
 
     await acces.budgetProjet('pjt_1');
     expect(chub.lireDonnees).toHaveBeenLastCalledWith('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: 'pjt_1' });

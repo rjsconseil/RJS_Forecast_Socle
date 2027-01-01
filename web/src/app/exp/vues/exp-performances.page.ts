@@ -1,28 +1,36 @@
-import { copierTexte } from '../../shared/copier';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { PercentPipe } from '../../core/format';
+import { RouterLink } from '@angular/router';
+import { PercentPipe, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
+  SuiteCopyComponent,
   SuiteDrawerComponent,
+  SuiteFactsComponent,
+  SuiteFieldComponent,
+  SuiteFigurePipe,
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
+  SuiteLinkPipe,
+  SuiteLinks,
+  SuitePanelComponent,
+  SuitePhaseComponent,
   SuiteSparklineComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  SuiteSubmitComponent,
+  suiteAddress,
+  suiteFigure,
+  suiteNumber,
+  suiteState,
+  suiteStateOptions,
+  type SuiteFact,
   type SuiteKpi,
-  type SuiteTone,
 } from '../../suite-cadre';
+import { EXP_ETATS } from '../exp.etats';
+import { mesureDeBanc } from '../tampon/exp.mesures';
 import { ExpStore } from '../tampon/exp.store';
 import type { ExpBaselineRow, ExpBenchKind, ExpCapacityRecommendation } from '../tampon/exp.types';
-
-const BENCH_KINDS: readonly ExpBenchKind[] = [
-  'volumetrie_10k',
-  'volumetrie_50k',
-  'chub_bench',
-  'charge_haute',
-  'build_budgets',
-];
 
 const PRESETS_CAPACITE: readonly { code: 'T1' | 'T2' | 'T3' | 'T4'; users: number; opsTotal: number; replicas: number }[] = [
   { code: 'T1', users: 3, opsTotal: 20000, replicas: 1 },
@@ -31,25 +39,9 @@ const PRESETS_CAPACITE: readonly { code: 'T1' | 'T2' | 'T3' | 'T4'; users: numbe
   { code: 'T4', users: 600, opsTotal: 5500000, replicas: 8 },
 ];
 
-function parseNumeriqueSaisi(raw: string, fallback: number): number {
-  const propre = raw.trim();
-  if (propre === '') return fallback;
-  const val = +propre;
-  return val === val ? val : fallback;
-}
-
-function parseNumeriqueOptionnel(raw: string): number | null {
-  const propre = raw.trim();
-  if (propre === '') return null;
-  const val = +propre;
-  return val === val ? val : null;
-}
-
 /**
- * Vue `/exploitation/performances` (OUT-SUP-03 V2 MPV) :
- * Phase 01 · État des lieux (KPIs PG 17, comparateur multi-campagnes SVG face aux 5 baselines) ;
- * Phase 02 · Agir (baselines, campagnes + copie JSON, santé PG 17 & remédiation MVCC 1-clic,
- * corrélation `x-request-id` et simulateur capacitaire SQL `T1`–`T4` → brouillon YAML `OUT-MNT-01`).
+ * Outil « Performances » : les mesures face à leurs références, la santé de PostgreSQL, et la taille d'installation à
+ * prévoir. Le simulateur remet son résultat à l'outil « Installation » sous la forme d'un brouillon de fichier YAML.
  */
 @Component({
   selector: 'exp-performances-page',
@@ -58,88 +50,70 @@ function parseNumeriqueOptionnel(raw: string): number | null {
     RouterLink,
     TextePipe,
     PercentPipe,
-    SuiteKpiStripComponent,
-    SuiteGaugeComponent,
     SuiteBadgeComponent,
+    SuiteCopyComponent,
     SuiteDrawerComponent,
+    SuiteFactsComponent,
+    SuiteFieldComponent,
+    SuiteFigurePipe,
+    SuiteGaugeComponent,
+    SuiteKpiStripComponent,
+    SuiteLinkPipe,
+    SuitePanelComponent,
+    SuitePhaseComponent,
     SuiteSparklineComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+    SuiteSubmitComponent,
   ],
-  styleUrls: ['../exp-ui.scss'],
   template: `
-    <section class="exp-phase" data-cockpit-phase="state">
-      <p class="exp-phase-tag">{{ 'libelle.exp.v2.sup.phase-etat' | texte }}</p>
-
-      @if (store.sqlSante()?.live; as live) {
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
         <rjs-suite-kpi-strip [items]="kpisSql()" />
-      }
 
-      @if (alertePerformanceActive()) {
-        <p class="exp-alert-warn" role="alert">
-          {{ 'libelle.exp.v2.sup.perf-alerte-bandeau' | texte }}
-        </p>
-      }
+        @if (alertePerformanceActive()) {
+          <p class="suite-alert suite-alert-warn" role="alert">
+            {{ 'libelle.exp.v2.sup.perf-alerte-bandeau' | texte }}
+          </p>
+        }
 
-      @if (seriesBaselines().length > 0) {
-        <section class="exp-panel exp-panel-accent" aria-labelledby="exp-perf-comp-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-perf-comp-h" class="exp-panel-title">{{ 'libelle.exp.v2.sup.comparateur-titre' | texte }}</h2>
-          </header>
-          <div class="exp-grid-cards">
-            @for (serie of seriesBaselines(); track serie.baseline.id) {
-              <div class="exp-form">
+        @if (seriesBaselines().length > 0) {
+          <rjs-suite-panel [title]="'libelle.exp.v2.sup.comparateur-titre' | texte" accent>
+            <div class="suite-grid-cards">
+              @for (serie of seriesBaselines(); track serie.baseline.id) {
                 <rjs-suite-sparkline
-                  [label]="serie.baseline.benchKind"
+                  [label]="serie.baseline.benchKind | suiteState: etats.banc"
                   [points]="serie.points"
-                  [unit]="serie.baseline.unit"
+                  [valueText]="serie.derniere"
                   [tone]="serie.tone"
                   [thresholdWarn]="serie.baseline.referenceVal"
+                  [hint]="'libelle.exp.v2.sup.comparateur-ref' | texte: { reference: serie.reference }"
                 />
-                <span class="exp-muted">
-                  {{ 'libelle.exp.v2.sup.comparateur-ref' | texte: {
-                    val: serie.baseline.referenceVal,
-                    unite: serie.baseline.unit
-                  } }}
-                </span>
-              </div>
-            }
-          </div>
-        </section>
-      }
-    </section>
+              }
+            </div>
+          </rjs-suite-panel>
+        }
+      </rjs-suite-phase>
 
-    <div class="exp-actions">
-      <button
-        type="button"
-        class="exp-btn exp-btn-primary"
-        [disabled]="store.actionEnCours() || !store.instanceId()"
-        (click)="tiroirImport.set(true)"
-      >
-        {{ 'libelle.exp.perf.importer-banc' | texte }}
-      </button>
-      <button
-        type="button"
-        class="exp-btn"
-        [disabled]="store.bancs().length === 0"
-        (click)="copierCampagnesJson()"
-      >
-        {{ 'libelle.exp.v2.sup.copier-json-bancs' | texte }}
-      </button>
-    </div>
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button
+            type="button"
+            class="suite-btn suite-btn-primary"
+            [disabled]="store.actionEnCours() || !store.instanceId()"
+            (click)="tiroirImport.set(true)"
+          >
+            {{ 'libelle.exp.perf.importer-banc' | texte }}
+          </button>
+          <rjs-suite-copy [text]="campagnesJson()" [label]="'libelle.exp.v2.sup.copier-json-bancs' | texte" />
+        </ng-container>
 
-    <section class="exp-phase" data-cockpit-phase="act">
-      <p class="exp-phase-tag">{{ 'libelle.exp.v2.sup.phase-agir' | texte }}</p>
-
-      <div class="exp-grid-2">
-        <section class="exp-panel" aria-labelledby="exp-perf-bl-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-perf-bl-h" class="exp-panel-title">{{ 'libelle.exp.perf.baselines-titre' | texte }}</h2>
-          </header>
-          <div class="exp-table-wrap">
-            <table class="exp-table">
+        <rjs-suite-panel [title]="'libelle.exp.perf.baselines-titre' | texte">
+          <div class="suite-table-wrap">
+            <table class="suite-table">
               <thead>
                 <tr>
                   <th>{{ 'libelle.exp.perf.col-banc' | texte }}</th>
-                  <th>{{ 'libelle.exp.perf.col-indicateur' | texte }}</th>
                   <th>{{ 'libelle.exp.perf.col-reference' | texte }}</th>
                   <th>{{ 'libelle.exp.perf.col-tolerance' | texte }}</th>
                   <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
@@ -148,16 +122,14 @@ function parseNumeriqueOptionnel(raw: string): number | null {
               <tbody>
                 @for (bl of store.baselines(); track bl.id) {
                   <tr>
-                    <td><span class="exp-code">{{ bl.benchKind }}</span></td>
-                    <td><span class="exp-muted">{{ bl.metricKey }}</span></td>
                     <td>
-                      <span class="exp-code">
-                        {{ 'libelle.exp.perf.valeur-unite' | texte: { val: bl.referenceVal, unite: bl.unit } }}
-                      </span>
+                      <strong>{{ bl.benchKind | suiteState: etats.banc }}</strong>
+                      <div class="suite-code">{{ bl.metricKey }}</div>
                     </td>
-                    <td>{{ bl.regressionPctLimit | pct }}</td>
+                    <td class="suite-figure">{{ mesure(bl.referenceVal, bl.unit) }}</td>
+                    <td class="suite-figure">{{ bl.regressionPctLimit | pct }}</td>
                     <td>
-                      <button type="button" class="exp-btn" (click)="ouvrirEditionBaseline(bl)">
+                      <button type="button" class="suite-btn" (click)="ouvrirEditionBaseline(bl)">
                         {{ 'libelle.exp.perf.modifier-baseline' | texte }}
                       </button>
                     </td>
@@ -166,17 +138,14 @@ function parseNumeriqueOptionnel(raw: string): number | null {
               </tbody>
             </table>
           </div>
-        </section>
+        </rjs-suite-panel>
 
-        <section class="exp-panel" aria-labelledby="exp-perf-bancs-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-perf-bancs-h" class="exp-panel-title">{{ 'libelle.exp.perf.bancs-titre' | texte }}</h2>
-          </header>
+        <rjs-suite-panel [title]="'libelle.exp.perf.bancs-titre' | texte">
           @if (store.bancs().length === 0) {
-            <p class="exp-muted">{{ 'libelle.exp.perf.aucun-banc' | texte }}</p>
+            <p class="suite-muted">{{ 'libelle.exp.perf.aucun-banc' | texte }}</p>
           } @else {
-            <div class="exp-table-wrap">
-              <table class="exp-table">
+            <div class="suite-table-wrap">
+              <table class="suite-table">
                 <thead>
                   <tr>
                     <th>{{ 'libelle.exp.perf.col-banc' | texte }}</th>
@@ -190,122 +159,75 @@ function parseNumeriqueOptionnel(raw: string): number | null {
                   @for (b of store.bancs(); track b.id) {
                     <tr>
                       <td>
-                        <span class="exp-code">{{ b.benchKind }}</span>
+                        <strong>{{ b.benchKind | suiteState: etats.banc }}</strong>
                         @if (b.notes) {
-                          <div class="exp-muted">{{ b.notes }}</div>
+                          <div class="suite-muted">{{ b.notes }}</div>
                         }
                       </td>
-                      <td><span class="exp-code">{{ b.measuredVal }}</span></td>
-                      <td>
-                        @if (b.comparaison; as comp) {
-                          {{ comp.ecartPct | pct }}
-                        } @else {
-                          <span class="exp-muted">—</span>
-                        }
-                      </td>
-                      <td>
-                        <rjs-suite-badge
-                          [label]="b.status === 'regression' ? ('libelle.exp.perf.verdict-regression' | texte) : ('libelle.exp.perf.verdict-ok' | texte)"
-                          [tone]="b.status === 'regression' ? 'danger' : 'ok'"
-                        />
-                      </td>
-                      <td><span class="exp-code">{{ b.commitSha || '—' }}</span></td>
+                      <td class="suite-figure">{{ mesure(b.measuredVal, unites()[b.benchKind] ?? '') }}</td>
+                      <td class="suite-figure">{{ b.comparaison?.ecartPct | pct }}</td>
+                      <td><rjs-suite-state [of]="etats.verdict" [value]="b.status" /></td>
+                      <td><span class="suite-code">{{ b.commitSha || '—' }}</span></td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
           }
-        </section>
-      </div>
+        </rjs-suite-panel>
 
-      <div class="exp-grid-2">
-        <section class="exp-panel" aria-labelledby="exp-perf-sql-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-perf-sql-h" class="exp-panel-title">{{ 'libelle.exp.perf.sql-titre' | texte }}</h2>
-          </header>
-          @if (store.sqlSante()?.live; as live) {
+        @if (store.sqlSante()?.live; as live) {
+          <rjs-suite-panel [title]="'libelle.exp.perf.sql-titre' | texte">
+            <ng-container panelActions>
+              <a class="suite-btn suite-btn-ok" [routerLink]="'programme-exploitation' | suiteLink">
+                {{ 'libelle.exp.v2.sup.mvcc-nettoyer' | texte }}
+              </a>
+              <a class="suite-btn" [routerLink]="'exp-incidents' | suiteLink" [queryParams]="{ runbook: 'I-09' }">
+                {{ 'libelle.exp.v2.sup.mvcc-runbook-i09' | texte }}
+              </a>
+            </ng-container>
             <rjs-suite-gauge
               [label]="'libelle.exp.perf.sql-cache-hit' | texte"
               [value]="live.cacheHitPct"
               [target]="99"
               [formattedValue]="live.cacheHitPct | pct"
-              [hint]="'libelle.exp.perf.sql-cache-hint' | texte: { taille: live.dbSizeMb }"
+              [hint]="'libelle.exp.perf.sql-cache-hint' | texte: { taille: (live.dbSizeMb | suiteFigure) }"
               [tone]="live.cacheHitPct >= 99 ? 'ok' : live.cacheHitPct >= 95 ? 'warn' : 'danger'"
             />
-            <header class="exp-panel-head">
-              <h3 class="exp-panel-title">{{ 'libelle.exp.perf.bloat-titre' | texte }}</h3>
-              <div class="exp-actions">
-                <a class="exp-btn exp-btn-ok" [routerLink]="['/programme/exploitation']">
-                  {{ 'libelle.exp.v2.sup.mvcc-nettoyer' | texte }}
-                </a>
-                <a
-                  class="exp-btn"
-                  [routerLink]="['/exploitation/incidents']"
-                  [queryParams]="{ runbook: 'I-09' }"
-                >
-                  {{ 'libelle.exp.v2.sup.mvcc-runbook-i09' | texte }}
-                </a>
-              </div>
-            </header>
-            <div class="exp-table-wrap">
-              <table class="exp-table">
+            <h3 class="suite-subtitle">{{ 'libelle.exp.perf.bloat-titre' | texte }}</h3>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
                 <thead>
                   <tr>
                     <th>{{ 'libelle.exp.perf.col-table' | texte }}</th>
+                    <th>{{ 'libelle.exp.perf.col-schema' | texte }}</th>
                     <th>{{ 'libelle.exp.perf.col-live' | texte }}</th>
                     <th>{{ 'libelle.exp.perf.col-dead' | texte }}</th>
                     <th>{{ 'libelle.exp.perf.col-taille' | texte }}</th>
-                    <th>{{ 'libelle.exp.inv.col-actions' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (t of live.topBloat.slice(0, 8); track t.schemaname + '.' + t.relname) {
                     <tr>
-                      <td><span class="exp-code">{{ t.relname }}</span></td>
-                      <td>{{ t.liveTuples }}</td>
-                      <td>{{ t.deadTuples }}</td>
-                      <td>{{ 'libelle.exp.perf.kpi-taille-val' | texte: { mo: t.totalSizeMb } }}</td>
-                      <td>
-                        <div class="exp-actions">
-                          <a class="exp-btn" [routerLink]="['/programme/exploitation']">
-                            {{ 'libelle.exp.v2.sup.mvcc-nettoyer' | texte }}
-                          </a>
-                          <a
-                            class="exp-btn"
-                            [routerLink]="['/exploitation/incidents']"
-                            [queryParams]="{ runbook: 'I-09' }"
-                          >
-                            {{ 'libelle.exp.v2.sup.mvcc-runbook-i09' | texte }}
-                          </a>
-                        </div>
-                      </td>
+                      <td><span class="suite-code">{{ t.relname }}</span></td>
+                      <td>{{ t.schemaname }}</td>
+                      <td class="suite-figure">{{ t.liveTuples | suiteFigure }}</td>
+                      <td class="suite-figure">{{ t.deadTuples | suiteFigure }}</td>
+                      <td class="suite-figure">{{ 'libelle.exp.perf.kpi-taille-val' | texte: { mo: (t.totalSizeMb | suiteFigure) } }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-          }
-        </section>
+          </rjs-suite-panel>
+        }
 
-        <section class="exp-panel" aria-labelledby="exp-perf-reqid-h">
-          <header class="exp-panel-head">
-            <h2 id="exp-perf-reqid-h" class="exp-panel-title">{{ 'libelle.exp.perf.reqid-titre' | texte }}</h2>
-          </header>
-          <div class="exp-inline-form">
-            <label class="exp-field">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.reqid-titre' | texte }}</span>
-              <input
-                id="exp-perf-reqid-input"
-                class="exp-input"
-                [value]="reqIdQuery()"
-                [placeholder]="'libelle.exp.perf.reqid-placeholder' | texte"
-                (input)="reqIdQuery.set(inputValue($event))"
-              />
-            </label>
+        <rjs-suite-panel [title]="'libelle.exp.perf.reqid-titre' | texte">
+          <div class="suite-inline-form">
+            <rjs-suite-field name="exp-perf-reqid-input" [label]="'libelle.exp.perf.reqid-champ' | texte" [placeholder]="'libelle.exp.perf.reqid-placeholder' | texte" [(value)]="reqIdQuery" />
             <button
               type="button"
-              class="exp-btn exp-btn-primary"
+              class="suite-btn suite-btn-primary"
               [disabled]="store.actionEnCours()"
               (click)="store.rechercherReqId(reqIdQuery())"
             >
@@ -314,249 +236,90 @@ function parseNumeriqueOptionnel(raw: string): number | null {
           </div>
 
           @if (store.reqIdResult(); as reqRes) {
-            <p class="exp-code">{{ reqRes.applicationNamePattern }}</p>
-            @if (reqRes.activitesPg.length === 0) {
-              <p class="exp-muted">{{ 'libelle.exp.perf.reqid-aucun' | texte }}</p>
-            } @else {
-              @for (a of reqRes.activitesPg; track a.pid) {
-                <div class="exp-check-row">
-                  <div>
-                    <span class="exp-code">{{ a.applicationName || ('#' + a.pid) }}</span>
-                    <div class="exp-muted">{{ a.queryPreview }}</div>
-                  </div>
-                  <rjs-suite-badge [label]="a.state" tone="info" />
+            <p class="suite-code">{{ reqRes.applicationNamePattern }}</p>
+            @for (a of reqRes.activitesPg; track a.pid) {
+              <div class="suite-row">
+                <div>
+                  <span class="suite-code">{{ a.applicationName || ('#' + a.pid) }}</span>
+                  <div class="suite-muted">{{ a.queryPreview }}</div>
                 </div>
-              }
+                <rjs-suite-badge [label]="a.state" tone="info" />
+              </div>
+            } @empty {
+              <p class="suite-muted">{{ 'libelle.exp.perf.reqid-aucun' | texte }}</p>
             }
           }
-        </section>
-      </div>
+        </rjs-suite-panel>
 
-      <section class="exp-panel exp-panel-accent" aria-labelledby="exp-perf-sim-h">
-        <header class="exp-panel-head">
-          <h2 id="exp-perf-sim-h" class="exp-panel-title">{{ 'libelle.exp.perf.sim-titre' | texte }}</h2>
-          <div class="exp-actions">
+        <rjs-suite-panel [title]="'libelle.exp.perf.sim-titre' | texte" accent>
+          <ng-container panelActions>
             @for (pr of presets; track pr.code) {
-              <button type="button" class="exp-btn" (click)="appliquerPreset(pr)">
-                <code>{{ pr.code }}</code>
-              </button>
+              <button type="button" class="suite-btn" (click)="appliquerPreset(pr)">{{ pr.code }}</button>
             }
-          </div>
-        </header>
+          </ng-container>
 
-        <div class="exp-inline-form">
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.perf.sim-users' | texte }}</span>
-            <input
-              id="exp-sim-users"
-              type="number"
-              class="exp-input"
-              [value]="simUsers()"
-              (input)="simUsers.set(inputValue($event))"
-            />
-          </label>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.perf.sim-ops' | texte }}</span>
-            <input
-              id="exp-sim-ops"
-              type="number"
-              class="exp-input"
-              [value]="simOps()"
-              (input)="simOps.set(inputValue($event))"
-            />
-          </label>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.perf.sim-replicas' | texte }}</span>
-            <input
-              id="exp-sim-replicas"
-              type="number"
-              class="exp-input"
-              [value]="simReplicas()"
-              (input)="simReplicas.set(inputValue($event))"
-            />
-          </label>
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours()"
-            (click)="lancerSimulation()"
-          >
-            {{ 'libelle.exp.perf.sim-lancer' | texte }}
-          </button>
-        </div>
-
-        @if (store.capaciteResult()?.recommandation; as rec) {
-          <div class="exp-stat-grid">
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-profil' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.profil }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-api' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.instancesApi }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-pool' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.soclePgPool }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-cache' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.soclePartitionCache }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-buffers' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.sharedBuffersMb }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-workmem' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.workMemMb }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-maxconn' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.maxConnections }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-ram' | texte }}</span>
-              <span class="exp-stat-value">{{ rec.ramTotaleGo }}</span>
-            </div>
-            <div class="exp-stat-box">
-              <span class="exp-field-label">{{ 'libelle.exp.perf.sim-pgbouncer' | texte }}</span>
-              <rjs-suite-badge
-                [label]="rec.pgBouncerRequis ? ('libelle.exp.perf.sim-oui' | texte) : ('libelle.exp.perf.sim-non' | texte)"
-                [tone]="rec.pgBouncerRequis ? 'warn' : 'ok'"
-              />
-            </div>
-          </div>
-
-          <div class="exp-actions">
-            <button
-              type="button"
-              class="exp-btn exp-btn-ok"
-              (click)="genererBrouillonYaml(rec)"
-            >
-              {{ 'libelle.exp.v2.sup.generer-yaml-capacite' | texte }}
+          <div class="suite-inline-form">
+            <rjs-suite-field name="exp-sim-users" kind="number" [label]="'libelle.exp.perf.sim-users' | texte" [(value)]="simUsers" />
+            <rjs-suite-field name="exp-sim-ops" kind="number" [label]="'libelle.exp.perf.sim-ops' | texte" [(value)]="simOps" />
+            <rjs-suite-field name="exp-sim-replicas" kind="number" [label]="'libelle.exp.perf.sim-replicas' | texte" [(value)]="simReplicas" />
+            <button type="button" class="suite-btn suite-btn-primary" [disabled]="store.actionEnCours()" (click)="lancerSimulation()">
+              {{ 'libelle.exp.perf.sim-lancer' | texte }}
             </button>
+          </div>
+
+          @if (store.capaciteResult()?.recommandation; as rec) {
+            <rjs-suite-facts [items]="recommandation()" />
+            <div class="suite-actions">
+              <button type="button" class="suite-btn suite-btn-ok" (click)="genererBrouillonYaml(rec)">
+                {{ 'libelle.exp.v2.sup.generer-yaml-capacite' | texte }}
+              </button>
+            </div>
+          }
+        </rjs-suite-panel>
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="tiroirImport()"
+        [title]="'libelle.exp.perf.importer-banc' | texte"
+        [error]="store.erreur()"
+        (closed)="tiroirImport.set(false)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="exp-bench-kind" [label]="'libelle.exp.perf.champ-bench-kind' | texte" [options]="bancs" [(value)]="impKind" />
+          <rjs-suite-field name="exp-bench-sha" [label]="'libelle.exp.perf.champ-commit' | texte" [(value)]="impSha" />
+          <rjs-suite-field name="exp-bench-val" kind="number" [label]="'libelle.exp.perf.champ-mesure' | texte" [(value)]="impVal" />
+          <rjs-suite-field name="exp-bench-json" kind="code" [label]="'libelle.exp.perf.champ-json' | texte" [(value)]="impJson" />
+          <rjs-suite-field name="exp-bench-notes" [label]="'libelle.exp.perf.champ-notes' | texte" [(value)]="impNotes" />
+        </div>
+        <rjs-suite-submit drawerActions [disabled]="store.actionEnCours()" (save)="soumettreImportBanc()" (cancelled)="tiroirImport.set(false)" />
+      </rjs-suite-drawer>
+
+      <rjs-suite-drawer
+        [open]="baselineEditee() !== null"
+        [title]="'libelle.exp.perf.modifier-baseline' | texte"
+        [subtitle]="baselineEditee()?.metricKey ?? ''"
+        [error]="store.erreur()"
+        (closed)="baselineEditee.set(null)"
+      >
+        @if (baselineEditee(); as bl) {
+          <div class="suite-form">
+            <p>{{ bl.benchKind | suiteState: etats.banc }}</p>
+            <rjs-suite-field name="exp-bl-ref" kind="number" [label]="'libelle.exp.perf.champ-ref' | texte" [(value)]="editRefVal" />
+            <rjs-suite-field name="exp-bl-limit" kind="number" [label]="'libelle.exp.perf.champ-limit' | texte" [(value)]="editLimitPct" />
           </div>
         }
-      </section>
-    </section>
-
-    <rjs-suite-drawer
-      [open]="tiroirImport()"
-      [title]="'libelle.exp.perf.importer-banc' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="tiroirImport.set(false)"
-    >
-      <div class="exp-form">
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.perf.champ-bench-kind' | texte }}</span>
-          <select
-            id="exp-bench-kind"
-            class="exp-select"
-            [value]="impKind()"
-            (change)="impKind.set(asBenchKind(inputValue($event)))"
-          >
-            @for (k of benchKinds; track k) {
-              <option [value]="k" [selected]="k === impKind()">{{ k }}</option>
-            }
-          </select>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.perf.champ-commit' | texte }}</span>
-          <input id="exp-bench-sha" class="exp-input" [value]="impSha()" (input)="impSha.set(inputValue($event))" />
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.perf.champ-mesure' | texte }}</span>
-          <input
-            id="exp-bench-val"
-            type="number"
-            class="exp-input"
-            [value]="impVal()"
-            (input)="impVal.set(inputValue($event))"
-          />
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.perf.champ-json' | texte }}</span>
-          <textarea
-            id="exp-bench-json"
-            class="exp-textarea exp-textarea-mono"
-            [value]="impJson()"
-            (input)="impJson.set(inputValue($event))"
-          ></textarea>
-        </label>
-        <label class="exp-field">
-          <span class="exp-field-label">{{ 'libelle.exp.perf.champ-notes' | texte }}</span>
-          <input id="exp-bench-notes" class="exp-input" [value]="impNotes()" (input)="impNotes.set(inputValue($event))" />
-        </label>
-        <div class="exp-actions">
-          <button
-            type="button"
-            class="exp-btn exp-btn-primary"
-            [disabled]="store.actionEnCours()"
-            (click)="soumettreImportBanc()"
-          >
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="exp-btn" (click)="tiroirImport.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
-
-    <rjs-suite-drawer
-      [open]="baselineEditee() !== null"
-      [title]="'libelle.exp.perf.modifier-baseline' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="baselineEditee.set(null)"
-    >
-      @if (baselineEditee(); as bl) {
-        <div class="exp-form">
-          <p class="exp-code">{{ bl.benchKind }} · {{ bl.metricKey }}</p>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.perf.champ-ref' | texte }}</span>
-            <input
-              id="exp-bl-ref"
-              type="number"
-              class="exp-input"
-              [value]="editRefVal()"
-              (input)="editRefVal.set(inputValue($event))"
-            />
-          </label>
-          <label class="exp-field">
-            <span class="exp-field-label">{{ 'libelle.exp.perf.champ-limit' | texte }}</span>
-            <input
-              id="exp-bl-limit"
-              type="number"
-              class="exp-input"
-              [value]="editLimitPct()"
-              (input)="editLimitPct.set(inputValue($event))"
-            />
-          </label>
-          <div class="exp-actions">
-            <button
-              type="button"
-              class="exp-btn exp-btn-primary"
-              [disabled]="store.actionEnCours()"
-              (click)="enregistrerBaseline()"
-            >
-              {{ 'libelle.commun.enregistrer' | texte }}
-            </button>
-            <button type="button" class="exp-btn" (click)="baselineEditee.set(null)">
-              {{ 'libelle.commun.annuler' | texte }}
-            </button>
-          </div>
-        </div>
-      }
-    </rjs-suite-drawer>
+        <rjs-suite-submit drawerActions [disabled]="store.actionEnCours()" (save)="enregistrerBaseline()" (cancelled)="baselineEditee.set(null)" />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ExpPerformancesPage implements OnInit {
   protected readonly store = inject(ExpStore);
-  private readonly router = inject(Router);
-  protected readonly inputValue = inputValue;
-  protected readonly benchKinds = BENCH_KINDS;
+  private readonly links = inject(SuiteLinks);
+  protected readonly etats = EXP_ETATS;
+  protected readonly bancs = suiteStateOptions(EXP_ETATS.banc);
   protected readonly presets = PRESETS_CAPACITE;
+  protected readonly mesure = mesureDeBanc;
 
   protected readonly reqIdQuery = signal('');
   protected readonly simUsers = signal('20');
@@ -587,16 +350,19 @@ export class ExpPerformancesPage implements OnInit {
         .slice(0, 10)
         .reverse();
       const dernier = historique.at(-1) ?? null;
-      const tone: SuiteTone = dernier?.status === 'regression'
-        ? 'danger'
-        : (historique.length > 0 ? 'ok' : 'info');
       return {
         baseline: bl,
+        reference: mesureDeBanc(bl.referenceVal, bl.unit),
         points: historique.map((b) => b.measuredVal),
-        tone,
+        derniere: dernier ? mesureDeBanc(dernier.measuredVal, bl.unit) : '',
+        tone: dernier ? suiteState(EXP_ETATS.verdict, dernier.status).tone : ('info' as const),
       };
     });
   });
+
+  /** L'unité de chaque banc, tirée de sa référence. */
+  protected readonly unites = computed<Partial<Record<ExpBenchKind, string>>>(() =>
+    Object.fromEntries(this.store.baselines().map((bl) => [bl.benchKind, bl.unit])));
 
   protected readonly kpisSql = computed<SuiteKpi[]>(() => {
     const live = this.store.sqlSante()?.live;
@@ -605,7 +371,7 @@ export class ExpPerformancesPage implements OnInit {
       {
         id: 'cacheHit',
         label: texteDuSite('libelle.exp.perf.sql-cache-hit'),
-        value: `${live.cacheHitPct} %`,
+        value: percentText(live.cacheHitPct),
         tone: live.cacheHitPct >= 99 ? 'ok' : live.cacheHitPct >= 95 ? 'warn' : 'danger',
       },
       {
@@ -623,8 +389,32 @@ export class ExpPerformancesPage implements OnInit {
       {
         id: 'size',
         label: texteDuSite('libelle.exp.perf.kpi-taille'),
-        value: texteDuSite('libelle.exp.perf.kpi-taille-val', { mo: live.dbSizeMb }),
+        value: texteDuSite('libelle.exp.perf.kpi-taille-val', { mo: suiteFigure(live.dbSizeMb) }),
         tone: 'accent',
+      },
+    ];
+  });
+
+  /** Les campagnes relevées, prêtes à coller dans un compte rendu. */
+  protected readonly campagnesJson = computed(() => (this.store.bancs().length ? JSON.stringify(this.store.bancs(), null, 2) : ''));
+
+  /** Ce que le simulateur recommande, tel que la base l'a calculé. */
+  protected readonly recommandation = computed<SuiteFact[]>(() => {
+    const rec = this.store.capaciteResult()?.recommandation;
+    if (!rec) return [];
+    return [
+      { label: texteDuSite('libelle.exp.perf.sim-profil'), value: rec.profil },
+      { label: texteDuSite('libelle.exp.perf.sim-api'), value: rec.instancesApi },
+      { label: texteDuSite('libelle.exp.perf.sim-ram'), value: rec.ramTotaleGo },
+      { label: texteDuSite('libelle.exp.perf.sim-maxconn'), value: rec.maxConnections },
+      { label: texteDuSite('libelle.exp.perf.sim-pool'), value: rec.soclePgPool },
+      { label: texteDuSite('libelle.exp.perf.sim-cache'), value: rec.soclePartitionCache },
+      { label: texteDuSite('libelle.exp.perf.sim-buffers'), value: rec.sharedBuffersMb },
+      { label: texteDuSite('libelle.exp.perf.sim-workmem'), value: rec.workMemMb },
+      {
+        label: texteDuSite('libelle.exp.perf.sim-pgbouncer'),
+        value: texteDuSite(rec.pgBouncerRequis ? 'libelle.exp.perf.sim-oui' : 'libelle.exp.perf.sim-non'),
+        tone: rec.pgBouncerRequis ? 'warn' : 'ok',
       },
     ];
   });
@@ -633,10 +423,6 @@ export class ExpPerformancesPage implements OnInit {
     if (!this.store.capaciteResult()) {
       void this.lancerSimulation();
     }
-  }
-
-  protected asBenchKind(val: string): ExpBenchKind {
-    return (BENCH_KINDS as readonly string[]).includes(val) ? (val as ExpBenchKind) : 'volumetrie_10k';
   }
 
   protected appliquerPreset(pr: { users: number; opsTotal: number; replicas: number }): void {
@@ -648,17 +434,9 @@ export class ExpPerformancesPage implements OnInit {
 
   protected async lancerSimulation(): Promise<void> {
     await this.store.simulerCapacite({
-      users: parseNumeriqueSaisi(this.simUsers(), 1) || 1,
-      opsTotal: parseNumeriqueSaisi(this.simOps(), 0),
-      replicas: parseNumeriqueOptionnel(this.simReplicas()),
-    });
-  }
-
-  protected async copierCampagnesJson(): Promise<void> {
-    const payload = JSON.stringify(this.store.bancs(), null, 2);
-    if (!(await copierTexte(payload))) return;
-    this.store.notifier({
-      text: texteDuSite('libelle.exp.v2.sup.copier-json-ok'),
+      users: suiteNumber(this.simUsers()) || 1,
+      opsTotal: suiteNumber(this.simOps()) ?? 0,
+      replicas: suiteNumber(this.simReplicas()),
     });
   }
 
@@ -699,10 +477,10 @@ export class ExpPerformancesPage implements OnInit {
     this.store.definirBrouillonYamlCapacite(yaml);
     this.store.notifier({
       text: texteDuSite('libelle.exp.v2.sup.yaml-capacite-pret', { profil: rec.profil }),
-      link: '/exploitation/installation',
+      link: suiteAddress('exp-installation'),
       linkLabel: texteDuSite('libelle.exp.nav.installation'),
     });
-    await this.router.navigateByUrl('/exploitation/installation');
+    await this.links.open('exp-installation');
   }
 
   protected async soumettreImportBanc(): Promise<void> {
@@ -718,7 +496,7 @@ export class ExpPerformancesPage implements OnInit {
         return;
       }
     }
-    const measuredVal = parseNumeriqueOptionnel(this.impVal());
+    const measuredVal = suiteNumber(this.impVal());
     const res = await this.store.importerBanc({
       benchKind: this.impKind(),
       commitSha: this.impSha().trim(),
@@ -743,8 +521,8 @@ export class ExpPerformancesPage implements OnInit {
     const bl = this.baselineEditee();
     if (!bl) return;
     const ok = await this.store.modifierBaseline(bl.id, bl.revision, {
-      referenceVal: parseNumeriqueSaisi(this.editRefVal(), bl.referenceVal),
-      regressionPctLimit: parseNumeriqueSaisi(this.editLimitPct(), bl.regressionPctLimit),
+      referenceVal: suiteNumber(this.editRefVal()) ?? bl.referenceVal,
+      regressionPctLimit: suiteNumber(this.editLimitPct()) ?? bl.regressionPctLimit,
     });
     if (ok) this.baselineEditee.set(null);
   }

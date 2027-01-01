@@ -1,23 +1,43 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
+  SuiteCheckComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
   SuiteKpiStripComponent,
+  SuiteLinkPipe,
+  SuiteOpenDirective,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteStatePipe,
+  SuiteSubmitComponent,
+  SuiteTabsComponent,
   SuiteTimelineComponent,
   SuiteToolbarComponent,
+  suiteAddress,
+  suiteRate,
+  suiteState,
+  suiteStateOptions,
+  telechargerFichier,
   type SuiteKpi,
+  type SuiteOption,
+  type SuiteTabItem,
+  type SuiteText,
   type SuiteTimelineItem,
   type SuiteTone,
 } from '../../suite-cadre';
+import { PROGRAMME_ETATS } from '../programme.etats';
 import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type {
   DeliverableDetailData,
   DeliverableRow,
   DeliverableSectionRow,
+  EvidenceRow,
   GapRow,
   ProjectRow,
   RiskRow,
@@ -26,7 +46,31 @@ import type {
 type OngletGouv = 'livrables' | 'projets' | 'arbitrages' | 'lacunes' | 'auto_evolution' | 'risques';
 type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | 'evolution' | 'risque';
 
-/** Vue 2.1 (V2) : Gouvernance Programme (Livrables & Porte 8/8, Projets, Arbitrages, Lacunes, Auto-évolution P0, Matrice Risques 5×5). */
+/** Ce que chaque onglet permet de créer, et le titre que prennent le bouton et le tiroir. */
+const CREATIONS: Readonly<Record<OngletGouv, ModeCreation>> = {
+  livrables: 'livrable',
+  projets: 'projet',
+  arbitrages: 'arbitrage',
+  lacunes: 'lacune',
+  auto_evolution: 'evolution',
+  risques: 'risque',
+};
+
+const TITRES: Readonly<Record<ModeCreation, SuiteText>> = {
+  livrable: 'libelle.programme.gouv.creer-livrable',
+  projet: 'libelle.programme.gouv.creer-projet',
+  vague: 'libelle.programme.gouv.creer-vague',
+  arbitrage: 'libelle.programme.gouv.creer-decision',
+  lacune: 'libelle.programme.gouv.creer-lacune',
+  evolution: 'libelle.programme.gouv.creer-evolution',
+  risque: 'libelle.programme.risques.creer',
+};
+
+/** L'ordre dans lequel un livrable mûrit, et celui dans lequel une de ses sections s'approfondit. */
+const STADES = Object.keys(PROGRAMME_ETATS.maturite) as DeliverableRow['maturityStage'][];
+const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectionRow['depthLevel'][];
+
+/** Outil « Gouvernance » : les livrables et leur porte de promotion, les projets, les arbitrages, les lacunes et les risques. */
 @Component({
   selector: 'programme-gouvernance-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,591 +78,476 @@ type ModeCreation = 'livrable' | 'projet' | 'vague' | 'arbitrage' | 'lacune' | '
     RouterLink,
     TextePipe,
     SuiteBadgeComponent,
-    SuiteKpiStripComponent,
-    SuiteToolbarComponent,
+    SuiteCheckComponent,
     SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteKpiStripComponent,
+    SuiteLinkPipe,
+    SuiteOpenDirective,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteStatePipe,
+    SuiteSubmitComponent,
+    SuiteTabsComponent,
     SuiteTimelineComponent,
+    SuiteToolbarComponent,
   ],
-  styleUrls: ['../programme-ui.scss'],
   template: `
-    <div class="prg-tabs" role="tablist">
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'livrables'" (click)="onglet.set('livrables')">
-        {{ 'libelle.programme.gouv.onglet.livrables' | texte }}
-      </button>
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'projets'" (click)="onglet.set('projets')">
-        {{ 'libelle.programme.gouv.onglet.projets' | texte }}
-      </button>
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'arbitrages'" (click)="onglet.set('arbitrages')">
-        {{ 'libelle.programme.gouv.onglet.arbitrages' | texte }}
-      </button>
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'lacunes'" (click)="onglet.set('lacunes')">
-        {{ 'libelle.programme.gouv.onglet.lacunes' | texte }}
-      </button>
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'auto_evolution'" (click)="onglet.set('auto_evolution')">
-        {{ 'libelle.programme.gouv.onglet.auto-evolution' | texte }}
-      </button>
-      <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'risques'" (click)="onglet.set('risques')">
-        {{ 'libelle.programme.risques.onglet' | texte }}
-      </button>
-    </div>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        <rjs-suite-kpi-strip [items]="kpis()" />
+      </rjs-suite-phase>
 
-    <rjs-suite-toolbar
-      [search]="recherche()"
-      [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte"
-      (searchChange)="recherche.set($event)"
-    >
-      @if (onglet() === 'projets') {
-        <button toolbarActions type="button" class="prg-btn" (click)="ouvrirCreation('vague')">
-          {{ 'libelle.programme.gouv.creer-vague' | texte }}
-        </button>
-      }
-      <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreationParOnglet()">
-        {{ titreCreationParOnglet() | texte }}
-      </button>
-    </rjs-suite-toolbar>
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreation(creations[onglet()])">
+            {{ titres[creations[onglet()]] | texte }}
+          </button>
+          @if (onglet() === 'projets') {
+            <button type="button" class="suite-btn" (click)="ouvrirCreation('vague')">{{ titres.vague | texte }}</button>
+          }
+        </ng-container>
 
-    @if (onglet() === 'livrables') {
-      <section class="prg-panel prg-panel-accent">
-        <div class="prg-table-wrap">
-          <table class="prg-table">
-            <thead>
-              <tr>
-                <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                <th>{{ 'libelle.programme.col.maturite' | texte }}</th>
-                <th>{{ 'libelle.programme.col.porte' | texte }}</th>
-                <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (d of livrablesFiltres(); track d.id) {
-                <tr class="prg-row-click" (click)="ouvrirLivrable(d.id)">
-                  <td><span class="prg-code">{{ d.code }}</span></td>
-                  <td><strong>{{ d.title }}</strong></td>
-                  <td><rjs-suite-badge [label]="d.maturityStage" [tone]="toneMaturite(d.maturityStage)" /></td>
-                  <td>
-                    <rjs-suite-badge
-                      [label]="'libelle.programme.porte.ratio' | texte: { ok: d.score?.criteresValides ?? 0, total: d.score?.criteresTotal ?? 8 }"
-                      [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
-                    />
-                  </td>
-                  <td><rjs-suite-badge [label]="d.syncStatus" [tone]="d.syncStatus === 'synchronise' || d.syncStatus === 'promu' ? 'ok' : 'warn'" /></td>
-                </tr>
-              } @empty {
-                <tr><td colspan="5" class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
+        <rjs-suite-tabs [tabs]="onglets" [(active)]="onglet" />
+        <rjs-suite-toolbar [searchPlaceholder]="'libelle.programme.cadre.filtrer' | texte" [(search)]="recherche" />
 
-    @if (onglet() === 'projets') {
-      <section class="prg-panel prg-panel-accent">
-        <div class="prg-table-wrap">
-          <table class="prg-table">
-            <thead>
-              <tr>
-                <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                <th>{{ 'libelle.programme.col.severite' | texte }}</th>
-                <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-                <th>{{ 'libelle.programme.col.actions' | texte }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (p of projetsFiltres(); track p.id) {
-                <tr>
-                  <td><a class="prg-code" [routerLink]="['/programme/projets', p.id]">{{ p.code }}</a></td>
-                  <td>
-                    <strong>{{ p.title }}</strong>
-                    <div class="prg-muted">{{ p.ownerRole }}</div>
-                  </td>
-                  <td><rjs-suite-badge [label]="p.priority" [tone]="p.priority === 'P0' ? 'accent' : 'info'" /></td>
-                  <td><rjs-suite-badge [label]="p.status" [tone]="toneProjet(p.status)" /></td>
-                  <td>
-                    <div class="prg-actions">
-                      <a class="prg-btn" [routerLink]="['/programme/projets', p.id]">
-                        {{ 'libelle.programme.projets.ouvrir-fiche' | texte }}
-                      </a>
-                      @if (p.status !== 'en_cours') {
-                        <button type="button" class="prg-btn" (click)="changerStatutProjet(p, 'en_cours')">
-                          {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-                        </button>
-                      }
-                      @if (p.status !== 'termine') {
-                        <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatutProjet(p, 'termine')">
-                          {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
-
-    @if (onglet() === 'arbitrages') {
-      <section class="prg-grid-cards">
-        @for (dec of decisionsFiltrees(); track dec.id) {
-          <article class="prg-card">
-            <div class="prg-panel-head">
-              <span class="prg-code">{{ dec.code }}</span>
-              <rjs-suite-badge [label]="dec.decisionStatus" [tone]="dec.decisionStatus === 'valide' ? 'ok' : 'warn'" />
+        @if (onglet() === 'livrables') {
+          <rjs-suite-panel accent>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.maturite' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.porte' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of livrablesFiltres(); track d.id) {
+                    <tr (suiteOpen)="ouvrirLivrable(d.id)">
+                      <td><span class="suite-code">{{ d.code }}</span></td>
+                      <td><strong>{{ d.title }}</strong></td>
+                      <td><rjs-suite-state [of]="etats.maturite" [value]="d.maturityStage" /></td>
+                      <td>
+                        <rjs-suite-badge
+                          [label]="'libelle.programme.porte.ratio' | texte: { ok: d.score?.criteresValides ?? 0, total: d.score?.criteresTotal ?? 8 }"
+                          [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
+                        />
+                      </td>
+                      <td><rjs-suite-state [of]="etats.synchro" [value]="d.syncStatus" /></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                  }
+                </tbody>
+              </table>
             </div>
-            <strong>{{ dec.title }}</strong>
-            <p class="prg-muted">{{ dec.proposal }}</p>
-            @if (dec.rationale) {
-              <p class="prg-pre">{{ dec.rationale }}</p>
-            }
-            <div class="prg-actions">
-              @if (dec.decisionStatus !== 'valide') {
-                <button type="button" class="prg-btn prg-btn-ok" (click)="store.arbitrerDecision(dec.id, dec.revision, 'valide', dec.rationale || dec.proposal)">
-                  {{ 'libelle.programme.gouv.valider-decision' | texte }}
-                </button>
-                <button type="button" class="prg-btn prg-btn-warn" (click)="store.arbitrerDecision(dec.id, dec.revision, 'a_reprendre', dec.rationale)">
-                  {{ 'libelle.programme.gouv.ajourner-decision' | texte }}
-                </button>
-              }
-              <button type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterDecisionMd(dec.id)">
-                {{ 'libelle.programme.decisions.exporter-md' | texte }}
-              </button>
-            </div>
-          </article>
+          </rjs-suite-panel>
         }
-      </section>
-    }
 
-    @if (onglet() === 'lacunes') {
-      <section class="prg-panel">
-        <div class="prg-table-wrap">
-          <table class="prg-table">
-            <thead>
-              <tr>
-                <th>{{ 'libelle.programme.col.categorie' | texte }}</th>
-                <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                <th>{{ 'libelle.programme.col.severite' | texte }}</th>
-                <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-                <th>{{ 'libelle.programme.col.actions' | texte }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (g of lacunesFiltrees(); track g.id) {
-                <tr>
-                  <td><rjs-suite-badge [label]="g.category" [tone]="g.category === 'evolution_outil_prg' ? 'accent' : 'neutral'" /></td>
-                  <td>
-                    <strong>{{ g.title }}</strong>
-                    @if (g.description) {
-                      <div class="prg-muted">{{ g.description }}</div>
-                    }
-                  </td>
-                  <td><rjs-suite-badge [label]="g.severity" [tone]="g.severity === 'bloquant' ? 'danger' : 'warn'" /></td>
-                  <td><rjs-suite-badge [label]="g.status" [tone]="g.status === 'resolu' ? 'ok' : 'warn'" /></td>
-                  <td>
-                    @if (g.status !== 'resolu') {
-                      <button type="button" class="prg-btn prg-btn-ok" (click)="store.resoudreLacune(g.id, g.revision)">
-                        {{ 'libelle.programme.gouv.resoudre-lacune' | texte }}
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
+        @if (onglet() === 'projets') {
+          <rjs-suite-panel accent>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.actions' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of projetsFiltres(); track p.id) {
+                    <tr>
+                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a></td>
+                      <td>
+                        <strong>{{ p.title }}</strong>
+                        <div class="suite-muted">{{ p.ownerRole }}</div>
+                      </td>
+                      <td><rjs-suite-state [of]="etats.priorite" [value]="p.priority" /></td>
+                      <td><rjs-suite-state [of]="etats.projet" [value]="p.status" /></td>
+                      <td>
+                        <div class="suite-actions">
+                          <a class="suite-btn" [routerLink]="'programme-projets' | suiteLink: p.id">
+                            {{ 'libelle.programme.projets.ouvrir-fiche' | texte }}
+                          </a>
+                          @if (p.status !== 'en_cours') {
+                            <button type="button" class="suite-btn" (click)="changerStatutProjet(p, 'en_cours')">
+                              {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
+                            </button>
+                          }
+                          @if (p.status !== 'termine') {
+                            <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatutProjet(p, 'termine')">
+                              {{ 'libelle.programme.gouv.terminer-projet' | texte }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </rjs-suite-panel>
+        }
 
-    @if (onglet() === 'auto_evolution') {
-      <rjs-suite-kpi-strip [items]="autoEvolutionKpis()" />
-      <section class="prg-panel">
-        <div class="prg-table-wrap">
-          <table class="prg-table">
-            <thead>
-              <tr>
-                <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                <th>{{ 'libelle.programme.col.severite' | texte }}</th>
-                <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-                <th>{{ 'libelle.programme.col.actions' | texte }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (g of autoEvolutionFiltrees(); track g.id) {
-                <tr>
-                  <td>
-                    <strong>{{ g.title }}</strong>
-                    @if (g.description) {
-                      <div class="prg-muted">{{ g.description }}</div>
-                    }
-                  </td>
-                  <td><rjs-suite-badge [label]="g.severity" [tone]="g.severity === 'bloquant' ? 'danger' : 'warn'" /></td>
-                  <td><rjs-suite-badge [label]="g.status" [tone]="g.status === 'resolu' ? 'ok' : 'info'" /></td>
-                  <td>
-                    @if (g.status !== 'resolu') {
-                      <button type="button" class="prg-btn prg-btn-ok" (click)="store.resoudreLacune(g.id, g.revision)">
-                        {{ 'libelle.programme.gouv.resoudre-lacune' | texte }}
-                      </button>
-                    }
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="4" class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
-
-    @if (onglet() === 'risques') {
-      <rjs-suite-kpi-strip [items]="risquesKpis()" />
-      <div class="prg-grid-2">
-        <section class="prg-panel prg-panel-accent">
-          <h3 class="prg-panel-title">{{ 'libelle.programme.risques.matrice-titre' | texte }}</h3>
-          <div class="prg-risk-grid" role="grid">
-            <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-pi' | texte }}</div>
-            @for (imp of axes5; track imp) {
-              <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-i' | texte: { n: imp } }}</div>
-            }
-            @for (prob of axes5Desc; track prob) {
-              <div class="prg-risk-axis">{{ 'libelle.programme.risques.axe-p' | texte: { n: prob } }}</div>
-              @for (imp of axes5; track imp) {
-                @let cell = celluleRisque(prob, imp);
-                <div class="prg-risk-cell" [attr.data-level]="cell.level">
-                  <span>{{ cell.count }}</span>
+        @if (onglet() === 'arbitrages') {
+          <section class="suite-grid-cards">
+            @for (dec of decisionsFiltrees(); track dec.id) {
+              <article class="suite-card">
+                <div class="suite-panel-head">
+                  <span class="suite-code">{{ dec.code }}</span>
+                  <rjs-suite-state [of]="etats.decision" [value]="dec.decisionStatus" />
                 </div>
-              }
+                <strong>{{ dec.title }}</strong>
+                <p class="suite-muted">{{ dec.proposal }}</p>
+                @if (dec.rationale) {
+                  <p class="suite-pre">{{ dec.rationale }}</p>
+                }
+                <div class="suite-actions">
+                  @if (dec.decisionStatus !== 'valide') {
+                    <button type="button" class="suite-btn suite-btn-ok" (click)="store.arbitrerDecision(dec.id, dec.revision, 'valide', dec.rationale || dec.proposal)">
+                      {{ 'libelle.programme.gouv.valider-decision' | texte }}
+                    </button>
+                    <button type="button" class="suite-btn suite-btn-warn" (click)="store.arbitrerDecision(dec.id, dec.revision, 'a_reprendre', dec.rationale)">
+                      {{ 'libelle.programme.gouv.ajourner-decision' | texte }}
+                    </button>
+                  }
+                  <button type="button" class="suite-btn" [disabled]="store.actionEnCours()" (click)="exporterDecisionMd(dec.id)">
+                    {{ 'libelle.programme.decisions.exporter-md' | texte }}
+                  </button>
+                </div>
+              </article>
             }
-          </div>
-        </section>
+          </section>
+        }
 
-        <section class="prg-panel">
-          <h3 class="prg-panel-title">{{ 'libelle.programme.risques.onglet' | texte }}</h3>
-          @for (r of risquesFiltres(); track r.id) {
-            <div class="prg-check-row">
-              <div>
-                <span class="prg-code">{{ r.code }}</span>
-                <strong>{{ r.title }}</strong>
-                <div class="prg-muted">{{ r.category }} · {{ r.owner || '—' }} · {{ r.mitigationPlan }}</div>
-              </div>
-              <div class="prg-actions">
-                <rjs-suite-badge [label]="r.probability + '×' + r.impact" [tone]="toneRisque(r)" />
-                <rjs-suite-badge [label]="r.status" [tone]="r.status === 'clos' ? 'ok' : 'warn'" />
-                @if (r.status === 'identifie') {
-                  <button type="button" class="prg-btn" (click)="store.modifierRisque(r.id, r.revision, { status: 'attenue' })">
-                    {{ 'libelle.programme.risques.attenuer' | texte }}
-                  </button>
-                }
-                @if (r.status !== 'clos') {
-                  <button type="button" class="prg-btn prg-btn-warn" [disabled]="store.actionEnCours()" (click)="escaladerRisque(r)">
-                    {{ 'libelle.programme.risques.escalader' | texte }}
-                  </button>
-                  <button type="button" class="prg-btn prg-btn-ok" (click)="store.cloreRisque(r.id, r.revision)">
-                    {{ 'libelle.programme.risques.clore' | texte }}
-                  </button>
-                }
-              </div>
+        @if (onglet() === 'lacunes') {
+          <rjs-suite-panel>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.programme.col.categorie' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.actions' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of lacunesFiltrees(); track g.id) {
+                    <tr>
+                      <td>{{ g.category | suiteState: etats.categorieLacune }}</td>
+                      <td>
+                        <strong>{{ g.title }}</strong>
+                        @if (g.description) {
+                          <div class="suite-muted">{{ g.description }}</div>
+                        }
+                      </td>
+                      <td><rjs-suite-state [of]="etats.graviteLacune" [value]="g.severity" /></td>
+                      <td><rjs-suite-state [of]="etats.lacune" [value]="g.status" /></td>
+                      <td>
+                        @if (g.status !== 'resolu') {
+                          <button type="button" class="suite-btn suite-btn-ok" (click)="store.resoudreLacune(g.id, g.revision)">
+                            {{ 'libelle.programme.gouv.resoudre-lacune' | texte }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
-          } @empty {
-            <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
-          }
-        </section>
-      </div>
-    }
+          </rjs-suite-panel>
+        }
 
-    <!-- Tiroir 2.1.1 : Détail livrable, Sections (PRG_sections), Porte 8/8, progression maturité et Preuves terrain -->
-    <rjs-suite-drawer
-      [open]="detailLivrable() !== null"
-      [title]="detailLivrable()?.deliverable?.title ?? ''"
-      [subtitle]="detailLivrable()?.deliverable?.code ?? ''"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="detailLivrable.set(null)"
-    >
-      @if (detailLivrable(); as det) {
-        <div class="prg-actions">
-          <rjs-suite-badge [label]="det.deliverable.maturityStage" [tone]="toneMaturite(det.deliverable.maturityStage)" />
-          <rjs-suite-badge [label]="det.deliverable.syncStatus" [tone]="det.deliverable.syncStatus === 'synchronise' ? 'ok' : 'warn'" />
-          @if (prochainStade(det.deliverable.maturityStage); as nextStage) {
-            <button type="button" class="prg-btn prg-btn-primary" (click)="avancerMaturite(det.deliverable, nextStage)">
-              {{ 'libelle.programme.gouv.avancer-maturite' | texte: { stade: nextStage } }}
-            </button>
-          }
-        </div>
+        @if (onglet() === 'auto_evolution') {
+          <rjs-suite-kpi-strip [items]="autoEvolutionKpis()" />
+          <rjs-suite-panel>
+            <div class="suite-table-wrap">
+              <table class="suite-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.actions' | texte }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of autoEvolutionFiltrees(); track g.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ g.title }}</strong>
+                        @if (g.description) {
+                          <div class="suite-muted">{{ g.description }}</div>
+                        }
+                      </td>
+                      <td><rjs-suite-state [of]="etats.graviteLacune" [value]="g.severity" /></td>
+                      <td><rjs-suite-state [of]="etats.lacune" [value]="g.status" /></td>
+                      <td>
+                        @if (g.status !== 'resolu') {
+                          <button type="button" class="suite-btn suite-btn-ok" (click)="store.resoudreLacune(g.id, g.revision)">
+                            {{ 'libelle.programme.gouv.resoudre-lacune' | texte }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="4" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </rjs-suite-panel>
+        }
 
-        <section class="prg-form">
-          <h3 class="prg-panel-title">{{ 'libelle.programme.gouv.sections-titre' | texte }}</h3>
-          @for (sec of det.sections; track sec.id) {
-            <div class="prg-check-row">
-              <div>
-                <span class="prg-code">{{ sec.sectionCode }}</span>
-                <strong>{{ sec.title }}</strong>
-                @if (sec.isExtension) {
-                  <rjs-suite-badge [label]="'libelle.programme.gouv.badge-extension' | texte" tone="accent" />
-                }
-              </div>
-              <div class="prg-actions">
-                <rjs-suite-badge [label]="sec.depthLevel" [tone]="sec.depthLevel === 'eprouve' ? 'ok' : 'info'" />
-                @if (prochaineProfondeur(sec.depthLevel); as nextDepth) {
-                  <button type="button" class="prg-btn" (click)="avancerSection(det.deliverable.id, sec, nextDepth)">
-                    {{ 'libelle.programme.gouv.avancer-section' | texte: { niveau: nextDepth } }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-          <div class="prg-grid-2">
-            <div class="prg-field">
-              <label class="prg-field-label" for="sec-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-              <input id="sec-code" class="prg-input" [value]="secCode()" (input)="secCode.set(inputValue($event))" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="sec-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-              <input id="sec-title" class="prg-input" [value]="secTitre()" (input)="secTitre.set(inputValue($event))" />
-            </div>
-          </div>
-          <label class="prg-actions" for="sec-ext">
-            <input id="sec-ext" type="checkbox" [checked]="secExtension()" (change)="secExtension.set(!secExtension())" />
-            <span>{{ 'libelle.programme.gouv.section-extension' | texte }}</span>
-          </label>
-          <button
-            type="button"
-            class="prg-btn prg-btn-primary"
-            [disabled]="!secCode().trim() || !secTitre().trim()"
-            (click)="enregistrerSection(det.deliverable.id)"
-          >
-            {{ 'libelle.programme.gouv.ajouter-section' | texte }}
-          </button>
-        </section>
+        @if (onglet() === 'risques') {
+          <rjs-suite-kpi-strip [items]="risquesKpis()" />
+          <div class="suite-grid-2">
+            <rjs-suite-panel [title]="'libelle.programme.risques.matrice-titre' | texte" accent>
+              <table class="matrice">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'libelle.programme.risques.axe-pi' | texte }}</th>
+                    @for (impact of echelle; track impact) {
+                      <th scope="col">{{ 'libelle.programme.risques.axe-i' | texte: { n: impact } }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (rangee of matrice(); track rangee.probabilite) {
+                    <tr>
+                      <th scope="row">{{ 'libelle.programme.risques.axe-p' | texte: { n: rangee.probabilite } }}</th>
+                      @for (cellule of rangee.cellules; track cellule.impact) {
+                        <td [attr.data-tone]="cellule.tone">{{ cellule.ouverts }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </rjs-suite-panel>
 
-        <section class="prg-form">
-          <h3 class="prg-panel-title">{{ 'libelle.programme.gouv.porte-titre' | texte }}</h3>
-          @for (chk of det.checks; track chk.id) {
-            <div class="prg-check-row">
-              <div>
-                <span class="prg-code">{{ chk.criterionCode }}</span>
-                <span>{{ chk.label }}</span>
-              </div>
-              <button
-                type="button"
-                class="prg-btn"
-                [class.prg-btn-ok]="chk.passed"
-                (click)="basculerCritere(det.deliverable.id, chk.criterionCode, chk.revision, !chk.passed)"
-              >
-                {{ (chk.passed ? 'libelle.programme.porte.valide' : 'libelle.programme.porte.a-valider') | texte }}
-              </button>
-            </div>
-          }
-        </section>
-
-        <section class="prg-form">
-          <h3 class="prg-panel-title">{{ 'libelle.programme.gouv.preuves-titre' | texte }}</h3>
-          <rjs-suite-timeline [items]="preuvesTimeline()" [emptyText]="'libelle.programme.cadre.aucune-donnee' | texte" />
-          <div class="prg-field">
-            <label class="prg-field-label" for="evd-summary">{{ 'libelle.programme.champ.resume' | texte }}</label>
-            <input id="evd-summary" class="prg-input" [value]="preuveResume()" (input)="preuveResume.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="evd-cmd">{{ 'libelle.programme.champ.commande' | texte }}</label>
-            <input id="evd-cmd" class="prg-input" [value]="preuveCmd()" (input)="preuveCmd.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="evd-type">{{ 'libelle.programme.gouv.preuve-type' | texte }}</label>
-            <select id="evd-type" class="prg-select" (change)="preuveType.set($any(inputValue($event)))">
-              @for (opt of typesPreuve; track opt) {
-                <option [value]="opt" [selected]="opt === preuveType()">{{ opt }}</option>
+            <rjs-suite-panel [title]="'libelle.programme.risques.onglet' | texte">
+              @for (r of risquesFiltres(); track r.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ r.code }}</span>
+                    <strong>{{ r.title }}</strong>
+                    <div class="suite-muted">{{ r.category | suiteState: etats.categorieRisque }} · {{ r.owner || '—' }} · {{ r.mitigationPlan }}</div>
+                  </div>
+                  <div class="suite-actions">
+                    <rjs-suite-state [of]="etats.niveauRisque" [value]="niveau(r)" [label]="r.probability + '×' + r.impact" />
+                    <rjs-suite-state [of]="etats.risque" [value]="r.status" />
+                    @if (r.status === 'identifie') {
+                      <button type="button" class="suite-btn" (click)="store.modifierRisque(r.id, r.revision, { status: 'attenue' })">
+                        {{ 'libelle.programme.risques.attenuer' | texte }}
+                      </button>
+                    }
+                    @if (r.status !== 'clos') {
+                      <button type="button" class="suite-btn suite-btn-warn" [disabled]="store.actionEnCours()" (click)="escaladerRisque(r)">
+                        {{ 'libelle.programme.risques.escalader' | texte }}
+                      </button>
+                      <button type="button" class="suite-btn suite-btn-ok" (click)="store.cloreRisque(r.id, r.revision)">
+                        {{ 'libelle.programme.risques.clore' | texte }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
               }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="evd-result">{{ 'libelle.programme.gouv.preuve-resultat' | texte }}</label>
-            <select id="evd-result" class="prg-select" (change)="preuveResultat.set($any(inputValue($event)))">
-              @for (opt of resultatsPreuve; track opt) {
-                <option [value]="opt" [selected]="opt === preuveResultat()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!preuveResume().trim()" (click)="enregistrerPreuve(det.deliverable.id)">
-            {{ 'libelle.programme.gouv.ajouter-preuve' | texte }}
-          </button>
-        </section>
-      }
-    </rjs-suite-drawer>
-
-    <!-- Tiroir 2.1.2 : Création rapide Livrable / Projet / Vague / Lacune / Évolution P0 / Décision / Risque -->
-    <rjs-suite-drawer
-      [open]="creationOuverte()"
-      [title]="titreCreation() | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="creationOuverte.set(false)"
-    >
-      <div class="prg-form">
-        @if (modeCreation() === 'risque') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="rsk-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="rsk-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="rsk-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
-            <select id="rsk-cat" class="prg-select" [value]="formRiskCat()" (change)="formRiskCat.set(inputValue($event))">
-              @for (opt of categoriesRisque; track opt) {
-                <option [value]="opt" [selected]="opt === formRiskCat()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-grid-2">
-            <div class="prg-field">
-              <label class="prg-field-label" for="rsk-prob">{{ 'libelle.programme.risques.probabilite' | texte }}</label>
-              <input id="rsk-prob" type="number" min="1" max="5" class="prg-input" [value]="formProb()" (input)="formProb.set(Number(inputValue($event)) || 3)" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="rsk-imp">{{ 'libelle.programme.risques.impact' | texte }}</label>
-              <input id="rsk-imp" type="number" min="1" max="5" class="prg-input" [value]="formImpact()" (input)="formImpact.set(Number(inputValue($event)) || 3)" />
-            </div>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="rsk-mit">{{ 'libelle.programme.risques.mitigation' | texte }}</label>
-            <textarea id="rsk-mit" class="prg-textarea" [value]="formDesc()" (input)="formDesc.set(inputValue($event))"></textarea>
-          </div>
-        } @else if (modeCreation() === 'lacune' || modeCreation() === 'evolution') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="gap-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="gap-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          @if (modeCreation() === 'lacune') {
-            <div class="prg-field">
-              <label class="prg-field-label" for="gap-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
-              <select id="gap-cat" class="prg-select" [value]="formCat()" (change)="formCat.set(inputValue($event))">
-                @for (opt of categoriesLacune; track opt) {
-                  <option [value]="opt" [selected]="opt === formCat()">{{ opt }}</option>
-                }
-              </select>
-            </div>
-          }
-          <div class="prg-field">
-            <label class="prg-field-label" for="gap-sev">{{ 'libelle.programme.col.severite' | texte }}</label>
-            <select id="gap-sev" class="prg-select" [value]="formSev()" (change)="formSev.set(inputValue($event))">
-              @for (opt of severitesLacune; track opt) {
-                <option [value]="opt" [selected]="opt === formSev()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="gap-desc">{{ 'libelle.programme.champ.description' | texte }}</label>
-            <textarea id="gap-desc" class="prg-textarea" [value]="formDesc()" (input)="formDesc.set(inputValue($event))"></textarea>
-          </div>
-        } @else if (modeCreation() === 'arbitrage') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="dec-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="dec-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dec-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="dec-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dec-prop">{{ 'libelle.programme.champ.rationale' | texte }}</label>
-            <textarea id="dec-prop" class="prg-textarea" [value]="formDesc()" (input)="formDesc.set(inputValue($event))"></textarea>
-          </div>
-        } @else if (modeCreation() === 'vague') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="str-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="str-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="str-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="str-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="str-nat">{{ 'libelle.programme.champ.nature' | texte }}</label>
-            <select id="str-nat" class="prg-select" [value]="formNature()" (change)="formNature.set(inputValue($event))">
-              @for (opt of naturesVague; track opt) {
-                <option [value]="opt" [selected]="opt === formNature()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-        } @else if (modeCreation() === 'projet') {
-          <div class="prg-field">
-            <label class="prg-field-label" for="prj-wave">{{ 'libelle.programme.champ.vague' | texte }}</label>
-            <select id="prj-wave" class="prg-select" [value]="formStreamId()" (change)="formStreamId.set(inputValue($event))">
-              @for (w of vaguesDisponibles(); track w.id) {
-                <option [value]="w.id" [selected]="w.id === formStreamId()">{{ w.code }} — {{ w.title }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="prj-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="prj-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="prj-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="prj-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="prj-prio">{{ 'libelle.programme.col.severite' | texte }}</label>
-            <select id="prj-prio" class="prg-select" [value]="formPriorite()" (change)="formPriorite.set(inputValue($event))">
-              @for (opt of prioritesProjet; track opt) {
-                <option [value]="opt" [selected]="opt === formPriorite()">{{ opt }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="prj-ref">{{ 'libelle.programme.champ.prompt-ref' | texte }}</label>
-            <input id="prj-ref" class="prg-input" [value]="formSource()" (input)="formSource.set(inputValue($event))" />
-          </div>
-        } @else {
-          <div class="prg-field">
-            <label class="prg-field-label" for="dlv-project">{{ 'libelle.programme.gouv.livrable-projet' | texte }}</label>
-            <select id="dlv-project" class="prg-select" (change)="formProjectId.set(inputValue($event))">
-              <option value="">{{ 'libelle.programme.gouv.choisir-projet' | texte }}</option>
-              @for (p of store.projets(); track p.id) {
-                <option [value]="p.id" [selected]="p.id === formProjectId()">{{ p.code }} — {{ p.title }}</option>
-              }
-            </select>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dlv-code">{{ 'libelle.programme.champ.code' | texte }}</label>
-            <input id="dlv-code" class="prg-input" [value]="formCode()" (input)="formCode.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dlv-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-            <input id="dlv-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dlv-src">{{ 'libelle.programme.champ.source-path' | texte }}</label>
-            <input id="dlv-src" class="prg-input" [value]="formSource()" (input)="formSource.set(inputValue($event))" />
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="dlv-pdf">{{ 'libelle.programme.champ.pdf-path' | texte }}</label>
-            <input id="dlv-pdf" class="prg-input" [value]="formPdf()" (input)="formPdf.set(inputValue($event))" />
+            </rjs-suite-panel>
           </div>
         }
-        <div class="prg-actions">
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!formTitre().trim() || (modeCreation() === 'livrable' && !formProjectId())" (click)="validerCreation()">
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="prg-btn" (click)="creationOuverte.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
+
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="detailLivrable() !== null"
+        [title]="detailLivrable()?.deliverable?.title ?? ''"
+        [subtitle]="detailLivrable()?.deliverable?.code ?? ''"
+        [error]="store.erreur()"
+        (closed)="detailLivrable.set(null)"
+      >
+        @if (detailLivrable(); as det) {
+          <div class="suite-actions">
+            <rjs-suite-state [of]="etats.maturite" [value]="det.deliverable.maturityStage" />
+            <rjs-suite-state [of]="etats.synchro" [value]="det.deliverable.syncStatus" />
+            @if (stadeSuivant(det.deliverable); as stade) {
+              <button type="button" class="suite-btn suite-btn-primary" (click)="avancerMaturite(det.deliverable, stade)">
+                {{ 'libelle.programme.gouv.avancer-maturite' | texte: { stade: (stade | suiteState: etats.maturite) } }}
+              </button>
+            }
+          </div>
+
+          <section class="suite-form">
+            <h3 class="suite-subtitle">{{ 'libelle.programme.gouv.sections-titre' | texte }}</h3>
+            @for (sec of det.sections; track sec.id) {
+              <div class="suite-row">
+                <div>
+                  <span class="suite-code">{{ sec.sectionCode }}</span>
+                  <strong>{{ sec.title }}</strong>
+                  @if (sec.isExtension) {
+                    <rjs-suite-badge [label]="'libelle.programme.gouv.badge-extension' | texte" tone="accent" />
+                  }
+                </div>
+                <div class="suite-actions">
+                  <rjs-suite-state [of]="etats.profondeur" [value]="sec.depthLevel" />
+                  @if (profondeurSuivante(sec); as profondeur) {
+                    <button type="button" class="suite-btn" (click)="avancerSection(det.deliverable.id, sec, profondeur)">
+                      {{ 'libelle.programme.gouv.avancer-section' | texte: { niveau: (profondeur | suiteState: etats.profondeur) } }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <div class="suite-grid-2">
+              <rjs-suite-field name="sec-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="secCode" />
+              <rjs-suite-field name="sec-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="secTitre" />
+            </div>
+            <rjs-suite-check [label]="'libelle.programme.gouv.section-extension' | texte" [(checked)]="secExtension" />
+            <button
+              type="button"
+              class="suite-btn suite-btn-primary"
+              [disabled]="!secCode().trim() || !secTitre().trim()"
+              (click)="enregistrerSection(det.deliverable.id)"
+            >
+              {{ 'libelle.programme.gouv.ajouter-section' | texte }}
+            </button>
+          </section>
+
+          <section class="suite-form">
+            <h3 class="suite-subtitle">{{ 'libelle.programme.gouv.porte-titre' | texte }}</h3>
+            @for (chk of det.checks; track chk.id) {
+              <div class="suite-row">
+                <div>
+                  <span class="suite-code">{{ chk.criterionCode }}</span>
+                  <span>{{ chk.label }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="suite-btn"
+                  [class.suite-btn-ok]="chk.passed"
+                  (click)="basculerCritere(det.deliverable.id, chk.criterionCode, chk.revision, !chk.passed)"
+                >
+                  {{ (chk.passed ? 'libelle.programme.porte.valide' : 'libelle.programme.porte.a-valider') | texte }}
+                </button>
+              </div>
+            }
+          </section>
+
+          <section class="suite-form">
+            <h3 class="suite-subtitle">{{ 'libelle.programme.gouv.preuves-titre' | texte }}</h3>
+            <rjs-suite-timeline [items]="preuvesTimeline()" [emptyText]="'libelle.programme.cadre.aucune-donnee' | texte" />
+            <rjs-suite-field name="evd-summary" [label]="'libelle.programme.champ.resume' | texte" [(value)]="preuveResume" />
+            <rjs-suite-field name="evd-cmd" [label]="'libelle.programme.champ.commande' | texte" [(value)]="preuveCmd" />
+            <div class="suite-grid-2">
+              <rjs-suite-field name="evd-type" [label]="'libelle.programme.gouv.preuve-type' | texte" [options]="typesPreuve" [(value)]="preuveType" />
+              <rjs-suite-field name="evd-result" [label]="'libelle.programme.gouv.preuve-resultat' | texte" [options]="resultatsPreuve" [(value)]="preuveResultat" />
+            </div>
+            <button type="button" class="suite-btn suite-btn-primary" [disabled]="!preuveResume().trim()" (click)="enregistrerPreuve(det.deliverable.id)">
+              {{ 'libelle.programme.gouv.ajouter-preuve' | texte }}
+            </button>
+          </section>
+        }
+      </rjs-suite-drawer>
+
+      <rjs-suite-drawer
+        [open]="creationOuverte()"
+        [title]="titres[modeCreation()] | texte"
+        [error]="store.erreur()"
+        (closed)="creationOuverte.set(false)"
+      >
+        <div class="suite-form">
+          @if (modeCreation() === 'risque') {
+            <rjs-suite-field name="rsk-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="rsk-cat" [label]="'libelle.programme.col.categorie' | texte" [options]="categoriesRisque" [(value)]="formRiskCat" />
+            <div class="suite-grid-2">
+              <rjs-suite-field name="rsk-prob" kind="number" min="1" max="5" [label]="'libelle.programme.risques.probabilite' | texte" [(value)]="formProb" />
+              <rjs-suite-field name="rsk-imp" kind="number" min="1" max="5" [label]="'libelle.programme.risques.impact' | texte" [(value)]="formImpact" />
+            </div>
+            <rjs-suite-field name="rsk-mit" kind="longtext" [label]="'libelle.programme.risques.mitigation' | texte" [(value)]="formDesc" />
+          } @else if (modeCreation() === 'lacune' || modeCreation() === 'evolution') {
+            <rjs-suite-field name="gap-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            @if (modeCreation() === 'lacune') {
+              <rjs-suite-field name="gap-cat" [label]="'libelle.programme.col.categorie' | texte" [options]="categoriesLacune" [(value)]="formCat" />
+            }
+            <rjs-suite-field name="gap-sev" [label]="'libelle.programme.col.severite' | texte" [options]="severitesLacune" [(value)]="formSev" />
+            <rjs-suite-field name="gap-desc" kind="longtext" [label]="'libelle.programme.champ.description' | texte" [(value)]="formDesc" />
+          } @else if (modeCreation() === 'arbitrage') {
+            <rjs-suite-field name="dec-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="dec-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="dec-prop" kind="longtext" [label]="'libelle.programme.champ.rationale' | texte" [(value)]="formDesc" />
+          } @else if (modeCreation() === 'vague') {
+            <rjs-suite-field name="str-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="str-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="str-nat" [label]="'libelle.programme.champ.nature' | texte" [options]="naturesVague" [(value)]="formNature" />
+          } @else if (modeCreation() === 'projet') {
+            <rjs-suite-field name="prj-wave" [label]="'libelle.programme.champ.vague' | texte" [options]="choixVagues()" [(value)]="formStreamId" />
+            <rjs-suite-field name="prj-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="prj-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="prj-prio" [label]="'libelle.programme.col.severite' | texte" [options]="prioritesProjet" [(value)]="formPriorite" />
+            <rjs-suite-field name="prj-ref" [label]="'libelle.programme.champ.prompt-ref' | texte" [(value)]="formSource" />
+          } @else {
+            <rjs-suite-field
+              name="dlv-project"
+              [label]="'libelle.programme.gouv.livrable-projet' | texte"
+              [options]="choixProjets()"
+              [emptyLabel]="'libelle.programme.gouv.choisir-projet' | texte"
+              [(value)]="formProjectId"
+            />
+            <rjs-suite-field name="dlv-code" [label]="'libelle.programme.champ.code' | texte" [(value)]="formCode" />
+            <rjs-suite-field name="dlv-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+            <rjs-suite-field name="dlv-src" [label]="'libelle.programme.champ.source-path' | texte" [(value)]="formSource" />
+            <rjs-suite-field name="dlv-pdf" [label]="'libelle.programme.champ.pdf-path' | texte" [(value)]="formPdf" />
+          }
         </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit drawerActions [disabled]="!formTitre().trim() || (modeCreation() === 'livrable' && !formProjectId())" (save)="validerCreation()" (cancelled)="creationOuverte.set(false)" />
+      </rjs-suite-drawer>
+    </div>
+  `,
+  styles: `
+    .matrice { width: 100%; border-spacing: var(--ecart-4); table-layout: fixed; text-align: center; font-size: var(--fs-xs); }
+    .matrice th { color: var(--bpm-muted); font-weight: var(--fw-bold); }
+    .matrice td {
+      height: 40px; border: var(--trait-1) solid var(--bpm-line); border-radius: 6px;
+      font-weight: var(--fw-bold); font-variant-numeric: tabular-nums;
+    }
+    .matrice [data-tone='ok'] { background: var(--status-success-surface); color: var(--status-success); }
+    .matrice [data-tone='warn'] { background: var(--status-warning-surface); color: var(--status-warning); }
+    .matrice [data-tone='danger'] { background: var(--status-danger-surface); color: var(--status-danger); }
   `,
 })
 export class ProgrammeGouvernancePage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
-  protected readonly inputValue = inputValue;
-  protected readonly Number = Number;
-  protected readonly categoriesLacune = ['profondeur', 'cas_limite', 'hors_perimetre', 'evolution_outil_prg'] as const;
-  protected readonly severitesLacune = ['bloquant', 'majeur', 'mineur'] as const;
-  protected readonly naturesVague = ['gouvernance', 'app_n3', 'infra', 'documentation'] as const;
-  protected readonly prioritesProjet = ['P0', 'P1', 'P2', 'P3'] as const;
-  protected readonly categoriesRisque = ['technique', 'exploitation', 'securite', 'planning', 'qualite'] as const;
-  protected readonly axes5 = [1, 2, 3, 4, 5] as const;
-  protected readonly axes5Desc = [5, 4, 3, 2, 1] as const;
+  protected readonly etats = PROGRAMME_ETATS;
+  protected readonly creations = CREATIONS;
+  protected readonly titres = TITRES;
+  protected readonly categoriesLacune = suiteStateOptions(PROGRAMME_ETATS.categorieLacune);
+  protected readonly severitesLacune = suiteStateOptions(PROGRAMME_ETATS.graviteLacune);
+  protected readonly naturesVague = suiteStateOptions(PROGRAMME_ETATS.natureVague);
+  protected readonly prioritesProjet = suiteStateOptions(PROGRAMME_ETATS.priorite);
+  protected readonly categoriesRisque = suiteStateOptions(PROGRAMME_ETATS.categorieRisque);
+  protected readonly typesPreuve = suiteStateOptions(PROGRAMME_ETATS.typePreuve);
+  protected readonly resultatsPreuve = suiteStateOptions(PROGRAMME_ETATS.preuve);
+  /** La probabilité et l'impact d'un risque se notent de 1 à 5. */
+  protected readonly echelle = [1, 2, 3, 4, 5];
 
+  protected readonly onglets: readonly SuiteTabItem<OngletGouv>[] = [
+    { id: 'livrables', key: 'libelle.programme.gouv.onglet.livrables' },
+    { id: 'projets', key: 'libelle.programme.gouv.onglet.projets' },
+    { id: 'arbitrages', key: 'libelle.programme.gouv.onglet.arbitrages' },
+    { id: 'lacunes', key: 'libelle.programme.gouv.onglet.lacunes' },
+    { id: 'auto_evolution', key: 'libelle.programme.gouv.onglet.auto-evolution' },
+    { id: 'risques', key: 'libelle.programme.risques.onglet' },
+  ];
   protected readonly onglet = signal<OngletGouv>('livrables');
   protected readonly recherche = signal('');
   protected readonly detailLivrable = signal<DeliverableDetailData | null>(null);
@@ -627,10 +556,8 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   protected readonly preuveResume = signal('');
   protected readonly preuveCmd = signal('');
-  protected readonly typesPreuve = ['test_terrain', 'pr_ci', 'benchmark', 'game_day', 'audit'] as const;
-  protected readonly resultatsPreuve = ['pass', 'partial', 'fail'] as const;
-  protected readonly preuveType = signal<(typeof this.typesPreuve)[number]>('test_terrain');
-  protected readonly preuveResultat = signal<(typeof this.resultatsPreuve)[number]>('pass');
+  protected readonly preuveType = signal<EvidenceRow['evidenceType']>('test_terrain');
+  protected readonly preuveResultat = signal<EvidenceRow['result']>('pass');
   protected readonly formProjectId = signal('');
   protected readonly secCode = signal('');
   protected readonly secTitre = signal('');
@@ -638,38 +565,74 @@ export class ProgrammeGouvernancePage implements OnInit {
   protected readonly formCode = signal('');
   protected readonly formTitre = signal('');
   protected readonly formDesc = signal('');
-  protected readonly formCat = signal('profondeur');
-  protected readonly formSev = signal('majeur');
-  protected readonly formNature = signal('app_n3');
+  protected readonly formCat = signal<GapRow['category']>('profondeur');
+  protected readonly formSev = signal<GapRow['severity']>('majeur');
+  protected readonly formNature = signal<keyof typeof PROGRAMME_ETATS.natureVague>('app_n3');
   protected readonly formStreamId = signal('');
-  protected readonly formPriorite = signal('P1');
+  protected readonly formPriorite = signal<ProjectRow['priority']>('P1');
   protected readonly formSource = signal('');
   protected readonly formPdf = signal('');
-  protected readonly formRiskCat = signal('technique');
+  protected readonly formRiskCat = signal<RiskRow['category']>('technique');
   protected readonly formProb = signal(3);
   protected readonly formImpact = signal(3);
 
-  protected readonly vaguesDisponibles = computed(() => this.store.cockpit()?.feuilleRoute ?? []);
+  protected readonly choixVagues = computed<SuiteOption[]>(() =>
+    (this.store.cockpit()?.feuilleRoute ?? []).map((vague) => ({ value: vague.id, label: `${vague.code} · ${vague.title}` })),
+  );
+  protected readonly choixProjets = computed<SuiteOption[]>(() =>
+    this.store.projets().map((projet) => ({ value: projet.id, label: `${projet.code} · ${projet.title}` })),
+  );
 
-  protected readonly titreCreationParOnglet = computed(() => {
-    const o = this.onglet();
-    if (o === 'projets') return 'libelle.programme.gouv.creer-projet';
-    if (o === 'lacunes') return 'libelle.programme.gouv.creer-lacune';
-    if (o === 'auto_evolution') return 'libelle.programme.gouv.creer-evolution';
-    if (o === 'arbitrages') return 'libelle.programme.gouv.creer-decision';
-    if (o === 'risques') return 'libelle.programme.risques.creer';
-    return 'libelle.programme.gouv.creer-livrable';
+  protected readonly kpis = computed<SuiteKpi[]>(() => {
+    const synthese = this.store.cockpit()?.syntheseProgramme;
+    const risques = this.store.cockpit()?.risquesMatrice;
+    if (!synthese) return [];
+    return [
+      {
+        id: 'livrables',
+        label: texteDuSite('libelle.programme.kpi.livrables'),
+        value: synthese.livrablesTotal,
+        hint: texteDuSite('libelle.programme.kpi.prets-hint', { prets: synthese.livrablesPretsPromotion }),
+        tone: 'info',
+      },
+      {
+        id: 'arbitrages',
+        label: texteDuSite('libelle.programme.cockpit.decisions-attente'),
+        value: synthese.decisionsEnAttente,
+        hint: texteDuSite('libelle.programme.kpi.arbitrages-hint', { valides: synthese.decisionsValidees }),
+        tone: synthese.decisionsEnAttente > 0 ? 'warn' : 'ok',
+      },
+      {
+        id: 'lacunes',
+        label: texteDuSite('libelle.programme.kpi.lacunes'),
+        value: synthese.gapsOuvertsTotal,
+        hint: texteDuSite('libelle.programme.kpi.lacunes-hint', { nombre: synthese.gapsAutoEvolutionOuverts }),
+        tone: synthese.gapsOuvertsTotal > 0 ? 'warn' : 'ok',
+      },
+      {
+        id: 'risques',
+        label: texteDuSite('libelle.programme.kpi.risques-critiques'),
+        value: risques?.risquesCritiques ?? 0,
+        hint: texteDuSite('libelle.programme.kpi.risques-hint', {
+          ouverts: risques?.risquesOuverts ?? 0,
+          taux: percentText(risques?.tauxMitigationPct ?? 100),
+        }),
+        tone: (risques?.risquesCritiques ?? 0) > 0 ? 'danger' : 'ok',
+      },
+    ];
   });
 
-  protected readonly titreCreation = computed(() => {
-    const m = this.modeCreation();
-    if (m === 'projet') return 'libelle.programme.gouv.creer-projet';
-    if (m === 'vague') return 'libelle.programme.gouv.creer-vague';
-    if (m === 'lacune') return 'libelle.programme.gouv.creer-lacune';
-    if (m === 'evolution') return 'libelle.programme.gouv.creer-evolution';
-    if (m === 'arbitrage') return 'libelle.programme.gouv.creer-decision';
-    if (m === 'risque') return 'libelle.programme.risques.creer';
-    return 'libelle.programme.gouv.creer-livrable';
+  /** Les risques ouverts, rangés par probabilité (la plus forte en haut) et par impact. */
+  protected readonly matrice = computed(() => {
+    const ouverts = (this.store.risquesMatrice()?.items ?? []).filter((r) => r.status !== 'clos');
+    return [...this.echelle].reverse().map((probabilite) => ({
+      probabilite,
+      cellules: this.echelle.map((impact): { impact: number; ouverts: number; tone: SuiteTone } => ({
+        impact,
+        ouverts: ouverts.filter((r) => r.probability === probabilite && r.impact === impact).length,
+        tone: suiteState(PROGRAMME_ETATS.niveauRisque, niveauRisque(probabilite, impact)).tone,
+      })),
+    }));
   });
 
   protected readonly livrablesFiltres = computed(() => {
@@ -712,7 +675,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     return [
       { id: 'r-crit', label: texteDuSite('libelle.programme.kpi.risques-critiques'), value: syn.risquesCritiques, tone: syn.risquesCritiques > 0 ? 'danger' : 'ok' },
       { id: 'r-ouv', label: texteDuSite('libelle.programme.risques.onglet'), value: syn.risquesOuverts, tone: 'warn' },
-      { id: 'r-mit', label: texteDuSite('libelle.programme.risques.mitigation'), value: `${syn.tauxMitigationPct} %`, tone: syn.tauxMitigationPct >= 80 ? 'ok' : 'warn' },
+      { id: 'r-mit', label: texteDuSite('libelle.programme.risques.mitigation'), ...suiteRate(syn.tauxMitigationPct, syn.risquesTotal, 80) },
       { id: 'r-max', label: texteDuSite('libelle.programme.risques.score'), value: syn.scoreExpositionMax, tone: syn.scoreExpositionMax >= 15 ? 'danger' : 'info' },
     ];
   });
@@ -724,7 +687,7 @@ export class ProgrammeGouvernancePage implements OnInit {
       { id: 'ae-total', label: texteDuSite('libelle.programme.auto-evo.total'), value: stats.total, tone: 'info' },
       { id: 'ae-open', label: texteDuSite('libelle.programme.auto-evo.ouvertes'), value: stats.ouverts, tone: stats.ouverts > 0 ? 'warn' : 'ok' },
       { id: 'ae-done', label: texteDuSite('libelle.programme.auto-evo.resolues'), value: stats.resolus, tone: 'ok' },
-      { id: 'ae-rate', label: texteDuSite('libelle.programme.auto-evo.taux'), value: `${stats.tauxResolutionPct} %`, tone: stats.tauxResolutionPct >= 80 ? 'ok' : 'accent' },
+      { id: 'ae-rate', label: texteDuSite('libelle.programme.auto-evo.taux'), ...suiteRate(stats.tauxResolutionPct, stats.total, 80) },
     ];
   });
 
@@ -734,8 +697,8 @@ export class ProgrammeGouvernancePage implements OnInit {
       at: e.recordedAt,
       title: e.summary,
       detail: e.commandOrRef || undefined,
-      badge: e.result,
-      tone: e.result === 'pass' ? 'ok' : e.result === 'partial' ? 'warn' : 'danger',
+      badge: suiteState(PROGRAMME_ETATS.preuve, e.result).label,
+      tone: suiteState(PROGRAMME_ETATS.preuve, e.result).tone,
     })),
   );
 
@@ -743,48 +706,17 @@ export class ProgrammeGouvernancePage implements OnInit {
     void this.store.chargerGouvernance();
   }
 
-  protected celluleRisque(prob: number, imp: number): { count: number; level: 'low' | 'med' | 'high' } {
-    const open = (this.store.risquesMatrice()?.items ?? []).filter(
-      (r) => r.status !== 'clos' && r.probability === prob && r.impact === imp,
-    );
-    return { count: open.length, level: niveauRisque(prob, imp) };
+  protected niveau(r: RiskRow): ReturnType<typeof niveauRisque> {
+    return niveauRisque(r.probability, r.impact);
   }
 
-  protected toneRisque(r: RiskRow): SuiteTone {
-    const niveau = niveauRisque(r.probability, r.impact);
-    return niveau === 'high' ? 'danger' : niveau === 'med' ? 'warn' : 'info';
+  /** L'étape d'après ; undefined au bout du chemin. */
+  protected stadeSuivant(livrable: DeliverableRow): DeliverableRow['maturityStage'] | undefined {
+    return STADES[STADES.indexOf(livrable.maturityStage) + 1];
   }
 
-  protected toneMaturite(stage: string): SuiteTone {
-    if (stage === 'promu_officiel' || stage === 'pret_promotion') return 'ok';
-    if (stage === 'eprouve_terrain' || stage === 'en_approfondissement') return 'info';
-    return 'neutral';
-  }
-
-  protected toneProjet(status: string): SuiteTone {
-    if (status === 'termine') return 'ok';
-    if (status === 'en_cours') return 'info';
-    if (status === 'bloque') return 'danger';
-    return 'neutral';
-  }
-
-  protected prochainStade(stage: DeliverableRow['maturityStage']): DeliverableRow['maturityStage'] | null {
-    const ordre: DeliverableRow['maturityStage'][] = [
-      'brouillon_md',
-      'ebauche_pdf',
-      'en_approfondissement',
-      'eprouve_terrain',
-      'pret_promotion',
-      'promu_officiel',
-    ];
-    const idx = ordre.indexOf(stage);
-    return idx >= 0 && idx < ordre.length - 1 ? ordre[idx + 1] : null;
-  }
-
-  protected prochaineProfondeur(level: DeliverableSectionRow['depthLevel']): DeliverableSectionRow['depthLevel'] | null {
-    const ordre: DeliverableSectionRow['depthLevel'][] = ['contour', 'detaille', 'exhaustif', 'eprouve'];
-    const idx = ordre.indexOf(level);
-    return idx >= 0 && idx < ordre.length - 1 ? ordre[idx + 1] : null;
+  protected profondeurSuivante(section: DeliverableSectionRow): DeliverableSectionRow['depthLevel'] | undefined {
+    return PROFONDEURS[PROFONDEURS.indexOf(section.depthLevel) + 1];
   }
 
   protected async ouvrirLivrable(id: string): Promise<void> {
@@ -848,7 +780,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     if (res) {
       this.store.notifier({
         text: texteDuSite('libelle.programme.risques.escalade-ok', { code: res.ticket.code }),
-        link: '/programme/tickets',
+        link: suiteAddress('programme-tickets'),
         linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
       });
     }
@@ -856,26 +788,7 @@ export class ProgrammeGouvernancePage implements OnInit {
 
   protected async exporterDecisionMd(id: string): Promise<void> {
     const exp = await this.store.exporterDecisionMarkdown(id);
-    if (!exp) return;
-    const blob = new Blob([exp.markdown], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = exp.filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  protected ouvrirCreationParOnglet(): void {
-    const map: Record<OngletGouv, ModeCreation> = {
-      livrables: 'livrable',
-      projets: 'projet',
-      arbitrages: 'arbitrage',
-      lacunes: 'lacune',
-      auto_evolution: 'evolution',
-      risques: 'risque',
-    };
-    this.ouvrirCreation(map[this.onglet()]);
+    if (exp) telechargerFichier(exp.filename, exp.markdown);
   }
 
   protected ouvrirCreation(mode: ModeCreation): void {
@@ -888,7 +801,7 @@ export class ProgrammeGouvernancePage implements OnInit {
     this.formProjectId.set('');
     this.formProb.set(3);
     this.formImpact.set(3);
-    this.formStreamId.set(this.vaguesDisponibles()[0]?.id ?? '');
+    this.formStreamId.set(this.choixVagues()[0]?.value ?? '');
     this.creationOuverte.set(true);
   }
 
@@ -901,7 +814,7 @@ export class ProgrammeGouvernancePage implements OnInit {
       const created = await this.store.creerRisque({
         programId: pid,
         title: this.formTitre().trim(),
-        category: this.formRiskCat() as RiskRow['category'],
+        category: this.formRiskCat(),
         probability: this.formProb(),
         impact: this.formImpact(),
         mitigationPlan: this.formDesc().trim(),
@@ -910,8 +823,8 @@ export class ProgrammeGouvernancePage implements OnInit {
     } else if (mode === 'lacune' || mode === 'evolution') {
       ok = await this.store.creerLacune({
         programId: pid,
-        category: mode === 'evolution' ? 'evolution_outil_prg' : (this.formCat() as GapRow['category']),
-        severity: this.formSev() as GapRow['severity'],
+        category: mode === 'evolution' ? 'evolution_outil_prg' : this.formCat(),
+        severity: this.formSev(),
         title: this.formTitre().trim(),
         description: this.formDesc().trim(),
       });
@@ -927,17 +840,17 @@ export class ProgrammeGouvernancePage implements OnInit {
         programId: pid,
         code: this.formCode().trim() || 'V-NEW',
         title: this.formTitre().trim(),
-        nature: this.formNature() as 'gouvernance' | 'app_n3' | 'infra' | 'documentation',
+        nature: this.formNature(),
       });
     } else if (mode === 'projet') {
-      const streamId = this.formStreamId() || this.vaguesDisponibles()[0]?.id;
+      const streamId = this.formStreamId();
       if (!streamId) return;
       const created = await this.store.creerProjet({
         programId: pid,
         streamId,
         code: this.formCode().trim() || 'PRJ-NEW',
         title: this.formTitre().trim(),
-        priority: this.formPriorite() as ProjectRow['priority'],
+        priority: this.formPriorite(),
         promptRef: this.formSource().trim(),
       });
       ok = Boolean(created);

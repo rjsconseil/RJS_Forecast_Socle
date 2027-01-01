@@ -200,7 +200,7 @@ Angular 22 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vitest
 | Dossier (`web/src/app/…`) | Portée | Rôle |
 | :--- | :--- | :--- |
 | `chub/` | Transverse | Porte `/forecast`, `ChubClient`, contrats générés `chub-contrats.gen.ts` (564 demandes), file hors-ligne, gardes |
-| `suite-cadre/` | Transverse (Cadre 1) | Habitacle réutilisable MPV & 2IAM (18 fichiers : `SuiteShellComponent`, `rjs-2iam.directive.ts`, `suite-gantt-view`, `suite-command-palette`, `suite-ops-report-button`, `suite-uptime-bar`, `suite-drawer`, etc.) |
+| `suite-cadre/` | Transverse (Jambe 2) | La suite d'exploitation : contrat des fiches (`contrat/`), cadre commun (`cadre/`), blocs (`blocs/`), recherche et signalement (`tampon/`), numéros 2IAM. Voir [POUPEES-RUSSES.md](socle/POUPEES-RUSSES.md) |
 | `platform/` | Socle Front | `grand-noyau.ts` (172 exports), `cadre.ts` (12 exports), `applications.ts`, `sections.ts`, `target.ts` |
 | `core/`, `presentation/`, `reglages/`, `plan/`, `home/`, `sections/` | Socle Front | `SiteBootstrapService`, `AuthSession`, `DataChanges`, RJSF Texte Management, thèmes, 18 pages Réglages, 5 espaces autonomes |
 | `mon-projet-de-vie/`, `famille/`, `financement/` | Jambe 1 (Démo) | Applications N3 Jambe 1 (actives en mode `demo`, exclues en livraison `nue`, protégées en écriture par Gel J1 optionnel) |

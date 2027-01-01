@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import '../../platform/interfaces.gen';
+import { EP_EXP_SUITE } from '../../exp/exp.application';
+import { FORGE_SUITE } from '../../forge/forge.application';
+import { PROGRAMME_SUITE } from '../../programme/programme.application';
+import {
+  SUITE_HUES,
+  suiteAddress,
+  suiteApplications,
+  suiteDeclaration,
+  suiteNeighbours,
+  suitePlace,
+  suiteReportOrigin,
+  suiteToolCard,
+  suiteTools,
+} from './suite-application';
+import { suiteChoices } from './suite-display';
+import { SUITE_DAYS, suiteState, suiteStateOptions, type SuiteStates } from './suite-states';
+
+const OUTILS_OFFICIELS = ['OUT-MNT-01', 'OUT-MNT-02', 'OUT-MNT-03', 'OUT-MCO-01', 'OUT-MCO-02', 'OUT-MCO-03', 'OUT-SUP-01', 'OUT-SUP-02', 'OUT-SUP-03'];
+
+describe('Poupées russes · les fiches', () => {
+  it('la suite compte ses trois applications, et chaque outil un nom et une adresse à lui', () => {
+    expect(suiteApplications().map((application) => application.id).sort()).toEqual(['exploitation', 'forge', 'programme']);
+    const places = suiteApplications().flatMap((application) => suiteTools(application));
+    const noms = places.map(({ tool }) => tool.id);
+    const adresses = noms.map((id) => suiteAddress(id));
+    expect(new Set(noms).size).toBe(noms.length);
+    expect(new Set(adresses).size).toBe(noms.length);
+    expect(adresses).not.toContain(null);
+  });
+
+  it('les neuf outils officiels ont chacun leur écran, dans une fiche ou sur la page du site qu’une famille montre', () => {
+    const ici = suiteApplications().flatMap(suiteTools).flatMap(({ tool }) => tool.code ?? []);
+    const ailleurs = suiteApplications().flatMap(({ families }) => families).flatMap((family) => family.linked ?? []).flatMap((tool) => tool.code ?? []);
+    expect(new Set(ici).size).toBe(ici.length);
+    expect([...new Set([...ici, ...ailleurs])].sort()).toEqual([...OUTILS_OFFICIELS].sort());
+  });
+
+  it('une adresse mène à sa famille et à son outil : accueil, page d’objet, ancienne adresse, paramètres', () => {
+    expect(suitePlace(PROGRAMME_SUITE, '/programme')?.tool.id).toBe('programme-cockpit');
+    expect(suitePlace(PROGRAMME_SUITE, '/programme/tickets/?q=1#bas')?.tool.id).toBe('programme-tickets');
+    const fiche = suitePlace(PROGRAMME_SUITE, '/programme/projets/pjt_1');
+    expect(fiche?.tool.id).toBe('programme-projets');
+    expect(fiche?.detail?.path).toBe('projets/:id');
+    expect(suitePlace(PROGRAMME_SUITE, '/programme/livrables')?.tool.id).toBe('programme-gouvernance');
+    expect(suitePlace(EP_EXP_SUITE, '/exploitation/mco')?.family.ops).toBe('mco');
+    expect(suitePlace(FORGE_SUITE, '/programme')).toBeNull();
+    expect(suitePlace(PROGRAMME_SUITE, '/programme/inconnu')).toBeNull();
+    expect(suitePlace(PROGRAMME_SUITE, '/programmes')).toBeNull();
+  });
+
+  it('un outil s’ouvre par son nom, seul ou sur un de ses objets', () => {
+    expect(suiteAddress('programme-projets')).toBe('/programme/projets');
+    expect(suiteAddress('programme-projets', 'a b')).toBe('/programme/projets/a%20b');
+    expect(suiteAddress('programme-tickets', 'sans-page')).toBe('/programme/tickets');
+    expect(suiteAddress('inconnu')).toBeNull();
+  });
+
+  it('une carte d’outil dit sa famille et sa teinte, même quand il est rangé ailleurs', () => {
+    expect(suiteToolCard('programme-exploitation')).toMatchObject({ hue: SUITE_HUES.mco, icon: 'cycle' });
+    expect(suiteToolCard('admin')).toMatchObject({ icon: 'ouvrir' });
+    expect(suiteToolCard('inconnu')).toBeNull();
+  });
+
+  it('les voisins suivent l’ordre de la fiche et s’arrêtent aux deux bouts', () => {
+    const outils = suiteTools(PROGRAMME_SUITE).map(({ tool }) => tool);
+    expect(suiteNeighbours(PROGRAMME_SUITE, outils[0])).toEqual({ previous: null, next: outils[1] });
+    expect(suiteNeighbours(PROGRAMME_SUITE, outils[outils.length - 1]).next).toBeNull();
+    expect(suiteNeighbours(EP_EXP_SUITE, outils[0])).toEqual({ previous: null, next: null });
+  });
+
+  it('un signalement porte le code officiel de l’outil, sinon le nom de l’application', () => {
+    expect(suiteReportOrigin(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme/exploitation')))
+      .toEqual({ sourceOutil: 'OUT-MCO-03', famille: 'mco', composant: 'programme-exploitation' });
+    expect(suiteReportOrigin(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme/tickets')))
+      .toEqual({ sourceOutil: 'pilotage-programme', famille: 'mco', composant: 'programme-tickets' });
+    expect(suiteReportOrigin(PROGRAMME_SUITE, null)).toMatchObject({ sourceOutil: 'pilotage-programme', famille: 'pilotage' });
+  });
+
+  it('le menu, les pages d’objet et les anciennes adresses de la plateforme sont tirés de la fiche', () => {
+    const { zone, routes, details, aliases } = suiteDeclaration(PROGRAMME_SUITE);
+    expect(zone.sections.map((section) => section.id)).toEqual(PROGRAMME_SUITE.families.map((family) => family.id));
+    expect(zone.sections.flatMap((section) => section.pages).map((page) => page.id)).toEqual(suiteTools(PROGRAMME_SUITE).map(({ tool }) => tool.id));
+    const chemins = routes?.[0].children?.map((route) => route.path);
+    expect(chemins).toEqual(expect.arrayContaining(['', 'projets', 'projets/:id', 'livrables', 'kb']));
+    expect(details?.[0].pattern.test('/programme/projets/pjt_1')).toBe(true);
+    expect(details?.[0].pattern.test('/programme/projets')).toBe(false);
+    expect(aliases).toMatchObject({ '/programme/livrables': '/programme/gouvernance', '/programme/kb': '/programme/connaissance' });
+  });
+});
+
+describe('Poupées russes · les états', () => {
+  it('un état se dit avec son mot et sa teinte ; une valeur inconnue se montre sans teinte ; une absence, par un tiret', () => {
+    expect(suiteState(SUITE_DAYS, 'fail').tone).toBe('danger');
+    expect(suiteState(SUITE_DAYS, 'fail').label).not.toBe('fail');
+    expect(suiteState(SUITE_DAYS as SuiteStates, 'nouveau')).toEqual({ label: 'nouveau', tone: 'neutral' });
+    expect(suiteState(SUITE_DAYS, null)).toEqual({ label: '—', tone: 'neutral' });
+  });
+
+  it('les choix d’un filtre disent les mêmes mots que les pastilles', () => {
+    const choix = suiteChoices(suiteStateOptions(SUITE_DAYS));
+    expect(choix).toHaveLength(4);
+    for (const { value, label } of choix) expect(label).toBe(suiteState(SUITE_DAYS as SuiteStates, value).label);
+    expect(suiteChoices(['P1', { value: 'x' }, { value: 'y', label: 'Y' }])).toEqual([
+      { value: 'P1', label: 'P1' }, { value: 'x', label: 'x' }, { value: 'y', label: 'Y' },
+    ]);
+  });
+});

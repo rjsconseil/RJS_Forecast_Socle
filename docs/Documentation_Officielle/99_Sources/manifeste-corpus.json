@@ -16,11 +16,11 @@
       "etat": "version officielle",
       "date": "31 décembre 2026",
       "pdf": "1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf",
-      "pages": 37,
-      "figures": 8,
-      "taillePdf": 1461076,
-      "empreinteSources": "7885451fc25fc2bc092052ed64cf939ad5a31ad15dc2b653a785d5652cbe2de4",
-      "empreintePdf": "cdf3c9b36da3970d430a6a153d6f10e7fcc9b6006a3b84e91915ea35639067a1"
+      "pages": 38,
+      "figures": 9,
+      "taillePdf": 1484078,
+      "empreinteSources": "0de58145fe901af77612c953a95a5e0a02cb99b080b5ddcb250dc6863b859f62",
+      "empreintePdf": "6e1a8d089c84b2f5429e824b38e76d213b1ddf93cd1b3a6f2b3000ff1c5d2bab"
     },
     {
       "cle": "da-02-architecture-multi-chub",
@@ -35,8 +35,8 @@
       "pages": 23,
       "figures": 5,
       "taillePdf": 994489,
-      "empreinteSources": "4f4e41295cb18efb318c1f5d002344767fde91d9a6d01441383408c25df92787",
-      "empreintePdf": "646ef5de0ca2ceb6407557e54ba2cd2ef9beab9b2647fd9e7d0bca7130f1b3be"
+      "empreinteSources": "0af8de13740ad8ce10c11f6376a097948a705d5c4e9019d79495717a3ccfb972",
+      "empreintePdf": "f8b1a80c6528daaabeaec562e7c46d9824928353ee8fa592250759e7f71ad1f7"
     },
     {
       "cle": "mr-01-moteur-du-site",
@@ -51,8 +51,8 @@
       "pages": 116,
       "figures": 50,
       "taillePdf": 4620983,
-      "empreinteSources": "a1e5df8d1a25c75d966f68b66a28f4305b86bf3f8cbaafc4df71fdb1afe2d0cf",
-      "empreintePdf": "210a576934e4bc2cdb7776ce5ccdca04ac0f46d771b155f71713b113e95dc04d"
+      "empreinteSources": "e5f2a0cc6bf3ae758f4171c358e5516a747aabdfc777f216fac01b1bab011c4d",
+      "empreintePdf": "2547bb899ecbce4e8d1610dc4fc7d6fe639c7ea205fc3653043e6ad2c546d700"
     },
     {
       "cle": "mr-02-moteur-de-financement",
@@ -67,8 +67,8 @@
       "pages": 119,
       "figures": 47,
       "taillePdf": 4645514,
-      "empreinteSources": "2f41cc0adfcf502908dafc54974b316e88bb1f547f47e576d049e53407cfb033",
-      "empreintePdf": "229968beb0975cefe1b55c9ee93924202004b6b462061adc2e5389789db8e6dc"
+      "empreinteSources": "650cb2a16a90adc9844596b6e619bb12f8fe0ec2b0f6874aee3861bde31b55d5",
+      "empreintePdf": "5dd64c3e8fa92f6e2c9da6f7b67e5d417a52d0b47527fa5be777acb74e7f6207"
     },
     {
       "cle": "mr-03-moteur-2iam",
@@ -91,8 +91,8 @@
       "pages": 18,
       "figures": 3,
       "taillePdf": 756349,
-      "empreinteSources": "b9b1ad1d9c400afc9f625b012532b59f976036a366a402ff8cb25ff64794d2a8",
-      "empreintePdf": "f9865454f47730d9c8e5df98eb4061318402e6ec3e039eff5b68e29100fd3b46"
+      "empreinteSources": "41872501c34c7355a82cd9e5ce434ebe39d9c7fe15ecdfc6b55c284ab8d5ed48",
+      "empreintePdf": "5c86de8942b3c9f44fa926ccd700517979bb96dc973c0d0e0938f57f8fc3c21e"
     },
     {
       "cle": "mr-04-chub",
@@ -107,8 +107,8 @@
       "pages": 19,
       "figures": 2,
       "taillePdf": 845106,
-      "empreinteSources": "8e49c7e1db2960084a229ebc33c31f81dc957a935a80a21e2018c77699b97501",
-      "empreintePdf": "3d5074f41c47326c37ac845d8393d3489f73f13842da564a1a69903b386708d4"
+      "empreinteSources": "fc6e1a676c2fcdfe267c246d60af41679a750ba22e06ac60b65b2a1fe59b8300",
+      "empreintePdf": "a50ec202fcf10ed3cba3acc56cd10f983e91eec0ca335686d0d1097966586fd7"
     },
     {
       "cle": "md-01-developpement-parametrage",
@@ -126,9 +126,9 @@
       "pdf": "4_Developpement/RJSF-MD-01_Developpement-parametrage-et-Forge.pdf",
       "pages": 40,
       "figures": 5,
-      "taillePdf": 1734534,
-      "empreinteSources": "855d59e111a0e5d4bae753166708d99684c3f3ca9493baaa5e102bee19eec95e",
-      "empreintePdf": "e38cd0dbb7214c383698a07211ffbcdb568e1c29abd951f92f3508dc800e7263"
+      "taillePdf": 1759111,
+      "empreinteSources": "c97761df40886fc55d8b2644e93beda6927bf0f019bcb99cc439ce8f384e3864",
+      "empreintePdf": "871bd4149a9cabedcabb62bd1de10eb45b38a8d083a8e284d223dc6157107c56"
     },
     {
       "cle": "me-01-installation-deploiement",
@@ -151,8 +151,8 @@
       "pages": 20,
       "figures": 2,
       "taillePdf": 909618,
-      "empreinteSources": "c3e51f5f67471b69d3bef0aa0ba50810b0c2ecbfbd1065b3cff9e1a9ca5b4ae8",
-      "empreintePdf": "db59fef2586935ed4de75821fa0afcc710cf2ae9d2577b16d7988e55b9d6abbb"
+      "empreinteSources": "f9ae740b54112d31b2e296b5e9e8fd052ca1d36abe57b46943fb05394045e583",
+      "empreintePdf": "92753fb20a3a95e272ac7e4f4e12cd36d5669cd2c5e34de1a612964f653393b9"
     },
     {
       "cle": "me-02-exploitation-supervision",
@@ -190,9 +190,9 @@
       "pdf": "5_Exploitation/RJSF-ME-02_Exploitation-et-supervision.pdf",
       "pages": 21,
       "figures": 2,
-      "taillePdf": 841857,
-      "empreinteSources": "c84b228f04c77b9849560ed7b56e2e495f1cc38a10d79f692a67228b70445722",
-      "empreintePdf": "9b9c0a736143427af62bce861948240147fb3138e46aa873089f5418ea33aa26"
+      "taillePdf": 843234,
+      "empreinteSources": "2469a1892eb2e408cec58faaef2ab13851f071fb9728c57168fe5c5d5ea56208",
+      "empreintePdf": "f0f9a4fa2242b0e9e1385805c9858d8f818f9aac8107f483c36c57e3ba53c2c4"
     },
     {
       "cle": "ma-01-applications",
@@ -208,9 +208,9 @@
       "pdf": "6_Applications/RJSF-MA-01_Les-applications.pdf",
       "pages": 20,
       "figures": 2,
-      "taillePdf": 765044,
-      "empreinteSources": "4e7664cf4bc437bd8ee5e1d01a54fcaf159fce280c25d5a77420785754886cd5",
-      "empreintePdf": "8fea97ccda668ae37335e28bec174fae8b0ef2d6552c632a4c43403d32e1ab82"
+      "taillePdf": 787201,
+      "empreinteSources": "5b34bd640b00d0d56787df34806bcd21e9fcf313f2f814238ec747bbcd9813ac",
+      "empreintePdf": "b879841ff58ffa759b81724378bf32e007982f844b31024452b1654fb39c2449"
     },
     {
       "cle": "st-01-methode-et-trajectoire",
@@ -230,8 +230,8 @@
       "pages": 17,
       "figures": 2,
       "taillePdf": 695250,
-      "empreinteSources": "97c18a494e0e50ed3216e5b483ca08f94fe3540860933484fe74764e233a1d5d",
-      "empreintePdf": "2ecd542f2e82400964df5661b98aa992678cf980a30576e49ad3f98c88c539af"
+      "empreinteSources": "59059f7086eeae8f0678c4d754be1d8381bd3aa6aa9874890aee2295bd5b771a",
+      "empreintePdf": "cef762b7094a3bf5a53a4fdb18c4fa3e5912b680a9002b13a2ce87cfaacefa94"
     }
   ]
 }

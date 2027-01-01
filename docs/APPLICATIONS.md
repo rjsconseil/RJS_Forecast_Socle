@@ -53,6 +53,9 @@ applications ne peuvent pas prendre le même numéro, le même préfixe, la mêm
 | `presentation` | | `'forecast'` sélectionne la présentation partagée dans `presentation/styles`. Avec `menuReglages: 'lien'`, un seul lien donne accès à la zone transverse. |
 | `marque` | | Nom de l'application dans la coquille (menu latéral, pied de page) : clé de texte du nom et de son aide. |
 
+Une application d'exploitation (Programme, Exploitation, Forge) n'écrit pas ces champs à la main : sa fiche les donne
+(`suiteDeclaration`). Voir [les poupées russes](socle/POUPEES-RUSSES.md).
+
 ## Ce que la plateforme fournit sans code
 
 - **Serveur** : les six principes (P1 à P6) s'appliquent d'office : portée limitée aux dépendances

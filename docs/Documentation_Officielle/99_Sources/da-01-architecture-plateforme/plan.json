@@ -7,7 +7,7 @@
  "version": "3.0",
  "date": "31 décembre 2026",
  "fichier": "1_Architecture/RJSF-DA-01_Architecture-de-la-plateforme.pdf",
- "pages": 37,
+ "pages": 38,
  "chapitres": [
   {
    "n": null,
@@ -187,13 +187,13 @@
     },
     {
      "num": "7.3",
-     "titre": "Un cadre commun aux outils",
+     "titre": "Des interfaces d'exploitation en poupées russes",
      "page": 24
     },
     {
      "num": "7.4",
      "titre": "Un démarrage léger",
-     "page": 24
+     "page": 25
     }
    ]
   },
@@ -201,27 +201,27 @@
    "n": 8,
    "partie": "III",
    "titre": "Textes, mobile et accessibilité",
-   "page": 25,
+   "page": 26,
    "sections": [
     {
      "num": "8.1",
      "titre": "Rien en dur",
-     "page": 25
+     "page": 26
     },
     {
      "num": "8.2",
      "titre": "Sur téléphone",
-     "page": 25
+     "page": 26
     },
     {
      "num": "8.3",
      "titre": "Pendant une coupure",
-     "page": 25
+     "page": 26
     },
     {
      "num": "8.4",
      "titre": "Vérifié dans un vrai navigateur",
-     "page": 25
+     "page": 26
     }
    ]
   },
@@ -229,22 +229,22 @@
    "n": 9,
    "partie": "IV",
    "titre": "Sécurité et intégrité",
-   "page": 28,
+   "page": 29,
    "sections": [
     {
      "num": "9.1",
      "titre": "Quatre barrières",
-     "page": 28
+     "page": 29
     },
     {
      "num": "9.2",
      "titre": "Entre les programmes",
-     "page": 28
+     "page": 29
     },
     {
      "num": "9.3",
      "titre": "Des données qui se tiennent",
-     "page": 29
+     "page": 30
     }
    ]
   },
@@ -252,27 +252,27 @@
    "n": 10,
    "partie": "IV",
    "titre": "Exploitation et contrôles",
-   "page": 30,
+   "page": 31,
    "sections": [
     {
      "num": "10.1",
      "titre": "Faire vivre la plateforme",
-     "page": 30
+     "page": 31
     },
     {
      "num": "10.2",
      "titre": "Protéger la branche principale",
-     "page": 30
+     "page": 31
     },
     {
      "num": "10.3",
      "titre": "Un contrat photographié",
-     "page": 31
+     "page": 32
     },
     {
      "num": "10.4",
      "titre": "Une documentation contrôlée comme le code",
-     "page": 31
+     "page": 32
     }
    ]
   },
@@ -280,28 +280,28 @@
    "n": "A",
    "partie": null,
    "titre": "Lexique",
-   "page": 33,
+   "page": 34,
    "sections": []
   },
   {
    "n": "B",
    "partie": null,
    "titre": "Les modules du serveur",
-   "page": 34,
+   "page": 35,
    "sections": []
   },
   {
    "n": "C",
    "partie": null,
    "titre": "Table des figures",
-   "page": 36,
+   "page": 37,
    "sections": []
   },
   {
    "n": "D",
    "partie": null,
    "titre": "Index des pièces",
-   "page": 37,
+   "page": 38,
    "sections": []
   }
  ],
@@ -350,9 +350,15 @@
   },
   {
    "n": 8,
+   "titre": "Les six poupées des interfaces d'exploitation.",
+   "chapitre": 7,
+   "page": 24
+  },
+  {
+   "n": 9,
    "titre": "De la page à la base, quatre barrières qui ne se remplacent pas.",
    "chapitre": 9,
-   "page": 28
+   "page": 29
   }
  ],
  "branchements": [],
@@ -430,11 +436,11 @@
   "M_journal": [
    {
     "num": "9",
-    "page": 28
+    "page": 29
    },
    {
     "num": "9.3",
-    "page": 29
+    "page": 30
    }
   ],
   "M_procedures": [
@@ -476,7 +482,7 @@
    },
    {
     "num": "9",
-    "page": 28
+    "page": 29
    }
   ],
   "REG_parameters": [
@@ -490,23 +496,23 @@
    },
    {
     "num": "8",
-    "page": 25
+    "page": 26
    }
   ],
   "REG_settings_rights": [
    {
     "num": "9",
-    "page": 28
+    "page": 29
    }
   ],
   "SY_creation_requests": [
    {
     "num": "9",
-    "page": 28
+    "page": 29
    },
    {
     "num": "9.3",
-    "page": 29
+    "page": 30
    }
   ]
  }

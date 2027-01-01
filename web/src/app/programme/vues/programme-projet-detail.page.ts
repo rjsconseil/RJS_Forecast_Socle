@@ -1,387 +1,309 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CentsPipe, PercentPipe } from '../../core/format';
+import { ActivatedRoute } from '@angular/router';
+import { PercentPipe, cents } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
 import {
   SuiteBadgeComponent,
+  SuiteCheckComponent,
   SuiteDrawerComponent,
+  SuiteFactsComponent,
+  SuiteFieldComponent,
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
+  SuiteMomentPipe,
+  SuitePanelComponent,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteSubmitComponent,
+  SuiteTabsComponent,
+  type SuiteFact,
   type SuiteKpi,
-  type SuiteTone,
+  type SuiteOption,
+  type SuiteTabItem,
 } from '../../suite-cadre';
+import { PROGRAMME_ETATS } from '../programme.etats';
 import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { ProjectBudgetData, ProjectDetailData, ProjectRow, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
 
 type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
 
-/**
- * Fiche Projet dédiée (`/programme/projets/:id`, inspirée de `mpv-projet`) :
- *   - Phase 01 : jauge SVG pondérée SQL, statut 1-clic, compteurs chemin critique, dépendances amont.
- *   - Phase 02 : 4 onglets (Tâches & Jalons, Livrables liés, Risques projet, Décisions & Contexte).
- */
+/** Outil « Projets », la fiche d'un projet : où il en est, puis ses tâches, livrables, risques, décisions et son enveloppe. */
 @Component({
   selector: 'programme-projet-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextePipe, PercentPipe, CentsPipe, SuiteBadgeComponent, SuiteGaugeComponent, SuiteKpiStripComponent, SuiteDrawerComponent],
-  styleUrls: ['../programme-ui.scss'],
+  imports: [
+    TextePipe,
+    PercentPipe,
+    SuiteBadgeComponent,
+    SuiteCheckComponent,
+    SuiteDrawerComponent,
+    SuiteFactsComponent,
+    SuiteFieldComponent,
+    SuiteGaugeComponent,
+    SuiteKpiStripComponent,
+    SuiteMomentPipe,
+    SuitePanelComponent,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteSubmitComponent,
+    SuiteTabsComponent,
+  ],
   template: `
-    <div class="prg-panel-head">
-      <a class="prg-btn" routerLink="/programme/projets">{{ 'libelle.programme.projets.retour-liste' | texte }}</a>
+    <div class="astra-page">
       @if (detail(); as det) {
-        <div class="prg-actions">
-          @if (det.project.status !== 'en_cours') {
-            <button type="button" class="prg-btn" (click)="changerStatutProjet(det.project, 'en_cours')">
-              {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-            </button>
-          }
-          @if (det.project.status !== 'termine') {
-            <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatutProjet(det.project, 'termine')">
-              {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-            </button>
-          }
-          <button type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreationTache()">
-            {{ 'libelle.programme.projets.tache-creer' | texte }}
-          </button>
-        </div>
-      }
-    </div>
-
-    @if (detail(); as det) {
-      <section class="prg-phase" data-cockpit-phase="state">
-        <p class="prg-phase-tag">{{ 'libelle.programme.phase.etat' | texte }}</p>
-        <section class="prg-panel prg-panel-accent">
-          <div class="prg-panel-head">
-            <div>
-              <span class="prg-code">{{ det.project.code }}</span>
-              <h2 class="prg-panel-title">{{ det.project.title }}</h2>
-              <p class="prg-muted">
-                {{ det.stream?.code ?? '' }} · {{ det.project.ownerRole }} · {{ det.project.promptRef }}
-              </p>
-            </div>
-            <div class="prg-actions">
-              <rjs-suite-badge [label]="det.project.priority" [tone]="det.project.priority === 'P0' ? 'accent' : 'info'" />
-              <rjs-suite-badge [label]="det.project.status" [tone]="toneStatut(det.project.status)" />
-              @if (det.cheminCritique; as cc) {
-                <rjs-suite-badge [label]="cc.santeProjet" [tone]="cc.santeProjet === 'critique' ? 'danger' : cc.santeProjet === 'vigilance' ? 'warn' : 'ok'" />
+        <rjs-suite-phase step="etat">
+          <rjs-suite-panel [title]="det.project.code + ' · ' + det.project.title" accent>
+            <ng-container panelActions>
+              <rjs-suite-state [of]="etats.priorite" [value]="det.project.priority" />
+              <rjs-suite-state [of]="etats.projet" [value]="det.project.status" />
+              @if (det.cheminCritique; as chemin) {
+                <rjs-suite-state [of]="etats.sante" [value]="chemin.santeProjet" />
               }
-            </div>
-          </div>
+            </ng-container>
+            <rjs-suite-facts [items]="reperes()" />
+            <rjs-suite-gauge
+              [label]="'libelle.programme.projets.avancement-pondere' | texte"
+              [value]="det.cheminCritique?.avancementPonderePct ?? 0"
+              [formattedValue]="(det.cheminCritique?.avancementPonderePct ?? 0) | pct"
+              [tone]="(det.cheminCritique?.avancementPonderePct ?? 0) >= 100 ? 'ok' : 'info'"
+            />
+            <rjs-suite-kpi-strip [items]="kpis()" />
+          </rjs-suite-panel>
+        </rjs-suite-phase>
 
-          <rjs-suite-gauge
-            [label]="'libelle.programme.projets.avancement-pondere' | texte"
-            [value]="det.cheminCritique?.avancementPonderePct ?? 0"
-            [formattedValue]="(det.cheminCritique?.avancementPonderePct ?? 0) | pct"
-            [tone]="(det.cheminCritique?.avancementPonderePct ?? 0) >= 100 ? 'ok' : 'info'"
-          />
-
-          <rjs-suite-kpi-strip [items]="kpis()" />
-
-          @if (det.project.dependsOn.length) {
-            <div class="prg-actions">
-              <span class="prg-field-label">{{ 'libelle.programme.projets.dependances' | texte }} :</span>
-              @for (dep of det.project.dependsOn; track dep) {
-                <rjs-suite-badge [label]="dep" tone="neutral" />
-              }
-            </div>
-          }
-        </section>
-      </section>
-
-      <section class="prg-phase" data-cockpit-phase="act">
-        <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
-
-        <div class="prg-tabs" role="tablist">
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'taches'" (click)="onglet.set('taches')">
-            {{ 'libelle.programme.projets.onglet.taches' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'livrables'" (click)="onglet.set('livrables')">
-            {{ 'libelle.programme.projets.onglet.livrables' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'risques'" (click)="onglet.set('risques')">
-            {{ 'libelle.programme.projets.onglet.risques' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'decisions'" (click)="onglet.set('decisions')">
-            {{ 'libelle.programme.projets.onglet.decisions' | texte }}
-          </button>
-          <button type="button" role="tab" class="prg-tab" [class.prg-tab-active]="onglet() === 'budget'" (click)="ouvrirBudget()">
-            {{ 'libelle.programme.projets.onglet.budget' | texte }}
-          </button>
-        </div>
-
-        @if (onglet() === 'taches') {
-          <section class="prg-panel">
-            <div class="prg-table-wrap">
-              <table class="prg-table">
-                <thead>
-                  <tr>
-                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                    <th>{{ 'libelle.programme.projets.poids' | texte }}</th>
-                    <th>{{ 'libelle.programme.projets.echeance-cible' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.statut' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.actions' | texte }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (t of det.tasks; track t.id) {
-                    <tr>
-                      <td><span class="prg-code">{{ t.code }}</span></td>
-                      <td>
-                        <strong>{{ t.title }}</strong>
-                        <div class="prg-actions">
-                          @if (t.isMilestone) {
-                            <rjs-suite-badge [label]="'libelle.programme.projets.badge-jalon' | texte" tone="accent" />
-                          }
-                          @if (t.owner) {
-                            <span class="prg-muted">{{ t.owner }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td>{{ t.weight }}</td>
-                      <td>{{ t.dueDate ?? '—' }}</td>
-                      <td><rjs-suite-badge [label]="t.status" [tone]="toneTache(t.status)" /></td>
-                      <td>
-                        <div class="prg-actions">
-                          @if (t.status === 'a_faire' || t.status === 'bloque') {
-                            <button type="button" class="prg-btn" (click)="transitionnerTache(t, 'en_cours')">
-                              {{ 'libelle.programme.projets.tache-demarrer' | texte }}
-                            </button>
-                          }
-                          @if (t.status !== 'termine' && t.status !== 'annule') {
-                            <button type="button" class="prg-btn prg-btn-ok" (click)="transitionnerTache(t, 'termine')">
-                              {{ 'libelle.programme.projets.tache-terminer' | texte }}
-                            </button>
-                          }
-                          @if (t.status !== 'bloque' && t.status !== 'termine' && t.status !== 'annule') {
-                            <button type="button" class="prg-btn prg-btn-warn" (click)="transitionnerTache(t, 'bloque')">
-                              {{ 'libelle.programme.projets.tache-bloquer' | texte }}
-                            </button>
-                          }
-                          @if (t.status !== 'termine' && t.status !== 'annule') {
-                            <button type="button" class="prg-btn prg-btn-danger" (click)="annulerTache(t)">
-                              {{ 'libelle.programme.projets.tache-annuler' | texte }}
-                            </button>
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  } @empty {
-                    <tr><td colspan="6" class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </section>
-        }
-
-        @if (onglet() === 'livrables') {
-          <section class="prg-panel">
-            @for (d of det.deliverables; track d.id) {
-              <div class="prg-check-row">
-                <div>
-                  <span class="prg-code">{{ d.code }}</span>
-                  <strong>{{ d.title }}</strong>
-                  <div class="prg-muted">{{ d.pdfPath || d.sourcePath }}</div>
-                </div>
-                <div class="prg-actions">
-                  <rjs-suite-badge [label]="d.maturityStage" tone="info" />
-                  <rjs-suite-badge
-                    [label]="'libelle.programme.porte.ratio' | texte: { ok: d.score?.criteresValides ?? 0, total: d.score?.criteresTotal ?? 8 }"
-                    [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
-                  />
-                </div>
-              </div>
-            } @empty {
-              <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
-            }
-          </section>
-        }
-
-        @if (onglet() === 'risques') {
-          <section class="prg-panel">
-            <header class="prg-panel-head">
-              <h3 class="prg-panel-title">{{ 'libelle.programme.projets.onglet.risques' | texte }}</h3>
-              <button type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreationRisque()">
-                {{ 'libelle.programme.risques.creer' | texte }}
+        <rjs-suite-phase step="agir">
+          <ng-container phaseActions>
+            <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreationTache()">
+              {{ 'libelle.programme.projets.tache-creer' | texte }}
+            </button>
+            @if (det.project.status !== 'en_cours') {
+              <button type="button" class="suite-btn" (click)="changerStatutProjet(det.project, 'en_cours')">
+                {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
               </button>
-            </header>
-            @for (r of det.risks; track r.id) {
-              <div class="prg-check-row">
-                <div>
-                  <span class="prg-code">{{ r.code }}</span>
-                  <strong>{{ r.title }}</strong>
-                  @if (r.mitigationPlan) {
-                    <div class="prg-muted">{{ r.mitigationPlan }}</div>
-                  }
-                </div>
-                <div class="prg-actions">
-                  <rjs-suite-badge [label]="r.probability + '×' + r.impact" [tone]="toneRisque(r)" />
-                  <rjs-suite-badge [label]="r.status" [tone]="r.status === 'clos' ? 'ok' : 'warn'" />
-                  @if (r.status !== 'clos') {
-                    <button type="button" class="prg-btn prg-btn-ok" (click)="cloreRisque(r)">
-                      {{ 'libelle.programme.risques.clore' | texte }}
-                    </button>
-                  }
-                </div>
-              </div>
-            } @empty {
-              <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
             }
-          </section>
-        }
+            @if (det.project.status !== 'termine') {
+              <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatutProjet(det.project, 'termine')">
+                {{ 'libelle.programme.gouv.terminer-projet' | texte }}
+              </button>
+            }
+          </ng-container>
 
-        @if (onglet() === 'decisions') {
-          <section class="prg-panel">
-            @for (dec of det.decisions; track dec.id) {
-              <div class="prg-check-row">
-                <div>
-                  <span class="prg-code">{{ dec.code }}</span>
-                  <strong>{{ dec.title }}</strong>
-                  <div class="prg-muted">{{ dec.proposal }}</div>
-                </div>
-                <rjs-suite-badge [label]="dec.decisionStatus" [tone]="dec.decisionStatus === 'valide' ? 'ok' : 'warn'" />
+          <rjs-suite-tabs [tabs]="onglets" [active]="onglet()" (activeChange)="ouvrirOnglet($event)" />
+
+          @if (onglet() === 'taches') {
+            <rjs-suite-panel>
+              <div class="suite-table-wrap">
+                <table class="suite-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'libelle.programme.col.code' | texte }}</th>
+                      <th>{{ 'libelle.programme.col.titre' | texte }}</th>
+                      <th>{{ 'libelle.programme.projets.poids' | texte }}</th>
+                      <th>{{ 'libelle.programme.projets.echeance-cible' | texte }}</th>
+                      <th>{{ 'libelle.programme.col.statut' | texte }}</th>
+                      <th>{{ 'libelle.programme.col.actions' | texte }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (t of det.tasks; track t.id) {
+                      <tr>
+                        <td><span class="suite-code">{{ t.code }}</span></td>
+                        <td>
+                          <strong>{{ t.title }}</strong>
+                          <div class="suite-actions">
+                            @if (t.isMilestone) {
+                              <rjs-suite-badge [label]="'libelle.programme.projets.badge-jalon' | texte" tone="accent" />
+                            }
+                            @if (t.owner) {
+                              <span class="suite-muted">{{ t.owner }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td>{{ t.weight }}</td>
+                        <td>{{ t.dueDate | suiteMoment }}</td>
+                        <td><rjs-suite-state [of]="etats.tache" [value]="t.status" /></td>
+                        <td>
+                          <div class="suite-actions">
+                            @if (t.status === 'a_faire' || t.status === 'bloque') {
+                              <button type="button" class="suite-btn" (click)="transitionnerTache(t, 'en_cours')">
+                                {{ 'libelle.programme.projets.tache-demarrer' | texte }}
+                              </button>
+                            }
+                            @if (t.status !== 'termine' && t.status !== 'annule') {
+                              <button type="button" class="suite-btn suite-btn-ok" (click)="transitionnerTache(t, 'termine')">
+                                {{ 'libelle.programme.projets.tache-terminer' | texte }}
+                              </button>
+                            }
+                            @if (t.status !== 'bloque' && t.status !== 'termine' && t.status !== 'annule') {
+                              <button type="button" class="suite-btn suite-btn-warn" (click)="transitionnerTache(t, 'bloque')">
+                                {{ 'libelle.programme.projets.tache-bloquer' | texte }}
+                              </button>
+                            }
+                            @if (t.status !== 'termine' && t.status !== 'annule') {
+                              <button type="button" class="suite-btn suite-btn-danger" (click)="annulerTache(t)">
+                                {{ 'libelle.programme.projets.tache-annuler' | texte }}
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="6" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                    }
+                  </tbody>
+                </table>
               </div>
-            } @empty {
-              <p class="prg-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
-            }
-          </section>
-        }
-        @if (onglet() === 'budget') {
-          <section class="prg-panel prg-panel-accent">
-            @if (budget(); as b) {
-              @if (b.hasEnvelope && b.figures) {
-                <dl class="prg-dl">
+            </rjs-suite-panel>
+          }
+
+          @if (onglet() === 'livrables') {
+            <rjs-suite-panel>
+              @for (d of det.deliverables; track d.id) {
+                <div class="suite-row">
                   <div>
-                    <dt>{{ 'libelle.programme.budget.plafond' | texte }}</dt>
-                    <dd>{{ b.figures.ceilingCents | cents }}</dd>
+                    <span class="suite-code">{{ d.code }}</span>
+                    <strong>{{ d.title }}</strong>
+                    <div class="suite-muted">{{ d.pdfPath || d.sourcePath }}</div>
                   </div>
-                  <div>
-                    <dt>{{ 'libelle.calendrier.taches.engage' | texte }}</dt>
-                    <dd>{{ b.figures.engagedCents | cents }}</dd>
-                  </div>
-                  <div>
-                    <dt>{{ 'libelle.quotidien.apercu.disponible' | texte }}</dt>
-                    <dd>{{ b.figures.availableCents | cents }}</dd>
-                  </div>
-                  <div>
-                    <dt>{{ 'libelle.programme.budget.statut' | texte }}</dt>
-                    <dd><rjs-suite-badge [label]="b.figures.statusLabel" tone="ok" /></dd>
-                  </div>
-                </dl>
-              } @else {
-                <p class="prg-muted">{{ 'libelle.programme.budget.aucune' | texte }}</p>
-                <div class="prg-grid-2">
-                  <div class="prg-field">
-                    <label class="prg-field-label" for="env-amount">{{ 'libelle.programme.budget.montant' | texte }}</label>
-                    <input
-                      id="env-amount"
-                      type="number"
-                      min="1"
-                      class="prg-input"
-                      [value]="envAmount()"
-                      (input)="envAmount.set(Number(inputValue($event)) || 0)"
+                  <div class="suite-actions">
+                    <rjs-suite-state [of]="etats.maturite" [value]="d.maturityStage" />
+                    <rjs-suite-badge
+                      [label]="'libelle.programme.porte.ratio' | texte: { ok: d.score?.criteresValides ?? 0, total: d.score?.criteresTotal ?? 8 }"
+                      [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
                     />
                   </div>
-                  <div class="prg-field">
-                    <label class="prg-field-label" for="env-source">{{ 'libelle.programme.budget.source' | texte }}</label>
-                    <select id="env-source" class="prg-select" [value]="envSource()" (change)="envSource.set(inputValue($event) === 'patrimoine' ? 'patrimoine' : 'cycle')">
-                      <option value="cycle">{{ 'libelle.programme.budget.source-cycle' | texte }}</option>
-                      <option value="patrimoine">{{ 'libelle.bpm.posting-impact.axe-patrimoine' | texte }}</option>
-                    </select>
+                </div>
+              } @empty {
+                <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+              }
+            </rjs-suite-panel>
+          }
+
+          @if (onglet() === 'risques') {
+            <rjs-suite-panel [title]="'libelle.programme.projets.onglet.risques' | texte">
+              <button panelActions type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreationRisque()">
+                {{ 'libelle.programme.risques.creer' | texte }}
+              </button>
+              @for (r of det.risks; track r.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ r.code }}</span>
+                    <strong>{{ r.title }}</strong>
+                    @if (r.mitigationPlan) {
+                      <div class="suite-muted">{{ r.mitigationPlan }}</div>
+                    }
+                  </div>
+                  <div class="suite-actions">
+                    <rjs-suite-state [of]="etats.niveauRisque" [value]="niveau(r)" [label]="r.probability + '×' + r.impact" />
+                    <rjs-suite-state [of]="etats.risque" [value]="r.status" />
+                    @if (r.status !== 'clos') {
+                      <button type="button" class="suite-btn suite-btn-ok" (click)="cloreRisque(r)">
+                        {{ 'libelle.programme.risques.clore' | texte }}
+                      </button>
+                    }
                   </div>
                 </div>
-                <div class="prg-actions">
+              } @empty {
+                <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+              }
+            </rjs-suite-panel>
+          }
+
+          @if (onglet() === 'decisions') {
+            <rjs-suite-panel>
+              @for (dec of det.decisions; track dec.id) {
+                <div class="suite-row">
+                  <div>
+                    <span class="suite-code">{{ dec.code }}</span>
+                    <strong>{{ dec.title }}</strong>
+                    <div class="suite-muted">{{ dec.proposal }}</div>
+                  </div>
+                  <rjs-suite-state [of]="etats.decision" [value]="dec.decisionStatus" />
+                </div>
+              } @empty {
+                <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
+              }
+            </rjs-suite-panel>
+          }
+          @if (onglet() === 'budget' && budget()) {
+            <rjs-suite-panel accent>
+              @if (enveloppe(); as chiffres) {
+                <rjs-suite-facts [items]="chiffres" />
+              } @else {
+                <p class="suite-muted">{{ 'libelle.programme.budget.aucune' | texte }}</p>
+                <div class="suite-grid-2">
+                  <rjs-suite-field name="env-amount" kind="number" min="1" [label]="'libelle.programme.budget.montant' | texte" [(value)]="envAmount" />
+                  <rjs-suite-field name="env-source" [label]="'libelle.programme.budget.source' | texte" [options]="sources" [(value)]="envSource" />
+                </div>
+                <div class="suite-actions">
                   <button
                     type="button"
-                    class="prg-btn prg-btn-primary"
+                    class="suite-btn suite-btn-primary"
                     [disabled]="envAmount() <= 0 || store.actionEnCours()"
-                    (click)="creerEnveloppe(det.project.id)"
+                      (click)="creerEnveloppe(det.project.id)"
                   >
                     {{ 'libelle.programme.budget.creer' | texte }}
                   </button>
                 </div>
               }
-            }
-          </section>
-        }
-      </section>
-    }
+            </rjs-suite-panel>
+          }
+        </rjs-suite-phase>
+      }
 
-    <!-- Tiroir création Tâche/Jalon ou Risque sur ce projet -->
-    <rjs-suite-drawer
-      [open]="drawerMode() !== null"
-      [title]="(drawerMode() === 'risque' ? 'libelle.programme.risques.creer' : 'libelle.programme.projets.tache-creer') | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="drawerMode.set(null)"
-    >
-      <div class="prg-form">
-        <div class="prg-field">
-          <label class="prg-field-label" for="pd-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-          <input id="pd-title" class="prg-input" [value]="formTitre()" (input)="formTitre.set(inputValue($event))" />
+      <rjs-suite-drawer
+        [open]="drawerMode() !== null"
+        [title]="(drawerMode() === 'risque' ? 'libelle.programme.risques.creer' : 'libelle.programme.projets.tache-creer') | texte"
+        [error]="store.erreur()"
+        (closed)="drawerMode.set(null)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="pd-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+          @if (drawerMode() === 'tache') {
+            <div class="suite-grid-2">
+              <rjs-suite-field name="pd-owner" [label]="'libelle.programme.projets.responsable' | texte" [(value)]="formOwner" />
+              <rjs-suite-field name="pd-weight" kind="number" min="1" max="20" [label]="'libelle.programme.projets.poids' | texte" [(value)]="formWeight" />
+            </div>
+            <rjs-suite-field name="pd-due" kind="date" [label]="'libelle.programme.projets.echeance-cible' | texte" [(value)]="formDue" />
+            <rjs-suite-check [label]="'libelle.programme.projets.badge-jalon' | texte" [(checked)]="formMilestone" />
+          } @else {
+            <div class="suite-grid-2">
+              <rjs-suite-field name="pd-prob" kind="number" min="1" max="5" [label]="'libelle.programme.risques.probabilite' | texte" [(value)]="formProb" />
+              <rjs-suite-field name="pd-imp" kind="number" min="1" max="5" [label]="'libelle.programme.risques.impact' | texte" [(value)]="formImpact" />
+            </div>
+            <rjs-suite-field name="pd-mit" kind="longtext" [label]="'libelle.programme.risques.mitigation' | texte" [(value)]="formMitigation" />
+          }
         </div>
-        @if (drawerMode() === 'tache') {
-          <div class="prg-grid-2">
-            <div class="prg-field">
-              <label class="prg-field-label" for="pd-owner">{{ 'libelle.programme.projets.responsable' | texte }}</label>
-              <input id="pd-owner" class="prg-input" [value]="formOwner()" (input)="formOwner.set(inputValue($event))" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="pd-weight">{{ 'libelle.programme.projets.poids' | texte }}</label>
-              <input id="pd-weight" type="number" min="1" max="20" class="prg-input" [value]="formWeight()" (input)="formWeight.set(Number(inputValue($event)) || 1)" />
-            </div>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="pd-due">{{ 'libelle.programme.projets.echeance-cible' | texte }}</label>
-            <input id="pd-due" type="date" class="prg-input" [value]="formDue()" (input)="formDue.set(inputValue($event))" />
-          </div>
-          <label class="prg-actions" for="pd-mile">
-            <input id="pd-mile" type="checkbox" [checked]="formMilestone()" (change)="formMilestone.set(!formMilestone())" />
-            <span>{{ 'libelle.programme.projets.badge-jalon' | texte }}</span>
-          </label>
-        } @else {
-          <div class="prg-grid-2">
-            <div class="prg-field">
-              <label class="prg-field-label" for="pd-prob">{{ 'libelle.programme.risques.probabilite' | texte }}</label>
-              <input id="pd-prob" type="number" min="1" max="5" class="prg-input" [value]="formProb()" (input)="formProb.set(Number(inputValue($event)) || 3)" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="pd-imp">{{ 'libelle.programme.risques.impact' | texte }}</label>
-              <input id="pd-imp" type="number" min="1" max="5" class="prg-input" [value]="formImpact()" (input)="formImpact.set(Number(inputValue($event)) || 3)" />
-            </div>
-          </div>
-          <div class="prg-field">
-            <label class="prg-field-label" for="pd-mit">{{ 'libelle.programme.risques.mitigation' | texte }}</label>
-            <textarea id="pd-mit" class="prg-textarea" [value]="formMitigation()" (input)="formMitigation.set(inputValue($event))"></textarea>
-          </div>
-        }
-        <div class="prg-actions">
-          <button type="button" class="prg-btn prg-btn-primary" [disabled]="!formTitre().trim()" (click)="enregistrer()">
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="prg-btn" (click)="drawerMode.set(null)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit drawerActions [disabled]="!formTitre().trim()" (save)="enregistrer()" (cancelled)="drawerMode.set(null)" />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ProgrammeProjetDetailPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
   private readonly destroyRef = inject(DestroyRef);
   private idOuvert: string | null = null;
-  protected readonly inputValue = inputValue;
-  protected readonly Number = Number;
   private readonly route = inject(ActivatedRoute);
+
+  protected readonly etats = PROGRAMME_ETATS;
 
   protected readonly detail = signal<ProjectDetailData | null>(null);
   protected readonly budget = signal<ProjectBudgetData | null>(null);
   protected readonly envAmount = signal(1500);
   protected readonly envSource = signal<'cycle' | 'patrimoine'>('cycle');
+  protected readonly sources: readonly SuiteOption<'cycle' | 'patrimoine'>[] = [
+    { value: 'cycle', key: 'libelle.programme.budget.source-cycle' },
+    { value: 'patrimoine', key: 'libelle.bpm.posting-impact.axe-patrimoine' },
+  ];
+  protected readonly onglets: readonly SuiteTabItem<OngletFiche>[] = [
+    { id: 'taches', key: 'libelle.programme.projets.onglet.taches' },
+    { id: 'livrables', key: 'libelle.programme.projets.onglet.livrables' },
+    { id: 'risques', key: 'libelle.programme.projets.onglet.risques' },
+    { id: 'decisions', key: 'libelle.programme.projets.onglet.decisions' },
+    { id: 'budget', key: 'libelle.programme.projets.onglet.budget' },
+  ];
   protected readonly onglet = signal<OngletFiche>('taches');
   protected readonly drawerMode = signal<'tache' | 'risque' | null>(null);
 
@@ -393,6 +315,30 @@ export class ProgrammeProjetDetailPage implements OnInit {
   protected readonly formProb = signal(3);
   protected readonly formImpact = signal(3);
   protected readonly formMitigation = signal('');
+
+  /** Ce qui situe le projet dans son programme. */
+  protected readonly reperes = computed<SuiteFact[]>(() => {
+    const det = this.detail();
+    if (!det) return [];
+    return [
+      { label: texteDuSite('libelle.programme.champ.vague'), value: det.stream ? `${det.stream.code} · ${det.stream.title}` : null },
+      { label: texteDuSite('libelle.programme.projets.responsable'), value: det.project.ownerRole || null },
+      { label: texteDuSite('libelle.programme.champ.prompt-ref'), value: det.project.promptRef || null },
+      { label: texteDuSite('libelle.programme.projets.dependances'), value: det.project.dependsOn.join(', ') || null },
+    ];
+  });
+
+  /** L'enveloppe ouverte sur le moteur de Financement ; null tant que le projet n'en a pas. */
+  protected readonly enveloppe = computed<SuiteFact[] | null>(() => {
+    const figures = this.budget()?.hasEnvelope ? this.budget()?.figures : null;
+    if (!figures) return null;
+    return [
+      { label: texteDuSite('libelle.programme.budget.plafond'), value: cents(figures.ceilingCents) },
+      { label: texteDuSite('libelle.calendrier.taches.engage'), value: cents(figures.engagedCents) },
+      { label: texteDuSite('libelle.quotidien.apercu.disponible'), value: cents(figures.availableCents) },
+      { label: texteDuSite('libelle.programme.budget.statut'), value: figures.statusLabel, tone: 'ok' },
+    ];
+  });
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const cc = this.detail()?.cheminCritique;
@@ -422,41 +368,24 @@ export class ProgrammeProjetDetailPage implements OnInit {
     if (det && id === this.idOuvert) this.detail.set(det);
   }
 
-  protected async ouvrirBudget(): Promise<void> {
-    this.onglet.set('budget');
+  protected async ouvrirOnglet(onglet: OngletFiche): Promise<void> {
+    this.onglet.set(onglet);
     const id = this.detail()?.project.id;
-    if (!id) return;
-    const projetLu = id;
+    if (onglet !== 'budget' || !id) return;
     const data = await this.store.lireBudgetProjet(id);
-    if (data && this.detail()?.project.id === projetLu) this.budget.set(data);
+    if (data && this.detail()?.project.id === id) this.budget.set(data);
   }
 
   protected async creerEnveloppe(projectId: string): Promise<void> {
-    const projetLu = projectId;
     const data = await this.store.creerEnveloppeProjet(projectId, {
       amount: this.envAmount(),
       fundingSource: this.envSource(),
     });
-    if (data && this.detail()?.project.id === projetLu) this.budget.set(data);
+    if (data && this.detail()?.project.id === projectId) this.budget.set(data);
   }
 
-  protected toneStatut(st: string): SuiteTone {
-    if (st === 'termine') return 'ok';
-    if (st === 'en_cours') return 'info';
-    if (st === 'bloque') return 'danger';
-    return 'neutral';
-  }
-
-  protected toneTache(st: ProjectTaskRow['status']): SuiteTone {
-    if (st === 'termine') return 'ok';
-    if (st === 'en_cours') return 'info';
-    if (st === 'bloque') return 'danger';
-    return 'neutral';
-  }
-
-  protected toneRisque(r: RiskRow): SuiteTone {
-    const niveau = niveauRisque(r.probability, r.impact);
-    return niveau === 'high' ? 'danger' : niveau === 'med' ? 'warn' : 'info';
+  protected niveau(r: RiskRow): ReturnType<typeof niveauRisque> {
+    return niveauRisque(r.probability, r.impact);
   }
 
   protected async changerStatutProjet(p: ProjectRow, status: ProjectRow['status']): Promise<void> {

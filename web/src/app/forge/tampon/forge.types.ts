@@ -181,12 +181,19 @@ export interface ForgeSpecPayload {
   };
 }
 
+/** Un fichier que la Forge écrit : ce qu'il contient, et s'il est nouveau. */
+export interface ForgeFichier {
+  readonly cheminRelatif: string;
+  readonly nature: 'manifeste-lignes-service' | 'manuel-registre-2iam' | 'module-n2-ligne-service' | 'application-n3';
+  readonly action: 'creer' | 'modifier';
+}
+
 export interface ForgeDryRunResult {
   readonly ok: boolean;
   readonly mode: string;
   readonly erreurs: readonly string[];
   readonly avertissements: readonly string[];
-  readonly fichiersPrevus: readonly { readonly cheminRelatif: string; readonly nature: string; readonly action: string }[];
+  readonly fichiersPrevus: readonly ForgeFichier[];
   readonly _2iamResult?: Rjs2iamActionResult;
 }
 
@@ -194,7 +201,7 @@ export interface ForgeWriteResult {
   readonly ok: boolean;
   readonly mode: string;
   readonly avertissements: readonly string[];
-  readonly fichiersEcrits: readonly { readonly cheminRelatif: string; readonly nature: string; readonly action: string }[];
+  readonly fichiersEcrits: readonly ForgeFichier[];
   readonly _2iamResult?: Rjs2iamActionResult;
 }
 

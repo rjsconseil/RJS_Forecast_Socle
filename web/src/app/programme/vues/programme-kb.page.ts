@@ -1,238 +1,206 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { TextePipe } from '../../core/textes';
-import { inputValue } from '../../shared/dom-events';
+import { ActivatedRoute } from '@angular/router';
+import { percentText } from '../../core/format';
+import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteBadgeComponent,
   SuiteDrawerComponent,
+  SuiteFieldComponent,
+  SuiteFilterComponent,
+  SuiteKpiStripComponent,
   SuiteMarkdownViewComponent,
+  SuiteOpenDirective,
+  SuitePhaseComponent,
+  SuiteStateComponent,
+  SuiteSubmitComponent,
   SuiteToolbarComponent,
-  type SuiteTone,
+  suiteStateOptions,
+  telechargerFichier,
+  type SuiteKpi,
 } from '../../suite-cadre';
+import { PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { KbArticleRow, KbDetailData } from '../tampon/programme.types';
 
-/** Vue 2.3 (V2) : Base de Connaissance vivante — rendu éditorial structuré + édition complète en ligne + Export JSON. */
+/**
+ * Outil « Base de Connaissance » : chercher un article, le lire, l'écrire, le publier.
+ * `/programme/connaissance?article=<id>` arrive sur l'article ouvert : c'est ainsi qu'un ticket mène à ce qu'il a appris.
+ */
 @Component({
   selector: 'programme-kb-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextePipe, SuiteToolbarComponent, SuiteBadgeComponent, SuiteDrawerComponent, SuiteMarkdownViewComponent],
-  styleUrls: ['../programme-ui.scss'],
+  imports: [
+    TextePipe,
+    SuiteBadgeComponent,
+    SuiteDrawerComponent,
+    SuiteFieldComponent,
+    SuiteFilterComponent,
+    SuiteKpiStripComponent,
+    SuiteMarkdownViewComponent,
+    SuiteOpenDirective,
+    SuitePhaseComponent,
+    SuiteStateComponent,
+    SuiteSubmitComponent,
+    SuiteToolbarComponent,
+  ],
   template: `
-    <section class="prg-phase" data-cockpit-phase="act">
-      <p class="prg-phase-tag">{{ 'libelle.programme.phase.agir' | texte }}</p>
+    <div class="astra-page">
+      <rjs-suite-phase step="etat">
+        <rjs-suite-kpi-strip [items]="kpis()" />
+      </rjs-suite-phase>
 
-      <rjs-suite-toolbar
-        [search]="recherche()"
-        [searchPlaceholder]="'libelle.programme.kb.recherche' | texte"
-        (searchChange)="changerRecherche($event)"
+      <rjs-suite-phase step="agir">
+        <ng-container phaseActions>
+          <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirSaisie()">
+            {{ 'libelle.programme.kb.creer' | texte }}
+          </button>
+          <button type="button" class="suite-btn" [disabled]="store.actionEnCours()" (click)="exporterJson()">
+            {{ 'libelle.programme.kb.exporter' | texte }}
+          </button>
+        </ng-container>
+
+        <rjs-suite-toolbar
+          [search]="recherche()"
+          [searchPlaceholder]="'libelle.programme.kb.recherche' | texte"
+          (searchChange)="changerRecherche($event)"
+        >
+          <rjs-suite-filter toolbarFilters [label]="'libelle.programme.col.categorie' | texte" [options]="categoriesKb" [(value)]="filtreCat" />
+          <button toolbarActions type="button" class="suite-btn" (click)="rechercherSql()">
+            {{ 'libelle.programme.kb.chercher-sql' | texte }}
+          </button>
+        </rjs-suite-toolbar>
+
+        <section class="suite-grid-cards">
+          @for (art of articlesFiltres(); track art.id) {
+            <article class="suite-card" (suiteOpen)="ouvrirDetail(art.id)">
+              <div class="suite-panel-head">
+                <span class="suite-code">{{ art.code }}</span>
+                <div class="suite-actions">
+                  <rjs-suite-state [of]="etats.categorieArticle" [value]="art.category" />
+                  <rjs-suite-state [of]="etats.article" [value]="art.status" />
+                </div>
+              </div>
+              <strong>{{ art.title }}</strong>
+              <p class="suite-muted">{{ art.summary }}</p>
+              @if (art.sourceTicketCode) {
+                <span class="suite-muted">{{ 'libelle.programme.kb.source-ref' | texte: { code: art.sourceTicketCode } }}</span>
+              }
+              @if (art.tags.length) {
+                <div class="suite-chips">
+                  @for (tag of art.tags; track tag) {
+                    <rjs-suite-badge [label]="tag" />
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="suite-muted">{{ 'libelle.programme.kb.aucun' | texte }}</p>
+          }
+        </section>
+      </rjs-suite-phase>
+
+      <rjs-suite-drawer
+        [open]="detail() !== null && saisie() === null"
+        [title]="detail()?.article?.title ?? ''"
+        [subtitle]="detail()?.article?.code ?? ''"
+        [error]="store.erreur()"
+        (closed)="detail.set(null)"
       >
-        <select toolbarFilters class="prg-select" [value]="filtreCat()" (change)="filtreCat.set(inputValue($event))">
-          <option value="">{{ 'libelle.programme.cadre.tous' | texte }}</option>
-          @for (opt of categoriesKb; track opt) {
-            <option [value]="opt" [selected]="opt === filtreCat()">{{ opt }}</option>
-          }
-        </select>
-        <button toolbarActions type="button" class="prg-btn" (click)="rechercherSql()">
-          {{ 'libelle.programme.kb.chercher-sql' | texte }}
-        </button>
-        <button toolbarActions type="button" class="prg-btn" [disabled]="store.actionEnCours()" (click)="exporterJson()">
-          {{ 'libelle.programme.kb.exporter' | texte }}
-        </button>
-        <button toolbarActions type="button" class="prg-btn prg-btn-primary" (click)="ouvrirCreation()">
-          {{ 'libelle.programme.kb.creer' | texte }}
-        </button>
-      </rjs-suite-toolbar>
-
-      <section class="prg-grid-cards">
-        @for (art of articlesFiltres(); track art.id) {
-          <article
-            class="prg-card prg-card-clickable"
-            tabindex="0"
-            role="button"
-            (click)="ouvrirDetail(art.id)"
-            (keydown.enter)="ouvrirDetail(art.id)"
-          >
-            <div class="prg-panel-head">
-              <span class="prg-code">{{ art.code }}</span>
-              <div class="prg-actions">
-                <rjs-suite-badge [label]="art.category" tone="info" />
-                <rjs-suite-badge [label]="art.status" [tone]="toneStatut(art.status)" />
-              </div>
-            </div>
-            <strong>{{ art.title }}</strong>
-            <p class="prg-muted">{{ art.summary }}</p>
-            @if (art.sourceTicketCode) {
-              <span class="prg-code">{{ 'libelle.programme.kb.source-ref' | texte: { code: art.sourceTicketCode } }}</span>
+        @if (detail(); as det) {
+          <div class="suite-actions">
+            <rjs-suite-state [of]="etats.categorieArticle" [value]="det.article.category" />
+            <rjs-suite-state [of]="etats.article" [value]="det.article.status" />
+            @if (det.sourceTicket; as ticket) {
+              <rjs-suite-badge [label]="'libelle.programme.kb.source-ref' | texte: { code: ticket.code }" tone="accent" />
             }
-            @if (art.tags.length) {
-              <div class="prg-actions">
-                @for (tag of art.tags; track tag) {
-                  <rjs-suite-badge [label]="tag" tone="neutral" />
-                }
-              </div>
-            }
-          </article>
-        } @empty {
-          <p class="prg-muted">{{ 'libelle.programme.kb.aucun' | texte }}</p>
+          </div>
+          <p class="suite-muted">{{ det.article.summary }}</p>
+          <rjs-suite-markdown-view [content]="det.article.content" />
         }
-      </section>
-    </section>
-
-    <!-- Tiroir 2.3.1 : Lecture structurée Markdown + Édition complète en ligne -->
-    <rjs-suite-drawer
-      [open]="detail() !== null"
-      [title]="detail()?.article?.title ?? ''"
-      [subtitle]="detail()?.article?.code ?? ''"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="fermerDetail()"
-    >
-      @if (detail(); as det) {
-        <div class="prg-actions">
-          <rjs-suite-badge [label]="det.article.category" tone="info" />
-          <rjs-suite-badge [label]="det.article.status" [tone]="toneStatut(det.article.status)" />
-          @if (det.sourceTicket; as src) {
-            <rjs-suite-badge [label]="'libelle.programme.kb.source-ref' | texte: { code: src.code }" tone="accent" />
-          }
-        </div>
-
-        @if (!editionActive()) {
-          <p class="prg-muted">{{ det.article.summary }}</p>
-          <rjs-suite-markdown-view
-            [content]="det.article.content"
-            [copyLabel]="'libelle.programme.kb.copier' | texte"
-            [copiedLabel]="'libelle.programme.kb.copie' | texte"
-          />
-          <div class="prg-actions">
-            <button type="button" class="prg-btn prg-btn-primary" (click)="demarrerEdition(det.article)">
+        <ng-container drawerActions>
+          @if (detail(); as det) {
+            <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirSaisie(det.article)">
               {{ 'libelle.programme.kb.editer' | texte }}
             </button>
             @if (det.article.status !== 'publie') {
-              <button type="button" class="prg-btn prg-btn-ok" (click)="changerStatut(det.article, 'publie')">
+              <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatut(det.article, 'publie')">
                 {{ 'libelle.programme.kb.publier' | texte }}
               </button>
             }
             @if (det.article.status !== 'archive') {
-              <button type="button" class="prg-btn prg-btn-warn" (click)="changerStatut(det.article, 'archive')">
+              <button type="button" class="suite-btn suite-btn-warn" (click)="changerStatut(det.article, 'archive')">
                 {{ 'libelle.programme.kb.archiver' | texte }}
               </button>
             }
-          </div>
-        } @else {
-          <div class="prg-form">
-            <div class="prg-field">
-              <label class="prg-field-label" for="kb-edit-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-              <input id="kb-edit-title" class="prg-input" [value]="editTitre()" (input)="editTitre.set(inputValue($event))" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="kb-edit-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
-              <select id="kb-edit-cat" class="prg-select" [value]="editCat()" (change)="editCat.set(inputValue($event))">
-                @for (opt of categoriesKb; track opt) {
-                  <option [value]="opt" [selected]="opt === editCat()">{{ opt }}</option>
-                }
-              </select>
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="kb-edit-sum">{{ 'libelle.programme.champ.resume' | texte }}</label>
-              <input id="kb-edit-sum" class="prg-input" [value]="editSummary()" (input)="editSummary.set(inputValue($event))" />
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="kb-edit-body">{{ 'libelle.programme.champ.contenu' | texte }}</label>
-              <textarea id="kb-edit-body" class="prg-textarea" [value]="editContent()" (input)="editContent.set(inputValue($event))"></textarea>
-            </div>
-            <div class="prg-field">
-              <label class="prg-field-label" for="kb-edit-tags">{{ 'libelle.programme.champ.tags' | texte }}</label>
-              <input id="kb-edit-tags" class="prg-input" [value]="editTags()" (input)="editTags.set(inputValue($event))" />
-            </div>
-            <div class="prg-actions">
-              <button
-                type="button"
-                class="prg-btn prg-btn-primary"
-                [disabled]="!editTitre().trim() || !editSummary().trim() || !editContent().trim()"
-                (click)="enregistrerEdition(det.article)"
-              >
-                {{ 'libelle.commun.enregistrer' | texte }}
-              </button>
-              <button type="button" class="prg-btn" (click)="editionActive.set(false)">
-                {{ 'libelle.commun.annuler' | texte }}
-              </button>
-            </div>
-          </div>
-        }
-      }
-    </rjs-suite-drawer>
+          }
+        </ng-container>
+      </rjs-suite-drawer>
 
-    <!-- Tiroir création article KB -->
-    <rjs-suite-drawer
-      [open]="creationOuverte()"
-      [title]="'libelle.programme.kb.creer' | texte"
-      [closeLabel]="'libelle.commun.fermer' | texte"
-      (closed)="creationOuverte.set(false)"
-    >
-      <div class="prg-form">
-        <div class="prg-field">
-          <label class="prg-field-label" for="kb-title">{{ 'libelle.programme.champ.titre' | texte }}</label>
-          <input id="kb-title" class="prg-input" [value]="newTitre()" (input)="newTitre.set(inputValue($event))" />
+      <!-- La même saisie crée un article ou le modifie ; en renonçant à le modifier, on revient à sa lecture. -->
+      <rjs-suite-drawer
+        [open]="saisie() !== null"
+        [title]="(saisie() === 'nouveau' ? 'libelle.programme.kb.creer' : 'libelle.programme.kb.editer') | texte"
+        [error]="store.erreur()"
+        (closed)="saisie.set(null)"
+      >
+        <div class="suite-form">
+          <rjs-suite-field name="kb-title" [label]="'libelle.programme.champ.titre' | texte" [(value)]="formTitre" />
+          <rjs-suite-field name="kb-cat" [label]="'libelle.programme.col.categorie' | texte" [options]="categoriesKb" [(value)]="formCat" />
+          <rjs-suite-field name="kb-sum" [label]="'libelle.programme.champ.resume' | texte" [(value)]="formResume" />
+          <rjs-suite-field name="kb-body" kind="longtext" [label]="'libelle.programme.champ.contenu' | texte" [(value)]="formContenu" />
+          <rjs-suite-field name="kb-tags" [label]="'libelle.programme.champ.tags' | texte" [(value)]="formTags" />
         </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="kb-cat">{{ 'libelle.programme.col.categorie' | texte }}</label>
-          <select id="kb-cat" class="prg-select" [value]="newCat()" (change)="newCat.set(inputValue($event))">
-            @for (opt of categoriesKb; track opt) {
-              <option [value]="opt" [selected]="opt === newCat()">{{ opt }}</option>
-            }
-          </select>
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="kb-sum">{{ 'libelle.programme.champ.resume' | texte }}</label>
-          <input id="kb-sum" class="prg-input" [value]="newSummary()" (input)="newSummary.set(inputValue($event))" />
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="kb-body">{{ 'libelle.programme.champ.contenu' | texte }}</label>
-          <textarea id="kb-body" class="prg-textarea" [value]="newContent()" (input)="newContent.set(inputValue($event))"></textarea>
-        </div>
-        <div class="prg-field">
-          <label class="prg-field-label" for="kb-tags">{{ 'libelle.programme.champ.tags' | texte }}</label>
-          <input id="kb-tags" class="prg-input" [value]="newTags()" (input)="newTags.set(inputValue($event))" />
-        </div>
-        <div class="prg-actions">
-          <button
-            type="button"
-            class="prg-btn prg-btn-primary"
-            [disabled]="!newTitre().trim() || !newSummary().trim() || !newContent().trim()"
-            (click)="creerArticle()"
-          >
-            {{ 'libelle.commun.enregistrer' | texte }}
-          </button>
-          <button type="button" class="prg-btn" (click)="creationOuverte.set(false)">
-            {{ 'libelle.commun.annuler' | texte }}
-          </button>
-        </div>
-      </div>
-    </rjs-suite-drawer>
+        <rjs-suite-submit
+          drawerActions
+          [disabled]="!formTitre().trim() || !formResume().trim() || !formContenu().trim()"
+          (save)="enregistrer()"
+          (cancelled)="saisie.set(null)"
+        />
+      </rjs-suite-drawer>
+    </div>
   `,
 })
 export class ProgrammeKbPage implements OnInit {
   protected readonly store = inject(ProgrammeStore);
-  protected readonly inputValue = inputValue;
-  protected readonly categoriesKb = ['procedure', 'runbook', 'incident_resolu', 'architecture', 'postmortem'] as const;
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly etats = PROGRAMME_ETATS;
+  protected readonly categoriesKb = suiteStateOptions(PROGRAMME_ETATS.categorieArticle);
 
   protected readonly recherche = signal('');
   private readonly resultatServeur = signal(false);
-  protected readonly filtreCat = signal('');
+  protected readonly filtreCat = signal<KbArticleRow['category'] | ''>('');
   protected readonly detail = signal<KbDetailData | null>(null);
-  protected readonly editionActive = signal(false);
-  protected readonly creationOuverte = signal(false);
 
-  protected readonly editTitre = signal('');
-  protected readonly editCat = signal('procedure');
-  protected readonly editSummary = signal('');
-  protected readonly editContent = signal('');
-  protected readonly editTags = signal('');
+  /** L'article en cours de saisie ; null quand personne n'écrit. */
+  protected readonly saisie = signal<KbArticleRow | 'nouveau' | null>(null);
+  protected readonly formTitre = signal('');
+  protected readonly formCat = signal<KbArticleRow['category']>('procedure');
+  protected readonly formResume = signal('');
+  protected readonly formContenu = signal('');
+  protected readonly formTags = signal('');
 
-  protected readonly newTitre = signal('');
-  protected readonly newCat = signal('procedure');
-  protected readonly newSummary = signal('');
-  protected readonly newContent = signal('');
-  protected readonly newTags = signal('');
+  protected readonly kpis = computed<SuiteKpi[]>(() => {
+    const stats = this.store.cockpit()?.statsExploitation;
+    if (!stats) return [];
+    return [
+      {
+        id: 'publies',
+        label: texteDuSite('libelle.programme.kpi.kb-publies'),
+        value: stats.kbPublies,
+        hint: texteDuSite('libelle.programme.kpi.kb-hint', { total: stats.kbTotal }),
+        tone: 'ok',
+      },
+      {
+        id: 'capitalisation',
+        label: texteDuSite('libelle.programme.kpi.capitalisation'),
+        value: stats.ticketsResolus + stats.ticketsClos > 0 ? percentText(stats.tauxCapitalisationKbPct) : '—',
+        hint: texteDuSite('libelle.programme.kpi.capitalises-hint', { nombre: stats.ticketsCapitalisesKb }),
+        tone: 'info',
+        tool: 'programme-tickets',
+      },
+    ];
+  });
 
   protected readonly articlesFiltres = computed(() => {
     // Un résultat trouvé par la base (formes proches comprises) n'est pas filtré une seconde fois ici.
@@ -246,6 +214,8 @@ export class ProgrammeKbPage implements OnInit {
 
   ngOnInit(): void {
     void this.store.chargerKb();
+    const article = this.route.snapshot.queryParamMap.get('article');
+    if (article) void this.ouvrirDetail(article);
   }
 
   protected rechercherSql(): void {
@@ -265,42 +235,9 @@ export class ProgrammeKbPage implements OnInit {
     void this.store.chargerKb();
   }
 
-  protected toneStatut(st: string): SuiteTone {
-    if (st === 'publie') return 'ok';
-    if (st === 'archive') return 'neutral';
-    return 'warn';
-  }
-
-  protected fermerDetail(): void {
-    this.editionActive.set(false);
-    this.detail.set(null);
-  }
-
   protected async ouvrirDetail(id: string): Promise<void> {
-    this.editionActive.set(false);
     const det = await this.store.lireDetailKb(id);
     if (det) this.detail.set(det);
-  }
-
-  protected demarrerEdition(art: KbArticleRow): void {
-    this.editTitre.set(art.title);
-    this.editCat.set(art.category);
-    this.editSummary.set(art.summary);
-    this.editContent.set(art.content);
-    this.editTags.set(art.tags.join(', '));
-    this.editionActive.set(true);
-  }
-
-  protected async enregistrerEdition(art: KbArticleRow): Promise<void> {
-    const tags = this.editTags().split(',').map((t) => t.trim()).filter(Boolean);
-    const ok = await this.store.modifierKb(art.id, art.revision, {
-      title: this.editTitre().trim(),
-      category: this.editCat() as KbArticleRow['category'],
-      summary: this.editSummary().trim(),
-      content: this.editContent().trim(),
-      tags,
-    });
-    if (ok) await this.ouvrirDetail(art.id);
   }
 
   protected async changerStatut(art: KbArticleRow, status: KbArticleRow['status']): Promise<void> {
@@ -308,39 +245,38 @@ export class ProgrammeKbPage implements OnInit {
     if (ok) await this.ouvrirDetail(art.id);
   }
 
-  protected ouvrirCreation(): void {
-    this.newTitre.set('');
-    this.newSummary.set('');
-    this.newContent.set('');
-    this.newTags.set('');
-    this.creationOuverte.set(true);
+  /** Sans article, la saisie en crée un. */
+  protected ouvrirSaisie(art?: KbArticleRow): void {
+    this.formTitre.set(art?.title ?? '');
+    this.formCat.set(art?.category ?? 'procedure');
+    this.formResume.set(art?.summary ?? '');
+    this.formContenu.set(art?.content ?? '');
+    this.formTags.set(art?.tags.join(', ') ?? '');
+    this.saisie.set(art ?? 'nouveau');
   }
 
-  protected async creerArticle(): Promise<void> {
-    const tags = this.newTags().split(',').map((t) => t.trim()).filter(Boolean);
-    const created = await this.store.creerKb({
-      programId: this.store.programId(),
-      title: this.newTitre().trim(),
-      category: this.newCat() as KbArticleRow['category'],
-      summary: this.newSummary().trim(),
-      content: this.newContent().trim(),
-      tags,
-    });
-    if (created) {
-      this.creationOuverte.set(false);
-      await this.ouvrirDetail(created.id);
-    }
+  protected async enregistrer(): Promise<void> {
+    const saisie = this.saisie();
+    if (!saisie) return;
+    const contenu = {
+      title: this.formTitre().trim(),
+      category: this.formCat(),
+      summary: this.formResume().trim(),
+      content: this.formContenu().trim(),
+      tags: this.formTags().split(',').map((tag) => tag.trim()).filter(Boolean),
+    };
+    const id = saisie === 'nouveau'
+      ? (await this.store.creerKb({ programId: this.store.programId(), ...contenu }))?.id
+      : (await this.store.modifierKb(saisie.id, saisie.revision, contenu)) && saisie.id;
+    if (!id) return;
+    await this.ouvrirDetail(id);
+    this.saisie.set(null);
   }
 
   protected async exporterJson(): Promise<void> {
-    const bundle = await this.store.exporterKb();
-    if (!bundle) return;
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `rjs-forecast-kb-${bundle.exportedAt.slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const connaissance = await this.store.exporterKb();
+    if (!connaissance) return;
+    const jour = connaissance.exportedAt.slice(0, 10);
+    telechargerFichier(`rjs-forecast-kb-${jour}.json`, JSON.stringify(connaissance, null, 2), 'application/json');
   }
 }

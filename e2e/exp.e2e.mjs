@@ -11,6 +11,13 @@ import { chromium } from 'playwright-core';
 import { createChubClient } from '../m_moteur/api/m_services/m_chub_client.mjs';
 import { CHUB_CATALOGUE } from '../api/src/produit/chub-catalogue.mjs';
 
+/** Ouvre un outil : la barre ne montre que les outils de la famille ouverte, on passe donc d'abord par sa famille. */
+async function ouvrirOutil(page, famille, adresse) {
+  await page.locator('.suite-families a').getByText(famille, { exact: true }).click();
+  await page.locator(`.suite-nav-link[href="${adresse}"]`).click();
+  await page.waitForURL(`**${adresse}`);
+}
+
 const PORTES = ['/api/chub/demande', '/api/chub/flux', '/api/chub/telecharger'];
 
 export async function checkExp(site, chrome) {
@@ -60,20 +67,18 @@ export async function checkExp(site, chrome) {
     assert.equal(await page.locator('.suite-kpi-card').count(), 6, 'La vue /exploitation doit afficher 6 KPIs SQL');
     await page.getByText('Operations').first().waitFor({ state: 'visible' });
     await page.locator('tbody').getByText('MAC-LOCAL').first().waitFor({ state: 'visible' });
-    assert.equal(await page.locator('.astra-part-steps a').count(), 4, 'Le bandeau MPV doit afficher 4 rubriques');
+    assert.equal(await page.locator('.astra-part-steps a').count(), 3, 'Le fil doit afficher les trois familles d’outils');
     assert.equal(await page.locator('.astra-bridge').count(), 4, 'Le rail doit afficher 4 ponts chiffrés');
 
     // 3. Vue /exploitation/installation : manifeste initial + exécution contrôle local lecture seule.
-    await page.locator('.suite-nav-link[href="/exploitation/installation"]').click();
-    await page.waitForURL('**/exploitation/installation');
+    await ouvrirOutil(page, 'Maintenance', '/exploitation/installation');
     await page.getByText('v1.3.0-local').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Exécuter le contrôle local' }).click();
     await page.getByRole('tab', { name: 'Contrôles de réception' }).click();
     await page.getByText(/Contrôle local lecture seule/).first().waitFor({ state: 'visible' });
 
     // 4. Vue /exploitation/mco : 6 rituels MCO + bascule Calendrier MCO V2 + acquittement.
-    await page.locator('.suite-nav-link[href="/exploitation/mco"]').click();
-    await page.waitForURL('**/exploitation/mco');
+    await ouvrirOutil(page, 'MCO', '/exploitation/mco');
     await page.getByText('RIT-01').first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Calendrier MCO' }).click();
     await page.getByText('Cadence quotidienne').first().waitFor({ state: 'visible' });
@@ -81,52 +86,47 @@ export async function checkExp(site, chrome) {
     await page.getByRole('button', { name: 'Acquitter' }).first().click();
 
     // 5. Vue /exploitation/incidents : 12 runbooks I-01..I-12 + Game Day + étape + résolution + post-mortem.
-    await page.locator('.suite-nav-link[href="/exploitation/incidents"]').click();
-    await page.waitForURL('**/exploitation/incidents');
-    await page.locator('article.exp-card').first().waitFor({ state: 'visible' });
-    assert.equal(await page.locator('article.exp-card').count(), 12, 'Les 12 fiches runbook I-01..I-12 doivent être affichées');
+    await ouvrirOutil(page, 'MCO', '/exploitation/incidents');
+    await page.locator('article.suite-card').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('article.suite-card').count(), 12, 'Les 12 fiches runbook I-01..I-12 doivent être affichées');
 
-    await page.locator('article.exp-card').first().getByRole('button', { name: 'Lancer un exercice' }).click();
-    await page.locator('aside .exp-btn-primary').last().click();
+    await page.locator('article.suite-card').first().getByRole('button', { name: 'Lancer un exercice' }).click();
+    await page.locator('dialog[open] .suite-btn-primary').last().click();
     await page.getByRole('button', { name: 'Valider l’étape' }).first().click();
-    await page.locator('aside').getByText('diagnostic').first().waitFor({ state: 'visible' });
+    await page.locator('dialog[open]').getByText('En diagnostic').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Marquer résolu' }).click();
-    await page.locator('aside').getByText('resolu').first().waitFor({ state: 'visible' });
+    await page.locator('dialog[open]').getByText('Résolu', { exact: true }).first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Exporter le post-mortem' }).click();
-    await page.getByText(/# Post-mortem INC-001/).first().waitFor({ state: 'visible' });
-    await page.locator('aside .suite-drawer-close').click();
+    await page.getByText(/Post-mortem INC-001/).first().waitFor({ state: 'visible' });
+    await page.locator('dialog[open] .suite-drawer-close').click();
 
     // 5b. Vue /exploitation/supervision : 4 sparklines SVG, capture métriques et export config OBS-01.
-    await page.locator('.suite-nav-link[href="/exploitation/supervision"]').click();
-    await page.waitForURL('**/exploitation/supervision');
+    await ouvrirOutil(page, 'Supervision', '/exploitation/supervision');
     await page.locator('rjs-suite-sparkline').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('rjs-suite-sparkline').count(), 4, 'La vue /exploitation/supervision doit afficher 4 courbes sparkline SVG');
     await page.getByRole('button', { name: 'Capturer les métriques', exact: true }).click();
     await page.getByRole('button', { name: 'Exporter la configuration OBS-01' }).click();
     await page.getByText(/scrape_interval/).first().waitFor({ state: 'visible' });
-    await page.locator('aside .suite-drawer-close').click();
+    await page.locator('dialog[open] .suite-drawer-close').click();
 
     // 5c. Vue /exploitation/disponibilite : barre 30 j SVG V2, jauges SVG SLO, budget d'erreur et exécution des 5 sondes synthétiques.
-    await page.locator('.suite-nav-link[href="/exploitation/disponibilite"]').click();
-    await page.waitForURL('**/exploitation/disponibilite');
+    await ouvrirOutil(page, 'Supervision', '/exploitation/disponibilite');
     await page.locator('rjs-suite-uptime-bar').waitFor({ state: 'visible' });
     await page.locator('rjs-suite-gauge').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Lancer les 5 sondes' }).click();
-    await page.getByText('csp_nonce_headers').first().waitFor({ state: 'visible' });
+    await page.getByText('Les en-têtes de sécurité sont posés').first().waitFor({ state: 'visible' });
 
     // 5d. Vue /exploitation/performances : baselines officielles, santé PG 17 et simulateur capacitaire SQL T1–T4.
-    await page.locator('.suite-nav-link[href="/exploitation/performances"]').click();
-    await page.waitForURL('**/exploitation/performances');
-    await page.getByText('volumetrie_10k').first().waitFor({ state: 'visible' });
+    await ouvrirOutil(page, 'Supervision', '/exploitation/performances');
+    await page.getByText('Écriture à 10 000 opérations').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'T4' }).click();
-    await page.locator('.exp-stat-value').getByText('T4').first().waitFor({ state: 'visible' });
+    await page.getByText('T4', { exact: true }).first().waitFor({ state: 'visible' });
 
     // 5e. Vue /exploitation/catalogue-n3 (EXP-P3) : 5 applications N3, contrôle compatibilité SQL & Matrice Flotte.
-    await page.locator('.suite-nav-link[href="/exploitation/catalogue-n3"]').click();
-    await page.waitForURL('**/exploitation/catalogue-n3');
-    await page.locator('article.exp-card').first().waitFor({ state: 'visible' });
-    assert.equal(await page.locator('article.exp-card').count(), 5, 'Les 5 applications N3 du socle doivent être affichées');
-    await page.locator('article.exp-card').first().getByRole('button', { name: 'Vérifier compatibilité' }).click();
+    await ouvrirOutil(page, 'Maintenance', '/exploitation/catalogue-n3');
+    await page.locator('article.suite-card').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('article.suite-card').count(), 5, 'Les 5 applications N3 du socle doivent être affichées');
+    await page.locator('article.suite-card').first().getByRole('button', { name: 'Vérifier compatibilité' }).click();
     await page.getByText(/Compatible : 0 conflit/).first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Matrice Flotte' }).click();
     await page.locator('tbody').getByText('MAC-LOCAL').first().waitFor({ state: 'visible' });

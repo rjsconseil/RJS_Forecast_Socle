@@ -34,6 +34,7 @@ npm run app:creer -- \
 | `--libelle` | Nom affiché dans `/modules`, `/admin/interfaces` et la carte | Texte lisible en français. |
 | `--prefix` | Préfixe SQL 2 à 5 majuscules (ex. `VY`) | Ne commence pas par `M` ou `F`, et n'est pas un préfixe réservé (`CL`, `MP`, `MQ`, `MB`, `PT`, `FN`, `REG`, `SY`, `AA`, `OM`). |
 | `--services` | Modules N2 consommés (`budget`, `patrimoine`, `financement`, `cycle`, `calendar`, `navigation`) | Génère la signature et les profils `M_app_module_params`. |
+| `--suite` | Prépare une application de la suite d'exploitation : fiche, cadre commun et premier outil | `pilotage`, `maintenance`, `mco`, `supervision` ou `plateforme`. |
 | `--sans-sql` | N'ajoute ni fichier SQL ni fichier d'états dédiés | Utile pour une application purement d'orchestration N2. |
 
 ## Synchroniser contrats et textes juste après génération

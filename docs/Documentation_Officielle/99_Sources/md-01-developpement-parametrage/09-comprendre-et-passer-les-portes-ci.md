@@ -23,6 +23,7 @@ Chaque pull request vers `main` passe sept étages de contrôles, exécutés sur
 | `bible:chiffres` | Un chiffre compté dans le code ne correspond plus à `CHIFFRES-DE-LA-BIBLE.md` ou aux tomes. | Lancer `npm run bible:chiffres -- --maj` et aligner les tomes concernés. |
 | Corpus PDF (`docs:officielle`) | Une source officielle a changé sans reconstruction des PDF et du manifeste. | Lancer `docs:officielle:construire` (exige `0 défaut`) et committer les PDF + `manifeste-corpus.json`. |
 | `sbom` / `moteurs` / `sdk` | Fuite d'import hors paquet `@rjs/*`, SDK désynchronisé ou lockfile incohérent. | Vérifier les imports relatifs puis rejouer `moteurs:empaqueter` et `sbom:generer` avec `--verifier`. |
+| `controle:poupees` | Un écran d'exploitation écrit une adresse à la main, importe une autre application, ou son outil manque à la fiche. | Nommer l'outil (`suiteLink`), passer par la suite, compléter `<app>.application.ts`. |
 | `controle:gel-jambe1` | Un fichier scellé du CHUB principal a changé. | Vérifier que le changement est voulu, puis resceller avec `-- --sceller`. |
 | `topologie:verifier` | Port en double, schéma partagé ou CHUB mal écrit. | Corriger la fiche dans `api/data/plateforme-topologie.json`. |
 

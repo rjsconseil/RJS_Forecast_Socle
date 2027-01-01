@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { creerApplication, parserArgsApplication } from '../../scripts/creer-application.mjs';
 import { scannerCodeFrontChub } from '../../scripts/controle-chub.mjs';
+import { controler, lireSite } from '../../scripts/controle-poupees.mjs';
 import { FICHES, normaliserFiche, verifierEnsemble } from '../../m_moteur/shared/m_registrations.mjs';
 
 test('app:creer · génère une application N3 souveraine complète et conforme dans un dossier temporaire', (t) => {
@@ -99,4 +100,17 @@ test('app:creer · parserArgsApplication lit toutes les options CLI', () => {
   assert.deepEqual(parsed.services, ['financement', 'patrimoine']);
   assert.equal(parsed.dryRun, true);
   assert.equal(parsed.sansSql, true);
+});
+
+test('app:creer --suite · l’interface est une fiche, un cadre et un outil que le garde-fou des poupées accepte', () => {
+  const res = creerApplication({ id: 'secours', libelle: 'Secours', prefix: 'ZC', suite: 'mco', dryRun: true });
+  const prefixe = 'web/src/app/';
+  const interfaces = Object.entries(res.contenus).filter(([f]) => f.startsWith(prefixe)).map(([f, c]) => [f.slice(prefixe.length), c]);
+  assert.ok(interfaces.some(([f]) => f === 'secours/vues/secours-accueil.page.ts'));
+  assert.ok(!interfaces.some(([f]) => f.includes('/pages/')), 'l’écran simple est remplacé, pas ajouté');
+  const site = new Map([...lireSite(), ...interfaces.filter(([f]) => !f.endsWith('.spec.ts'))]);
+  assert.deepEqual(controler(site), []);
+  const cles = new Set(JSON.parse(res.contenus['api/src/produit/textes/contenus/secours/textes-du-site.json']).textes.map((t) => t.cle));
+  for (const [f, c] of interfaces) for (const [, cle] of c.matchAll(/'(libelle\.secours\.[a-z0-9.-]+)'/g)) assert.ok(cles.has(cle), `${f} : ${cle}`);
+  assert.throws(() => creerApplication({ id: 'secours', prefix: 'ZC', suite: 'cuisine', dryRun: true }), /Famille d'exploitation inconnue/);
 });

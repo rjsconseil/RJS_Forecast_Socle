@@ -1,268 +1,163 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   Rjs2iamDirective,
   Rjs2iamStatusForDirective,
+  SuiteApplicationComponent,
   SuiteBadgeComponent,
-  SuiteShellComponent,
-  type SuiteBridgeItem,
-  type SuiteCreateItem,
+  type SuiteBadges,
+  type SuiteBridge,
+  type SuiteCreation,
   type SuiteEngineStatus,
-  type SuiteNavItem,
-  type SuitePartTone,
-  type SuiteStepItem,
+  suiteState,
 } from '../../suite-cadre';
+import { FORGE_SUITE } from '../forge.application';
+import { FORGE_ETATS } from '../forge.etats';
 import { ForgeStore } from '../tampon/forge.store';
 
-interface RubriqueForge {
-  readonly id: 'catalogue' | 'creer' | 'manuel' | 'chub' | 'logs';
-  readonly teinte: SuitePartTone;
-  readonly icon: string;
-  readonly titreCle: string;
-  readonly aideCle: string;
-  readonly route: string;
-}
-
-const RUBRIQUES: readonly RubriqueForge[] = [
-  { id: 'catalogue', teinte: 'projets', icon: 'projets', titreCle: 'libelle.forge.nav.catalogue', aideCle: 'libelle.forge.aide.catalogue', route: '/forge' },
-  { id: 'creer', teinte: 'budget', icon: 'listes', titreCle: 'libelle.forge.nav.creer', aideCle: 'libelle.forge.aide.creer', route: '/forge/creer' },
-  { id: 'manuel', teinte: 'patrimoine', icon: 'historique', titreCle: 'libelle.forge.nav.manuel', aideCle: 'libelle.forge.aide.manuel', route: '/forge/manuel' },
-  { id: 'chub', teinte: 'quotidien', icon: 'equilibre', titreCle: 'libelle.forge.nav.chub', aideCle: 'libelle.forge.aide.chub', route: '/forge/chub' },
-  { id: 'logs', teinte: 'cycles', icon: 'cycle', titreCle: 'libelle.forge.nav.logs', aideCle: 'libelle.forge.aide.logs', route: '/forge/journal-2iam' },
-];
-
 /**
- * Cadre 2 « Forge Forecast » : spécialise le Cadre 1 MPV (`rjs-suite-shell`) sur la Jambe 2
- * avec la navigation dédiée (Catalogue N3/N2, Formulaire N3+Lignes N2, Manuel 2IAM, Console CHUB, Journal Back 2IAM),
- * les ponts chiffrés `.astra-bridges`, le menu `+ Nouveau` et le bandeau inspecteur 2IAM.
+ * Poupée 3 · Forge Forecast : elle remplit le cadre commun avec ses chiffres du moment et montre, sous l'écran ouvert, le
+ * dernier résultat 2IAM. Ses familles, ses outils et leurs adresses sont dans sa fiche (`forge.application.ts`).
  */
 @Component({
   selector: 'forge-cadre',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ForgeStore],
-  imports: [RouterOutlet, TextePipe, SuiteShellComponent, SuiteBadgeComponent, Rjs2iamDirective, Rjs2iamStatusForDirective],
-  styleUrls: ['../forge-ui.scss'],
+  imports: [TextePipe, SuiteApplicationComponent, SuiteBadgeComponent, Rjs2iamDirective, Rjs2iamStatusForDirective],
   template: `
-    <rjs-suite-shell
-      [brandMark]="'libelle.forge.sigle' | texte"
-      [brandIcon]="rubriqueActive().icon"
-      brandLink="/forge"
-      [brandTitle]="'libelle.forge.titre-court' | texte"
-      [brandSubtitle]="'libelle.forge.moteur-sous-titre' | texte"
-      [eyebrow]="'libelle.forge.surtitre' | texte"
-      [title]="titrePage()"
-      [helpText]="aidePage()"
-      [part]="rubriqueActive().teinte"
-      [steps]="steps()"
-      [navItems]="navItems()"
-      [createItems]="createItems()"
-      [bridges]="bridges()"
+    <rjs-suite-application
+      [application]="fiche"
+      [badges]="pastilles()"
+      [creations]="creations()"
+      [bridges]="ponts()"
+      [engines]="moteurs()"
       [toast]="store.toast()"
-      [engines]="engines()"
-      backLink="/modules"
-      [backLabel]="'libelle.site.app.tous-les-modules' | texte"
-      (createSelect)="executerCreationRapide($event)"
+      [busy]="store.chargement()"
+      (reload)="relire()"
+      (create)="lancer($event)"
       (toastDismiss)="store.effacerToast()"
     >
       <button
-        shellActions
+        suiteActions
         type="button"
-        class="forge-btn forge-btn--ghost"
+        class="suite-btn"
         attribut="NAV_ONGLET_CHUB"
         rjs2iam="41"
         rjs2iamKind="ui_navigation"
         rjs2iamTarget="40"
-        (click)="store.naviguer2iam('41', '40', '/forge/chub')"
+        (click)="store.naviguer2iam('41', '40', 'forge-chub')"
       >
         {{ 'libelle.forge.nav.chub' | texte }}
       </button>
 
-      <router-outlet />
-
-      @if (store.dernierResultat2iam(); as res2iam) {
+      @if (store.dernierResultat2iam(); as res) {
         <section
-          class="forge-2iam-status"
+          suiteRail
+          class="astra-mod suite-rail-focus"
+          data-mod="focus"
           attribut="ZONE_INSPECTEUR_2IAM"
           rjs2iam="21"
-          [class.forge-2iam-status--ok]="res2iam.status === 'ok'"
-          [class.forge-2iam-status--warn]="res2iam.status === 'warning'"
-          [class.forge-2iam-status--err]="res2iam.status === 'error' || res2iam.status === 'refused'"
-          [rjs2iamStatusFor]="res2iam.triggerSeq ? String(res2iam.triggerSeq) : (res2iam.triggerUiId ?? '21')"
-          [rjs2iamResult]="res2iam"
+          [attr.data-tone]="issue().tone"
+          [rjs2iamStatusFor]="'' + (res.triggerSeq ?? res.triggerUiId ?? 21)"
+          [rjs2iamResult]="res"
         >
-          <div class="forge-head-row">
-            <strong>{{ 'libelle.forge.2iam.inspecteur' | texte }}</strong>
-            <div class="forge-chips">
-              <rjs-suite-badge [tone]="res2iam.status === 'ok' ? 'ok' : res2iam.status === 'warning' ? 'warn' : 'danger'" [label]="res2iam.status ?? 'ok'" />
-              @if (res2iam.triggerUiId) {
-                <code class="forge-mono">{{ res2iam.triggerUiId }}</code>
-              }
-              @if (res2iam.targetUiId) {
-                <code class="forge-mono">→ {{ res2iam.targetUiId }}</code>
-              }
-              @if (res2iam.backendActionId) {
-                <code class="forge-mono">{{ res2iam.backendActionId }}</code>
-              }
-              @if (res2iam.runId) {
-                <button
-                  type="button"
-                  class="forge-btn forge-btn--ghost"
-                  (click)="store.ouvrirLogAction(res2iam.backendActionId, res2iam.runId)"
-                >
-                  {{ 'libelle.forge.btn.voir-logs-action' | texte }}
-                </button>
-              }
-            </div>
+          <h2 class="astra-rail-title">{{ 'libelle.forge.2iam.inspecteur' | texte }}</h2>
+          <div class="suite-chips">
+            <rjs-suite-badge [tone]="issue().tone" [label]="issue().label" />
+            @if (res.triggerUiId) {
+              <code class="suite-code">{{ res.triggerUiId }}</code>
+            }
+            @if (res.targetUiId) {
+              <code class="suite-code">→ {{ res.targetUiId }}</code>
+            }
+            @if (res.backendActionId) {
+              <code class="suite-code">{{ res.backendActionId }}</code>
+            }
           </div>
-          @if (res2iam.summary) {
-            <div class="forge-muted">{{ res2iam.summary }}</div>
+          @if (res.summary) {
+            <p>{{ res.summary }}</p>
+          }
+          @if (res.runId) {
+            <button type="button" class="suite-btn" (click)="store.ouvrirLogAction(res.backendActionId, res.runId)">
+              {{ 'libelle.forge.btn.voir-logs-action' | texte }}
+            </button>
           }
         </section>
       }
-    </rjs-suite-shell>
+    </rjs-suite-application>
   `,
 })
 export class ForgeCadrePage implements OnInit {
-  protected readonly String = String;
   protected readonly store = inject(ForgeStore);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly urlCourante = signal(this.router.url);
+  protected readonly fiche = FORGE_SUITE;
 
-  protected readonly rubriqueActive = computed<RubriqueForge>(() => {
-    const url = this.urlCourante();
-    if (url.startsWith('/forge/creer') || url.startsWith('/forge/modifier')) return RUBRIQUES[1];
-    if (url.startsWith('/forge/manuel')) return RUBRIQUES[2];
-    if (url.startsWith('/forge/chub')) return RUBRIQUES[3];
-    if (url.startsWith('/forge/journal-2iam')) return RUBRIQUES[4];
-    return RUBRIQUES[0];
-  });
+  /** L'issue du dernier geste 2IAM ; une réponse du serveur qui n'en dit rien est une réussite. */
+  protected readonly issue = computed(() => suiteState(FORGE_ETATS.resultat, this.store.dernierResultat2iam()?.status ?? 'ok'));
 
-  protected readonly titrePage = computed(() => texteDuSite(this.rubriqueActive().titreCle));
-  protected readonly aidePage = computed(() => texteDuSite(this.rubriqueActive().aideCle));
+  protected readonly pastilles = computed((): SuiteBadges<typeof FORGE_SUITE> => ({
+    'forge-manuel': { value: this.store.idsBase()?.enAttenteSync || null, tone: 'warn' },
+    'forge-chub': { value: this.store.chubParams()?.synthese.nbInstancesTotal, tone: 'info' },
+  }));
 
-  protected readonly steps = computed<readonly SuiteStepItem[]>(() => {
-    const activeId = this.rubriqueActive().id;
-    const activeIdx = RUBRIQUES.findIndex((r) => r.id === activeId);
-    return RUBRIQUES.map((r, i) => ({
-      id: r.id,
-      label: texteDuSite(r.titreCle),
-      link: r.route,
-      teinte: r.teinte,
-      active: i === activeIdx,
-      before: i < activeIdx,
-    }));
-  });
-
-  protected readonly navItems = computed<readonly SuiteNavItem[]>(() => {
-    const chub = this.store.chubParams();
-    const ids = this.store.idsBase();
-    return RUBRIQUES.map((r) => ({
-      id: r.id,
-      label: texteDuSite(r.titreCle),
-      link: r.route,
-      icon: r.icon,
-      teinte: r.teinte,
-      exact: r.id === 'catalogue',
-      badge: r.id === 'chub' && chub
-        ? String(chub.synthese.nbInstancesTotal)
-        : r.id === 'manuel' && ids && ids.enAttenteSync > 0
-          ? String(ids.enAttenteSync)
-          : undefined,
-      badgeTone: r.id === 'chub' ? 'info' : 'warn',
-    }));
-  });
-
-  protected readonly createItems = computed<readonly SuiteCreateItem[]>(() => [
-    { kind: 'nouvelle-app', label: texteDuSite('libelle.forge.btn.nouvelle'), key: 'A', icon: 'listes', teinte: 'budget' },
-    { kind: 'ouvrir-chub', label: texteDuSite('libelle.forge.nav.chub'), key: 'C', icon: 'equilibre', teinte: 'quotidien' },
-    { kind: 'synchro-ids', label: texteDuSite('libelle.forge.btn.synchro-ids'), key: 'S', icon: 'historique', teinte: 'patrimoine' },
+  protected readonly creations = computed((): SuiteCreation[] => [
+    { kind: 'nouvelle-app', key: 'A', tool: 'forge-creer', label: texteDuSite('libelle.forge.btn.nouvelle') },
+    { kind: 'synchro-ids', key: 'S', tool: 'forge-manuel', label: texteDuSite('libelle.forge.creation.synchro-ids') },
+    { kind: 'ouvrir-chub', key: 'C', tool: 'forge-chub', label: texteDuSite('libelle.forge.creation.chub') },
   ]);
 
-  protected readonly bridges = computed<readonly SuiteBridgeItem[]>(() => {
-    const v = this.store.vue();
+  protected readonly ponts = computed((): SuiteBridge[] => {
+    const vue = this.store.vue();
     const chub = this.store.chubParams();
     const ids = this.store.idsBase();
+    const aSynchroniser = ids?.enAttenteSync ?? 0;
     return [
+      { tool: 'forge-catalogue', label: texteDuSite('libelle.forge.kpi.apps'), value: vue?.applications.length ?? '—' },
       {
-        id: 'bridge-apps',
-        partLabel: texteDuSite('libelle.forge.nav.catalogue'),
-        label: texteDuSite('libelle.forge.kpi.apps'),
-        value: v ? String(v.applications.length) : '—',
-        link: '/forge',
-        icon: 'projets',
-        teinte: 'projets',
-        state: 'ok',
+        tool: 'forge-manuel', label: texteDuSite('libelle.forge.kpi.ids2iam'), value: ids?.total ?? vue?.manuel2iam.validation.totalElements ?? '—',
+        hint: aSynchroniser > 0 ? texteDuSite('libelle.forge.pont.a-synchroniser', { nombre: aSynchroniser }) : undefined,
+        state: aSynchroniser > 0 ? 'watch' : 'ok',
       },
       {
-        id: 'bridge-chub',
-        partLabel: texteDuSite('libelle.forge.nav.chub'),
-        label: texteDuSite('libelle.forge.chub.kpi.parametres'),
-        value: chub ? String(chub.synthese.totalParametres) : '—',
-        hint: chub ? chub.synthese.modeActif : undefined,
-        link: '/forge/chub',
-        icon: 'equilibre',
-        teinte: 'quotidien',
-        state: 'ok',
-      },
-      {
-        id: 'bridge-ids',
-        partLabel: texteDuSite('libelle.forge.nav.manuel'),
-        label: texteDuSite('libelle.forge.kpi.ids2iam'),
-        value: ids ? String(ids.total) : (v ? String(v.manuel2iam.validation.totalElements) : '—'),
-        hint: ids && ids.enAttenteSync > 0 ? `${ids.enAttenteSync}` : undefined,
-        link: '/forge/manuel',
-        icon: 'historique',
-        teinte: 'patrimoine',
-        state: ids && ids.enAttenteSync > 0 ? 'watch' : 'ok',
+        tool: 'forge-chub', label: texteDuSite('libelle.forge.chub.kpi.parametres'), value: chub?.synthese.totalParametres ?? '—',
+        hint: chub ? suiteState(FORGE_ETATS.mode, chub.synthese.modeActif).label : undefined,
       },
     ];
   });
 
-  protected readonly engines = computed<readonly SuiteEngineStatus[]>(() => {
-    const v = this.store.vue();
+  /** Chaque pastille dit ce qu'une lecture vient de rendre ; avant elle, rien n'est annoncé en marche. */
+  protected readonly moteurs = computed((): SuiteEngineStatus[] => {
+    const vue = this.store.vue();
     const chub = this.store.chubParams();
     return [
       {
-        id: 'moteur2',
-        label: 'Moteur #2 · Jambe 2',
-        detail: v ? `${v.applications.length} N3 · ${v.transverses.length} MW` : 'CHUB #2',
-        ok: true,
+        id: 'moteur-2', label: texteDuSite('libelle.forge.moteur.jambe2'), ok: vue ? true : null,
+        detail: vue ? texteDuSite('libelle.forge.moteur.jambe2-detail', { applications: vue.applications.length, transverses: vue.transverses.length }) : undefined,
       },
       {
-        id: 'chub',
-        label: 'CHUB',
-        detail: chub ? `${chub.synthese.modeActif} · ${chub.synthese.nbInstancesTotal} inst.` : 'Bi-CHUB',
-        ok: true,
+        id: 'chub', label: texteDuSite('libelle.forge.moteur.chub'), ok: chub ? true : null,
+        detail: chub ? texteDuSite('libelle.forge.moteur.chub-detail', { mode: suiteState(FORGE_ETATS.mode, chub.synthese.modeActif).label, instances: chub.synthese.nbInstancesTotal }) : undefined,
       },
       {
-        id: 'ops2iam',
-        label: '2IAM Forecast',
-        detail: v ? `${v.manuel2iam.validation.totalElements} IDs (RAM)` : 'JSON RAM',
-        ok: v?.manuel2iam.validation.ok !== false,
+        id: '2iam', label: texteDuSite('libelle.forge.moteur.2iam'), ok: vue ? vue.manuel2iam.validation.ok !== false : null,
+        detail: vue ? texteDuSite('libelle.forge.moteur.2iam-detail', { nombre: vue.manuel2iam.validation.totalElements }) : undefined,
       },
     ];
   });
 
-  protected executerCreationRapide(kind: string): void {
-    if (kind === 'nouvelle-app') {
-      this.store.naviguer2iam('5', '2', '/forge/creer');
-    } else if (kind === 'ouvrir-chub') {
-      this.store.naviguer2iam('41', '40', '/forge/chub');
-    } else if (kind === 'synchro-ids') {
-      void this.store.synchroniserIdsJson();
-    }
+  ngOnInit(): void {
+    this.relire();
   }
 
-  ngOnInit(): void {
-    const sub = this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe((e) => this.urlCourante.set(e.urlAfterRedirects));
-    this.destroyRef.onDestroy(() => sub.unsubscribe());
+  protected relire(): void {
     void this.store.chargerVue();
     void this.store.chargerManuel('forge');
     void this.store.chargerParametresChub();
+  }
+
+  /** Les gestes de « Nouveau » passent par 2IAM : le journal garde la trace de chacun. */
+  protected lancer(geste: string): void {
+    if (geste === 'nouvelle-app') this.store.naviguer2iam('5', '2', 'forge-creer');
+    else if (geste === 'ouvrir-chub') this.store.naviguer2iam('41', '40', 'forge-chub');
+    else if (geste === 'synchro-ids') void this.store.synchroniserIdsJson();
   }
 }
