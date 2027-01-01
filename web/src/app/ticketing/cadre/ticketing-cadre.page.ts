@@ -141,7 +141,7 @@ export class TicketingCadrePage implements OnInit {
         tool: 'ticketing-file',
         label: texteDuSite('libelle.ticketing.pont.file'),
         value: sla?.ouverts ?? this.store.ouverts().length,
-        hint: texteDuSite('libelle.ticketing.pont.file-hint', { p1: this.store.p1Ouverts().length }),
+        hint: texteDuSite('libelle.ticketing.pont.file-hint', { critiques: this.store.p1Ouverts().length }),
         state: this.store.p1Ouverts().length > 0 ? 'watch' : 'ok',
       },
       {

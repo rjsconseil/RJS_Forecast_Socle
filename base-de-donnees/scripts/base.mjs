@@ -193,6 +193,7 @@ async function mettreAJourJambe2(url) {
   const bilan = await updateLeg2(url, {
     stores: chubStores(chargerTopologie(), { principalUrl: adresse() }),
     dryRun: Boolean(option('sans-bascule')),
+    leave: (option('laisser') || '').split(',').filter(Boolean),
   });
   if (bilan.gaps.length) process.exitCode = 1;
   return { ...bilan, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne };

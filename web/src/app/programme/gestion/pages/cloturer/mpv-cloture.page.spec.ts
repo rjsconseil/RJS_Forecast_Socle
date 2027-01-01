@@ -79,7 +79,7 @@ describe('page Clôture du cycle', () => {
     expect(result.querySelector('.closing-fold')).toBeNull();
     // Synthèse seulement : ni liste des faits marquants ni liste des reports, le détail est dans le bilan.
     expect(result.querySelector('.closing-highlights, .closing-impact-list, .closing-natures')).toBeNull();
-    expect(texts('.kb-label', result)).toEqual(['Reçu', 'Dépensé', 'Résultat', 'Épargne', 'Solde prévu de Décembre 2026', 'Versé au patrimoine', 'Budget récurrent', 'Reports et décisions']);
+    expect(texts('.kb-label', result)).toEqual(['Reçu', 'Dépensé', 'Résultat', 'Réserve', 'Solde prévu de Décembre 2026', 'Versé au patrimoine', 'Budget récurrent', 'Reports et décisions']);
     expect(texts('.kb-value', result)[2]).toMatch(/^\+1\s300,00\s€$/);
     expect([...result.querySelectorAll('.kb-box')].map((b) => b.getAttribute('data-tone'))).toEqual(['ok', 'n1', 'ok', 'ok', 'ok', 'ok', 'n1', 'n2']);
 

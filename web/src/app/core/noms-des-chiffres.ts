@@ -423,6 +423,7 @@ export const NOMS_D_ORIGINE: Readonly<Record<string, string>> = {
   'champ.epargneAffecteeCents': 'Épargne affectée par étalement',
   'champ.avancementPct': 'Avancement de la vague',
   'champ.avancementPonderePct': 'Avancement pondéré du projet',
+  'champ.avancementProgrammePct': 'Avancement du programme',
   'champ.disponibilitePct': 'Disponibilité des sondes',
   'champ.mcoTauxReussitePct': 'Taux de réussite MCO',
   'champ.tauxResolutionPct': 'Taux de résolution auto-évolution',

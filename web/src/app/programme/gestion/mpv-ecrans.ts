@@ -22,7 +22,7 @@ export const MPV_DONNEES: Record<string, Data> = textesALaLecture({
   calendrier: {
     compactCalendar: true,
     calendar: 'budgetPatrimoine',
-    eyebrow: 'Budget/Patrimoine · Calendrier',
+    eyebrow: 'Budget/Capital · Calendrier',
     title: 'Le budget',
     emphasis: 'libelle.navigation.ecrans.dans-le-temps',
     intro: 'libelle.navigation.ecrans.revenus-et-depenses-attendus-ou-regles',

@@ -126,18 +126,30 @@ export async function checkProgramme(site, chrome) {
     await page.getByText('Maintenance', { exact: true }).first().waitFor({ state: 'visible' });
 
     // 7 bis. Le bloc repris de Mon projet de vie, après Opérations : ses trois familles, sa période et une création sans quitter la page.
-    for (const [famille, adresse] of [['Quotidien', '/programme/gestion'], ['Mes projets', '/programme/gestion/projets'], ['Cycles', '/programme/gestion/cloture']]) {
+    for (const [famille, adresse] of [['Finances', '/programme/gestion'], ['Projets financés', '/programme/gestion/projets'], ['Cycles', '/programme/gestion/cloture']]) {
       await page.locator('.suite-families a').getByText(famille, { exact: true }).click();
       await page.waitForURL(`**${adresse}`);
       await page.locator('.astra-screen').last().waitFor({ state: 'visible' });
     }
-    await ouvrirOutil(page, 'Quotidien', '/programme/gestion/mouvements');
+    await ouvrirOutil(page, 'Finances', '/programme/gestion/mouvements');
     await page.locator('.astra-period').waitFor({ state: 'visible' });
     await page.keyboard.press('+');
     await page.keyboard.press('t');
     await page.locator('dialog[open]').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     assert.match(page.url(), /\/programme\/gestion\/mouvements/);
+
+    // 7 ter. Réglages : l'équipe s'ouvre, un membre est invité par code, et les règles se lisent.
+    await ouvrirOutil(page, 'Réglages', '/programme/equipe');
+    await page.getByLabel('Nom de l’équipe').fill('Équipe plateforme');
+    await page.getByLabel('Ton nom dans l’équipe').fill('Pilote');
+    await page.getByRole('button', { name: 'Ouvrir une équipe' }).click();
+    await page.getByRole('button', { name: 'Inviter un membre' }).click();
+    await page.locator('rjs-suite-field[name=membre-nom] input').fill('Camille');
+    await page.locator('dialog[open]').getByRole('button', { name: /enregistrer/i }).click();
+    await page.locator('.suite-code').first().waitFor({ state: 'visible' });
+    await ouvrirOutil(page, 'Réglages', '/programme/regles');
+    await page.locator('rjs-reglage-guide').first().waitFor({ state: 'visible' });
 
     // 8. Responsive mobile 390 px : sans erreur ni débordement de la page.
     await page.setViewportSize({ width: 390, height: 844 });

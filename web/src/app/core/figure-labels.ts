@@ -1,7 +1,7 @@
 import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
 import { ChubClient } from '../chub/chub-client.service';
 import { NOMS_D_ORIGINE } from './noms-des-chiffres';
-import { appliquerNoms } from './rjsf-texte/textes';
+import { appliquerNoms, nomDeLInterface } from './rjsf-texte/textes';
 
 /**
  * Nom affiché de chaque chiffre du moteur (registre des chiffres clés). Valeurs d'origine, identiques à celles du
@@ -47,11 +47,11 @@ export class FigureLabels {
 
   /**
    * Nom affiché du chiffre : métrique du moteur (`bpm.revenus`), calcul du serveur (`budget.prevu`) ou champ du
-   * dictionnaire (`champ.paidCents`) ; la clé technique si le chiffre est inconnu.
+   * dictionnaire (`champ.paidCents`) ; la clé technique si le chiffre est inconnu. L'interface ouverte peut le nommer autrement.
    */
   of(key: string): string {
     void this.load();
-    return this.labels()[key] ?? LIBELLES_CHIFFRES[key] ?? NOMS_D_ORIGINE[key] ?? key;
+    return nomDeLInterface(key) ?? this.labels()[key] ?? LIBELLES_CHIFFRES[key] ?? NOMS_D_ORIGINE[key] ?? key;
   }
 
   /** Relit les noms (après un renommage). */

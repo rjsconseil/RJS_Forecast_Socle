@@ -11,6 +11,30 @@ Les PR du socle, de la plus récente à la plus ancienne. La référence de l'ar
 - Limite : un seul module serveur, `exp`, sert encore les trois.
 - Base : trois interfaces au lieu d'une, et une note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
 
+## Socle — L'équipe et les règles de Programme — 1er janvier 2027
+
+- **Équipe** (`/programme/equipe`) : ouvrir une équipe, inviter par code, changer un rôle, retirer ou réinviter un membre. Les rôles et les droits sont ceux, déjà éprouvés, de Budget Famille.
+- **Règles** (`/programme/regles`) : 37 règles d'argent, de cycles, de tickets et de contrôles, rangées en huit onglets, avec recherche. Elles s'écrivent dans la base de la jambe 2 et ne changent rien à la jambe 1.
+- **Vocabulaire professionnel** dans Programme : Programme, Projet, Capital et Réserve remplacent Projet de vie, Projet de la vie, Patrimoine et Épargne ; les dépenses du quotidien deviennent des dépenses de fonctionnement. Le menu dit Finances, Projets financés et Cycles. Mon Projet de Vie garde ses mots.
+- Fondation : une interface peut nommer un chiffre à sa façon (`nom.<clé>` dans son contenu de textes).
+- Le menu du bas ne montre plus le détail des réglages du site dans Programme : un seul lien y mène.
+- Base : aucun changement.
+
+## Socle — Pilotage montre l'argent et ce qui presse — 1er janvier 2027
+
+- **Cockpit** : le solde prévu et le patrimoine du cycle, calculés par le moteur commun ; l'argent des projets (enveloppe, réglé, engagé, reste, en attente d'accord) ; **« À traiter en priorité »** classe budgets dépassés, accords demandés, jalons en retard, risques critiques, tâches en retard, décisions et livrables à valider, et ouvre l'endroit où chacun se règle.
+- **Projets & Vagues** : enveloppe, réglé, engagé et échéance de chaque projet, avec le total du programme. La fiche d'un projet montre sa période et ce que son budget a déjà payé.
+- **Livrables & Risques** : chaque livrable dit son projet et sa validation ; chaque risque mène à son projet.
+- **Aucun chiffre inventé** : un projet sans budget affiche « Sans budget », un espace sans cycle « Cycle à configurer ».
+- Base : deux procédures, `PROC_PRG_budgets` et `PROC_PRG_attention`. Aucune table nouvelle. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+- **Mise à jour de la jambe 2 seule** : une ligne absente de l'inventaire des objets n'arrête plus la mise à jour quand l'objet existe. `--laisser <schéma.nom>` garde une fonction d'ailleurs telle quelle. Ces écarts sont dits, rien n'est écrit sur eux.
+
+## Socle — Deux textes corrigés dans Ticketing et Connaissance — 1er janvier 2027
+
+- La tuile « Tickets ouverts » de Ticketing affichait `{p1}` au lieu du nombre de tickets critiques.
+- Le bloc « Moteurs » nomme le bon espace de la base : Ticketing, Knowledge.
+- Aucun changement de la base.
+
 ## Socle — Ticketing et Connaissance ont leurs propres tables — 1er janvier 2027
 
 - **Chaque sœur a son espace dans la base** : les tickets et leur historique dans `"Ticketing"` (`TCK_tickets`, `TCK_events`), la base de connaissance dans `"Knowledge"` (`KB_spaces`, `KB_articles`, `KB_revisions`). Ces tables étaient rangées chez Exploitation et chez Programme.

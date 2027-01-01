@@ -5,6 +5,7 @@ import { ProgrammeAcces } from './programme.acces';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
+  CycleSummary,
   DecisionMarkdownExport,
   DecisionRow,
   DeliverableDetailData,
@@ -20,6 +21,7 @@ import type {
   ProgramCockpitData,
   ProjectBudgetData,
   ProjectDetailData,
+  ProjectMoneyRow,
   ProjectRow,
   ProjectTaskRow,
   RealMcoExecution,
@@ -44,6 +46,10 @@ export class ProgrammeStore {
   readonly cockpit = signal<ProgramCockpitData | null>(null);
   readonly selectedProgramId = signal<string | null>(null);
   readonly projets = signal<ProjectRow[]>([]);
+  /** La somme des budgets du programme. */
+  readonly budgetTotal = signal<ProjectMoneyRow | null>(null);
+  /** Le cycle en cours ; null tant que l'équipe n'en a pas ouvert. */
+  readonly cycle = signal<CycleSummary | null>(null);
   readonly cheminCritique = signal<CriticalPathRow[]>([]);
   readonly tachesProjet = signal<ProjectTaskRow[]>([]);
   readonly risquesMatrice = signal<RiskMatrixData | null>(null);
@@ -112,6 +118,11 @@ export class ProgrammeStore {
     } finally {
       this.chargement.set(false);
     }
+  }
+
+  /** Un espace sans cycle n'est pas une panne : le cockpit dit qu'il reste à l'ouvrir. */
+  async chargerCycle(): Promise<void> {
+    this.cycle.set(await this.acces.cycle().catch(() => null));
   }
 
   async selectionnerProgramme(programId: string): Promise<void> {
@@ -229,6 +240,7 @@ export class ProgrammeStore {
         this.acces.autoEvolutionLire(pid),
       ]);
       this.projets.set(p.items);
+      this.budgetTotal.set(p.total ?? null);
       this.cheminCritique.set(cc.items);
       this.tachesProjet.set(tk.items);
       this.risquesMatrice.set(rsk);
@@ -521,7 +533,7 @@ export class ProgrammeStore {
   async creerEnveloppeProjet(id: string, input: { amount: number; fundingSource: 'cycle' | 'patrimoine' }): Promise<ProjectBudgetData | null> {
     const res = await this.executer(() => this.acces.creerEnveloppeProjet(id, input));
     if (!res) return null;
-    await this.chargerGouvernance();
+    await Promise.all([this.chargerGouvernance(), this.chargerCockpit()]);
     return this.executer(() => this.acces.budgetProjet(id));
   }
 

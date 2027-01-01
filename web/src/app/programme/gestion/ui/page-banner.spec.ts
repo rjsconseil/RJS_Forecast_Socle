@@ -52,7 +52,7 @@ describe('bandeau commun et coordination', () => {
     // Une fiche garde son nom en titre ; la sous-page est l'onglet courant.
     expect(banner.querySelector('h1')?.textContent).toBe('Test du cadre');
     expect(banner.querySelector('.page-intro')?.textContent).toBe('Attribuez les moyens.');
-    expect(banner.querySelector('.eyebrow')?.textContent).toBe('Mes projets · Projets de la vie');
+    expect(banner.querySelector('.eyebrow')?.textContent).toBe('Projets financés · Projets de la vie');
     const back = banner.querySelector('.bpm-banner-back') as HTMLAnchorElement;
     expect(back.getAttribute('href')).toBe('/programme/gestion/projets/prj_42?period=2026-10&q=travaux');
     expect(back.textContent).toContain('Fiche du projet');

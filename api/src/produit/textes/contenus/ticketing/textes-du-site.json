@@ -158,7 +158,7 @@
     {
       "cle": "libelle.ticketing.pont.file-hint",
       "famille": "navigation",
-      "texte": "{p1} critique(s) P1"
+      "texte": "{critiques} critique(s) P1"
     },
     {
       "cle": "libelle.ticketing.pont.sla",
@@ -193,7 +193,7 @@
     {
       "cle": "libelle.ticketing.moteur.jambe2",
       "famille": "navigation",
-      "texte": "Moteur 2 · Operations"
+      "texte": "Moteur 2 · Ticketing"
     },
     {
       "cle": "libelle.ticketing.moteur.jambe2-detail",
@@ -293,7 +293,7 @@
     {
       "cle": "libelle.ticketing.kpi.ouverts-hint",
       "famille": "file",
-      "texte": "{p1} critique(s) P1 · {total} au total"
+      "texte": "{critiques} critique(s) P1 · {total} au total"
     },
     {
       "cle": "libelle.ticketing.kpi.sla",

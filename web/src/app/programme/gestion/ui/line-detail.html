@@ -80,14 +80,14 @@
       <section>
         <h3>{{ 'libelle.budget.operation.prevu-et-reel' | texte }}</h3>
         <dl>
-          <div><dt>{{ 'libelle.budget.operation.budget-projet' | texte }}</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du projet de vie' : v.line.budgetName }}</dd></div>
+          <div><dt>{{ 'libelle.budget.operation.budget-projet' | texte }}</dt><dd>{{ v.line.budgetRole === 'life' ? 'Budget du programme' : v.line.budgetName }}</dd></div>
           <div><dt>{{ 'libelle.commun.centre' | texte }}</dt><dd>{{ v.line.costCenterLabel ?? 'À préciser' }}</dd></div>
           <div><dt>{{ 'libelle.budget.operation.tache' | texte }}</dt><dd>{{ v.line.taskTitle ?? '—' }}</dd></div>
           <div><dt>{{ 'libelle.commun.date-prevue' | texte }}</dt><dd>{{ date(v.line.plannedDate) }}</dd></div>
           @if (v.timing?.plannedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-prevu' | texte }}</dt><dd>{{ p.label }}</dd></div> }
           <div><dt>{{ 'libelle.budget.operation.montant-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.plannedCents" [bpmFlow]="v.line.direction">{{ c(v.line.plannedCents) }}</dd></div>
           <div><dt>{{ 'libelle.budget.operation.date-du-paiement-recu' | texte }}</dt><dd>{{ v.line.realizedDate ? date(v.line.realizedDate) : '—' }}</dd></div>
-          @if (v.project && v.line.settled && v.line.projectPosting !== 'historical') { <div><dt>{{ 'libelle.budget.operation.imputation-validee' | texte }}</dt><dd>{{ date(v.line.accountingDate ?? v.line.realizedDate) }} · {{ v.line.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' }}</dd></div> }
+          @if (v.project && v.line.settled && v.line.projectPosting !== 'historical') { <div><dt>{{ 'libelle.budget.operation.imputation-validee' | texte }}</dt><dd>{{ date(v.line.accountingDate ?? v.line.realizedDate) }} · {{ v.line.fundingSource === 'patrimoine' ? 'Capital' : 'Cycle budgétaire' }}</dd></div> }
           @if (v.timing?.realizedPeriod; as p) { <div><dt>{{ 'libelle.budget.operation.cycle-du-reglement' | texte }}</dt><dd>{{ p.label }}</dd></div> }
           <div><dt>{{ 'libelle.budget.operation.montant-reel' | texte }}</dt><dd class="num" [bpmAmount]="v.line.realizedCents" [bpmFlow]="v.line.direction">{{ v.line.realizedCents === null ? '—' : c(v.line.realizedCents) }}</dd></div>
           <div><dt>{{ 'libelle.budget.operation.difference-reel-prevu' | texte }}</dt><dd class="num" [bpmAmount]="v.line.differenceCents" [bpmTone]="v.line.direction === 'charge' && v.line.differenceCents !== null && v.line.differenceCents !== 0 ? v.line.differenceCents > 0 ? 'danger' : 'success' : undefined">{{ v.line.differenceCents === null ? '—' : s(v.line.differenceCents) }}</dd></div>
@@ -131,7 +131,7 @@
           </div>
           @if (v.project) {
             <div class="bld-fields">
-              <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ 'libelle.budget.operation.choix-du-projet' | texte: { source: v.project.fundingSource === 'patrimoine' ? 'Patrimoine' : 'Cycle budgétaire' } }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
+              <label>{{ 'libelle.budget.operation.imputer-ce-flux-a' | texte }}<select name="fundingSource" [(ngModel)]="fundingSource"><option value="">{{ 'libelle.budget.operation.choix-du-projet' | texte: { source: v.project.fundingSource === 'patrimoine' ? 'Capital' : 'Cycle budgétaire' } }}</option><option value="cycle">{{ 'libelle.commun.cycle-budgetaire' | texte }}</option><option value="patrimoine">{{ 'libelle.budget.operation.patrimoine-hors-cycle' | texte }}</option></select></label>
               <label>{{ 'libelle.budget.operation.date-de-validation-et-dimputation' | texte }}<input type="date" name="accountingDate" [(ngModel)]="accountingDate" [min]="realDate()" /></label>
             </div>
             <p class="bpm-help">{{ 'aide.ligne.imputation' | texte }}</p>

@@ -1,6 +1,8 @@
 import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteLien, type SuiteStates } from '../suite-cadre';
+import type { PresenceEquipe, RoleEquipe } from './tampon/equipe.acces';
 import type { niveauRisque } from './tampon/niveau-risque';
 import type {
+  AttentionRow,
   CriticalPathRow,
   DecisionRow,
   DeliverableRow,
@@ -10,6 +12,7 @@ import type {
   KbArticleRow,
   McoRunRow,
   McoTaskRow,
+  ProjectMoneyRow,
   ProjectRow,
   ProjectTaskRow,
   RiskRow,
@@ -25,6 +28,18 @@ export const nomProjet = (p: { code: string; title: string }): string => (p.code
 
 /** Les états de Pilotage Programme : comment chacun se dit et se colore, une fois pour tous ses écrans. */
 export const PROGRAMME_ETATS = {
+  /** Le rôle d'un membre de l'équipe, avec les mots d'une équipe projet. */
+  roleEquipe: {
+    parent_pilote: { key: 'libelle.programme.equipe.role.pilote', tone: 'accent' },
+    co_pilote: { key: 'libelle.programme.equipe.role.co-pilote', tone: 'info' },
+    membre_contributeur: { key: 'libelle.programme.equipe.role.contributeur', tone: 'neutral' },
+    observateur: { key: 'libelle.programme.equipe.role.observateur', tone: 'neutral' },
+  } satisfies SuiteStates<RoleEquipe>,
+  presence: {
+    actif: { key: 'libelle.programme.equipe.presence.actif', tone: 'ok' },
+    invite: { key: 'libelle.programme.equipe.presence.invite', tone: 'warn' },
+    retire: { key: 'libelle.programme.equipe.presence.retire', tone: 'neutral' },
+  } satisfies SuiteStates<PresenceEquipe>,
   nuit: SUITE_NIGHTS,
   programme: {
     actif: { key: 'libelle.programme.etat.programme.actif', tone: 'ok' },
@@ -64,6 +79,24 @@ export const PROGRAMME_ETATS = {
     vigilance: { key: 'libelle.programme.etat.sante.vigilance', tone: 'warn' },
     critique: { key: 'libelle.programme.etat.sante.critique', tone: 'danger' },
   } satisfies SuiteStates<CriticalPathRow['santeProjet']>,
+  /** Le budget d'un projet, selon le moteur de Financement. */
+  budget: {
+    unallocated: { key: 'libelle.programme.etat.budget.aucun', tone: 'neutral' },
+    ok: { key: 'libelle.programme.etat.budget.tenu', tone: 'ok' },
+    'at-risk': { key: 'libelle.programme.etat.budget.risque', tone: 'warn' },
+    deficit: { key: 'libelle.famille.projet.en-depassement', tone: 'danger' },
+  } satisfies SuiteStates<ProjectMoneyRow['state']>,
+  /** Ce qui attend le responsable du programme. */
+  attention: {
+    budget: { key: 'libelle.programme.etat.attention.budget', tone: 'danger' },
+    accord: { key: 'libelle.programme.etat.attention.accord', tone: 'warn' },
+    jalon: { key: 'libelle.programme.etat.attention.jalon', tone: 'danger' },
+    tache: { key: 'libelle.programme.etat.attention.tache', tone: 'warn' },
+    risque: { key: 'libelle.programme.kpi.risque-critique', tone: 'danger' },
+    decision: { key: 'libelle.programme.etat.attention.decision', tone: 'info' },
+    livrable: { key: 'libelle.programme.etat.attention.livrable', tone: 'info' },
+    etape: { key: 'libelle.programme.cockpit.prochaine-etape', tone: 'accent' },
+  } satisfies SuiteStates<AttentionRow['nature']>,
   tache: {
     todo: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
     blocked: { key: 'libelle.programme.etat.tache.a-prioriser', tone: 'warn' },

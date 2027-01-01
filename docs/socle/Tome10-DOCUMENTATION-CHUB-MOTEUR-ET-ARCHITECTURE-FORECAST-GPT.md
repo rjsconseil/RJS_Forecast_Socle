@@ -252,7 +252,7 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 10 | Six interfaces enregistrées (`id = 2..7` : `mon-projet-de-vie` standard, `famille`, `financement`, `programme`, `exploitation`, `forge`) |
 | `M_formulas` | 203 | Expressions déclarées dans cette installation |
-| `M_settings` | 943 | Définitions de réglages |
+| `M_settings` | 944 | Définitions de réglages |
 | `M_lists` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_states` et `M_transitions` | 190 et 82 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |

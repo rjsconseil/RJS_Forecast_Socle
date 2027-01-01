@@ -14,7 +14,7 @@
         <option value="life-with-projects">{{ 'libelle.budget.mouvements.quotidien-et-projets-de-la-vie' | texte }}</option>
         <option value="principal">{{ 'libelle.budget.mouvements.flux-imputes-au-cycle' | texte }}</option>
         @if (ctrl.scope() === 'consolidated') { <option value="consolidated">{{ 'libelle.budget.mouvements.tous-les-budgets' | texte }}</option> }
-        @for (b of ctrl.budgets(); track b.id) { <option [value]="b.id">{{ b.role === 'life' ? 'Quotidien seul' : b.name }}</option> }
+        @for (b of ctrl.budgets(); track b.id) { <option [value]="b.id">{{ b.role === 'life' ? 'Fonctionnement seul' : b.name }}</option> }
       </select>
     </label>
   } @else {

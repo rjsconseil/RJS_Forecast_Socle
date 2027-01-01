@@ -83,7 +83,9 @@ est remis à niveau dans la même transaction, données gardées.
 
 1. installe à côté une base modèle `<base>_modele`, vide, avec les seules données de la jambe 2, comparées ligne à ligne ;
 2. compare à ce modèle la structure et les catalogues de tout le reste (`public`, `Financement`, `2IAM`, CHUB). Au premier écart,
-   arrêt : rien n'a été changé, il faut passer par la mise à jour complète ;
+   arrêt : rien n'a été changé, il faut passer par la mise à jour complète. Deux écarts sont dits (`left`) sans rien bloquer ni
+   écrire : un objet présent mais absent de l'inventaire `M_sql_objects`, et une fonction nommée par
+   `--laisser <schéma.nom>[,<schéma.nom>]`, gardée telle quelle ;
 3. met de côté `Program`, `Operations`, `Ticketing`, `Knowledge`, `Financement_Program` et `Genealogie`, les réinstalle, recharge leurs données, pose la version et vérifie.
    Un échec ici remet les anciens schémas à leur place.
 

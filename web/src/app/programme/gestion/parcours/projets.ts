@@ -9,7 +9,7 @@ const fiche = () => import('../pages/projets/mpv-projet.page').then(m => m.MpvPr
 export const ETAPE_PROJETS: MpvEtape = {
   cle: 'projets',
   numero: 3,
-  label: 'libelle.mpv.projets',
+  label: 'libelle.navigation.ecrans.projets-finances',
   role: 'libelle.mpv.projets.role',
   teinte: 'projets',
   icone: 'projets',
