@@ -177,10 +177,13 @@ export async function renameEngine(client, reference) {
   }
 }
 
-/** Compare la base renommée au modèle. Seules les fonctions compilées depuis une formule réglée peuvent en différer. */
-async function compare(client, reference, schemas) {
+/**
+ * Compare la structure d'une base à celle d'une base modèle, sur les schémas que `keep` retient. `engines` : schémas qui portent un
+ * moteur du site. Seules les fonctions compilées depuis une formule réglée peuvent différer : elles sont dites, pas refusées.
+ */
+export async function structureGaps(client, reference, engines, keep = () => true) {
   const treatments = new Set();
-  for (const schema of schemas) {
+  for (const schema of engines) {
     const { rows } = await client.query(`SELECT nom AS name FROM ${q(schema)}."M_treatments" WHERE cardinality(formules) > 0`);
     for (const { name } of rows) treatments.add(`fonction ${schema}.${name}`);
   }
@@ -189,16 +192,22 @@ async function compare(client, reference, schemas) {
   const customFormulas = [];
   const leftovers = [];
   for (const [key, object] of reference) {
+    if (!keep(object.schema)) continue;
     const found = current.get(key);
     if (found?.text === object.text) continue;
     if (found && treatments.has(key.slice(0, key.indexOf('(')))) customFormulas.push(key);
     else gaps.push(`${found ? 'différent' : 'absent'} : ${key}`);
   }
-  for (const key of current.keys()) {
-    if (reference.has(key)) continue;
+  for (const [key, object] of current) {
+    if (!keep(object.schema) || reference.has(key)) continue;
     if (LEFTOVERS.has(key)) leftovers.push(key);
     else gaps.push(`en trop : ${key}`);
   }
+  return { gaps, customFormulas, leftovers };
+}
+
+async function compare(client, reference, schemas) {
+  const { gaps, customFormulas, leftovers } = await structureGaps(client, reference, schemas);
   if (gaps.length) throw new Error(`Renommage annulé, la base n'a pas été modifiée. ${gaps.length} écart(s) avec une base neuve : ${gaps.slice(0, 12).join(' ; ')}`);
   return { customFormulas, leftovers };
 }
