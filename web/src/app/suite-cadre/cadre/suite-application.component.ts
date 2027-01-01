@@ -197,7 +197,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
     const lignee = suiteLigneeDe(application, place);
     const membre = suiteMembreDe(application, place);
     const relation = membre
-      ? texteDuSite(...suitePlaceFamiliale(membre))
+      ? suitePlaceFamiliale(membre)
       : texteDuSite(lignee.label);
     return {
       familyName: lignee.nomFamille,
@@ -221,7 +221,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
       label: texteDuSite(entry.texts.shortTitle),
       link: entry.basePath,
       active: entry.id === this.application().id,
-      lineage: membre ? `${membre.nom} · ${texteDuSite(...suitePlaceFamiliale(membre))}` : undefined,
+      lineage: membre ? `${membre.nom} · ${suitePlaceFamiliale(membre)}` : undefined,
     };
   }));
   protected readonly steps = computed(() => this.application().families.map((family): SuiteStepItem => ({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../../platform/interfaces.gen';
+import { texteDuSite } from '../../core/textes';
 import { EP_EXP_SUITE } from '../../exp/exp.application';
 import { FORGE_SUITE } from '../../forge/forge.application';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
@@ -151,8 +152,8 @@ describe('Poupées russes · la généalogie de la suite', () => {
     expect(noms('programme').slice(0, 2)).toEqual([['interface'], ['ticketing', 'connaissance', 'forge']]);
     expect(noms('programme')[3]).toHaveLength(9);
     expect(noms('OUT-MCO-01')).toEqual([['programme', 'mco'], ['incidents', 'ordonnanceur'], ['ticketing', 'connaissance', 'forge'], []]);
-    expect(suitePlaceFamiliale(suiteMembre('sauvegarde')!)).toEqual(['libelle.suite.genealogie.parente.enfant', { parent: 'Programme' }]);
-    expect(suitePlaceFamiliale(suiteMembre('mco')!)[0]).toBe('libelle.suite.genealogie.lignee.mco');
+    expect(suitePlaceFamiliale(suiteMembre('sauvegarde')!)).toBe(texteDuSite('libelle.suite.genealogie.parente.enfant', { parent: 'Programme' }));
+    expect(suitePlaceFamiliale(suiteMembre('mco')!)).toBe(texteDuSite('libelle.suite.genealogie.lignee.mco'));
   });
 
   it('donne à chaque écran sa personne et son air de famille', () => {
