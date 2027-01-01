@@ -287,3 +287,33 @@ describe('Ticketing Forecast · SLA & Écoute OPS-EVENT', () => {
     expect(ecran.texte).toContain('KB-001');
   });
 });
+
+describe('Ticketing Forecast · les refus', () => {
+  it('un refus du serveur se lit et ne laisse jamais une action en cours', async () => {
+    const { acces } = await ouvrir(TicketingFilePage);
+    const store = TestBed.inject(TicketingStore);
+    for (const geste of Object.values(acces)) geste.mockRejectedValue(new Error('refus'));
+    const gestes: (() => Promise<unknown>)[] = [
+      () => store.chargerTout(),
+      () => store.chargerTickets(),
+      () => store.chargerSlaEtUnifies(),
+      () => store.lireDetailTicket('tck_1'),
+      () => store.modifierTicket('tck_1', 1, { assignee: 'x' }),
+      () => store.transitionnerTicket('tck_1', 1, 'clos'),
+      () => store.commenterTicket('tck_1', 'x'),
+      () => store.capitaliserTicketEnKb('tck_1'),
+      () => store.lierIncident('tck_1', 1, { incidentId: 'inc_1' }),
+      () => store.planifierTache('tck_1', 1, { dueDate: '2026-12-20' }),
+      () => store.synchroniserIncidents(),
+    ];
+    for (const geste of gestes) {
+      store.erreur.set(null);
+      await geste();
+      expect(store.erreur()).toBeTruthy();
+      expect(store.actionEnCours() || store.chargement()).toBe(false);
+    }
+    expect(store.tickets()).toHaveLength(2);
+    await store.suggererKb('verrou');
+    expect(store.kbSuggestions()).toEqual([]);
+  });
+});
