@@ -17,20 +17,7 @@ import {
   suiteTools,
 } from './suite-application';
 import {
-  SUITE_GENEALOGIE,
-  SUITE_LIGNEES,
-  SUITE_LIVRAISON_GENEALOGIE,
-  SUITE_TABLES_PAR_PERSONNE,
-  SUITE_TABLE_RESULTAT,
-  suiteLienEntre,
-  suiteLignee,
-  suiteLigneeDe,
-  suiteMembre,
-  suiteMembreDe,
-  suiteOrdreApplications,
-  suiteParente,
-  suiteRelationsDe,
-  suiteTablePersonne,
+  SUITE_GENEALOGIE, SUITE_LIGNEES, suiteLienEntre, suiteLigneeDe, suiteMembre, suiteMembreDe, suiteOrdreApplications, suiteParente, suitePlaceFamiliale,
 } from './suite-genealogie';
 import { suiteChoices } from './suite-display';
 import { SUITE_DAYS, suiteState, suiteStateOptions, type SuiteStates } from './suite-states';
@@ -137,73 +124,46 @@ describe('Poupées russes · les états', () => {
 });
 
 describe('Poupées russes · la généalogie de la suite', () => {
-  it('porte un objet-table par personne (niveau + prénom dans le nom et en attribut) et la table compilée', () => {
-    const tables = Object.values(SUITE_TABLES_PAR_PERSONNE);
-    expect(tables).toHaveLength(14);
-    expect(SUITE_LIVRAISON_GENEALOGIE.totalPersonnes).toBe(14);
-    expect(SUITE_TABLE_RESULTAT).toHaveLength(SUITE_LIVRAISON_GENEALOGIE.totalRelations);
-
-    const idsRelations = new Set<string>();
-    for (const table of tables) {
-      expect(table.nomTable.startsWith(`N${table.niveau}_`)).toBe(true);
-      for (const ligne of table.lignes) {
-        expect(ligne.personneId).toBe(table.personneId);
-        expect(ligne.niveau).toBe(table.niveau);
-        expect(ligne.nomTable).toBe(table.nomTable);
-        expect(idsRelations.has(ligne.relationId)).toBe(false);
-        idsRelations.add(ligne.relationId);
-      }
+  it('chaque lien a deux côtés, lus dans l’arbre de la base', () => {
+    for (const moi of SUITE_GENEALOGIE) {
+      expect(moi.table).toBe(`GEN_${moi.niveau}_${moi.parente}_${moi.id}`);
+      expect(Object.keys(moi.relations)).toHaveLength(SUITE_GENEALOGIE.length - 1);
     }
-    expect(idsRelations.size).toBe(SUITE_TABLE_RESULTAT.length);
-    expect(suiteTablePersonne('N1_Programme')?.personneId).toBe('per_n1_programme');
-    expect(suiteLienEntre('programme', 'interface-programme')).toBe('mere');
-    expect(suiteLienEntre('interface-programme', 'programme')).toBe('fils_aine');
+    expect(suiteLienEntre('programme', 'interface')).toBe('mere');
+    expect(suiteLienEntre('interface', 'programme')).toBe('enfant');
     expect(suiteLienEntre('sauvegarde', 'ticketing')).toBe('tante');
-    expect(suiteLienEntre('ticketing', 'sauvegarde')).toBe('neveu_niece');
-    expect(suiteLienEntre('sauvegarde', 'alertes')).toBe('demi_frere_soeur');
-    expect(suiteRelationsDe('programme').length).toBeGreaterThanOrEqual(13);
+    expect(suiteLienEntre('ticketing', 'sauvegarde')).toBe('niece');
+    expect(suiteLienEntre('sauvegarde', 'alertes')).toBe('demi_soeur');
+    expect(suiteLienEntre('sauvegarde', 'inconnu')).toBeNull();
+    expect(suiteMembre(null)).toBeNull();
   });
 
-  it('déclare la fratrie de Programme et les neuf enfants des trois unions, tous féconds', () => {
-    expect(SUITE_GENEALOGIE).toHaveLength(13);
-    expect(SUITE_GENEALOGIE.every((m) => m.fecond)).toBe(true);
-    const codes = SUITE_GENEALOGIE.map((m) => ('code' in m ? m.code : null)).filter(Boolean).sort();
-    expect(codes).toEqual([...OUTILS_OFFICIELS].sort());
+  it('chaque nom de famille a son allure, et chaque outil officiel sa personne', () => {
+    expect([...new Set(SUITE_GENEALOGIE.map((m) => m.nom))].sort()).toEqual(Object.values(SUITE_LIGNEES).map((l) => l.nomFamille).sort());
+    expect(SUITE_GENEALOGIE.flatMap((m) => m.code ?? []).sort()).toEqual([...OUTILS_OFFICIELS].sort());
   });
 
-  it('calcule les liens de parenté : parent, fratrie, tantes, enfants, nom de famille et air de famille', () => {
-    const programme = suiteMembre('programme')!;
-    const pProgramme = suiteParente(programme);
-    expect(pProgramme.parent).toBeNull();
-    expect(pProgramme.nomFamille).toBe('Forecast');
-    expect(pProgramme.fratrie.map((m) => m.id)).toEqual(['ticketing', 'connaissance', 'forge']);
-    expect(pProgramme.enfants).toHaveLength(9);
-
-    const sauvegarde = suiteMembre('OUT-MCO-01')!;
-    const pSauvegarde = suiteParente(sauvegarde);
-    expect(pSauvegarde.parent?.id).toBe('programme');
-    expect(pSauvegarde.nomFamille).toBe('Forecast-MCO');
-    expect(pSauvegarde.air).toBe('chapelet');
-    expect(pSauvegarde.fratrie.map((m) => m.id)).toEqual(['incidents', 'ordonnanceur']);
-    expect(pSauvegarde.tantes.map((m) => m.id)).toEqual(['ticketing', 'connaissance', 'forge']);
+  it('dit les parents, la fratrie, les tantes et les enfants de quelqu’un', () => {
+    const noms = (repere: string) => {
+      const { parents, fratrie, tantes, enfants } = suiteParente(suiteMembre(repere)!);
+      return [parents, fratrie, tantes, enfants].map((liste) => liste.map((m) => m.id));
+    };
+    expect(noms('programme').slice(0, 2)).toEqual([['interface'], ['ticketing', 'connaissance', 'forge']]);
+    expect(noms('programme')[3]).toHaveLength(9);
+    expect(noms('OUT-MCO-01')).toEqual([['programme', 'mco'], ['incidents', 'ordonnanceur'], ['ticketing', 'connaissance', 'forge'], []]);
+    expect(suitePlaceFamiliale(suiteMembre('sauvegarde')!)).toEqual(['libelle.suite.genealogie.parente.enfant', { parent: 'Programme' }]);
+    expect(suitePlaceFamiliale(suiteMembre('mco')!)[0]).toBe('libelle.suite.genealogie.lignee.mco');
   });
 
-  it('donne à chaque écran son membre, sa lignée et son air de famille', () => {
+  it('donne à chaque écran sa personne et son air de famille', () => {
+    const air = (fiche: Parameters<typeof suiteMembreDe>[0], adresse: string) => suiteLigneeDe(fiche, suitePlace(fiche, adresse)).air;
     expect(suiteMembreDe(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme'))?.id).toBe('programme');
-    expect(suiteLigneeDe(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme')).air).toBe('cadre');
-    expect(suiteLigneeDe(PROGRAMME_SUITE, suitePlace(PROGRAMME_SUITE, '/programme/exploitation')).air).toBe('chapelet');
-    expect(suiteLigneeDe(EP_EXP_SUITE, suitePlace(EP_EXP_SUITE, '/exploitation/installation')).air).toBe('colonne');
-    expect(suiteLigneeDe(EP_EXP_SUITE, suitePlace(EP_EXP_SUITE, '/exploitation/supervision')).air).toBe('bandeau');
+    expect(air(PROGRAMME_SUITE, '/programme')).toBe('cadre');
+    expect(air(PROGRAMME_SUITE, '/programme/exploitation')).toBe('chapelet');
+    expect(air(EP_EXP_SUITE, '/exploitation/installation')).toBe('colonne');
+    expect(air(EP_EXP_SUITE, '/exploitation/supervision')).toBe('bandeau');
     expect(suiteLigneeDe(EP_EXP_SUITE, suitePlace(EP_EXP_SUITE, '/exploitation')).nomFamille).toBe('Forecast-Maintenance');
     expect(suiteLigneeDe(FORGE_SUITE, suitePlace(FORGE_SUITE, '/forge')).nomFamille).toBe('Forecast');
-    expect(suiteLignee('supervision').teinte).toBe('patrimoine');
-    expect(suiteLignee('maintenance').union).toBe(1);
-    expect(suiteMembre(null)).toBeNull();
-    expect(suiteOrdreApplications([EP_EXP_SUITE, FORGE_SUITE, PROGRAMME_SUITE]).map((a) => a.id)).toEqual([
-      'programme',
-      'forge',
-      'exploitation',
-    ]);
-    expect(SUITE_LIGNEES.mco.nomFamille).toBe('Forecast-MCO');
+    expect(suiteOrdreApplications([EP_EXP_SUITE, FORGE_SUITE, PROGRAMME_SUITE]).map((a) => a.id)).toEqual(['programme', 'forge', 'exploitation']);
   });
 });
