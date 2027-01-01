@@ -608,6 +608,9 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       contexte: { source: 'champs-chub-programme' },
     });
 
+    // L'arbre de la suite (`ops-genealogie`, 1 demande)
+    await dire('GET', '/api/ops/genealogie');
+
     // Pivot 360° États & Avancement des Outils par Famille (`ops-etats-outils`, 16 demandes)
     await dire('GET', '/api/ops/etats-outils/contrat');
     await dire('POST', '/api/ops/etats-outils/simuler', {

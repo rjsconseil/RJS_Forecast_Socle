@@ -1,6 +1,6 @@
 # Champs envoyés et reçus par chaque demande CHUB
 
-Les 564 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
+Les 565 demandes du catalogue, avec les champs à envoyer et les champs reçus au premier niveau.
 Le détail complet, sous-champs compris, est dans [`champs-chub.json`](../../api/test/contrat/champs-chub.json).
 
 - *facultatif* : le service lit ce champ, le scénario de relevé ne l'envoie pas. Son type n'est donc pas relevé.
@@ -280,6 +280,12 @@ Fichier généré par `npm run contrat -- --maj` : ne pas le modifier à la main
 | `CHUB.OPS.ETATS_OUTILS.PHASE.TRANSITIONNER` | mutation | `comment` texte<br>`currentMaturity` *facultatif*<br>`expectedRevision` nombre<br>`idOuCode` texte<br>`lifecyclePhase` texte<br>`progressPct` nombre<br>`requestKey` *facultatif* | `eventId` texte<br>`propagation` objet<br>`toolCode` texte<br>`toolState` objet<br>`toolStateId` texte<br>`written` oui-non |
 | `CHUB.OPS.ETATS_OUTILS.BATTEMENT` | mutation | `actorName` *facultatif*<br>`alertsCount` *facultatif*<br>`availabilityPct` *facultatif*<br>`dataOrigin` *facultatif*<br>`errorBudgetRemainingPct` *facultatif*<br>`familyMetrics` *facultatif*<br>`healthStatus` texte<br>`healthSummary` *facultatif*<br>`latencyP95Ms` nombre<br>`operationalStatus` texte<br>`requestKey` *facultatif*<br>`toolCode` texte<br>`toolPayload` *facultatif* | `changed` oui-non<br>`eventId` vide<br>`propagation` objet<br>`toolCode` texte<br>`toolState` objet<br>`toolStateId` texte<br>`written` oui-non |
 | `CHUB.OPS.ETATS_OUTILS.BLOCAGES.DECLARER` | mutation | `dataOrigin` *facultatif*<br>`familyCode` *facultatif*<br>`motif` texte<br>`requestKey` texte<br>`toolCode` texte<br>`toolTitle` *facultatif* | `basculeVersReel` oui-non<br>`contractCompletenessPct` nombre<br>`contractWarnings` liste<br>`created` oui-non<br>`eventId` texte<br>`propagation` objet<br>`replayed` oui-non<br>`toolCode` texte<br>`toolState` objet<br>`toolStateId` texte |
+
+## ops-genealogie
+
+| Demande | Effet | Champs envoyés | Champs reçus |
+|---|---|---|---|
+| `CHUB.OPS.GENEALOGIE.LIRE` | lecture | — | `personnes` liste<br>`personnes[]` objet<br>`racine` texte |
 
 ## ops-gouvernance
 

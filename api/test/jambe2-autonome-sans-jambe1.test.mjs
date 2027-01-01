@@ -1,6 +1,6 @@
 // Preuve PG 17 + HTTP bout-en-bout de la Jambe 2 en autonomie complète (coupée de la Jambe 1, avec sa propre copie du moteur de Financement) :
 //   - Base PostgreSQL 17 SANS AUCUN schéma Jambe 1 (`public` / `hostSchema` absent) ni son schéma `"Financement"` ;
-//   - 4 schémas seulement : `"Program_<id>"`, `"Operations_<id>"`, sa copie `"Financement_Program_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
+//   - 5 schémas seulement : `"Program_<id>"`, `"Operations_<id>"`, l'arbre `"Genealogie_<id>"`, sa copie `"Financement_Program_<id>"` et l'UNIQUE `"2IAM_<id>"` ;
 //   - Serveur HTTP/CHUB complet monté avec `filtrerModulesJambe2(SOCLE_MODULES_JAMBE2_AUTONOME)` et `{ authMode: 'required', moteurUnique: 'exploitation' }` ;
 //   - Preuve réelle via HTTP/CHUB : `/api/health`, `CHUB.INTERFACE.RESOUDRE` (`programme`), inscription & connexion
 //     locales dans `"Program"` (scrypt + cookie HttpOnly), les demandes BPM et Financement servies ici, `404` pour celles que seule la Jambe 1 sert,
@@ -24,6 +24,7 @@ import {
 } from '../../base-de-donnees/installation/programme-exploitation.mjs';
 import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
 import { schemaMoteur2iamDe } from '../../base-de-donnees/installation/moteur-2iam.mjs';
+import { schemaGenealogieDe } from '../../base-de-donnees/installation/ops-genealogie.mjs';
 import { adresseDesEssais } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
 const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
@@ -57,14 +58,14 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
     assert.equal(cr.financement.schema, schemaFinancement);
     assert.equal(cr.financement.hermetique, true);
 
-    // Vérifier qu'exactement 4 schémas ont été créés : Jambe 2 (`Program`, `Operations`, sa copie de Financement) + `2IAM` unique (0 Jambe 1).
+    // Vérifier qu'exactement 5 schémas ont été créés : Jambe 2 (`Program`, `Operations`, sa copie de Financement, `Genealogie`) + `2IAM` unique (0 Jambe 1).
     const { rows: crees } = await adminClient.query(
       'SELECT nspname FROM pg_namespace WHERE nspname LIKE $1 ORDER BY nspname',
       [`%${suffixe}%`],
     );
     assert.deepEqual(
       crees.map((r) => r.nspname),
-      [schema2iam, schemaFinancement, schemaOperations, schemaProgram].sort(),
+      [schema2iam, schemaFinancement, schemaGenealogieDe(suffixe), schemaOperations, schemaProgram].sort(),
       'Seuls les schémas de la Jambe 2 + 2IAM unique doivent exister (0 Jambe 1)',
     );
 
@@ -214,6 +215,7 @@ test('Jambe 2 autonome (coupée de la Jambe 1) : installation sans Jambe 1, avec
   } finally {
     if (server) await new Promise((r) => server.close(r));
     if (socle) await socle.close().catch(() => {});
+    await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaGenealogieDe(suffixe))} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schema2iam)} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaFinancementDe(schemaProgram))} CASCADE`).catch(() => {});
     await adminClient.query(`DROP SCHEMA IF EXISTS ${q(schemaOperations)} CASCADE`).catch(() => {});

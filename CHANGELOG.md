@@ -3,6 +3,15 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — L’arbre de la suite devient un modèle de données — 1er janvier 2027
+
+- **Une table par personne** : l’interface Programme, Programme, ses sœurs, les trois unions et leurs neuf enfants ont chacun leur table. Son nom porte le niveau, la parenté et le prénom (`GEN_2_frere_aine_programme`). Une ligne par relation, avec l’id de l’autre et le lien de parenté.
+- **Une table de résultat** (`GEN_res_famille`) réunit toutes les relations. Le site ne lit qu’elle.
+- **La note de version fait naître les applications** : elle ne dit que la mère, le père ou le conjoint. L’installation calcule le reste, des deux côtés à la fois. Ajouter une application à l’arbre, c’est une entrée ([notice](docs/socle/GENEALOGIE.md)).
+- **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
+- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Le cadre de famille s’appuiera dessus à la prochaine livraison : aucun écran ne change encore.
+- **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
 ## Socle — La jambe 2 reçoit BPM, à plusieurs — 1er janvier 2027
 
 - **Tous les services** : Budget, Patrimoine et Financement tournent maintenant en jambe 2, avec Mon Projet de Vie et l'équipe de Budget Famille. Leur code est celui de la jambe 1, leurs tables et leurs données sont propres à la jambe 2.
