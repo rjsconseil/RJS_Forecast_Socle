@@ -16,6 +16,8 @@ Chaque poupée ne connaît que celle qui la contient.
 | 5 | **Outil** | Un écran, avec son code officiel (`OUT-MNT-01`) s'il est au manifeste | dans la fiche, puis un fichier de `vues/` |
 | 6 | **Bloc** | Panneau, onglets, tableau, tiroir, chiffre clé | `web/src/app/suite-cadre/blocs/` |
 
+Qui hérite de qui entre les applications est écrit à part, dans [l'arbre de la suite](GENEALOGIE.md).
+
 ## La fiche d'une application
 
 `web/src/app/<app>/<app>.application.ts` décrit les poupées 3, 4 et 5, une seule fois :

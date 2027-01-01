@@ -30,6 +30,7 @@ La jambe 2 porte tous les services du socle, sur ses propres tables et sa propre
 | N2 | `ops-savoir` | Base de connaissance, droits, pièces jointes, notifications |
 | N2 | `ops-etats-outils` | État de chaque outil, en une seule table |
 | N2 | `ops-2iam` | Lien avec le moteur 2IAM |
+| N2 | `ops-genealogie` | Arbre de la suite : parenté et héritage des applications |
 | N2 | `ops-gouvernance` | Projets, risques, livrables, décisions |
 | N2 | `ops-tickets` | Tickets et incidents |
 | N2 | `ops-mco` | Tâches planifiées et surveillance |
