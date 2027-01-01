@@ -11,6 +11,8 @@ import { DomainError } from '../m_errors.mjs';
 import { q } from './m_table_names.mjs';
 
 export const NULL_FIELDS = '_forecast_json_nulls';
+/** Nom de la ligne lue : réservé, car une colonne du même nom (une table a une colonne « payload ») serait lue à sa place. */
+const ROW_ALIAS = '_forecast_row';
 const TYPES = { string: 'text', number: 'numeric', boolean: 'boolean' };
 const valueType = (value) => value === null ? null : (TYPES[typeof value] ?? 'jsonb');
 // Type métier → type des valeurs JSON dont il précise le sens (une date reste écrite en texte par le code ; un tableau de textes text[] reste un tableau JSON).
@@ -105,7 +107,7 @@ export function payloadProjection(schema, alias = 't', metaAlias = 'm') {
   if (!schema) return metaAlias ? `'{ }'::jsonb AS fields, '{}'::text[] AS null_fields` : `'{ }'::jsonb AS fields`;
   if (schema.isJournal) {
     const columns = [...schema.fields.values()].map(({ col, type }) => `${columnValue(`${alias}.${q(col)}`, type)} AS ${q(col)}`).join(', ');
-    const values = columns ? `(SELECT to_jsonb(payload) FROM (SELECT ${columns}) payload)` : "'{}'::jsonb";
+    const values = columns ? `(SELECT to_jsonb(${ROW_ALIAS}) FROM (SELECT ${columns}) ${ROW_ALIAS})` : "'{}'::jsonb";
     return `${values} AS fields, ${alias}.${q(NULL_FIELDS)} AS null_fields`;
   }
   const projections = [];
@@ -117,7 +119,7 @@ export function payloadProjection(schema, alias = 't', metaAlias = 'm') {
     } else if (stockage === 'detail' && detail) projections.push(`${q(detail.readFn)}(${alias}.id) AS ${q(col)}`);
     else projections.push(`${columnValue(`${alias}.${q(col)}`, type)} AS ${q(col)}`);
   }
-  const values = projections.length ? `(SELECT to_jsonb(payload) FROM (SELECT ${projections.join(', ')}) payload)` : "'{}'::jsonb";
+  const values = projections.length ? `(SELECT to_jsonb(${ROW_ALIAS}) FROM (SELECT ${projections.join(', ')}) ${ROW_ALIAS})` : "'{}'::jsonb";
   return metaAlias ? `${values} AS fields, coalesce(${metaAlias}.null_fields, '{}'::text[]) AS null_fields` : `${values} AS fields`;
 }
 

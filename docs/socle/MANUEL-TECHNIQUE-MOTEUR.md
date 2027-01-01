@@ -158,6 +158,18 @@ Lorsqu'une lecture d'écran ou une relecture sélective (`planRelecture`) récla
      l'ouverture.
    - Sur écriture mono-partition, seules les lectures dépendant des tables effectivement modifiées sont relues ; les autres
      sont conservées depuis la vue précédente en mémoire (`stats.lotsEpargnes`).
+3. **Natures lues à la demande (`onDemand: true`, `m_moteur/api/m_storage/m_on_demand.mjs`)** :
+   - Pour une nature au volume sans limite qui n'entre dans aucun calcul de cycle (aujourd'hui `kbArticle` et
+     `kbRevision`). Ni ses objets ni leurs lignes de `M_object_meta` ne sont lus par `readPartition`, et une écriture ne
+     les fait pas entrer en mémoire.
+   - **Lire** : `om.fetch(ctx, kind, id)`, `om.fetchOwned(…)`, `om.fetchList(ctx, kind, { where, fields, limit })`. `where`
+     filtre en base ; `fields` évite de transporter un long contenu quand seul un code est utile.
+   - **Écrire** : `om.command(…, { load })`. `load` rend `{ objects, … }` : les objets sont dans `tx.draft`, le reste dans
+     `tx.loaded`. Il est rejoué à chaque tentative ; la révision de la partition, contrôlée au `COMMIT`, interdit d'écraser
+     un autre écrivain.
+   - **Liens** : un lien inchangé vers un tel objet n'est pas relu ; un lien nouveau demande l'objet dans `load`.
+   - `om.get`, `om.list` et `om.by` refusent (`PARTITION_NOT_LOADED`) sur une vue qui ne les porte pas. Inspection et
+     exports d'administration partent de `completeView`, qui les lit tous.
 
 ---
 
