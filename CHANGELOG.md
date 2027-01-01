@@ -3,6 +3,11 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Une saisie ne tombe plus en erreur quand un calcul s'enregistre au même instant — 1er janvier 2027
+
+- **Défaut corrigé** : une commande qui relisait ses chiffres pendant qu'un résultat du même profil se gardait en arrière-plan rendait « Erreur interne inattendue ». Elle se rejoue maintenant d'elle-même, et rien n'est écrit deux fois.
+- Aucun changement de la base.
+
 ## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
 
 - **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses trois schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
