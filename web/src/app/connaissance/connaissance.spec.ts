@@ -231,4 +231,17 @@ describe('Connaissance Forecast · espaces wiki et articles révisés', () => {
     }
     expect(store.articles()).toHaveLength(1);
   });
+
+  it('dans un espace, modifie l’article ouvert et en fait la page d’accueil', async () => {
+    const { acces, ecran } = await ouvrir(ConnaissanceEspaceDetailPage, 'kbs_1');
+    await ecran.appuyer('libelle.commun.modifier');
+    await ecran.remplir('espart-note', 'Relecture');
+    await ecran.enregistrer();
+    expect(acces.modifierArticle).toHaveBeenCalledWith('kba_1', 2, expect.objectContaining({ changeNote: 'Relecture' }));
+    acces.detailEspace.mockResolvedValue({ space: { ...ESPACE_MOCK, homeArticleId: null }, articles: [ARTICLE_MOCK], homeArticle: null });
+    await (ecran.fixture.componentInstance as unknown as { charger(id: string): Promise<void> }).charger('kbs_1');
+    await ecran.pret();
+    await ecran.appuyer('libelle.connaissance.btn.definir-accueil');
+    expect(acces.modifierEspace).toHaveBeenCalledWith('kbs_1', 1, { homeArticleId: 'kba_1' });
+  });
 });

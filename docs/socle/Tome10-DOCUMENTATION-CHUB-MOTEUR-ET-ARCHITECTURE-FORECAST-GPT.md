@@ -1,8 +1,8 @@
 # Forecast · Le moteur et CHUB, de la base de données au geste utilisateur
 
-**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **595 demandes au catalogue** · **7 portes CI bloquantes**
+**Tome 10 · Édition 2.1** · 23 décembre 2026 · Moteur `3.0.0` · Protocole CHUB `1.0.0` · **596 demandes au catalogue** · **7 portes CI bloquantes**
 
-> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **304 routes modules** `N0`–`N3` sur la Jambe 1 (**547 routes applicatives Bi-Jambe** avec la Jambe 2), **14 cibles HTTP** particulières et **2 alias** à clé fixe, soit **595 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les **5 mécanismes métier paramétrables A à E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
+> **État du code.** Toutes les lectures et toutes les commandes de Forecast passent par **CHUB** : **304 routes modules** `N0`–`N3` sur la Jambe 1 (**547 routes applicatives Bi-Jambe** avec la Jambe 2), **14 cibles HTTP** particulières et **2 alias** à clé fixe, soit **596 demandes au catalogue** (`POST /api/chub/demande`, `GET /api/chub/flux`, `POST /api/chub/telecharger`). Les routes HTTP directes sont fermées en exploitation (`404 horsChub: true`). Les uniformisations `U1` à `U6`, l'unification de `PT_life_goals` (§ 19) et les **5 mécanismes métier paramétrables A à E** (§ 20.3, inactifs par défaut pour préserver l'existant) sont en place. Les chiffres de ce tome sont comparés au code à chaque PR ([page des chiffres](./CHIFFRES-DE-LA-BIBLE.md)).
 
 > **Comment un achat de 60 € peut-il produire un résultat de cycle de −60 € dans un cas, de 0 € dans l’autre, et conduire au même patrimoine après clôture ?** Parce que Forecast distingue la date du paiement, la décision d’imputation, la source de financement et le moment où un résultat devient du patrimoine. On peut suivre ces quatre informations depuis un bouton jusqu’à PostgreSQL, puis les retrouver dans les chiffres affichés.
 
@@ -252,7 +252,7 @@ Prenons « reste de trésorerie d’une tâche ». Dans la [procédure de ventil
 | `M_tables` | 64 | Collections enregistrées, dont 18 `AA_MP_*`. Ce nombre ne dénombre pas toutes les tables physiques. |
 | `M_interfaces` | 8 | Six interfaces enregistrées (`id = 2..7` : `mon-projet-de-vie` standard, `famille`, `financement`, `programme`, `exploitation`, `forge`) |
 | `M_formulas` | 203 | Expressions déclarées dans cette installation |
-| `M_settings` | 941 | Définitions de réglages |
+| `M_settings` | 939 | Définitions de réglages |
 | `M_lists` | 135 | Lignes de listes, plusieurs codes possibles par liste |
 | `M_states` et `M_transitions` | 190 et 82 | Valeurs et transitions déclarées |
 | `M_diagnostics` | 111 | Entrées du catalogue de diagnostics |
@@ -664,9 +664,9 @@ Le métier et les services partagés passent par la même entrée et gardent cha
 
 **Métier.** Le catalogue lie une demande à chacune des **91 routes BPM**, et ajoute les trois demandes `CHUB.INTERFACE.*` : ce sont les **94 demandes du cœur `BPM`**. Une demande logique de lecture peut donc voyager dans un POST.
 
-**État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, les 5 autres interfaces `N3` `id = 3..7`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**595 demandes au catalogue**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
+**État de l’intégration (`[En place]` · 100 % CHUB).** L’intégralité du navigateur (`Mon projet de vie`, les 5 autres interfaces `N3` `id = 3..7`, les 5 applications autonomes, les réglages, l’administration, le calendrier, le noyau, l’authentification, les téléchargements OM et les abonnements SSE) passe exclusivement par [`ChubClient`](../../web/src/app/chub/chub-client.service.ts) et ses 5 primitives (`lire`, `apercevoir`, `executer`, `abonnerFlux`, `telecharger`), typées depuis [`chub-contrats.gen.ts`](../../web/src/app/chub/chub-contrats.gen.ts) (**596 demandes au catalogue**). Les routes HTTP directes sont **fermées côté serveur** (`404 NOT_FOUND`, `horsChub: true`) et **0 appel direct** (`HttpClient`, `EventSource`, `fetch`, `XMLHttpRequest`, littéral `/api/`) n’est toléré hors `web/src/app/chub/` (porte CI n° 2).
 
-**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **501 demandes transverses** du catalogue.
+**Services communs.** Le noyau d’identité, les réglages, les projets et tâches, le calendrier, la navigation et le temps réel répondent à des besoins partagés par les applications. Avec l’administration, l’inspection, le financement et les applications autonomes, ils forment les **502 demandes transverses** du catalogue.
 
 | Service | Cible interne | Sens pour l’utilisateur |
 |---|---|---|

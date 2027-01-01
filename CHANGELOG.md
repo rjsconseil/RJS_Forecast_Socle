@@ -3,6 +3,20 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Connaissance a son application — 1er janvier 2027
+
+- **Connaissance, petite sœur de Programme** : `/connaissance`, ses demandes `CHUB.CON.*`. `/programme/connaissance` et `/programme/kb` y mènent.
+- **Des espaces, comme de petits sites** : chacun a sa page d'accueil, son sommaire et ses articles. Un article garde ses versions, se compare et se restaure.
+- **Hors des cycles** : les articles et leurs versions ne se lisent qu'à la demande.
+- Base : table des espaces et colonne `spaceId` sur les articles, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Ticketing a son application — 1er janvier 2027
+
+- **Ticketing, petite sœur de Programme** : `/ticketing`, ses demandes `CHUB.TCK.*`, une file, un suivi des délais et l'écoute des événements. `/programme/tickets` y mène.
+- **Un ticket est une tâche dès son ouverture** : elle est demandée à Programme (`tacheDemandee`, `ops-gouvernance`), jamais écrite à côté. Ouvrir, planifier, avancer et confier un ticket change la tâche dans la même écriture : les deux passent, ou aucun.
+- **Une tâche ne sert qu'un ticket**, et seulement une tâche de la même équipe.
+- Base : colonne `taskId` sur les tickets, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
 ## Socle — Chaque écran de la suite dit sa famille — 1er janvier 2027
 
 - **Le cadre commun montre le lien de parenté** : sous le titre, le nom de famille et la place de l'application (« Petite sœur », « Enfant de Programme »). Le menu range les applications dans l'ordre de la famille.
