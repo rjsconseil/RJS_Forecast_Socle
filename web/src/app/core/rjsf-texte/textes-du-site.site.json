@@ -5998,7 +5998,6 @@
     "libelle.exp.v2.cadre.alerte-ouvrir": "Consulter l’outil",
     "libelle.exp.v2.cadre.focus-detail": "{code} · {score} / 100 · {urgents} incident(s) P1 ou P2 ouvert(s)",
     "libelle.exp.v2.cadre.pont-incidents": "Incidents ouverts",
-    "libelle.exp.v2.cadre.pont-slo": "Disponibilité sur 30 jours",
     "libelle.exp.v2.cadre.pont-tickets": "Tickets et base de connaissance",
     "libelle.exp.v2.cadre.pont-tickets-hint": "Garder ce qu’un incident a appris",
     "libelle.exp.v2.cadre.pont-portail-outils": "Portail des outils",

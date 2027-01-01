@@ -938,11 +938,6 @@
       "texte": "Incidents ouverts"
     },
     {
-      "cle": "libelle.exp.v2.cadre.pont-slo",
-      "famille": "Textes des écrans : Maintenance",
-      "texte": "Disponibilité sur 30 jours"
-    },
-    {
       "cle": "libelle.exp.v2.cadre.pont-tickets",
       "famille": "Textes des écrans : Maintenance",
       "texte": "Tickets et base de connaissance"
