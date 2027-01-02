@@ -170,6 +170,7 @@ export async function checkA11y(site, chrome) {
   assert.match(swRes.headers.get('cache-control') ?? '', /no-cache/i, 'sw.js doit être servi en no-cache');
   const swText = await swRes.text();
   assert.ok(swText.includes("url.pathname.startsWith('/api/')"), 'sw.js ne doit jamais mettre en cache /api/*');
+  assert.ok(swText.includes('immutable'), 'sw.js ne doit garder un fichier hashé que si le serveur le dit immutable (sinon page blanche en développement)');
 
   // Préparation des deux utilisateurs de contrôle (MPV/Financement/Admin sur TEST PROJETS, Famille sur un foyer dédié).
   const chub = createChubClient({ base: site, catalogue: CHUB_CATALOGUE });
