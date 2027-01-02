@@ -8,12 +8,15 @@
 // Le contrat (poupées 3, 4 et 5)
 export * from './contrat/suite-application';
 export * from './contrat/suite-display';
+export * from './contrat/suite-genealogie';
 export { SUITE_ICONS, type SuiteIcon } from './contrat/suite-icons';
 export { SUITE_NIGHTS, SUITE_SEVERITIES, suiteState, suiteStateOptions, type SuiteState, type SuiteStates } from './contrat/suite-states';
 
 // Le cadre commun (poupée 2)
 export { SuiteApplicationComponent } from './cadre/suite-application.component';
+export { SuiteScreenSlot, type SuiteScreenParts } from './cadre/suite-screen';
 export { SuiteLinkPipe, SuiteLinks } from './cadre/suite-links';
+export { SuiteFamilleComponent } from './cadre/suite-famille.component';
 
 // Les blocs (poupée 6)
 export { SuiteBadgeComponent } from './blocs/suite-badge.component';

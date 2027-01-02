@@ -25,13 +25,13 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     documents: [
       {
         cle: 'out-mnt-01', reference: 'OUT-MNT-01', famille: 'maintenance', dossierOutil: '1_Maintenance/OUT-MNT-01',
-        titre: 'Installation, Déploiement & Configuration', routeApp: '/exploitation/installation',
+        titre: 'Installation, Déploiement & Configuration', routeApp: '/maintenance/installation',
         moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.INSTALL.*', statut: 'operationnel',
         source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 6,
       },
       {
         cle: 'out-ctr-new', reference: 'OUT-CTR-NEW', famille: 'supervision', dossierOutil: '3_Supervision/OUT-CTR-NEW',
-        titre: 'Outil manifeste contrat', routeApp: '/exploitation/supervision',
+        titre: 'Outil manifeste contrat', routeApp: '/supervision/alertes',
         moteur: 'exploitation', schemaPg: 'Operations', chubPrefix: 'CHUB.EXP.SUPERVISION.*', statut: 'operationnel',
         source: 'a.md', pdf: 'a.pdf', version: '1.0', pages: 3,
       },
@@ -79,7 +79,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       streamId,
       code: 'PRJ-CTR-1',
       title: 'Projet contrat',
-      priority: 'P1',
+      priority: 'high',
       dependsOn: ['MOTEUR-02'],
     });
     await dire('GET', `/api/programme/projets/${prjCree.projectId}`);
@@ -92,7 +92,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     await dire('GET', `/api/programme/projets/${prjCree.projectId}/budget`);
     await dire('PUT', `/api/programme/projets/${prjCree.projectId}`, {
       expectedRevision: envCree?.project?.revision ?? prjCree.project.revision,
-      status: 'en_cours',
+      description: 'Description contrat',
       title: 'Projet contrat maj',
     });
 
@@ -103,11 +103,11 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       projectId: prjCree.projectId,
       title: 'Jalon contrat',
       owner: 'Architecte',
-      priority: 'P1',
+      priority: 'high',
       dueDate: '2026-12-31',
       weight: 2,
       isMilestone: true,
-      notes: 'Notes jalon contrat',
+      description: 'Notes jalon contrat',
     });
     const tskReplan = await dire('PUT', `/api/ops/gouvernance/gantt/taches/${tskCree.taskId}`, {
       expectedRevision: tskCree.task.revision,
@@ -123,8 +123,8 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
     });
     const tskEnCours = await dire('POST', `/api/programme/taches/${tskCree.taskId}/statut`, {
       expectedRevision: tskMaj.task.revision,
-      status: 'en_cours',
-      notes: 'Démarré en contrat',
+      status: 'doing',
+      description: 'Démarré en contrat',
     });
     await dire('POST', `/api/programme/taches/${tskCree.taskId}/supprimer`, {
       expectedRevision: tskEnCours.task.revision,
@@ -403,7 +403,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       title: 'Outil auto-enregistré Pool #1',
       categorie: 'exploitation',
       familyCode: 'maintenance',
-      routePath: '/exploitation/installation',
+      routePath: '/maintenance/installation',
       version: '1.0.0',
       description: 'Auto-inscription contrat Pool N2 #1',
       capabilities: ['CHUB.OPS.*'],
@@ -417,7 +417,7 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       title: 'Outil direct ops-savoir',
       categorie: 'exploitation',
       familyCode: 'supervision',
-      routePath: '/exploitation/supervision',
+      routePath: '/supervision/alertes',
       version: '1.0.0',
     });
 
@@ -607,6 +607,9 @@ export async function scenarioProgramme({ parler, cookie, requestKey }) {
       acteur: { type: 'outil', nom: 'contrat-socle' },
       contexte: { source: 'champs-chub-programme' },
     });
+
+    // L'arbre de la suite (`ops-genealogie`, 1 demande)
+    await dire('GET', '/api/ops/genealogie');
 
     // Pivot 360° États & Avancement des Outils par Famille (`ops-etats-outils`, 16 demandes)
     await dire('GET', '/api/ops/etats-outils/contrat');

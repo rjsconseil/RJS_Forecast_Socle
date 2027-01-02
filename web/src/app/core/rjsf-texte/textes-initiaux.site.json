@@ -13,6 +13,7 @@
   "libelle.site.command-palette.echap": "Échap",
   "libelle.site.command-palette.raccourcis-clavier": "Raccourcis clavier",
   "libelle.commun.chargement": "Chargement…",
+  "libelle.commun.administration": "Administration",
   "libelle.site.app.aller-au-contenu": "Aller au contenu",
   "libelle.site.app.r": "R",
   "libelle.site.app.forecast": "FORECAST",
@@ -87,6 +88,7 @@
   "libelle.quotidien.apercu.mouvements": "Mouvements",
   "libelle.patrimoine.situation.ce-que-vos-cycles-ont-construit-constate": "Ce que vos {terme:TS_Cycle|pluriel} ont construit, constaté à date.",
   "libelle.patrimoine.situation.regler-mon-objectif": "Régler mon objectif",
+  "libelle.astra.etat-du-site.sauvegarde": "Sauvegarde",
   "libelle.commun.debut": "Début",
   "libelle.quotidien.indicateurs.creer-un-projet-de-la-vie": "Créer {terme:TS_ProjetDeLaVie|un}",
   "libelle.quotidien.indicateurs.creer-un-objectif-date": "Créer {terme:TS_ObjectifDate|un}",
@@ -213,39 +215,22 @@
   "libelle.site.app.saisie-gardee-hors-ligne": "Pas de réseau : la saisie est gardée et partira au retour de la connexion. Ne la refaites pas."
  },
  "interfaces": {
-  "exploitation": {
+  "connaissance": {
    "textes": {
-    "libelle.exp.titre": "Suite Exploitation Forecast",
-    "libelle.exp.titre-court": "Suite Exploitation",
-    "libelle.exp.surtitre": "Opérations & MCO · Schéma Operations",
-    "libelle.exp.sigle": "EXP",
-    "libelle.exp.intro": "Supervisez les instances Forecast, validez forecast-instance.yaml, suivez les nuits et sauvegardes 3-2-1, les rituels MCO, les rotations de secrets et les 12 runbooks d’incidents I-01 à I-12.",
-    "libelle.exp.nav.inventaire": "Inventaire & Santé",
-    "libelle.exp.nav.installation": "Installation & YAML",
-    "libelle.exp.nav.mco": "MCO & Sauvegardes",
-    "libelle.exp.nav.incidents": "Incidents & Runbooks",
-    "libelle.exp.nav.supervision": "Supervision & Alertes",
-    "libelle.exp.nav.disponibilite": "Disponibilité & SLO",
-    "libelle.exp.nav.performances": "Performances & Capacité",
-    "libelle.exp.nav.catalogue-n3": "Catalogue N3",
-    "libelle.exp.nav.admin": "Administration du site",
-    "libelle.exp.nav.ordonnanceur": "Ordonnanceur & Tickets",
-    "libelle.exp.aide.inventaire": "Les instances installées, leur santé et ce qui demande une action.",
-    "libelle.exp.aide.installation": "Le fichier de configuration d’une instance, ses révisions, ses déploiements et ses contrôles.",
-    "libelle.exp.aide.catalogue-n3": "Les applications du site : versions publiées, compatibilité et distribution sur chaque instance.",
-    "libelle.exp.aide.admin": "Les schémas, les modules et les moteurs du site, dans la page d’administration.",
-    "libelle.exp.aide.mco": "Les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets.",
-    "libelle.exp.aide.incidents": "Les incidents en cours, et les 12 fiches I-01 à I-12 qui disent quoi faire.",
-    "libelle.exp.aide.ordonnanceur": "Les tâches planifiées, les tickets et la base de connaissance, dans Pilotage Programme.",
-    "libelle.exp.aide.supervision": "Les mesures du site, leurs seuils et les alertes ouvertes.",
-    "libelle.exp.aide.disponibilite": "Les sondes, le taux de disponibilité sur 30 jours et le budget d’erreur restant.",
-    "libelle.exp.aide.performances": "Les bancs de mesure, leurs valeurs de référence et la capacité restante.",
-    "libelle.exp.famille.maintenance": "Maintenance",
-    "libelle.exp.famille.maintenance-aide": "Installer, configurer et faire évoluer les instances et leurs applications.",
-    "libelle.exp.famille.mco": "MCO",
-    "libelle.exp.famille.mco-aide": "Maintenir en condition opérationnelle : nuits, sauvegardes, rituels et incidents.",
-    "libelle.exp.famille.supervision": "Supervision",
-    "libelle.exp.famille.supervision-aide": "Voir l’état du site : mesures, alertes, disponibilité et performances."
+    "libelle.connaissance.titre": "Connaissance Forecast",
+    "libelle.connaissance.titre-court": "Connaissance",
+    "libelle.connaissance.sigle": "CON",
+    "libelle.connaissance.surtitre": "Base de connaissance en petits sites",
+    "libelle.connaissance.intro": "Espaces wiki par domaine, articles lus à la demande, historique des révisions, comparaison et recherche plein texte PostgreSQL 17.",
+    "libelle.connaissance.famille.wiki": "Wiki & Savoir",
+    "libelle.connaissance.famille.wiki-aide": "Petits sites documentaires par thème et articles révisés de toute la plateforme.",
+    "libelle.connaissance.nav.espaces": "Espaces wiki",
+    "libelle.connaissance.aide.espaces": "Les petits sites documentaires organisés par domaine, avec page d’accueil et sommaire.",
+    "libelle.connaissance.nav.espace-detail": "Site de l’espace",
+    "libelle.connaissance.nav.articles": "Articles & Révisions",
+    "libelle.connaissance.aide.articles": "Tous les articles de connaissance, recherche plein texte SQL, historique des révisions et comparaison.",
+    "libelle.connaissance.nav.tickets": "Tickets & incidents",
+    "libelle.connaissance.aide.tickets": "Ouvrir Ticketing Forecast pour suivre les tickets qui alimentent la base de connaissance."
    },
    "mots": {}
   },
@@ -328,7 +313,43 @@
     "libelle.forge.aide.creer": "Le N3 pilote ses Lignes de Service (1 module N2 unique par ligne) et déclare les transverses avec budget performance.",
     "libelle.forge.aide.manuel": "Source unique serveur (JSON RAM) partagée entre le manuel utilisateur, les routes et les identifiants 2IAM.",
     "libelle.forge.aide.chub": "Pilotage multi-instances CHUB (Dry-Run → Appliquer) et inventaire complet Amont / Aval / Nom / Valeur de tous les paramètres CHUB.",
-    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId."
+    "libelle.forge.aide.logs": "Trace horodatée Back-Office (déclenchement, fin, durée SQL) filtrable par backendActionId, triggerUiId ou runId.",
+    "libelle.forge.nav.portail": "Portail des outils",
+    "libelle.forge.aide.portail": "Ouvrir le portail généalogique de la suite et ses trois unions.",
+    "libelle.forge.nav.connaissance": "Connaissance",
+    "libelle.forge.aide.connaissance": "Consulter la base de connaissance en petits sites."
+   },
+   "mots": {}
+  },
+  "maintenance": {
+   "textes": {
+    "libelle.exp.nav.inventaire": "Inventaire & Santé",
+    "libelle.exp.nav.installation": "Installation",
+    "libelle.exp.nav.catalogue-n3": "Catalogue",
+    "libelle.exp.aide.inventaire": "Les instances installées, leur santé et ce qui demande une action.",
+    "libelle.exp.aide.installation": "Le fichier de configuration d’une instance, ses révisions, ses déploiements et ses contrôles.",
+    "libelle.exp.aide.catalogue-n3": "Les applications du site : versions publiées, compatibilité et distribution sur chaque instance.",
+    "libelle.exp.aide.admin": "Les schémas, les modules et les moteurs du site, dans la page d’administration.",
+    "libelle.exp.famille.maintenance": "Maintenance",
+    "libelle.exp.famille.maintenance-aide": "Installer, configurer et faire évoluer les instances et leurs applications.",
+    "libelle.exp.union.surtitre": "Union de Programme · Schéma Operations",
+    "libelle.exp.union.maintenance-titre": "Maintenance Forecast",
+    "libelle.exp.union.maintenance-sigle": "MNT"
+   },
+   "mots": {}
+  },
+  "mco": {
+   "textes": {
+    "libelle.exp.nav.incidents": "Incidents",
+    "libelle.exp.nav.ordonnanceur": "Ordonnanceur",
+    "libelle.exp.aide.mco": "Les nuits, les sauvegardes 3-2-1, les rituels et la rotation des secrets.",
+    "libelle.exp.aide.incidents": "Les incidents en cours, et les 12 fiches I-01 à I-12 qui disent quoi faire.",
+    "libelle.exp.aide.ordonnanceur": "Les tâches planifiées, les tickets et la base de connaissance, dans Pilotage Programme.",
+    "libelle.exp.famille.mco": "MCO",
+    "libelle.exp.famille.mco-aide": "Maintenir en condition opérationnelle : nuits, sauvegardes, rituels et incidents.",
+    "libelle.exp.nav.mco-accueil": "Vue d’ensemble MCO",
+    "libelle.exp.aide.mco-accueil": "Ce qui attend quelqu’un : incidents ouverts, sauvegardes, rituels et secrets dus.",
+    "libelle.exp.union.mco-titre": "MCO Forecast"
    },
    "mots": {}
   },
@@ -414,7 +435,79 @@
     "libelle.programme.aide.exploitation": "Lancez les tâches d’exploitation planifiées et lisez leurs résultats.",
     "libelle.programme.aide.tickets": "Qualifiez, traitez et clôturez les tickets et les incidents, avec leur délai de résolution.",
     "libelle.programme.aide.kb": "Retrouvez et complétez les fiches qui expliquent comment faire et comment réparer.",
-    "libelle.programme.aide.portail": "Accédez aux 9 outils spécialisés classés en 3 familles (Maintenance, MCO, Supervision) avec contrôle SHA-256."
+    "libelle.programme.aide.portail": "Accédez aux 9 outils spécialisés classés en 3 familles (Maintenance, MCO, Supervision) avec contrôle SHA-256.",
+    "libelle.programme.famille.reglages": "Réglages",
+    "libelle.programme.famille.reglages-aide": "L’équipe qui partage cet espace, et les règles qui le gouvernent.",
+    "libelle.programme.nav.equipe": "Équipe",
+    "libelle.programme.aide.equipe": "Qui travaille dans cet espace, avec quel rôle, et les invitations.",
+    "libelle.programme.nav.regles": "Règles",
+    "libelle.programme.aide.regles": "Comment l’argent, les cycles, les tickets et les contrôles se comportent ici.",
+    "libelle.mpv.marque.aide": "Mon {terme:TS_ProjetDeVie} : revenir à la situation du cycle",
+    "libelle.mpv.menu.quotidien": "Finances",
+    "libelle.mpv.patrimoine": "Développer {terme:TS_Patrimoine|le}",
+    "libelle.mpv.patrimoine.objectif.aide": "Votre {terme:TS_Cap} de réserve par {terme:TS_Cycle}. Ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui.",
+    "libelle.mpv.patrimoine.objectifs-dates.aide": "Une date et un montant pour chaque objectif. La projection dit s’il sera couvert à temps.",
+    "libelle.mpv.patrimoine.role": "La finalité : se fixer un point d’arrivée et développer son {terme:TS_Patrimoine}, {terme:TS_Cycle} après {terme:TS_Cycle}.",
+    "libelle.mpv.previsions.directives": "Directives de réserve",
+    "libelle.mpv.quotidien": "Situation du cycle",
+    "libelle.mpv.quotidien.accueil": "Situation du cycle",
+    "libelle.mpv.vivre.mouvements.aide": "Le fonctionnement et les projets, ligne par ligne. Les recettes, les {terme:TS_Depense|pluriel} du fonctionnement et les règlements des projets sont rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger.",
+    "libelle.mpv.zone.mission": "Tout {terme:TS_ProjetDeVie|le} en un seul parcours, autour de la situation du cycle : préparer {terme:TS_Cycle|le}, le suivre, mener ses projets, le clôturer et développer son {terme:TS_Patrimoine}.",
+    "libelle.mpv.previsions": "Prévisions",
+    "libelle.mpv.vivre": "Suivre {terme:TS_Cycle|le}"
+   },
+   "mots": {
+    "TS_ProjetDeVie": {
+     "mot": "Programme"
+    },
+    "TS_ProjetDeLaVie": {
+     "mot": "Projet"
+    },
+    "TS_Patrimoine": {
+     "mot": "Capital",
+     "pluriel": "Capitaux"
+    },
+    "TS_EpargneVisee": {
+     "mot": "Réserve visée"
+    }
+   }
+  },
+  "supervision": {
+   "textes": {
+    "libelle.exp.nav.supervision": "Alertes",
+    "libelle.exp.nav.disponibilite": "Disponibilité",
+    "libelle.exp.nav.performances": "Performances",
+    "libelle.exp.aide.supervision": "Les mesures du site, leurs seuils et les alertes ouvertes.",
+    "libelle.exp.aide.disponibilite": "Les sondes, le taux de disponibilité sur 30 jours et le budget d’erreur restant.",
+    "libelle.exp.aide.performances": "Les bancs de mesure, leurs valeurs de référence et la capacité restante.",
+    "libelle.exp.famille.supervision": "Supervision",
+    "libelle.exp.famille.supervision-aide": "Voir l’état du site : mesures, alertes, disponibilité et performances.",
+    "libelle.exp.nav.supervision-accueil": "Vue d’ensemble Supervision",
+    "libelle.exp.aide.supervision-accueil": "Ce que le site dit de lui-même : alertes ouvertes, disponibilité et performances.",
+    "libelle.exp.union.supervision-titre": "Supervision Forecast",
+    "libelle.exp.union.supervision-sigle": "SUP"
+   },
+   "mots": {}
+  },
+  "ticketing": {
+   "textes": {
+    "libelle.ticketing.titre": "Ticketing Forecast — File, SLA & Écoute OPS",
+    "libelle.ticketing.titre-court": "Ticketing",
+    "libelle.ticketing.sigle": "TK",
+    "libelle.ticketing.surtitre": "Suite Forecast · Petite sœur de la fratrie",
+    "libelle.ticketing.intro": "Elle écoute toute la plateforme : tout ticket s’ouvre comme une tâche, se suit jusqu’à sa résolution et se capitalise dans la Connaissance.",
+    "libelle.ticketing.famille.suivi": "Tickets & Écoute",
+    "libelle.ticketing.famille.suivi-aide": "Traiter la file des tickets, suivre les SLA, unifier les incidents et recevoir les événements OPS.",
+    "libelle.ticketing.nav.file": "File des tickets",
+    "libelle.ticketing.aide.file": "Ouvrir, qualifier, assigner, résoudre un ticket et capitaliser la solution dans la Connaissance.",
+    "libelle.ticketing.nav.sla": "SLA & Incidents unifiés",
+    "libelle.ticketing.aide.sla": "Mesurer la conformité SLA (MTTA, MTTR) par gravité et synchroniser les incidents MCO.",
+    "libelle.ticketing.nav.ecoute": "Écoute OPS-EVENT",
+    "libelle.ticketing.aide.ecoute": "Émettre ou éprouver une enveloppe RJSF-OPS-EVENT v1.0, vérifier la déduplication et les suggestions KB.",
+    "libelle.ticketing.nav.connaissance": "Base de Connaissance",
+    "libelle.ticketing.aide.connaissance": "Lire les articles issus des tickets résolus.",
+    "libelle.ticketing.nav.incidents": "Incidents & Runbooks",
+    "libelle.ticketing.aide.incidents": "Ouvrir l’outil Incidents (OUT-MCO-02) chez MCO."
    },
    "mots": {}
   }

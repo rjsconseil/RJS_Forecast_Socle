@@ -28,7 +28,7 @@ Le dispatcheur (`scripts/dispatcheur-bi-chub.mjs`, port `:3400` en développemen
 - **Un CHUB = une pile complète et indépendante (PR `#360`)** : chaque entrée de `chubs[]` dans `api/data/plateforme-topologie.json` possède son lot d'applications `N3` (`scripts/chub-modules.mjs`), son schéma `M_` (ou sa base `pgUrlEnv`), ses propres comptes et sessions (`rjs_session_<id>`), ses réplicas horizontaux sticky (`replicas`, routage FNV-1a sur le cookie de session), et sa **propre copie du Moteur de Financement** (`"Financement_<schema>"`, plus un service autonome `moteur-financement-<id>` si `financing.servicePort` est déclaré). Sans `chubs[]`, la topologie se comporte à l'identique du montage Bi-CHUB initial.
 - **Jambe 2 totalement indépendante de tout CHUB (PR `#360`)** : `scripts/serveur-jambe2.mjs` ne lit plus la table SQL `SY_users` d'aucun CHUB en exploitation. Elle résout les comptes via **l'annuaire signé des identités** (`shared/exploitation/identity-directory.mjs` → `GET /internal/identity/v1/<userId>`, signature HMAC-SHA256 dédiée `rjs-identity-directory-v1`, fenêtre 60 s, zéro secret transmis). Une même adresse e-mail sur deux CHUB produit deux profils distincts sur la Jambe 2 (`<email>` pour le principal, `<chubId>:<email>` pour les autres) ; les rôles administrateurs ne se propagent que si `keepRoles: true` (défaut `true` sur le principal, `false` sur les CHUB supplémentaires). **Si un CHUB — ou tous les CHUB — s'arrête, la Jambe 2 continue de servir normalement ses comptes déjà projetés.**
 - **Isolation de cycle de vie (`scripts/start.mjs`)** : les CHUB supplémentaires, leurs réplicas et leurs moteurs Financement tournent en processus indépendants (redémarrage auto 5 s sans couper la façade ni les autres piles).
-- **Détachement complet Financement sur Jambe 2 (Option 3A)** : `financement.partage = false`, `symetrique = false`, `jambe2Detachee = true`, `prefixeJambe2 = null`. `filtrerModulesJambe2()` exclut `financement`, `budget` et `patrimoine` de la Jambe 2.
+- **Financement propre à la Jambe 2** : la Jambe 2 a sa copie du moteur `F_` (`"Financement_Program"`, clé `financement.schemaJambe2`) et ne lit jamais celle de la Jambe 1 (`jambe2Detachee = true`). `composerModulesJambe2()` lui donne tous les services N0–N2, Mon Projet de Vie et l'équipe de Budget Famille.
 - **Gel Jambe 1 optionnel** : garde-fou SHA-256 rescellable (`scripts/controle-gel-jambe1.mjs`, manifeste `scripts/gel-jambe1.manifest.json`). La Jambe 1 reste pleinement active en exploitation.
 
 ---
@@ -56,7 +56,7 @@ La plateforme assemble **28 modules** répartis entre la Jambe 1 (**14 modules**
 | `famille` — Application Famille | 3 | `application` | Oui | Non | `FB_*` (projets, votes, photos, jalons), 72 routes |
 | `financer` — Application Financer | 3 | `application` | Oui | Non | Pilotage d'enveloppes de financement, 12 routes |
 
-> **Exclusion financière Jambe 2** : `MODULES_EXCLUS_JAMBE2_FINANCEMENT = Set(['financement', 'budget', 'patrimoine'])` et `filtrerModulesJambe2()` (`api/src/modules/exploitation/index.mjs`) garantissent que la Jambe 2 n'assemble que les **8 modules N0–N2** non financiers du socle.
+> **Jambe 2 complète et à plusieurs** : `composerModulesJambe2()` (`api/src/modules/exploitation/index.mjs`) assemble tous les modules N0–N2, `mon-projet-de-vie` et `famille`. `ouvrirALEquipe()` (`equipe.mjs`) fait tourner ces applications et leurs services dans l'espace de l'équipe, avec les rôles de Budget Famille.
 
 ### 1.2 Suite Exploitation & Forge — Jambe 2 (14 Middlewares N2 + 3 Applications N3)
 
@@ -164,17 +164,20 @@ Les principes d'architecture sont codés dans `m_moteur/api/m_principles.mjs`, c
 | `"public"` | Moteur `M_` #1 (CHUB principal `:3410`) | **129** | 10 | **394** *(271 f. + 123 p.)* | 375 | 0 |
 | `"Program"` | Moteur `M_` #2 (Jambe 2 `:3420`) | 99 | 10 | 159 *(106 f. + 53 p.)* | 212 | 83 (vers `"Operations"`) |
 | `"Operations"` | Données Exploitation & Forge (Jambe 2 `:3420`) | 37 | 0 | 0 | 147 | 0 |
+| `"Ticketing"`, `"Knowledge"` | Tickets et base de connaissance, chacun son schéma depuis le 1er janvier 2027 (Jambe 2 `:3420`) | 2 et 3 | 0 | 0 | — | 0 |
 | `"Financement"` | Pivot Autonome `F_` (Option 3A `:3440`) | 31 | 8 | 45 *(32 f. + 13 p.)* | 45 | **0** (hermétique) |
 | `"2IAM"` | Pivot Autonome `2M_` (Option B `:3430`) | 32 | 14 | 40 *(28 f. + 12 p.)* | 52 | **0** (hermétique) |
 | **Total socle** *(+ 2 schémas par CHUB supplémentaire)* | **4 upstreams socles + N CHUB** | **328** | **42** | **638** | **831** | — |
 
 - **Noyau `M_` (`M_*`, `REG_*`, `SY_*`)** : 10 organes agnostiques (`M_store`, `M_tables`, `M_columns`, `M_partitions`, `M_journal`, `M_fingerprints`, `M_versions`, **`M_materialization_exclusions`**, `M_states`, `M_transitions`, `M_formulas`, `M_treatments`, `M_procedures`, `M_readings`, `M_interfaces`, `M_snapshots`, `M_app_groups`, `M_app_signatures`, `M_app_module_params`, etc.) et transmission `M_EXT_0_*` / `M_VIEW_*` dans `current_schema()`. Chaque CHUB supplémentaire déclaré dans `chubs[]` reçoit son propre schéma `"chub_<id>"` et sa copie `"Financement_chub_<id>"` via `npm run base:installer:chub` (`base-de-donnees/scripts/chubs.mjs`).
 - **Schéma `"Operations"`** : 37 tables normées aux 12 trigrammes **`EP_<TRIG>_*`** (35 tables OM + 2 séquences `EP_FID_seq_n2`, `EP_FID_seq_n3` ; `94` identifiants live dans `EP_FID_ids`, **0 table `EXP_*`**).
-- **Schéma `"Financement"` (`f_moteur/`, 67 fichiers)** : 31 tables `F_*`, 8 vues (`F_EXT_0_*`, `F_VIEW_integrity` = 0 anomalie), 32 fonctions, 13 procédures ; alimenté en Option 3A par les boîtes d'entrée de `"public"` (`PROC_FN_sync_*`, `FUNC_FN_trig_sync_*`), entièrement détaché de la Jambe 2 (`npm run base:detacher-financement-jambe2`).
+- **Schéma `"Financement"` (`f_moteur/`, 67 fichiers)** : 31 tables `F_*`, 8 vues (`F_EXT_0_*`, `F_VIEW_integrity` = 0 anomalie), 32 fonctions, 13 procédures ; alimenté en Option 3A par les boîtes d'entrée de `"public"` (`PROC_FN_sync_*`, `FUNC_FN_trig_sync_*`), dont la Jambe 2 a sa propre copie (`"Financement_Program"`).
 - **Schéma `"2IAM"` (`2m_moteur/`, 73 fichiers)** : 32 tables `2M_*` (dont `2M_journal_stats`, compteurs du journal) (**retrait définitif de la Bassine / `2M_modes_stockes`**), 14 vues (`2M_EXT_0_*` à `2M_EXT_6_audit_coherence`, `2M_VIEW_integrite` = 0 anomalie), 28 fonctions, 12 procédures ; héberge en live 2 projets (`forecast-bpm` 115 séq., `forecast-forge` 94 séq. = **209 séquences**, 23 écrans, 124 sections 3D).
 
+- **Schéma `"Genealogie"` (Jambe 2, ajouté le 1er janvier 2027)** : l'arbre de la suite, une table par personne et la table de résultat `GEN_res_famille`, recalculées à chaque installation d'après les notes de version. Voir [GENEALOGIE.md](socle/GENEALOGIE.md).
+
 ### 7.3 Installation & Bases d'essai (`base-de-donnees/`)
-- **Installateurs dédiés** : `m_moteur/base-de-donnees/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/scripts/chubs.mjs` (`npm run base:installer:chub` — idempotent pour chaque CHUB supplémentaire et sa copie `Financement_<schema>`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`, `npm run base:detacher-financement-jambe2`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`). `npm run base:mettre-a-jour` recharge à la fois le schéma principal et tous les CHUB partageant la même base (ou `--url` pour un CHUB sur base dédiée).
+- **Installateurs dédiés** : `m_moteur/base-de-donnees/m_installer.mjs` (`npm run base:installer`), `base-de-donnees/scripts/chubs.mjs` (`npm run base:installer:chub` — idempotent pour chaque CHUB supplémentaire et sa copie `Financement_<schema>`), `base-de-donnees/installation/programme-exploitation.mjs` (`npm run base:installer:jambe2`), `base-de-donnees/installation/financement.mjs` (`npm run base:installer:financement`), `base-de-donnees/installation/moteur-2iam.mjs` (`npm run base:installer:2iam`). `npm run base:mettre-a-jour` recharge à la fois le schéma principal et tous les CHUB partageant la même base (ou `--url` pour un CHUB sur base dédiée).
 - **Bases d'essai jetables** : `m_moteur/base-de-donnees/m_test_database.mjs` ouvre un schéma jetable `essai_<hasard>` dans `SOCLE_PG_URL_ESSAIS` et refuse toujours la base du site.
 
 ---
@@ -205,7 +208,7 @@ Angular 22 (100 % standalone, zoneless natif, signaux, TypeScript strict, Vitest
 | `core/`, `presentation/`, `reglages/`, `plan/`, `home/`, `sections/` | Socle Front | `SiteBootstrapService`, `AuthSession`, `DataChanges`, RJSF Texte Management, thèmes, 18 pages Réglages, 5 espaces autonomes |
 | `mon-projet-de-vie/`, `famille/`, `financement/` | Jambe 1 (Démo) | Applications N3 Jambe 1 (actives en mode `demo`, exclues en livraison `nue`, protégées en écriture par Gel J1 optionnel) |
 | `programme/` | Jambe 2 (N3) | Pilotage Programme, Gouvernance, Gantt, Risques, Décisions, Portail 3 Familles (`/programme/*`) |
-| `exp/` | Jambe 2 (N3) | Suite Exploitation (9 outils, 8 vues : `/exploitation/{installation,mco,incidents,supervision,disponibilite,performances,catalogue-n3}`) |
+| `exp/` | Jambe 2 (N3) | Maintenance, MCO et Supervision (3 applications, 9 outils : `/maintenance/{installation,catalogue}`, `/mco/{sauvegarde,incidents}`, `/supervision/{alertes,disponibilite,performances}`) |
 | `forge/` | Jambe 2 (N3) | Atelier souverain Forge Forecast (5 écrans : `/forge`, `/forge/creer`, `/forge/manuel`, `/forge/chub`, `/forge/journal-2iam` ; marquage Anneau 1 `FORGE_SEQ` 1..94) |
 
 ---

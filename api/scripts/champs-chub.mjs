@@ -92,8 +92,15 @@ export function releverChamps(valeur, vers = new Map(), prefixe = '') {
   return vers;
 }
 
+/**
+ * Passages automatiques de PostgreSQL : il les lance quand il veut, donc la date y est ou non selon le moment de la photo.
+ * Leurs deux formes sont notées d'office, sinon le contrat change sans que le code ait bougé.
+ */
+const AU_GRE_DE_POSTGRESQL = /(^|\.)lastAuto(vacuum|analyze)$/;
+const typesDuChamp = (chemin, types) => (AU_GRE_DE_POSTGRESQL.test(chemin) ? new Set([...types, 'horodatage', 'vide']) : types);
+
 const enObjet = (champs) => Object.fromEntries(
-  [...champs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([chemin, types]) => [chemin, [...types].sort().join(' | ')]),
+  [...champs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([chemin, types]) => [chemin, [...typesDuChamp(chemin, types)].sort().join(' | ')]),
 );
 
 /** Clés lues par le langage (JSON, promesses), la portée des modules (`registry`) ou les pannes d'essai, pas par un service. */
@@ -130,9 +137,8 @@ export async function photoDesChampsChub({ essayer } = {}) {
   const parDemande = new Map(CHUB_CATALOGUE.map((e) => [e.demande, e]));
   const releves = new Map(CHUB_CATALOGUE.map((e) => [e.demande, { entree: new Map(), lus: new Set(), sortie: new Map(), appelee: false }]));
 
-  const estDetacheFinancementJ2 = (reponse) => reponse.status === 503 && reponse.body?.error?.details?.codeDetail === 'FINANCEMENT_DETACHE_JAMBE2';
   const noter = (demande, entree, contexte, reponse) => {
-    if (reponse.status >= 400 && !estDetacheFinancementJ2(reponse)) return;
+    if (reponse.status >= 400) return;
     const r = releves.get(demande);
     r.appelee = true;
     releverChamps({ ...entree, ...contexte }, r.entree);
@@ -378,7 +384,6 @@ async function suiteDuScenario({ socle, base, cookie, userId, memberId, projectI
   const { cookie: cookieInvite } = await call(base, 'POST', '/api/auth/login', { email: 'membre@example.test', password: 'PasswordMembre123!' });
   const parler = (qui) => async (methode, adresse, corps) => {
     const r = await call(base, methode, adresse, corps, qui);
-    if (r.status === 503 && r.body?.error?.details?.codeDetail === 'FINANCEMENT_DETACHE_JAMBE2') return r.body;
     if (r.status >= 400) throw new Error(`Photo des champs CHUB : ${methode} ${adresse} en échec (HTTP ${r.status}) : ${JSON.stringify(r.body)}`);
     return r.body;
   };

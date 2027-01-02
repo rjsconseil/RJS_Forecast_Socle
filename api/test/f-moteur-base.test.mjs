@@ -59,6 +59,29 @@ test('Le moteur s’installe dans son seul schéma, reconnaît sa version, et si
   await assert.rejects(servir({ schema: 'essai_absent' }), (err) => err.code === 'STORAGE_NOT_READY' && err.details.installed === undefined);
 });
 
+test('Une remise à niveau à chaud, croisée par une lecture, se refait au lieu d’échouer', async (t) => {
+  const { pool, schema, assembly } = await ouvrirMoteur(t, {});
+  const client = await pool.connect();
+  const poser = (refus, options = {}) => f_install({
+    async query(sql, valeurs) {
+      // Le même refus que PostgreSQL quand deux transactions s'attendent l'une l'autre, au milieu de l'installation.
+      if (refus.reste > 0 && /F_TRIG_versions/.test(sql)) { refus.reste -= 1; await client.query("DO $$ BEGIN RAISE EXCEPTION 'deadlock detected' USING ERRCODE = '40P01'; END $$"); }
+      return client.query(sql, valeurs);
+    },
+  }, { assembly, schema, force: true, ...options });
+  try {
+    const refus = { reste: 2 };
+    assert.equal((await poser(refus)).changed, true);
+    assert.equal(refus.reste, 0);
+    await assert.rejects(poser({ reste: 99 }), /deadlock/, 'un blocage qui dure reste dit');
+    await client.query('BEGIN');
+    await assert.rejects(poser({ reste: 1 }, { transaction: false }), /deadlock/, 'dans la transaction d’un autre, c’est à lui de refaire');
+    await client.query('ROLLBACK');
+  } finally {
+    client.release();
+  }
+});
+
 test('Une version suivante garde les lignes, et leur donne la forme d’aujourd’hui', async (t) => {
   const { schema, pool } = ouvrirSchema(t);
   const notes = (fields, plus = {}) => f_assemble({ organs: [...F_GENERAL_ORGANS, { code: 'F11', id: 'notes', part: 'general', requires: ['objects'], label: 'Notes', purpose: 'Notes', kinds: { note: { collection: 'notes', table: 'F_notes', prefix: 'note', label: 'Note', fields, ...plus } } }] });

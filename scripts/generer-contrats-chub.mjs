@@ -36,6 +36,12 @@ function exigeUtilisateurLecture(methode, route) {
   return USER_BOUND_PREFIXES.some((prefix) => route === prefix || route.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
 }
 
+/** Ce que vaut un champ absent d'une ligne de la table générée. */
+const VALEURS_COURANTES = {
+  transport: 'json', publique: false, idempotence: false, idempotenceEtat: false, revision: false, exigeUtilisateur: false,
+  paramsChemin: [], parametresFixes: null,
+};
+
 export function construireContratsTs() {
   const entries = CHUB_CATALOGUE.map((e) => ({
     demande: e.demande,
@@ -55,8 +61,11 @@ export function construireContratsTs() {
   }));
 
   const union = entries.map((e) => `  | '${e.demande}'`).join('\n');
+  // Chargée à l'ouverture du site : une ligne n'écrit que ce qui s'écarte des valeurs courantes, dites une seule fois.
   const mapRows = entries
-    .map((e) => `  '${e.demande}': ${JSON.stringify(e)},`)
+    .map(({ demande, ...e }) => `  '${demande}': ${JSON.stringify(Object.fromEntries(
+      Object.entries(e).filter(([cle, valeur]) => JSON.stringify(valeur) !== JSON.stringify(VALEURS_COURANTES[cle])),
+    ))},`)
     .join('\n');
 
   return `// Fichier généré automatiquement par \`scripts/generer-contrats-chub.mjs\` depuis \`api/src/produit/chub-catalogue.mjs\`.
@@ -86,9 +95,18 @@ export interface ChubContratMeta {
   readonly parametresFixes: Readonly<Record<string, string>> | null;
 }
 
-export const CHUB_CONTRATS: Readonly<Record<ChubDemande, ChubContratMeta>> = Object.freeze({
+/** Ce que vaut un champ absent de la table. */
+const VALEURS_COURANTES = ${JSON.stringify(VALEURS_COURANTES)} as const;
+type ValeursCourantes = keyof typeof VALEURS_COURANTES;
+type Ecart = Omit<ChubContratMeta, 'demande' | ValeursCourantes> & Partial<Pick<ChubContratMeta, ValeursCourantes>>;
+
+const ECARTS: Readonly<Record<ChubDemande, Ecart>> = {
 ${mapRows}
-});
+};
+
+export const CHUB_CONTRATS = Object.freeze(Object.fromEntries(
+  Object.entries(ECARTS).map(([demande, ecart]) => [demande, { demande, ...VALEURS_COURANTES, ...ecart }]),
+)) as Readonly<Record<ChubDemande, ChubContratMeta>>;
 
 /** Retourne vrai si la demande CHUB est une lecture qui exige un profil utilisateur actif. */
 export function estDemandeLectureUtilisateur(demande: string | undefined | null): boolean {

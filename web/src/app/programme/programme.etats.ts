@@ -1,6 +1,8 @@
-import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteStates } from '../suite-cadre';
+import { SUITE_NIGHTS, SUITE_SEVERITIES, type SuiteLien, type SuiteStates } from '../suite-cadre';
+import type { PresenceEquipe, RoleEquipe } from './tampon/equipe.acces';
 import type { niveauRisque } from './tampon/niveau-risque';
 import type {
+  AttentionRow,
   CriticalPathRow,
   DecisionRow,
   DeliverableRow,
@@ -10,6 +12,7 @@ import type {
   KbArticleRow,
   McoRunRow,
   McoTaskRow,
+  ProjectMoneyRow,
   ProjectRow,
   ProjectTaskRow,
   RiskRow,
@@ -20,8 +23,23 @@ import type {
   ToolFamilyCode,
 } from './tampon/programme.types';
 
+/** Comment un projet se nomme : son code puis son titre ; un projet ouvert ailleurs que dans Programme n'a pas encore de code. */
+export const nomProjet = (p: { code: string; title: string }): string => (p.code ? `${p.code} · ${p.title}` : p.title);
+
 /** Les états de Pilotage Programme : comment chacun se dit et se colore, une fois pour tous ses écrans. */
 export const PROGRAMME_ETATS = {
+  /** Le rôle d'un membre de l'équipe, avec les mots d'une équipe projet. */
+  roleEquipe: {
+    parent_pilote: { key: 'libelle.programme.equipe.role.pilote', tone: 'accent' },
+    co_pilote: { key: 'libelle.programme.equipe.role.co-pilote', tone: 'info' },
+    membre_contributeur: { key: 'libelle.programme.equipe.role.contributeur', tone: 'neutral' },
+    observateur: { key: 'libelle.programme.equipe.role.observateur', tone: 'neutral' },
+  } satisfies SuiteStates<RoleEquipe>,
+  presence: {
+    actif: { key: 'libelle.programme.equipe.presence.actif', tone: 'ok' },
+    invite: { key: 'libelle.programme.equipe.presence.invite', tone: 'warn' },
+    retire: { key: 'libelle.programme.equipe.presence.retire', tone: 'neutral' },
+  } satisfies SuiteStates<PresenceEquipe>,
   nuit: SUITE_NIGHTS,
   programme: {
     actif: { key: 'libelle.programme.etat.programme.actif', tone: 'ok' },
@@ -34,30 +52,56 @@ export const PROGRAMME_ETATS = {
     infra: { key: 'libelle.programme.etat.nature-vague.infra' },
     documentation: { key: 'libelle.programme.etat.nature-vague.documentation' },
   } satisfies SuiteStates<'gouvernance' | 'app_n3' | 'infra' | 'documentation'>,
-  projet: {
+  vague: {
     planifie: { key: 'libelle.programme.projets.col-planifie', tone: 'neutral' },
     en_cours: { key: 'libelle.programme.projets.col-en-cours', tone: 'info' },
     bloque: { key: 'libelle.programme.projets.col-bloque', tone: 'danger' },
     termine: { key: 'libelle.programme.projets.col-termine', tone: 'ok' },
+  } satisfies SuiteStates<'planifie' | 'en_cours' | 'bloque' | 'termine'>,
+  /** L'état d'un projet se déduit de ses tâches ; les mots sont ceux du noyau. */
+  projet: {
+    planned: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
+    onHold: { key: 'libelle.programme.etat.programme.en-pause', tone: 'neutral' },
+    active: { key: 'libelle.programme.projets.col-en-cours', tone: 'info' },
+    toFinish: { key: 'libelle.programme.etat.projet.a-finir', tone: 'info' },
+    paused: { key: 'libelle.programme.etat.tache.a-prioriser', tone: 'warn' },
+    toResume: { key: 'libelle.programme.etat.validation.a-reprendre', tone: 'warn' },
+    done: { key: 'libelle.programme.projets.col-termine', tone: 'ok' },
   } satisfies SuiteStates<ProjectRow['status']>,
-  /** L'ordre de passage d'un projet ou d'une tâche : P0 passe avant tout. */
+  /** L'ordre de passage d'un projet ou d'une tâche. */
   priorite: {
-    P0: { tone: 'accent' },
-    P1: { tone: 'info' },
-    P2: { tone: 'neutral' },
-    P3: { tone: 'neutral' },
+    high: { key: 'libelle.bpm.project-editors.elevee', tone: 'accent' },
+    medium: { key: 'libelle.bpm.project-editors.moyenne', tone: 'info' },
+    low: { key: 'libelle.bpm.project-editors.basse', tone: 'neutral' },
   } satisfies SuiteStates<ProjectRow['priority']>,
   sante: {
     sain: { key: 'libelle.programme.etat.sante.sain', tone: 'ok' },
     vigilance: { key: 'libelle.programme.etat.sante.vigilance', tone: 'warn' },
     critique: { key: 'libelle.programme.etat.sante.critique', tone: 'danger' },
   } satisfies SuiteStates<CriticalPathRow['santeProjet']>,
+  /** Le budget d'un projet, selon le moteur de Financement. */
+  budget: {
+    unallocated: { key: 'libelle.programme.etat.budget.aucun', tone: 'neutral' },
+    ok: { key: 'libelle.programme.etat.budget.tenu', tone: 'ok' },
+    'at-risk': { key: 'libelle.programme.etat.budget.risque', tone: 'warn' },
+    deficit: { key: 'libelle.famille.projet.en-depassement', tone: 'danger' },
+  } satisfies SuiteStates<ProjectMoneyRow['state']>,
+  /** Ce qui attend le responsable du programme. */
+  attention: {
+    budget: { key: 'libelle.programme.etat.attention.budget', tone: 'danger' },
+    accord: { key: 'libelle.programme.etat.attention.accord', tone: 'warn' },
+    jalon: { key: 'libelle.programme.etat.attention.jalon', tone: 'danger' },
+    tache: { key: 'libelle.programme.etat.attention.tache', tone: 'warn' },
+    risque: { key: 'libelle.programme.kpi.risque-critique', tone: 'danger' },
+    decision: { key: 'libelle.programme.etat.attention.decision', tone: 'info' },
+    livrable: { key: 'libelle.programme.etat.attention.livrable', tone: 'info' },
+    etape: { key: 'libelle.programme.cockpit.prochaine-etape', tone: 'accent' },
+  } satisfies SuiteStates<AttentionRow['nature']>,
   tache: {
-    a_faire: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
-    en_cours: { key: 'libelle.programme.etat.tache.en-cours', tone: 'info' },
-    bloque: { key: 'libelle.programme.etat.tache.bloque', tone: 'danger' },
-    termine: { key: 'libelle.programme.etat.tache.termine', tone: 'ok' },
-    annule: { key: 'libelle.programme.etat.tache.annule', tone: 'neutral' },
+    todo: { key: 'libelle.programme.etat.tache.a-faire', tone: 'neutral' },
+    blocked: { key: 'libelle.programme.etat.tache.a-prioriser', tone: 'warn' },
+    doing: { key: 'libelle.programme.etat.tache.en-cours', tone: 'info' },
+    done: { key: 'libelle.programme.etat.tache.termine', tone: 'ok' },
   } satisfies SuiteStates<ProjectTaskRow['status']>,
   categorieRisque: {
     technique: { key: 'libelle.programme.etat.categorie-risque.technique' },
@@ -237,4 +281,37 @@ export const PROGRAMME_ETATS = {
     pdf_manquant: { key: 'libelle.programme.etat.fiche-outil.pdf-manquant', tone: 'danger' },
     absent_local: { key: 'libelle.programme.etat.fiche-outil.absent-local', tone: 'danger' },
   } satisfies SuiteStates<NonNullable<ToolEntryRow['specShaStatus']>>,
+  relationParente: {
+    mere: { key: 'libelle.programme.portail.rel.mere', tone: 'accent' },
+    pere: { key: 'libelle.programme.portail.rel.pere', tone: 'accent' },
+    enfant: { key: 'libelle.programme.portail.rel.enfant', tone: 'ok' },
+    grand_mere: { key: 'libelle.programme.portail.rel.grand-mere', tone: 'accent' },
+    grand_pere: { key: 'libelle.programme.portail.rel.grand-pere', tone: 'accent' },
+    petit_enfant: { key: 'libelle.programme.portail.rel.petit-enfant', tone: 'ok' },
+    aieul: { key: 'libelle.programme.portail.rel.aieul', tone: 'accent' },
+    descendant: { key: 'libelle.programme.portail.rel.descendant', tone: 'ok' },
+    frere_aine: { key: 'libelle.programme.portail.rel.frere-aine', tone: 'info' },
+    soeur_ainee: { key: 'libelle.programme.portail.rel.soeur-ainee', tone: 'info' },
+    frere: { key: 'libelle.programme.portail.rel.frere', tone: 'info' },
+    soeur: { key: 'libelle.programme.portail.rel.soeur', tone: 'info' },
+    demi_frere: { key: 'libelle.programme.portail.rel.demi-frere', tone: 'neutral' },
+    demi_soeur: { key: 'libelle.programme.portail.rel.demi-soeur', tone: 'neutral' },
+    oncle: { key: 'libelle.programme.portail.rel.oncle', tone: 'warn' },
+    tante: { key: 'libelle.programme.portail.rel.tante', tone: 'warn' },
+    neveu: { key: 'libelle.programme.portail.rel.neveu', tone: 'neutral' },
+    niece: { key: 'libelle.programme.portail.rel.niece', tone: 'neutral' },
+    cousin: { key: 'libelle.programme.portail.rel.cousin', tone: 'neutral' },
+    cousine: { key: 'libelle.programme.portail.rel.cousine', tone: 'neutral' },
+    epoux: { key: 'libelle.programme.portail.rel.epoux', tone: 'accent' },
+    epouse: { key: 'libelle.programme.portail.rel.epouse', tone: 'accent' },
+    autre_union: { key: 'libelle.programme.portail.rel.autre-union', tone: 'neutral' },
+    belle_mere: { key: 'libelle.programme.portail.rel.belle-mere', tone: 'neutral' },
+    beau_pere: { key: 'libelle.programme.portail.rel.beau-pere', tone: 'neutral' },
+    gendre: { key: 'libelle.programme.portail.rel.gendre', tone: 'neutral' },
+    bru: { key: 'libelle.programme.portail.rel.bru', tone: 'neutral' },
+    bel_enfant: { key: 'libelle.programme.portail.rel.bel-enfant', tone: 'neutral' },
+    beau_frere: { key: 'libelle.programme.portail.rel.beau-frere', tone: 'neutral' },
+    belle_soeur: { key: 'libelle.programme.portail.rel.belle-soeur', tone: 'neutral' },
+    allie: { key: 'libelle.programme.portail.rel.allie', tone: 'neutral' },
+  } satisfies SuiteStates<SuiteLien>,
 } as const;

@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterOutlet } from '@angular/router';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import { PageObjectLabels, PageTabsNote, injectCurrentUrl } from '../../plan/plan-context';
 import {
-  SUITE_HUES,
   suiteApplications,
+  suiteGroup,
+  suiteHue,
   suiteNeighbours,
   suitePlace,
   suiteReportOrigin,
@@ -18,6 +20,14 @@ import {
   type SuiteCreation,
   type SuiteTool,
 } from '../contrat/suite-application';
+import {
+  suiteLigneeDe,
+  suiteLigneeDuMembre,
+  suiteMembre,
+  suiteMembreDe,
+  suiteOrdreApplications,
+  suitePlaceFamiliale,
+} from '../contrat/suite-genealogie';
 import type {
   SuiteAppItem,
   SuiteBannerAlert,
@@ -25,6 +35,7 @@ import type {
   SuiteCreateItem,
   SuiteEmptyState,
   SuiteEngineStatus,
+  SuiteLineageInfo,
   SuiteNavItem,
   SuiteOpsEventDraft,
   SuiteRailFocus,
@@ -36,6 +47,7 @@ import type {
 import { SuiteRelais } from '../tampon/suite-relais';
 import { SuiteCommandPaletteComponent } from './suite-command-palette.component';
 import { SuiteLinks } from './suite-links';
+import { SuiteScreenSlot } from './suite-screen';
 import { SuiteOpsReportButtonComponent } from './suite-ops-report-button.component';
 import { SuiteShellComponent } from './suite-shell.component';
 
@@ -54,7 +66,9 @@ import { SuiteShellComponent } from './suite-shell.component';
 @Component({
   selector: 'rjs-suite-application',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, TextePipe, SuiteShellComponent, SuiteCommandPaletteComponent, SuiteOpsReportButtonComponent],
+  providers: [SuiteScreenSlot],
+  host: { '[class.suite-commandes-serrees]': '!!screen()?.commands' },
+  imports: [NgTemplateOutlet, RouterOutlet, TextePipe, SuiteShellComponent, SuiteCommandPaletteComponent, SuiteOpsReportButtonComponent],
   styles: ':host { display: contents; }',
   template: `
     <rjs-suite-shell
@@ -63,6 +77,8 @@ import { SuiteShellComponent } from './suite-shell.component';
       [steps]="steps()"
       [family]="familyLabel()"
       [part]="hue()"
+      [familyAir]="lineage().air"
+      [lineage]="lineage()"
       [title]="title()"
       [code]="place().tool.code ?? ''"
       [helpText]="help()"
@@ -70,20 +86,25 @@ import { SuiteShellComponent } from './suite-shell.component';
       [navItems]="tabs()"
       [prevTab]="neighbours().previous"
       [nextTab]="neighbours().next"
+      [carry]="screen()?.carry ?? null"
       [tabsNote]="pageNote() ?? note()"
       [createItems]="createItems()"
       [bridges]="bridgeItems()"
       [closingBanner]="banner()"
       [toast]="ownToast() ?? toast()"
-      [priorityFocus]="focus()"
+      [priorityFocus]="screen() ? null : focus()"
       [engines]="engines()"
       [backLabel]="'libelle.suite.cadre.toutes-les-applications' | texte"
-      (createSelect)="create.emit($event)"
+      (createSelect)="creer($event)"
       (toastDismiss)="dismissToast()"
     >
       <ng-container ngProjectAs="[shellActions]">
-        <ng-content select="[suiteActions]" />
-        <button type="button" class="suite-btn suite-search" (click)="openSearch()">
+        @if (screen()?.commands; as commands) {
+          <ng-container [ngTemplateOutlet]="commands" />
+        } @else {
+          <ng-content select="[suiteActions]" />
+        }
+        <button type="button" class="suite-btn suite-search" [attr.title]="'libelle.commun.rechercher' | texte" (click)="openSearch()">
           <span data-astra-icon="recherche" aria-hidden="true"></span>{{ 'libelle.commun.rechercher' | texte }}
         </button>
         <rjs-suite-ops-report-button
@@ -101,7 +122,7 @@ import { SuiteShellComponent } from './suite-shell.component';
         @if (error()) {
           <p class="suite-alert suite-alert-error" role="alert">{{ error() }}</p>
         }
-        @if (emptyState(); as empty) {
+        @if (screen() ? null : emptyState(); as empty) {
           <section class="suite-alert suite-empty-state" [attr.aria-label]="empty.title">
             <p><strong>{{ empty.title }}</strong> {{ empty.text }}</p>
             <button type="button" class="suite-btn suite-btn-primary" [disabled]="busy()" (click)="initialize.emit()">{{ empty.action }}</button>
@@ -137,6 +158,8 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   private readonly objectLabels = inject(PageObjectLabels);
   protected readonly pageNote = inject(PageTabsNote).note;
   protected readonly relais = inject(SuiteRelais);
+  /** Ce que l'outil ouvert met dans le cadre, s'il y met quelque chose. */
+  protected readonly screen = inject(SuiteScreenSlot).parts;
   private readonly url = injectCurrentUrl();
   private readonly reportButton = viewChild.required(SuiteOpsReportButtonComponent);
 
@@ -167,8 +190,23 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
 
   // ---------- Où l'on est ----------
   protected readonly place = computed(() => suitePlace(this.application(), this.url()) ?? suiteTools(this.application())[0]);
-  protected readonly hue = computed(() => SUITE_HUES[this.place().family.ops]);
+  protected readonly hue = computed(() => suiteHue(this.place().family));
   protected readonly familyLabel = computed(() => texteDuSite(this.place().family.label));
+  protected readonly lineage = computed((): SuiteLineageInfo => {
+    const application = this.application();
+    const place = this.place();
+    const lignee = suiteLigneeDe(application, place);
+    const membre = suiteMembreDe(application, place);
+    const relation = membre
+      ? suitePlaceFamiliale(membre)
+      : texteDuSite(lignee.label);
+    return {
+      familyName: lignee.nomFamille,
+      relation,
+      air: lignee.air,
+      airLabel: texteDuSite(lignee.airLabel),
+    };
+  });
   protected readonly title = computed(() => {
     const { tool, detail } = this.place();
     return detail ? this.objectLabels.labelFor(this.url()) ?? texteDuSite(detail.label) : texteDuSite(tool.label);
@@ -177,18 +215,26 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   protected readonly up = computed(() => (this.place().detail ? this.linkTo(this.place().tool) : null));
 
   // ---------- Où l'on peut aller : applications, familles, outils ----------
-  protected readonly apps = computed(() => suiteApplications().map((entry): SuiteAppItem => ({
-    id: entry.id, label: texteDuSite(entry.texts.shortTitle), link: entry.basePath, active: entry.id === this.application().id,
-  })));
+  protected readonly apps = computed(() => suiteOrdreApplications(suiteApplications()).map((entry): SuiteAppItem => {
+    const membre = suiteMembre(entry.id);
+    return {
+      id: entry.id,
+      label: texteDuSite(entry.texts.shortTitle),
+      link: entry.basePath,
+      active: entry.id === this.application().id,
+      lineage: membre ? `${membre.nom} · ${suitePlaceFamiliale(membre)}` : undefined,
+      teinte: membre?.conjoint ? suiteLigneeDuMembre(membre).teinte : undefined,
+    };
+  }));
   protected readonly steps = computed(() => this.application().families.map((family): SuiteStepItem => ({
     id: family.id, label: texteDuSite(family.label), help: texteDuSite(family.help), link: suiteToolLink(this.application(), family.tools[0]),
-    teinte: SUITE_HUES[family.ops], active: family.id === this.place().family.id,
+    teinte: suiteHue(family), active: family.id === this.place().family.id,
   })));
   protected readonly tabs = computed((): SuiteNavItem[] => {
     const { family, tool: open } = this.place();
     const badges: Readonly<Record<string, SuiteToolBadge | undefined>> = this.badges();
     return [
-      ...family.tools.map((tool): SuiteNavItem => ({
+      ...suiteGroup(family, open).map((tool): SuiteNavItem => ({
         id: tool.id, label: texteDuSite(tool.label), help: texteDuSite(tool.help), link: suiteToolLink(this.application(), tool),
         active: tool.id === open.id, badge: badges[tool.id]?.value ?? null, badgeTone: badges[tool.id]?.tone,
       })),
@@ -207,12 +253,17 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   }
 
   // ---------- Ce que l'application dit en nommant un outil : le cadre ajoute l'adresse, la teinte et l'icône ----------
-  protected readonly createItems = computed(() => this.creations().map((item): SuiteCreateItem => {
+  protected readonly createItems = computed(() => (this.screen()?.creations ?? this.creations()).map((item): SuiteCreateItem => {
     const card = suiteToolCard(item.tool);
     return { kind: item.kind, label: item.label, key: item.key, icon: item.icon ?? card?.icon ?? 'plus', teinte: card?.hue ?? this.hue() };
   }));
+  protected creer(kind: string): void {
+    const screen = this.screen();
+    if (screen) screen.create(kind);
+    else this.create.emit(kind);
+  }
   /** L'outil ouvert ne se propose pas lui-même. */
-  protected readonly bridgeItems = computed(() => this.bridges().filter((item) => item.tool !== this.place().tool.id).map((item): SuiteBridgeItem => {
+  protected readonly bridgeItems = computed(() => (this.screen()?.bridges ?? this.bridges()).filter((item) => item.tool !== this.place().tool.id).map((item): SuiteBridgeItem => {
     const card = suiteToolCard(item.tool);
     return {
       id: item.tool, partLabel: card ? texteDuSite(card.family) : '', label: item.label, value: item.value, hint: item.hint, state: item.state,
@@ -228,7 +279,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
   protected readonly searchOpen = signal(false);
   protected readonly suite = computed(() => suiteApplications().flatMap((application) => suiteTools(application).map(({ family, tool }): SuiteToolEntry => ({
     id: tool.id, label: texteDuSite(tool.label), help: texteDuSite(tool.help), code: tool.code ?? '', link: suiteToolLink(application, tool),
-    place: `${texteDuSite(application.texts.shortTitle)} › ${texteDuSite(family.label)}`, icon: tool.icon, teinte: SUITE_HUES[family.ops],
+    place: `${texteDuSite(application.texts.shortTitle)} › ${texteDuSite(family.label)}`, icon: tool.icon, teinte: suiteHue(family),
   }))));
 
   protected openSearch(): void {
@@ -256,7 +307,7 @@ export class SuiteApplicationComponent<A extends SuiteApplication = SuiteApplica
     const code = receipt.ticket?.code ?? '';
     this.ownToast.set({
       text: receipt.deduplique ? texteDuSite('libelle.suite.signaler.rattache', { code }) : texteDuSite('libelle.suite.signaler.envoye', { code }),
-      link: this.links.link('programme-tickets'),
+      link: this.links.link('ticketing-file'),
       linkLabel: texteDuSite('libelle.suite.signaler.voir'),
     });
     this.reported.emit();

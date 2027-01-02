@@ -39,17 +39,28 @@ test('poupées : chaque niveau n’importe que ce qu’il a le droit de connaît
   seul(abime(exp.fichier, importer('../suite-cadre')), /la fiche n'importe pas l'entrée de la suite/);
 });
 
+test('poupées : un bloc repris ne tient que par la fiche, rien d’autre ne s’appuie dessus', () => {
+  const hote = [...site.keys()].find((f) => /^[^/]+\/gestion\/gestion\.declaration\.ts$/.test(f));
+  if (!hote) return; // le bloc a été retiré
+  const app = apps.find((a) => a.dossier === hote.split('/')[0]);
+  const importer = (chemin) => (src) => `import { x } from '${chemin}';\n${src}`;
+  const [une] = vue(app);
+  seul(abime(une, importer('../gestion/gestion.declaration')), /un outil n'importe pas un bloc repris/);
+  seul(abime(hote, importer(`../vues/${une.split('/').at(-1).replace('.ts', '')}`)), /un bloc repris n'importe pas un outil/);
+});
+
 test('poupées : une fiche dit la même chose que le manifeste officiel des outils', () => {
-  seul(abime(exp.fichier, (s) => s.replace("path: 'mco'", "path: 'sauvegardes'")), /OUT-MCO-01 s'ouvre à .*sauvegardes/);
-  const sansCode = abime(exp.fichier, (s) => s.replace("code: 'OUT-SUP-02',", ''));
-  seul(sansCode, /OUT-SUP-02 n'est montré par aucune fiche/);
-  seul(abime(exp.fichier, (s) => s.replace("id: 'admin'", "id: 'inconnu'")), /aucun écran ne s'appelle « inconnu »/);
+  seul(abime(exp.fichier, (s) => s.replace("path: 'incidents'", "path: 'pannes'")).filter((e) => e.includes('OUT-')), /OUT-MCO-02 s'ouvre à .*pannes/);
+  const sansCode = abime(exp.fichier, (s) => s.replace("code: 'OUT-MCO-02',", ''));
+  seul(sansCode, /OUT-MCO-02 n'est montré par aucune fiche/);
+  const admin = apps.find((a) => a.fiche.families.some((f) => f.linked?.some((o) => o.id === 'admin')));
+  assert.ok(abime(admin.fichier, (s) => s.replace("id: 'admin'", "id: 'inconnu'")).some((e) => /aucun écran ne s'appelle « inconnu »/.test(e)));
 });
 
 test('poupées : un écran nomme les outils et ne réinvente ni adresse, ni style, ni mise en forme', () => {
   const [une] = vue(exp);
   const gabarit = (ajout) => (s) => s.replace('<div class="astra-page">', `<div class="astra-page">${ajout}`);
-  seul(abime(une, gabarit(`<a href="${exp.fiche.basePath}/mco">x</a>`)), /écrite à la main/);
+  seul(abime(une, gabarit(`<a href="${exp.fiche.basePath}/incidents">x</a>`)), /écrite à la main/);
   seul(abime(une, gabarit('<a [routerLink]="\'outil-absent\' | suiteLink">x</a>')), /aucun outil ne s'appelle « outil-absent »/);
   seul(abime(une, gabarit('<b>{{ taux }} %</b>')), /pourcentage/);
   seul(abime(une, gabarit('<rjs-suite-badge [label]="ligne.status" />')), /rjs-suite-state/);
@@ -60,4 +71,20 @@ test('poupées : un écran nomme les outils et ne réinvente ni adresse, ni styl
 
 test('poupées : la liste des icônes reste celle de la feuille du site', () => {
   seul(abime('suite-cadre/contrat/suite-icons.ts', (s) => s.replace("'bilans', ", '')), /« bilans » de la feuille du site manque/);
+});
+
+test('poupées : l’arbre du site est celui de la base, et range chaque outil officiel dans sa famille', () => {
+  seul(abime('suite-cadre/contrat/suite-genealogie.gen.ts', (s) => s.replace("tante', connaissance", "soeur', connaissance")), /ne suit plus les notes de version/);
+  const avec = (doc) => controler(site, [...lireManifeste(), doc]);
+  assert.ok(avec({ cle: 'OUT-MNT-99', famille: 'maintenance', routeApp: '/maintenance/test' }).some((e) => /OUT-MNT-99 manque à la généalogie/.test(e)));
+  assert.ok(avec({ ...lireManifeste().find((d) => d.cle === 'OUT-MCO-01'), famille: 'supervision' }).some((e) => /OUT-MCO-01 est enfant de « mco »/.test(e)));
+});
+
+test('poupées : l’application d’une famille montre tous ses enfants, à leur prénom, dans l’ordre des naissances', () => {
+  const avec = (changer) => abime(exp.fichier, changer);
+  assert.ok(avec((s) => s.replace("id: 'mco-accueil'", "id: 'mco-vestibule'")).some((e) => /l'accueil de « mco » est mco-vestibule, l'arbre dit mco-accueil/.test(e)));
+  assert.ok(avec((s) => s.replace("id: 'programme-exploitation'", "id: 'programme-cockpit'")).some((e) => /« Ordonnanceur », enfant de « mco », ne se montre pas/.test(e)));
+  assert.ok(avec((s) => s.replace("path: 'sauvegarde'", "path: 'nuits'")).some((e) => /« Sauvegarde » s'ouvre à \/mco\/nuits, son prénom dans l'arbre donne \/mco\/sauvegarde/.test(e)));
+  const inverse = (s) => { const blocs = s.match(/ {8}\{\n {10}id: 'exp-[\s\S]*?\n {8}\},\n/g); return s.replace(blocs.join(''), blocs.reverse().join('')); };
+  seul(avec(inverse), /les enfants de « mco » ne suivent pas l'ordre des naissances/);
 });

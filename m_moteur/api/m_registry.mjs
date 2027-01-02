@@ -105,6 +105,8 @@ export class Registry {
       if (typeof def.collection !== 'string' || !def.collection || collections.has(def.collection)) {
         throw new Error(`Collection invalide, réservée ou déjà utilisée pour ${kind} : ${def.collection}.`);
       }
+      if (def.onDemand !== undefined && typeof def.onDemand !== 'boolean') throw new Error(`« onDemand » doit valoir true ou false pour la nature ${kind}.`);
+      if (def.onDemand && (def.selfOwned || def.reserve)) throw new Error(`La nature ${kind} ne peut pas être lue à la demande : elle porte l'identité ou des lignes réservées.`);
       // Un fait, une section propriétaire : la section d'une nature est celle de sa collection dans le catalogue.
       const section = sectionOfCollection(def.collection);
       if (def.section !== undefined && !sectionByKey(def.section)) throw new Error(`Section inconnue pour la nature ${kind} : ${def.section}`);
@@ -182,6 +184,11 @@ export class Registry {
 
   collections() {
     return [...this.kinds.values()].map((k) => k.collection);
+  }
+
+  /** Collections lues à la demande : jamais chargées avec la partition d'un user (voir m_storage/m_on_demand.mjs). */
+  onDemandCollections() {
+    return [...this.kinds.values()].filter((k) => k.onDemand).map((k) => k.collection);
   }
 
   /** Nature racine d'identité / locataire (`selfOwned: true`), ou `null` si aucun module n'en déclare. */

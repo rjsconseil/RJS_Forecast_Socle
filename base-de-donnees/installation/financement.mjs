@@ -15,10 +15,7 @@ import { FORMULES_DELEGUEES_FINANCEMENT } from '../../api/src/produit/calculs/fi
 const q = (nom) => `"${String(nom).replaceAll('"', '""')}"`;
 const lit = (s) => `'${String(s).replaceAll("'", "''")}'`;
 
-/** Préfixe historique (conservé uniquement pour la purge `detacherHoteSecondaireFinancement`). */
-export const NAMESPACE_FINANCEMENT_JAMBE2 = 'j2';
-
-/** Nom du schéma isolé du moteur de Financement unique pour un schéma hôte donné (`public` → `"Financement"`). */
+/** Nom du schéma de la copie du moteur de Financement propre à un schéma hôte (`public` → `"Financement"`, `Program` → `"Financement_Program"`). */
 export function schemaFinancementDe(hostSchema = 'public') {
   if (!hostSchema || hostSchema === 'public') return 'Financement';
   return `Financement_${hostSchema}`.slice(0, 63);
@@ -982,72 +979,5 @@ export async function verifierIntegriteFinancement(client, hostSchema = 'public'
     anomalies: Number(row?.n ?? 0),
     dependancesExternesSql,
     hermetique: dependancesExternesSql === 0,
-  };
-}
-
-/**
- * Détache complètement un hôte secondaire (ex. Jambe 2 `"Program"`) et garantit que `"Financement"` reste
- * 100 % hermétique (0 trigger miroir sur `secondarySchema`, 0 ligne `j2::`, 0 vue vers un hôte).
- */
-export async function detacherHoteSecondaireFinancement(client, {
-  primarySchema = 'public',
-  secondarySchema = 'Program',
-  namespace = NAMESPACE_FINANCEMENT_JAMBE2,
-}) {
-  const schema = schemaFinancementDe(primarySchema);
-  const fsch = q(schema);
-  const sec = q(secondarySchema);
-  const likePx = `${namespace}::%`;
-
-  const pairesTriggers = [
-    ['M_envelopes', ['TRIG_AFT_FN_miroir_enveloppes', 'TRIG_AFT_FN_miroir_trunc_enveloppes']],
-    ['FN_envelope_rules', ['TRIG_AFT_FN_miroir_regles', 'TRIG_AFT_FN_miroir_trunc_regles']],
-    ['M_envelope_sources', ['TRIG_AFT_FN_miroir_sources', 'TRIG_AFT_FN_miroir_trunc_sources']],
-    ['M_envelope_abandonments', ['TRIG_AFT_FN_miroir_abandons', 'TRIG_AFT_FN_miroir_trunc_abandons']],
-    ['M_envelope_overruns', ['TRIG_AFT_FN_miroir_depassements', 'TRIG_AFT_FN_miroir_trunc_depassements']],
-    ['M_envelope_requests', ['TRIG_AFT_FN_miroir_demandes', 'TRIG_AFT_FN_miroir_trunc_demandes']],
-    ['M_envelope_returns', ['TRIG_AFT_FN_miroir_retours', 'TRIG_AFT_FN_miroir_trunc_retours']],
-  ];
-  for (const [tbl, trigs] of pairesTriggers) {
-    const { rows: [reg] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${sec}.${q(tbl)}`]);
-    if (!reg?.ok) continue;
-    for (const tg of trigs) {
-      await client.query(`DROP TRIGGER IF EXISTS ${q(tg)} ON ${sec}.${q(tbl)}`);
-    }
-  }
-
-  const { rows: [fExists] } = await client.query('SELECT to_regclass($1) IS NOT NULL AS ok', [`${fsch}."F_envelopes"`]);
-  let lignesPurgees = 0;
-  if (fExists?.ok) {
-    const purges = [
-      ['F_envelope_overruns', 'id'],
-      ['F_envelope_requests', 'id'],
-      ['F_envelope_returns', 'id'],
-      ['F_envelope_sources', 'parent_id'],
-      ['F_envelope_rules', 'parent_id'],
-      ['F_envelope_abandonments', 'parent_id'],
-      ['F_envelopes', 'id'],
-    ];
-    for (const [tbl, col] of purges) {
-      const r = await client.query(`DELETE FROM ${fsch}.${q(tbl)} WHERE ${q(col)} LIKE $1`, [likePx]);
-      lignesPurgees += Number(r.rowCount ?? 0);
-    }
-  }
-
-  const inst = await installerFinancementAutonome(client, {
-    schema,
-    force: false,
-    hostSchema: primarySchema,
-    synchroniserHote: true,
-  });
-  return {
-    schema,
-    primarySchema,
-    secondarySchemaDetache: secondarySchema,
-    namespacePurge: namespace,
-    lignesPurgees,
-    version: inst.version,
-    hermetique: inst.hermetique,
-    anomaliesFinancement: inst.anomalies,
   };
 }

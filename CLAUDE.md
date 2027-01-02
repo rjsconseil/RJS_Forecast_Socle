@@ -31,7 +31,7 @@
   [docs/socle/APPLICATIONS-ET-SERVICES.md](docs/socle/APPLICATIONS-ET-SERVICES.md).
 - **Inscrire une application (niveau 3) : une seule fiche**, `shared/applications/<app>.json` ; aucune liste centrale ni aucun test ne la nomme.
   Voir [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
-- **Interfaces d'exploitation en poupées russes** (Programme, Exploitation, Forge) : plateforme, suite, application, famille, outil,
+- **Interfaces d'exploitation en poupées russes** (Programme, ses sœurs, et ses unions Maintenance, MCO, Supervision) : plateforme, suite, application, famille, outil,
   bloc ; chacune ne connaît que celle qui la contient. Un écran = un outil dans la fiche `<app>.application.ts` ; un lien nomme
   l'outil, jamais son adresse. Garde-fou : `npm run controle:poupees -- --verifier`. Voir
   [docs/socle/POUPEES-RUSSES.md](docs/socle/POUPEES-RUSSES.md).

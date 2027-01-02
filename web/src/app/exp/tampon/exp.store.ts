@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { traduireErreurTampon } from '../../platform/tampon';
 import type { SuiteToastNotice } from '../../suite-cadre';
 import { ExpAcces } from './exp.acces';
+import { ExpChoix } from './exp.choix';
 import type {
   ExpAlertEscaladeResult,
   ExpAlertEvalRow,
@@ -47,17 +48,24 @@ import type {
   ExpUninstallPlan,
 } from './exp.types';
 
+/** Les lectures du tampon, par sujet : une famille ne demande que celles de ses enfants. */
+export type ExpLecture = 'installation' | 'distribution' | 'mco' | 'incidents' | 'supervision' | 'disponibilite' | 'performances';
+const TOUTES_LES_LECTURES: readonly ExpLecture[] = ['installation', 'distribution', 'mco', 'incidents', 'supervision', 'disponibilite', 'performances'];
+
 /**
- * Zone Tampon réactive (Signals) partagée par le cadre `ExpCadrePage` et les 7 vues `/exploitation/*`.
+ * Zone Tampon réactive (Signals) du cadre d'une famille (Maintenance, MCO ou Supervision) et de ses vues.
  * Zéro calcul métier en TypeScript : tous les agrégats proviennent des procédures SQL `PROC_EP_*` / `FUNC_EP_*`.
  */
 @Injectable()
 export class ExpStore {
   private readonly acces = inject(ExpAcces);
+  private readonly choix = inject(ExpChoix);
+  /** Ce que `chargerTout` lit après la synthèse. */
+  private lectures = TOUTES_LES_LECTURES;
 
   // P1 : Inventaire, Installation, MCO & Incidents
   readonly syntheseData = signal<ExpSyntheseData | null>(null);
-  readonly selectedInstanceId = signal<string | null>(null);
+  readonly selectedInstanceId = this.choix.instanceId;
   readonly instances = signal<ExpInstanceRow[]>([]);
   readonly manifestes = signal<ExpManifestRow[]>([]);
   readonly deploiements = signal<ExpDeploymentRow[]>([]);
@@ -94,7 +102,7 @@ export class ExpStore {
   readonly topologie = signal<ExpTopologieData | null>(null);
   readonly sloParc = signal<ExpSloParcData | null>(null);
   readonly toast = signal<SuiteToastNotice | null>(null);
-  readonly brouillonYamlCapacite = signal<string | null>(null);
+  readonly brouillonYamlCapacite = this.choix.brouillonYamlCapacite;
 
   readonly chargement = signal(false);
   readonly actionEnCours = signal(false);
@@ -117,6 +125,8 @@ export class ExpStore {
   readonly regressionsCount = computed(() =>
     this.bancs().filter((b) => b.status === 'regression').length,
   );
+
+  readonly applicationsAMettreAJour = computed(() => this.matriceFlotte().filter((m) => m.aMettreAJour).length);
 
   private async executer<T>(fn: () => Promise<T>): Promise<T | null> {
     this.erreur.set(null);
@@ -166,15 +176,25 @@ export class ExpStore {
 
   async chargerTout(): Promise<void> {
     await this.chargerSynthese();
-    await Promise.all([
-      this.chargerInstallation(),
-      this.chargerMco(),
-      this.chargerIncidents(),
-      this.chargerSupervision(),
-      this.chargerDisponibilite(),
-      this.chargerPerformances(),
-      this.chargerDistribution(),
-    ]);
+    await Promise.all(this.lectures.map((lecture) => this.lire(lecture)));
+  }
+
+  /** Une famille s'ouvre : on lit la synthèse de l'instance, puis ce que ses enfants montrent. */
+  async ouvrir(lectures: readonly ExpLecture[]): Promise<void> {
+    this.lectures = lectures;
+    await this.chargerTout();
+  }
+
+  private lire(lecture: ExpLecture): Promise<void> {
+    switch (lecture) {
+      case 'installation': return this.chargerInstallation();
+      case 'distribution': return this.chargerDistribution();
+      case 'mco': return this.chargerMco();
+      case 'incidents': return this.chargerIncidents();
+      case 'supervision': return this.chargerSupervision();
+      case 'disponibilite': return this.chargerDisponibilite();
+      case 'performances': return this.chargerPerformances();
+    }
   }
 
   async chargerInstallation(): Promise<void> {

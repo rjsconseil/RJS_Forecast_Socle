@@ -25,7 +25,7 @@ const q = (s) => `"${String(s).replaceAll('"', '""')}"`;
 test('Modèle unique 2IAM (SSOT schéma "2IAM") : 32 tables, 0 doublon dans "Operations", contrats de facto & Codage par Exception PG 17', async (t) => {
   const pgUrl = adresseDesEssais();
   const suffixe = `m2m_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-  const { program: schPrg, operations: schOps } = schemasExploitationDe(suffixe);
+  const { program: schPrg, ...schApps } = schemasExploitationDe(suffixe);
   const schFin = schemaFinancementDe(suffixe);
   const sch2iam = schemaMoteur2iamDe(suffixe);
 
@@ -34,7 +34,7 @@ test('Modèle unique 2IAM (SSOT schéma "2IAM") : 32 tables, 0 doublon dans "Ope
 
   t.after(async () => {
     await client.query(`DROP SCHEMA IF EXISTS ${q(sch2iam)} CASCADE`).catch(() => {});
-    await client.query(`DROP SCHEMA IF EXISTS ${q(schOps)} CASCADE`).catch(() => {});
+    for (const s of Object.values(schApps)) await client.query(`DROP SCHEMA IF EXISTS ${q(s)} CASCADE`).catch(() => {});
     await client.query(`DROP SCHEMA IF EXISTS ${q(schPrg)} CASCADE`).catch(() => {});
     await client.query(`DROP SCHEMA IF EXISTS ${q(schFin)} CASCADE`).catch(() => {});
     await client.end().catch(() => {});
@@ -47,7 +47,7 @@ test('Modèle unique 2IAM (SSOT schéma "2IAM") : 32 tables, 0 doublon dans "Ope
   const { rows: tablesOps2m } = await client.query(
     `SELECT table_name FROM information_schema.tables
      WHERE table_schema = $1 AND table_type = 'BASE TABLE' AND table_name LIKE '2M\\_%' ESCAPE '\\'`,
-    [schOps],
+    [schApps.operations],
   );
   assert.deepEqual(tablesOps2m, [], 'Aucune table 2M_* ne doit être dupliquée dans Operations');
 

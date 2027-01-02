@@ -23,13 +23,14 @@ chapeau: Les 14 modules d'un CHUB et ceux que la jambe 2 ajoute. Le nombre de de
 
 ## En jambe 2
 
-La jambe 2 reprend huit modules du socle (sans le budget, le patrimoine ni le financement) et ajoute les siens.
+La jambe 2 porte tous les services du socle, sur ses propres tables et sa propre copie du moteur de Financement. Programme y reprend Mon projet de vie et l'équipe de Budget Famille (`mon-projet-de-vie` et `famille`). Elle ajoute ses propres modules.
 
 | Niveau | Module | Rôle |
 |---|---|---|
 | N2 | `ops-savoir` | Base de connaissance, droits, pièces jointes, notifications |
 | N2 | `ops-etats-outils` | État de chaque outil, en une seule table |
 | N2 | `ops-2iam` | Lien avec le moteur 2IAM |
+| N2 | `ops-genealogie` | Arbre de la suite : parenté et héritage des applications |
 | N2 | `ops-gouvernance` | Projets, risques, livrables, décisions |
 | N2 | `ops-tickets` | Tickets et incidents |
 | N2 | `ops-mco` | Tâches planifiées et surveillance |
@@ -42,5 +43,5 @@ La jambe 2 reprend huit modules du socle (sans le budget, le patrimoine ni le fi
 | N2 | `dev-fab-maj-code-ids` | Report des numéros dans le code |
 | N2 | `dev-fab-chub` | Réglages de la topologie et de CHUB |
 | N3 | `programme` | Pilotage Programme |
-| N3 | `exp` | Suite Exploitation, neuf outils |
+| N3 | `exp` | Maintenance, MCO et Supervision : trois applications, neuf outils |
 | N3 | `forge` | Forge Forecast |

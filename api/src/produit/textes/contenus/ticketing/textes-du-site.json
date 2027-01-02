@@ -1,0 +1,754 @@
+{
+  "interface": "ticketing",
+  "label": "Ticketing Forecast",
+  "familles": [
+    "navigation",
+    "file",
+    "sla",
+    "ecoute",
+    "etats",
+    "actions"
+  ],
+  "textes": [
+    {
+      "cle": "libelle.ticketing.titre",
+      "famille": "navigation",
+      "texte": "Ticketing Forecast — File, SLA & Écoute OPS"
+    },
+    {
+      "cle": "libelle.ticketing.titre-court",
+      "famille": "navigation",
+      "texte": "Ticketing"
+    },
+    {
+      "cle": "libelle.ticketing.sigle",
+      "famille": "navigation",
+      "texte": "TK"
+    },
+    {
+      "cle": "libelle.ticketing.surtitre",
+      "famille": "navigation",
+      "texte": "Suite Forecast · Petite sœur de la fratrie"
+    },
+    {
+      "cle": "libelle.ticketing.intro",
+      "famille": "navigation",
+      "texte": "Elle écoute toute la plateforme : tout ticket s’ouvre comme une tâche, se suit jusqu’à sa résolution et se capitalise dans la Connaissance."
+    },
+    {
+      "cle": "libelle.ticketing.famille.suivi",
+      "famille": "navigation",
+      "texte": "Tickets & Écoute"
+    },
+    {
+      "cle": "libelle.ticketing.famille.suivi-aide",
+      "famille": "navigation",
+      "texte": "Traiter la file des tickets, suivre les SLA, unifier les incidents et recevoir les événements OPS."
+    },
+    {
+      "cle": "libelle.ticketing.nav.file",
+      "famille": "navigation",
+      "texte": "File des tickets"
+    },
+    {
+      "cle": "libelle.ticketing.aide.file",
+      "famille": "navigation",
+      "texte": "Ouvrir, qualifier, assigner, résoudre un ticket et capitaliser la solution dans la Connaissance."
+    },
+    {
+      "cle": "libelle.ticketing.nav.sla",
+      "famille": "navigation",
+      "texte": "SLA & Incidents unifiés"
+    },
+    {
+      "cle": "libelle.ticketing.aide.sla",
+      "famille": "navigation",
+      "texte": "Mesurer la conformité SLA (MTTA, MTTR) par gravité et synchroniser les incidents MCO."
+    },
+    {
+      "cle": "libelle.ticketing.nav.ecoute",
+      "famille": "navigation",
+      "texte": "Écoute OPS-EVENT"
+    },
+    {
+      "cle": "libelle.ticketing.aide.ecoute",
+      "famille": "navigation",
+      "texte": "Émettre ou éprouver une enveloppe RJSF-OPS-EVENT v1.0, vérifier la déduplication et les suggestions KB."
+    },
+    {
+      "cle": "libelle.ticketing.nav.connaissance",
+      "famille": "navigation",
+      "texte": "Base de Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.aide.connaissance",
+      "famille": "navigation",
+      "texte": "Lire les articles issus des tickets résolus."
+    },
+    {
+      "cle": "libelle.ticketing.nav.incidents",
+      "famille": "navigation",
+      "texte": "Incidents & Runbooks"
+    },
+    {
+      "cle": "libelle.ticketing.aide.incidents",
+      "famille": "navigation",
+      "texte": "Ouvrir l’outil Incidents (OUT-MCO-02) chez MCO."
+    },
+    {
+      "cle": "libelle.ticketing.cadre.note",
+      "famille": "navigation",
+      "texte": "{ouverts} ouvert(s) · SLA {conformite}"
+    },
+    {
+      "cle": "libelle.ticketing.creation.ticket",
+      "famille": "actions",
+      "texte": "Nouveau ticket"
+    },
+    {
+      "cle": "libelle.ticketing.creation.evenement",
+      "famille": "actions",
+      "texte": "Émettre un événement OPS"
+    },
+    {
+      "cle": "libelle.ticketing.creation.synchro",
+      "famille": "actions",
+      "texte": "Synchroniser les incidents"
+    },
+    {
+      "cle": "libelle.ticketing.btn.synchroniser",
+      "famille": "actions",
+      "texte": "Synchroniser incidents"
+    },
+    {
+      "cle": "libelle.ticketing.alerte.p1-titre",
+      "famille": "navigation",
+      "texte": "Ticket critique P1 ouvert"
+    },
+    {
+      "cle": "libelle.ticketing.alerte.p1-texte",
+      "famille": "navigation",
+      "texte": "{nombre} ticket(s) critique(s) P1 attendent une résolution."
+    },
+    {
+      "cle": "libelle.ticketing.alerte.sla-titre",
+      "famille": "navigation",
+      "texte": "Délai SLA dépassé"
+    },
+    {
+      "cle": "libelle.ticketing.alerte.sla-texte",
+      "famille": "navigation",
+      "texte": "{nombre} ticket(s) ouvert(s) dépassent leur délai cible."
+    },
+    {
+      "cle": "libelle.ticketing.focus.nominal",
+      "famille": "navigation",
+      "texte": "File sous contrôle"
+    },
+    {
+      "cle": "libelle.ticketing.focus.nominal-detail",
+      "famille": "navigation",
+      "texte": "{ouverts} ouvert(s) · {resolus} résolu(s)"
+    },
+    {
+      "cle": "libelle.ticketing.pont.file",
+      "famille": "navigation",
+      "texte": "Tickets ouverts"
+    },
+    {
+      "cle": "libelle.ticketing.pont.file-hint",
+      "famille": "navigation",
+      "texte": "{critiques} critique(s) P1"
+    },
+    {
+      "cle": "libelle.ticketing.pont.sla",
+      "famille": "navigation",
+      "texte": "Conformité SLA"
+    },
+    {
+      "cle": "libelle.ticketing.pont.unifies-hint",
+      "famille": "navigation",
+      "texte": "{nombre} incident(s) à synchroniser"
+    },
+    {
+      "cle": "libelle.ticketing.pont.connaissance",
+      "famille": "navigation",
+      "texte": "Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.pont.connaissance-hint",
+      "famille": "navigation",
+      "texte": "Articles capitalisés"
+    },
+    {
+      "cle": "libelle.ticketing.pont.incidents",
+      "famille": "navigation",
+      "texte": "Incidents MCO"
+    },
+    {
+      "cle": "libelle.ticketing.pont.incidents-hint",
+      "famille": "navigation",
+      "texte": "Runbooks I-01 à I-12"
+    },
+    {
+      "cle": "libelle.ticketing.moteur.jambe2",
+      "famille": "navigation",
+      "texte": "Moteur 2 · Ticketing"
+    },
+    {
+      "cle": "libelle.ticketing.moteur.jambe2-detail",
+      "famille": "navigation",
+      "texte": "{total} ticket(s) suivis"
+    },
+    {
+      "cle": "libelle.ticketing.toast.synchro",
+      "famille": "actions",
+      "texte": "Synchronisation terminée : {crees} ticket(s) créé(s) sur {verifies} incident(s) vérifié(s)."
+    },
+    {
+      "cle": "libelle.ticketing.file.creer",
+      "famille": "file",
+      "texte": "Ouvrir un ticket"
+    },
+    {
+      "cle": "libelle.ticketing.file.filtrer",
+      "famille": "file",
+      "texte": "Filtrer par code, titre, composant, assigné ou étiquette…"
+    },
+    {
+      "cle": "libelle.ticketing.file.vide",
+      "famille": "file",
+      "texte": "Aucun ticket ne correspond à ces critères."
+    },
+    {
+      "cle": "libelle.ticketing.col.titre",
+      "famille": "file",
+      "texte": "Titre"
+    },
+    {
+      "cle": "libelle.ticketing.col.composant",
+      "famille": "file",
+      "texte": "Composant"
+    },
+    {
+      "cle": "libelle.ticketing.col.assigne",
+      "famille": "file",
+      "texte": "Assigné"
+    },
+    {
+      "cle": "libelle.ticketing.col.severite",
+      "famille": "file",
+      "texte": "Gravité"
+    },
+    {
+      "cle": "libelle.ticketing.col.tache",
+      "famille": "file",
+      "texte": "Tâche"
+    },
+    {
+      "cle": "libelle.ticketing.col.connaissance",
+      "famille": "file",
+      "texte": "Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.badge-tache",
+      "famille": "file",
+      "texte": "Tâche ouverte"
+    },
+    {
+      "cle": "libelle.ticketing.badge-kb",
+      "famille": "file",
+      "texte": "Capitalisé"
+    },
+    {
+      "cle": "libelle.ticketing.detail.section-tache",
+      "famille": "file",
+      "texte": "Tâche commune (planning & calendrier)"
+    },
+    {
+      "cle": "libelle.ticketing.detail.ouvrir-taches",
+      "famille": "actions",
+      "texte": "Voir dans les tâches"
+    },
+    {
+      "cle": "libelle.ticketing.detail.tache-echeance",
+      "famille": "file",
+      "texte": "Échéance"
+    },
+    {
+      "cle": "libelle.ticketing.detail.creer-tache",
+      "famille": "actions",
+      "texte": "Ouvrir comme tâche"
+    },
+    {
+      "cle": "libelle.ticketing.detail.maj-tache",
+      "famille": "actions",
+      "texte": "Mettre à jour la tâche"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.ouverts",
+      "famille": "file",
+      "texte": "Tickets ouverts"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.ouverts-hint",
+      "famille": "file",
+      "texte": "{critiques} critique(s) P1 · {total} au total"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.sla",
+      "famille": "sla",
+      "texte": "Conformité SLA"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.sla-hors",
+      "famille": "sla",
+      "texte": "{n} hors délai"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.mtta",
+      "famille": "sla",
+      "texte": "Prise en charge (MTTA)"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.mttr",
+      "famille": "sla",
+      "texte": "Résolution (MTTR)"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.ops",
+      "famille": "sla",
+      "texte": "Événements OPS"
+    },
+    {
+      "cle": "libelle.ticketing.kpi.ops-hint",
+      "famille": "sla",
+      "texte": "IA {ia} · Outils {outil} · Humains {humain}"
+    },
+    {
+      "cle": "libelle.ticketing.unite.minutes",
+      "famille": "sla",
+      "texte": "{valeur} min"
+    },
+    {
+      "cle": "libelle.ticketing.unite.heures",
+      "famille": "sla",
+      "texte": "{valeur} h"
+    },
+    {
+      "cle": "libelle.ticketing.detail.ouvert-le",
+      "famille": "file",
+      "texte": "Ouvert le"
+    },
+    {
+      "cle": "libelle.ticketing.detail.premiere-reponse",
+      "famille": "file",
+      "texte": "Pris en charge le"
+    },
+    {
+      "cle": "libelle.ticketing.detail.resolu-le",
+      "famille": "file",
+      "texte": "Résolu le"
+    },
+    {
+      "cle": "libelle.ticketing.detail.runbook",
+      "famille": "file",
+      "texte": "Runbook"
+    },
+    {
+      "cle": "libelle.ticketing.detail.incident-lie",
+      "famille": "file",
+      "texte": "Incident MCO lié"
+    },
+    {
+      "cle": "libelle.ticketing.detail.deja-capitalise",
+      "famille": "file",
+      "texte": "Déjà capitalisé dans la Base de Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.detail.ouvrir-article",
+      "famille": "file",
+      "texte": "Lire l’article"
+    },
+    {
+      "cle": "libelle.ticketing.detail.section-suivi",
+      "famille": "file",
+      "texte": "Qualification & assignation"
+    },
+    {
+      "cle": "libelle.ticketing.detail.assigne",
+      "famille": "file",
+      "texte": "Assigné à"
+    },
+    {
+      "cle": "libelle.ticketing.detail.observateurs",
+      "famille": "file",
+      "texte": "Observateurs (séparés par virgule)"
+    },
+    {
+      "cle": "libelle.ticketing.detail.etiquettes",
+      "famille": "file",
+      "texte": "Étiquettes (séparées par virgule)"
+    },
+    {
+      "cle": "libelle.ticketing.detail.enregistrer-suivi",
+      "famille": "actions",
+      "texte": "Mettre à jour la qualification"
+    },
+    {
+      "cle": "libelle.ticketing.detail.cause-racine",
+      "famille": "file",
+      "texte": "Cause racine"
+    },
+    {
+      "cle": "libelle.ticketing.detail.resolution",
+      "famille": "file",
+      "texte": "Résolution appliquée"
+    },
+    {
+      "cle": "libelle.ticketing.detail.lier-incident-titre",
+      "famille": "file",
+      "texte": "Lier un incident MCO"
+    },
+    {
+      "cle": "libelle.ticketing.detail.incident-id",
+      "famille": "file",
+      "texte": "Identifiant de l’incident"
+    },
+    {
+      "cle": "libelle.ticketing.detail.incident-code",
+      "famille": "file",
+      "texte": "Code de l’incident (ex. INC-001)"
+    },
+    {
+      "cle": "libelle.ticketing.detail.lier-incident-btn",
+      "famille": "actions",
+      "texte": "Lier cet incident"
+    },
+    {
+      "cle": "libelle.ticketing.detail.chronologie",
+      "famille": "file",
+      "texte": "Chronologie horodatée"
+    },
+    {
+      "cle": "libelle.ticketing.detail.chronologie-vide",
+      "famille": "file",
+      "texte": "Aucun événement enregistré."
+    },
+    {
+      "cle": "libelle.ticketing.detail.commentaire",
+      "famille": "file",
+      "texte": "Ajouter une note ou un diagnostic"
+    },
+    {
+      "cle": "libelle.ticketing.detail.commenter",
+      "famille": "actions",
+      "texte": "Ajouter au journal"
+    },
+    {
+      "cle": "libelle.ticketing.detail.passer-a",
+      "famille": "actions",
+      "texte": "Passer à « {etat} »"
+    },
+    {
+      "cle": "libelle.ticketing.detail.capitaliser",
+      "famille": "actions",
+      "texte": "Capitaliser en Base de Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.detail.passage",
+      "famille": "file",
+      "texte": "Passage d’état : {de} → {vers}"
+    },
+    {
+      "cle": "libelle.ticketing.champ.titre",
+      "famille": "file",
+      "texte": "Titre"
+    },
+    {
+      "cle": "libelle.ticketing.champ.suggestions-kb",
+      "famille": "file",
+      "texte": "Articles existants dans la Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.sla.titre-ventilation",
+      "famille": "sla",
+      "texte": "Objectifs SLA par gravité"
+    },
+    {
+      "cle": "libelle.ticketing.sla.col.ouverts",
+      "famille": "sla",
+      "texte": "Ouverts"
+    },
+    {
+      "cle": "libelle.ticketing.sla.col.resolus",
+      "famille": "sla",
+      "texte": "Résolus"
+    },
+    {
+      "cle": "libelle.ticketing.sla.col.hors-sla",
+      "famille": "sla",
+      "texte": "Hors SLA"
+    },
+    {
+      "cle": "libelle.ticketing.sla.titre-unifies",
+      "famille": "sla",
+      "texte": "Vue unifiée Tickets ↔ Incidents MCO"
+    },
+    {
+      "cle": "libelle.ticketing.sla.col.synchro",
+      "famille": "sla",
+      "texte": "Liaison"
+    },
+    {
+      "cle": "libelle.ticketing.sla.badge-synchro",
+      "famille": "sla",
+      "texte": "Synchronisé"
+    },
+    {
+      "cle": "libelle.ticketing.sla.badge-non-synchro",
+      "famille": "sla",
+      "texte": "À synchroniser"
+    },
+    {
+      "cle": "libelle.ticketing.sla.unifies-vide",
+      "famille": "sla",
+      "texte": "Aucun ticket ni incident enregistré."
+    },
+    {
+      "cle": "libelle.ticketing.sla.kpi.unifies",
+      "famille": "sla",
+      "texte": "Incidents unifiés"
+    },
+    {
+      "cle": "libelle.ticketing.sla.kpi.unifies-hint",
+      "famille": "sla",
+      "texte": "{tickets} ticket(s) · {incidents} incident(s) MCO"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.titre-formulaire",
+      "famille": "ecoute",
+      "texte": "Émettre une enveloppe RJSF-OPS-EVENT v1.0"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.source",
+      "famille": "ecoute",
+      "texte": "Outil ou service émetteur"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.famille",
+      "famille": "ecoute",
+      "texte": "Famille d’origine"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.nature",
+      "famille": "ecoute",
+      "texte": "Nature canonique"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.acteur",
+      "famille": "ecoute",
+      "texte": "Type d’acteur"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.acteur-nom",
+      "famille": "ecoute",
+      "texte": "Nom de l’acteur"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.dedup",
+      "famille": "ecoute",
+      "texte": "Clé de déduplication (facultative)"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.envoyer",
+      "famille": "actions",
+      "texte": "Émettre sur le bus OPS"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.recu-titre",
+      "famille": "ecoute",
+      "texte": "Dernier accusé de réception"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.deduplique",
+      "famille": "ecoute",
+      "texte": "Rattaché à un ticket ouvert (dédupliqué)"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.nouveau",
+      "famille": "ecoute",
+      "texte": "Nouvel événement enregistré"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.ticket-ouvert",
+      "famille": "ecoute",
+      "texte": "Ticket associé"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.sans-ticket",
+      "famille": "ecoute",
+      "texte": "Traité par réaction N2 sans ouverture de ticket"
+    },
+    {
+      "cle": "libelle.ticketing.ecoute.voir-file",
+      "famille": "actions",
+      "texte": "Voir la file"
+    },
+    {
+      "cle": "libelle.ticketing.etat.type.incident",
+      "famille": "etats",
+      "texte": "Incident"
+    },
+    {
+      "cle": "libelle.ticketing.etat.type.maintenance",
+      "famille": "etats",
+      "texte": "Maintenance"
+    },
+    {
+      "cle": "libelle.ticketing.etat.type.demande",
+      "famille": "etats",
+      "texte": "Demande"
+    },
+    {
+      "cle": "libelle.ticketing.etat.type.exercice",
+      "famille": "etats",
+      "texte": "Exercice"
+    },
+    {
+      "cle": "libelle.ticketing.etat.ticket.qualifie",
+      "famille": "etats",
+      "texte": "Qualifié"
+    },
+    {
+      "cle": "libelle.ticketing.etat.ticket.en-cours",
+      "famille": "etats",
+      "texte": "En cours"
+    },
+    {
+      "cle": "libelle.ticketing.etat.ticket.resolu",
+      "famille": "etats",
+      "texte": "Résolu"
+    },
+    {
+      "cle": "libelle.ticketing.etat.ticket.clos",
+      "famille": "etats",
+      "texte": "Clos"
+    },
+    {
+      "cle": "libelle.ticketing.etat.evenement.creation",
+      "famille": "etats",
+      "texte": "Création"
+    },
+    {
+      "cle": "libelle.ticketing.etat.evenement.commentaire",
+      "famille": "etats",
+      "texte": "Commentaire"
+    },
+    {
+      "cle": "libelle.ticketing.etat.evenement.diagnostic",
+      "famille": "etats",
+      "texte": "Diagnostic"
+    },
+    {
+      "cle": "libelle.ticketing.etat.evenement.capitalisation-kb",
+      "famille": "etats",
+      "texte": "Capitalisé KB"
+    },
+    {
+      "cle": "libelle.ticketing.etat.source.ticket",
+      "famille": "etats",
+      "texte": "Ticketing"
+    },
+    {
+      "cle": "libelle.ticketing.etat.source.incident",
+      "famille": "etats",
+      "texte": "Incident MCO"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.bug",
+      "famille": "etats",
+      "texte": "Anomalie"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.alerte",
+      "famille": "etats",
+      "texte": "Alerte"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.evolution",
+      "famille": "etats",
+      "texte": "Évolution"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.rapport-execution",
+      "famille": "etats",
+      "texte": "Rapport d’exécution"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.statut-sante",
+      "famille": "etats",
+      "texte": "Statut de santé"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.preuve-terrain",
+      "famille": "etats",
+      "texte": "Preuve terrain"
+    },
+    {
+      "cle": "libelle.ticketing.etat.nature.connaissance",
+      "famille": "etats",
+      "texte": "Connaissance"
+    },
+    {
+      "cle": "libelle.ticketing.etat.famille.pilotage",
+      "famille": "etats",
+      "texte": "Pilotage"
+    },
+    {
+      "cle": "libelle.ticketing.etat.famille.maintenance",
+      "famille": "etats",
+      "texte": "Maintenance"
+    },
+    {
+      "cle": "libelle.ticketing.etat.famille.mco",
+      "famille": "etats",
+      "texte": "MCO"
+    },
+    {
+      "cle": "libelle.ticketing.etat.famille.supervision",
+      "famille": "etats",
+      "texte": "Supervision"
+    },
+    {
+      "cle": "libelle.ticketing.etat.famille.plateforme",
+      "famille": "etats",
+      "texte": "Plateforme"
+    },
+    {
+      "cle": "libelle.ticketing.etat.acteur.humain",
+      "famille": "etats",
+      "texte": "Humain"
+    },
+    {
+      "cle": "libelle.ticketing.etat.acteur.outil",
+      "famille": "etats",
+      "texte": "Outil"
+    },
+    {
+      "cle": "libelle.ticketing.etat.acteur.agent-ia",
+      "famille": "etats",
+      "texte": "Agent IA"
+    },
+    {
+      "cle": "libelle.ticketing.etat.acteur.cron",
+      "famille": "etats",
+      "texte": "Planificateur"
+    },
+    {
+      "cle": "libelle.ticketing.etat.acteur.ci",
+      "famille": "etats",
+      "texte": "Intégration continue"
+    }
+  ]
+}

@@ -44,7 +44,7 @@ const DEDUP_RE = /^[A-Za-z0-9][A-Za-z0-9_.:/-]{1,127}$/;
 
 const propre = (v, defaut = '') => (v === undefined || v === null ? defaut : String(v).trim());
 
-/** Correspondance entre catégorie/nature `RJSF-OPS-EVENT` et `ticketType` de `EP_TCK_tickets`. */
+/** Correspondance entre catégorie/nature `RJSF-OPS-EVENT` et `ticketType` de `TCK_tickets`. */
 export const TICKET_TYPE_DEPUIS_CATEGORIE_OPS = Object.freeze({
   bug: 'incident',
   incident: 'incident',

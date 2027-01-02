@@ -80,7 +80,7 @@ async function assurerTablePool(client) {
 
 const CATALOGUES_SQL_ARRAY = [...M_CATALOG_TABLES, ...M_MANAGED_TABLES].map((t) => `'${t}'`).join(', ');
 const schemasCompagnons = (schema) => (schema && schema !== 'public'
-  ? [`Financement_${schema}`, `Program_${schema}`, `Operations_${schema}`].map((s) => s.slice(0, 63))
+  ? [`Financement_${schema}`, `Program_${schema}`, `Operations_${schema}`, `Ticketing_${schema}`, `Knowledge_${schema}`, `Financement_Program_${schema}`].map((s) => s.slice(0, 63))
   : []);
 
 async function supprimerCompagnons(clientOuExec, schema) {
@@ -109,7 +109,7 @@ async function reinitialiserSchema(url, version) {
         DECLARE
           sch text := current_schema();
           sch_prg text := left('Program_' || sch, 63);
-          sch_ops text := left('Operations_' || sch, 63);
+          sch_apps text[] := ARRAY[left('Operations_' || sch, 63), left('Ticketing_' || sch, 63), left('Knowledge_' || sch, 63)];
           t record;
           s record;
           non_vide boolean;
@@ -135,12 +135,12 @@ async function reinitialiserSchema(url, version) {
           LOOP
             EXECUTE format('ALTER SEQUENCE %I.%I RESTART WITH 1', sch, s.sequencename);
           END LOOP;
-          -- Réinitialise aussi le Moteur #2 compagnon (Program_<sch> + Operations_<sch>) s'il est installé.
+          -- Réinitialise aussi le Moteur #2 compagnon (Program_<sch> et ses schémas d'application) s'il est installé.
           IF to_regclass(format('%I."M_store"', sch_prg)) IS NOT NULL THEN
             FOR t IN
               SELECT schemaname, tablename FROM pg_tables
               WHERE (schemaname = sch_prg AND tablename <> ALL(ARRAY[${CATALOGUES_SQL_ARRAY}]))
-                 OR schemaname = sch_ops
+                 OR schemaname = ANY(sch_apps)
               ORDER BY schemaname DESC, tablename
             LOOP
               EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I LIMIT 1)', t.schemaname, t.tablename) INTO non_vide;
@@ -155,7 +155,7 @@ async function reinitialiserSchema(url, version) {
             EXECUTE format('DELETE FROM %I."M_store" WHERE key <> %L', sch_prg, '${CLE_VERSION}');
             FOR s IN
               SELECT schemaname, sequencename FROM pg_sequences
-              WHERE schemaname IN (sch_prg, sch_ops) AND last_value IS NOT NULL
+              WHERE schemaname = ANY(sch_prg || sch_apps) AND last_value IS NOT NULL
             LOOP
               EXECUTE format('ALTER SEQUENCE %I.%I RESTART WITH 1', s.schemaname, s.sequencename);
             END LOOP;

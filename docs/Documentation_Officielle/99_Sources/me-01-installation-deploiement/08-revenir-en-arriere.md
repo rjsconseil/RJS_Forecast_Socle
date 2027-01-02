@@ -20,7 +20,7 @@ chapeau: Rien n'est effacé. On restaure à côté, on compare, puis on échange
 
 ## Restaurer une sauvegarde
 
-1. Restaurer dans une base voisine : `TARGET_PG_URL=… ./deploy/restore-pg.sh <fichier.dump>`. L'empreinte est contrôlée et tout passe, ou rien.
+1. Restaurer dans une base voisine : `TARGET_PG_URL=… ./deploy/restore-pg.sh <fichier.dump>`. L'empreinte est contrôlée. Sans le message « Restauration vérifiée », supprimer cette base voisine et recommencer.
 2. Comparer les deux bases. Ce qui a été saisi après la sauvegarde manque.
 3. Arrêter tous les programmes, échanger les noms, vérifier, relancer.
 

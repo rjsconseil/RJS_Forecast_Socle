@@ -8,7 +8,7 @@ chapeau: Une base vide, une seule commande, puis une vérification. Rien d'autre
 createdb rjs_forecast
 export SOCLE_PG_URL=postgres://…/rjs_forecast
 
-# Les cinq schémas : public, "Program", "Operations", "Financement", "2IAM"
+# Les neuf schémas : public, "Program", "Operations", "Ticketing", "Knowledge", "Financement", "Financement_Program", "2IAM", "Genealogie"
 npm run base:installer
 
 # Chaque CHUB ajouté, déclaré dans la topologie
@@ -34,7 +34,7 @@ Ces commandes servent quand un ensemble a sa propre base :
 
 | Commande | Installe |
 |---|---|
-| `npm run base:installer:jambe2` | `Program`, `Operations` et `2IAM`, sur une base vide seulement |
+| `npm run base:installer:jambe2` | `Program`, `Operations`, `Ticketing`, `Knowledge`, `2IAM` et `Genealogie`, sur une base vide seulement |
 | `npm run base:installer:2iam` | `2IAM` |
 | `npm run base:installer:financement` | `Financement` |
 

@@ -11,7 +11,7 @@
 Lorsqu'une interface active tourne dans la coquille `/forecast/**`, la totalité de ses communications réseau se répartit en deux canaux clairement délimités.
 
 ### 1.1 Canal unique unifié — Le bus `CHUB` intégral (`S4 → N0 / N1 / N2 / N3`)
-Depuis la bascule 100 % CHUB (Lots 1–5 d'alignement Tome 10, étendue à la topologie V3.0 Bi-Jambe), le bus `CHUB` gouverne **100 % des 564 demandes au catalogue** (**304 routes modules** `N0`–`N3` sur la Jambe 1, soit **547 routes applicatives Bi-Jambe** avec la Jambe 2, plus **14 cibles HTTP** spéciales et **2 alias** à clé fixe), à travers **3 transports sous une seule autorité** :
+Depuis la bascule 100 % CHUB (Lots 1–5 d'alignement Tome 10, étendue à la topologie V3.0 Bi-Jambe), le bus `CHUB` gouverne **100 % des 596 demandes au catalogue** (**304 routes modules** `N0`–`N3` sur la Jambe 1, soit **547 routes applicatives Bi-Jambe** avec la Jambe 2, plus **14 cibles HTTP** spéciales et **2 alias** à clé fixe), à travers **3 transports sous une seule autorité** :
 - `POST /api/chub/demande` (demandes JSON : lectures, aperçus, commandes) ;
 - `GET /api/chub/flux` (abonnement temps réel SSE autorisé et borné à la session) ;
 - `POST /api/chub/telecharger` (téléchargements binaires CSV / ZIP OM sous contrôle de droits et partition).

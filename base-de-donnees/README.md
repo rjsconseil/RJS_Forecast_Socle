@@ -39,6 +39,7 @@ npm run base:sauvegarder      # .dump + empreinte dans base-de-donnees/sauvegard
 npm run base:copier           # copie hors du poste les sauvegardes qui n'y sont pas encore
 npm run base:eprouver         # restaure la copie dans une base jetable et compare chaque table à l'original
 npm run base:mettre-a-jour    # le site arrêté : sauvegarde, base neuve installée, données rechargées (site + CHUB de la base), vérifiées, échange
+npm run base:mettre-a-jour -- --jambe2  # sur place, le site arrêté : seule la jambe 2 est réinstallée, le reste de la base ne bouge pas
 npm run base:renommer-moteur  # une seule fois, le site arrêté : anciens noms français du moteur → anglais, sur place, sans recopier les données
 npm run base:preparer         # prépare à chaud les 4 lots (CL, FN, MB, MP) pour le jour courant ou --jour AAAA-MM-JJ
 npm run base:nettoyer         # purge M_runs (> --retention-jours 30) et lignes de cache orphelines
@@ -77,6 +78,19 @@ est remis à niveau dans la même transaction, données gardées.
    la copie (nombre de lignes et empreinte de toutes les valeurs). Les résultats des procédures sont recalculés ;
 4. vérifie la base neuve, puis échange les noms : la neuve prend le nom de l'ancienne, l'ancienne est **gardée** sous
    `<base>_avant_<date>`. Rien n'est supprimé. `--sans-bascule` s'arrête avant l'échange.
+
+`base:mettre-a-jour -- --jambe2` (grosse base où seule la jambe 2 a changé) travaille sur place :
+
+1. installe à côté une base modèle `<base>_modele`, vide, avec les seules données de la jambe 2, comparées ligne à ligne ;
+2. compare à ce modèle la structure et les catalogues de tout le reste (`public`, `Financement`, `2IAM`, CHUB). Au premier écart,
+   arrêt : rien n'a été changé, il faut passer par la mise à jour complète. Deux écarts sont dits (`left`) sans rien bloquer ni
+   écrire : un objet présent mais absent de l'inventaire `M_sql_objects`, et une fonction nommée par
+   `--laisser <schéma.nom>[,<schéma.nom>]`, gardée telle quelle ;
+3. met de côté `Program`, `Operations`, `Ticketing`, `Knowledge`, `Financement_Program` et `Genealogie`, les réinstalle, recharge leurs données, pose la version et vérifie.
+   Un échec ici remet les anciens schémas à leur place.
+
+Les schémas remplacés sont gardés sous `<schéma>_avant_<date>` jusqu'à la mise à jour suivante, qui les retire. Avec
+`--sans-bascule`, seules les étapes 1 et 2 sont faites : le compte rendu dit ce qui bloquerait.
 
 Une table de l'ancienne base qu'aucune collection ne déclare n'est pas reprise : elle est signalée et reste dans
 l'ancienne base et dans la sauvegarde.

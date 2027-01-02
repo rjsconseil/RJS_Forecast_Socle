@@ -11,7 +11,7 @@ export default ficheV3('da-01-architecture-plateforme', {
   objet: 'Ce dossier décrit la plateforme entière : les programmes en marche, les moteurs, les niveaux de modules, le passage des demandes, la coquille du site, la sécurité et les contrôles. Il donne la vue d’ensemble ; les dix autres documents détaillent chacun une partie.',
   perimetre: [
     ['Programmes', 'Façade, CHUB, jambe 2, moteur 2IAM, moteur de Financement'],
-    ['Chiffres', '564 demandes, 565 routes au contrat, 328 tables, cinq schémas (`docs/socle/CHIFFRES-DE-LA-BIBLE.md`)'],
+    ['Chiffres', '564 demandes, 565 routes au contrat, 427 tables, six schémas (`docs/socle/CHIFFRES-DE-LA-BIBLE.md`)'],
   ],
   historique: [
     ['1.1', '26 décembre 2026', 'Plateforme à un seul serveur, trois applications'],

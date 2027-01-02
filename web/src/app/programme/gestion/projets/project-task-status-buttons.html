@@ -1,0 +1,6 @@
+@let t = task();
+<div class="task-status-buttons" role="group" [attr.aria-label]="'libelle.projets.commun.statut-de' | texte: { titre: t.task.title }">
+  @for (col of page.columns; track col.id) {
+    <button type="button" [attr.data-status]="col.id" [attr.aria-pressed]="t.task.status === col.id" [disabled]="page.busy() || !!page.error() || !!page.data()?.budget?.abandoned" (click)="page.commands.changeStatus(t, col.id)"><span aria-hidden="true">{{ col.id === 'done' ? '✓' : col.id === 'blocked' ? 'Ⅱ' : col.id === 'doing' ? '▶' : '○' }}</span>{{ col.label }}</button>
+  }
+</div>

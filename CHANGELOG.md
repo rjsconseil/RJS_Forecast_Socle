@@ -3,6 +3,131 @@
 Les PR du socle, de la plus récente à la plus ancienne. La référence de l'architecture est
 [la Bible du socle](docs/socle/README.md).
 
+## Socle — Maintenance, MCO et Supervision ont chacune leur application — 1er janvier 2027
+
+- **Trois familles, trois applications** : `/maintenance`, `/mco` et `/supervision` remplacent `/exploitation`. Chacune hérite du cadre de l'interface mère, ajoute son air de famille, puis sa personnalité : ses chiffres, ses gestes, son alerte.
+- **Chaque famille ouvre sur ses enfants**, lus dans l'arbre, avec leur lignée et leur état du moment. L'adresse d'un enfant est son prénom (`/mco/incidents`). Les anciennes adresses mènent toujours au bon écran.
+- **`controle:poupees` compare les écrans à l'arbre** : accueil, enfants, ordre des naissances, adresses.
+- Limite : un seul module serveur, `exp`, sert encore les trois.
+- Base : trois interfaces au lieu d'une, et une note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — L'équipe et les règles de Programme — 1er janvier 2027
+
+- **Équipe** (`/programme/equipe`) : ouvrir une équipe, inviter par code, changer un rôle, retirer ou réinviter un membre. Les rôles et les droits sont ceux, déjà éprouvés, de Budget Famille.
+- **Règles** (`/programme/regles`) : 37 règles d'argent, de cycles, de tickets et de contrôles, rangées en huit onglets, avec recherche. Elles s'écrivent dans la base de la jambe 2 et ne changent rien à la jambe 1.
+- **Vocabulaire professionnel** dans Programme : Programme, Projet, Capital et Réserve remplacent Projet de vie, Projet de la vie, Patrimoine et Épargne ; les dépenses du quotidien deviennent des dépenses de fonctionnement. Le menu dit Finances, Projets financés et Cycles. Mon Projet de Vie garde ses mots.
+- Fondation : une interface peut nommer un chiffre à sa façon (`nom.<clé>` dans son contenu de textes).
+- Le menu du bas ne montre plus le détail des réglages du site dans Programme : un seul lien y mène.
+- Base : aucun changement.
+
+## Socle — Pilotage montre l'argent et ce qui presse — 1er janvier 2027
+
+- **Cockpit** : le solde prévu et le patrimoine du cycle, calculés par le moteur commun ; l'argent des projets (enveloppe, réglé, engagé, reste, en attente d'accord) ; **« À traiter en priorité »** classe budgets dépassés, accords demandés, jalons en retard, risques critiques, tâches en retard, décisions et livrables à valider, et ouvre l'endroit où chacun se règle.
+- **Projets & Vagues** : enveloppe, réglé, engagé et échéance de chaque projet, avec le total du programme. La fiche d'un projet montre sa période et ce que son budget a déjà payé.
+- **Livrables & Risques** : chaque livrable dit son projet et sa validation ; chaque risque mène à son projet.
+- **Aucun chiffre inventé** : un projet sans budget affiche « Sans budget », un espace sans cycle « Cycle à configurer ».
+- Base : deux procédures, `PROC_PRG_budgets` et `PROC_PRG_attention`. Aucune table nouvelle. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+- **Mise à jour de la jambe 2 seule** : une ligne absente de l'inventaire des objets n'arrête plus la mise à jour quand l'objet existe. `--laisser <schéma.nom>` garde une fonction d'ailleurs telle quelle. Ces écarts sont dits, rien n'est écrit sur eux.
+
+## Socle — Deux textes corrigés dans Ticketing et Connaissance — 1er janvier 2027
+
+- La tuile « Tickets ouverts » de Ticketing affichait `{p1}` au lieu du nombre de tickets critiques.
+- Le bloc « Moteurs » nomme le bon espace de la base : Ticketing, Knowledge.
+- Aucun changement de la base.
+
+## Socle — Ticketing et Connaissance ont leurs propres tables — 1er janvier 2027
+
+- **Chaque sœur a son espace dans la base** : les tickets et leur historique dans `"Ticketing"` (`TCK_tickets`, `TCK_events`), la base de connaissance dans `"Knowledge"` (`KB_spaces`, `KB_articles`, `KB_revisions`). Ces tables étaient rangées chez Exploitation et chez Programme.
+- **Rien n'est perdu** : la mise à jour reprend les lignes de l'ancien emplacement, comparées une à une. Une fiche d'application peut dire son schéma (`schemaPg`).
+- Les écrans et les adresses ne changent pas.
+- Base : deux schémas, cinq tables renommées, quatre fonctions renommées. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Le portail et la Forge entrent dans la famille — 1er janvier 2027
+
+- **Le portail des outils montre la fratrie de Programme**, puis les trois unions et leurs enfants. Un bouton « Liens de parenté » ouvre la famille d'une application : tous ses proches, lus dans l'arbre de la base.
+- **La Forge prend le cadre commun de ses sœurs** : teinte, note de synthèse, alerte sur les identifiants à synchroniser, accès au portail et à Connaissance.
+- Aucun changement de la base.
+
+## Socle — Connaissance a son application — 1er janvier 2027
+
+- **Connaissance, petite sœur de Programme** : `/connaissance`, ses demandes `CHUB.CON.*`. `/programme/connaissance` et `/programme/kb` y mènent.
+- **Des espaces, comme de petits sites** : chacun a sa page d'accueil, son sommaire et ses articles. Un article garde ses versions, se compare et se restaure.
+- **Hors des cycles** : les articles et leurs versions ne se lisent qu'à la demande.
+- Base : table des espaces et colonne `spaceId` sur les articles, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Ticketing a son application — 1er janvier 2027
+
+- **Ticketing, petite sœur de Programme** : `/ticketing`, ses demandes `CHUB.TCK.*`, une file, un suivi des délais et l'écoute des événements. `/programme/tickets` y mène.
+- **Un ticket est une tâche dès son ouverture** : elle est demandée à Programme (`tacheDemandee`, `ops-gouvernance`), jamais écrite à côté. Ouvrir, planifier, avancer et confier un ticket change la tâche dans la même écriture : les deux passent, ou aucun.
+- **Une tâche ne sert qu'un ticket**, et seulement une tâche de la même équipe.
+- Base : colonne `taskId` sur les tickets, note de version de l'arbre. Lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Chaque écran de la suite dit sa famille — 1er janvier 2027
+
+- **Le cadre commun montre le lien de parenté** : sous le titre, le nom de famille et la place de l'application (« Petite sœur », « Enfant de Programme »). Le menu range les applications dans l'ordre de la famille.
+- **Trois airs de famille** : colonne verte pour Maintenance, chapelet d'étapes framboise pour MCO, bandeau de mesures ambre pour Supervision.
+- **Un seul arbre** : le site reçoit une copie de celui de la base (`npm run genealogie:suite`), et `controle:poupees` refuse une copie en retard.
+- Aucun changement de la base.
+
+## Socle — Une saisie ne tombe plus en erreur quand un calcul s'enregistre au même instant — 1er janvier 2027
+
+- **Défaut corrigé** : une commande qui relisait ses chiffres pendant qu'un résultat du même profil se gardait en arrière-plan rendait « Erreur interne inattendue ». Elle se rejoue maintenant d'elle-même, et rien n'est écrit deux fois.
+- **Réinstaller le moteur de Financement pendant que le site lit** ne s'arrête plus sur un blocage croisé de PostgreSQL : l'installation se refait, en entier, jusqu'à cinq fois.
+- Aucun changement de la base.
+
+## Socle — L’arbre de la suite devient un modèle de données — 1er janvier 2027
+
+- **Une table par personne** : l’interface Programme, Programme, ses sœurs, les trois unions et leurs neuf enfants ont chacun leur table. Son nom porte le niveau, la parenté et le prénom (`GEN_2_frere_aine_programme`). Une ligne par relation, avec l’id de l’autre et le lien de parenté.
+- **Une table de résultat** (`GEN_res_famille`) réunit toutes les relations. Le site ne lit qu’elle.
+- **La note de version fait naître les applications** : elle ne dit que la mère, le père ou le conjoint. L’installation calcule le reste, des deux côtés à la fois. Ajouter une application à l’arbre, c’est une entrée ([notice](docs/socle/GENEALOGIE.md)).
+- **Aucune contradiction possible** : la base refuse un lien sans retour ou un retour qui ne répond pas. `npm run base:verifier` compare les tables aux notes de version.
+- **Lecture** : `CHUB.OPS.GENEALOGIE.LIRE` dit de qui chaque application hérite, sa fratrie et ses enfants. Aucun écran ne change encore : le cadre de famille vient ensuite.
+- **Base à mettre à jour** : schéma `Genealogie`, côté jambe 2. La jambe 1 ne change pas.
+
+## Socle — Un seul projet, une seule tâche — 1er janvier 2027
+
+- **Programme et Mon Projet de Vie partagent leurs projets et leurs tâches** (`MP_core_projects`, `MP_tasks`). `PRG_projects` et `PRG_project_tasks` n'en gardent que ce qui est propre à Programme : vague, code, responsable, priorité de tâche, poids, jalon, dépendances. 15 colonnes en double sont parties.
+- **Un projet ouvert dans Mon Projet de Vie se suit dans Programme** sans rien saisir ; il attend sa vague.
+- **L'état d'un projet se déduit de ses tâches**, avec les mots du noyau. Les boutons « Passer en cours » et « Marquer terminé » partent. Priorités : élevée, moyenne, basse.
+- **Retirer une tâche d'un projet ne l'efface plus**, et n'en fait plus une tâche annulée.
+- **Un point unique pour demander une tâche** depuis un autre service : `ouvrirTacheDans`, `changerEtatTacheDans`, `planifierTacheDans` (`ops-gouvernance`).
+- Contrat : les champs en double quittent les demandes de projets et de tâches de Programme (liste dans `api/scripts/contrat-additif.mjs`).
+- Base : lancer `npm run base:mettre-a-jour -- --jambe2`.
+
+## Socle — Mettre à jour la jambe 2 seule — 1er janvier 2027
+
+- **`npm run base:mettre-a-jour -- --jambe2`** : quand seule la jambe 2 a changé, ses schémas sont réinstallés et rechargés sur place. Le reste de la base n'est ni copié ni réécrit, 2IAM et son journal compris.
+- **Refus avant d'écrire** si autre chose a changé (structure ou catalogues) : il faut alors la mise à jour complète. `--sans-bascule` fait l'essai à blanc.
+- **Un échec rend la base d'avant.** Les schémas remplacés sont gardés jusqu'à la mise à jour suivante.
+- Aucun changement des tables.
+
+## Socle — La connaissance ne ralentit plus les cycles — 1er janvier 2027
+
+- **Articles lus à la demande** : ouvrir un profil ou clôturer un cycle ne charge plus les articles de la base de connaissance ni leurs anciennes versions. Avec 3 000 articles, ouvrir un profil passe de 358 à 117 ms, et clôturer un cycle de 457 à 259 ms : autant que sans article.
+- **Pour toute autre nature au volume sans limite** : `onDemand: true` dans sa déclaration ([manuel technique](docs/socle/MANUEL-TECHNIQUE-MOTEUR.md), 3.4). Lire de telles données là où elles ne sont pas chargées est refusé, au lieu de rendre une liste vide.
+- **Corrigé** : après un redémarrage, l'historique des échanges d'état des outils se relisait vide (ni identifiant, ni outil, ni date). Les données étaient bien en base.
+- Aucun écran ne change, aucune table non plus. La fiche de Programme entre dans la version de la base : lancer `npm run base:mettre-a-jour`.
+
+## Socle — Mon Projet de Vie dans Programme — 1er janvier 2027
+
+- **Trois familles de plus dans Programme**, après Opérations : Quotidien, Mes projets et Cycles. Ce sont les écrans de Mon Projet de Vie, avec toutes leurs fonctions, sur les données de la jambe 2. La jambe 1 ne change pas.
+- **Un bloc à part** (`web/src/app/programme/gestion/`), provisoire : Programme en reprendra les fonctions, puis le bloc s'enlèvera d'un coup. `npm run controle:poupees` refuse qu'un écran de Programme s'appuie dessus.
+- **Le cadre commun** : une famille peut avoir sa teinte et ranger un outil sous un autre ; un outil ouvert peut compléter « Nouveau », « Aller vers » et la barre de titre.
+- **Ouverture du site allégée de 95 ko** : la table des demandes ne répète plus ses valeurs courantes, et la fiche de Programme ne charge plus d'avance ce que seuls ses écrans emploient.
+- **Textes de chaque interface** : une fiche qu'une fonction complète est maintenant reconnue ; sinon ses textes partaient avec toutes les interfaces.
+- **À suivre** : le menu Réglages modifie encore ceux de la jambe 1, et l'invitation des membres de l'équipe n'a pas encore sa page.
+- Aucun changement de la base.
+
+## Socle — La jambe 2 reçoit BPM, à plusieurs — 1er janvier 2027
+
+- **Tous les services** : Budget, Patrimoine et Financement tournent maintenant en jambe 2, avec Mon Projet de Vie et l'équipe de Budget Famille. Leur code est celui de la jambe 1, leurs tables et leurs données sont propres à la jambe 2.
+- **Une copie du moteur de Financement** (`Financement_Program`) : un projet de Programme reçoit une vraie enveloppe. Ce moteur ne lit rien de la jambe 1.
+- **À plusieurs dès le départ** : un pilote invite ses collègues avec un code, comme dans Budget Famille. Tous travaillent sur les mêmes projets, budgets, tickets et livrables. Un pilote décide, un contributeur tient le quotidien, un observateur lit.
+- Sans équipe, rien ne change : un compte travaille seul dans son espace. La Forge et 2IAM restent personnels.
+- **Base à mettre à jour** (`npm run base:mettre-a-jour`) : 68 tables de plus dans `Program`, et le schéma `Financement_Program`. La jambe 1 ne change pas.
+- **Restaurer une sauvegarde** : dans une base vide, la restauration passe maintenant en trois étapes. En une seule, la base agrandie dépassait les limites d'un PostgreSQL réglé d'origine.
+- Les pages de Mon Projet de Vie arrivent dans Programme à la prochaine livraison.
+
 ## Socle — Forecast_Jambe_2 sur l'accueil — 1er janvier 2027
 
 - **Accueil** : une carte « Forecast_Jambe_2 » (`/forecast-jambe-2`) ouvre l'application choisie pour la Jambe 2. Les liens directs vers Programme, Exploitation et la Forge y sont rangés.

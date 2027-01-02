@@ -6,9 +6,9 @@
 //   2. Bus universel `RJSF-OPS-EVENT v1.0` (`CHUB.OPS.EMETTRE`) : acteur `agent_ia`, déduplication déterministe par
 //      `cleDeduplication`, suggestions KB SQL (`ts_rank_cd`), réaction P6 `onOpsEvent` (`evolution` → `PRG_gaps`),
 //      et gouvernance par paramètre `opsTickets.autoriserEmetteurIA`.
-//   3. SQL PostgreSQL 17 : `FUNC_EP_SAV_recherche_globale` (Cmd+K), `FUNC_EP_SAV_kb_rechercher` (tsvector),
+//   3. SQL PostgreSQL 17 : `FUNC_EP_SAV_recherche_globale` (Cmd+K), `FUNC_KB_rechercher` (tsvector),
 //      `FUNC_PRG_projets_gantt` (chronogramme + détection SQL récursive d'un cycle A → B → A),
-//      `FUNC_EP_TCK_sla` (conformité SLA, MTTR, compteurs IA/outil/humain).
+//      `FUNC_TCK_sla` (conformité SLA, MTTR, compteurs IA/outil/humain).
 //   4. Orchestrations N3 : escalade Risque → Ticket dédupliqué, export ADR Markdown, et enveloppe projet
 //      rattachée au moteur de Financement unique sur le Moteur #2 (`j2::`).
 //   5. Fonctionnement strictement autonome en mode `SOCLE_MODE=jambe2-seule` (zéro Jambe 1).
@@ -62,6 +62,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       'ep_out_tool',
       'kbArticle',
       'kbRevision',
+      'kbSpace',
       'opsAttachment',
       'opsRoleAssignment',
     ]);
@@ -75,7 +76,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     for (const svc of ['ops-savoir', 'ops-gouvernance', 'ops-tickets', 'ops-mco']) {
       assert.ok(desc.programme.servicesAppeles.includes(svc), `programme doit déclarer le service N2 ${svc}`);
     }
-    assert.ok(!desc.programme.servicesAppeles.includes('financement'), 'programme ne dépend plus de financement sur Jambe 2');
+    assert.ok(desc.programme.servicesAppeles.includes('financement'), 'programme appelle le Financement de la Jambe 2');
     // Cloisonnement P6 : aucun N2 métier ne voit un autre N2 métier dans sa portée.
     assert.throws(() => expSocle.scopeOf('ops-gouvernance').modules['ops-tickets'], (e) => e.code === 'LAYER_VIOLATION');
     assert.throws(() => expSocle.scopeOf('ops-tickets').modules['ops-gouvernance'], (e) => e.code === 'LAYER_VIOLATION');
@@ -171,7 +172,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     const evoApres = await call('CHUB.PRG.AUTO_EVOLUTION.LIRE', { programId });
     assert.equal(evoApres.body.stats.total, evoAvant.body.stats.total + 1);
 
-    // Statistiques SLA SQL (`FUNC_EP_TCK_sla`) : doit refléter les compteurs IA / outil / humain !
+    // Statistiques SLA SQL (`FUNC_TCK_sla`) : doit refléter les compteurs IA / outil / humain !
     const sla = await call('CHUB.OPS.TICKETS.SLA.LIRE');
     assert.equal(sla.status, 200);
     assert.equal(sla.body.severites.length, 4);
@@ -270,7 +271,6 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
     const bAvant = await call('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prj.id });
     assert.equal(bAvant.status, 200);
     assert.equal(bAvant.body.hasEnvelope, false);
-    assert.equal(bAvant.body.financementDetache, true);
 
     const envCree = await call('CHUB.PRG.PROJETS.ENVELOPPE.CREER', {
       id: prj.id,
@@ -278,9 +278,13 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       amount: 1500,
       fundingSource: 'cycle',
     });
-    assert.equal(envCree.status, 503, `Financement détaché de la Jambe 2 → 503 SERVICE_UNAVAILABLE attendu (reçu ${envCree.status}: ${JSON.stringify(envCree.body)})`);
+    assert.equal(envCree.status, 201, JSON.stringify(envCree.body));
+    assert.equal(envCree.body.envelope.amountCents, 150_000);
+    const bApres = await call('CHUB.PRG.PROJETS.BUDGET.LIRE', { id: prj.id });
+    assert.equal(bApres.body.hasEnvelope, true);
+    assert.equal(bApres.body.target.projectId, prj.id, 'L’enveloppe désigne le projet du programme');
 
-    // 6. Vérification intégrité finale Moteur #2 = 0 anomalie (Financement détaché).
+    // 6. Vérification intégrité finale Moteur #2 = 0 anomalie, copie du moteur de Financement comprise.
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
@@ -288,8 +292,7 @@ test('Middlewares N2 Jambe 2 (ops-savoir, ops-gouvernance, ops-tickets, ops-mco)
       assert.equal(verif.anomalies, 0);
       assert.equal(verif.garantiesNonValidees, 0);
       assert.equal(verif.liensCasses, 0);
-      assert.equal(verif.financementBranche, false);
-      assert.equal(verif.financementDetache, true);
+      assert.equal(verif.financement.installe, true);
     } finally {
       await c.end();
     }
@@ -308,7 +311,7 @@ test('Middlewares N2 Jambe 2 en mode autonome pur (`SOCLE_MODE=jambe2-seule`, z�
   const urlEnv = process.env.SOCLE_PG_URL_ESSAIS;
   assert.ok(urlEnv, 'SOCLE_PG_URL_ESSAIS requis');
   const hostTag = `j2ops_${Date.now().toString(36)}`;
-  const { program: schemaProgram, operations: schemaOperations } = schemasExploitationDe(hostTag);
+  const { program: schemaProgram, ...applications } = schemasExploitationDe(hostTag);
   const schemaFin = `Financement_${hostTag}`;
   const racine = new URL(urlEnv);
   racine.searchParams.delete('options');
@@ -383,7 +386,7 @@ test('Middlewares N2 Jambe 2 en mode autonome pur (`SOCLE_MODE=jambe2-seule`, z�
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
     try {
-      await c.query(`DROP SCHEMA IF EXISTS "${schemaOperations}" CASCADE`);
+      for (const s of Object.values(applications)) await c.query(`DROP SCHEMA IF EXISTS "${s}" CASCADE`);
       await c.query(`DROP SCHEMA IF EXISTS "${schemaProgram}" CASCADE`);
       await c.query(`DROP SCHEMA IF EXISTS "${schemaFin}" CASCADE`);
     } finally {

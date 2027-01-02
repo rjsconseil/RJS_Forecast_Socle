@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { PercentPipe, cents } from '../../core/format';
+import { PercentPipe, cents, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteBadgeComponent,
@@ -12,6 +12,7 @@ import {
   SuiteGaugeComponent,
   SuiteKpiStripComponent,
   SuiteMomentPipe,
+  suiteMoment,
   SuitePanelComponent,
   SuitePhaseComponent,
   SuiteStateComponent,
@@ -22,10 +23,10 @@ import {
   type SuiteOption,
   type SuiteTabItem,
 } from '../../suite-cadre';
-import { PROGRAMME_ETATS } from '../programme.etats';
+import { nomProjet, PROGRAMME_ETATS } from '../programme.etats';
 import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
-import type { ProjectBudgetData, ProjectDetailData, ProjectRow, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
+import type { ProjectBudgetData, ProjectDetailData, ProjectTaskRow, RiskRow } from '../tampon/programme.types';
 
 type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
 
@@ -54,7 +55,7 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
     <div class="astra-page">
       @if (detail(); as det) {
         <rjs-suite-phase step="etat">
-          <rjs-suite-panel [title]="det.project.code + ' · ' + det.project.title" accent>
+          <rjs-suite-panel [title]="nomProjet(det.project)" accent>
             <ng-container panelActions>
               <rjs-suite-state [of]="etats.priorite" [value]="det.project.priority" />
               <rjs-suite-state [of]="etats.projet" [value]="det.project.status" />
@@ -78,16 +79,6 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
             <button type="button" class="suite-btn suite-btn-primary" (click)="ouvrirCreationTache()">
               {{ 'libelle.programme.projets.tache-creer' | texte }}
             </button>
-            @if (det.project.status !== 'en_cours') {
-              <button type="button" class="suite-btn" (click)="changerStatutProjet(det.project, 'en_cours')">
-                {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-              </button>
-            }
-            @if (det.project.status !== 'termine') {
-              <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatutProjet(det.project, 'termine')">
-                {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-              </button>
-            }
           </ng-container>
 
           <rjs-suite-tabs [tabs]="onglets" [active]="onglet()" (activeChange)="ouvrirOnglet($event)" />
@@ -126,24 +117,24 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
                         <td><rjs-suite-state [of]="etats.tache" [value]="t.status" /></td>
                         <td>
                           <div class="suite-actions">
-                            @if (t.status === 'a_faire' || t.status === 'bloque') {
-                              <button type="button" class="suite-btn" (click)="transitionnerTache(t, 'en_cours')">
+                            @if (t.status === 'todo' || t.status === 'blocked') {
+                              <button type="button" class="suite-btn" (click)="transitionnerTache(t, 'doing')">
                                 {{ 'libelle.programme.projets.tache-demarrer' | texte }}
                               </button>
                             }
-                            @if (t.status !== 'termine' && t.status !== 'annule') {
-                              <button type="button" class="suite-btn suite-btn-ok" (click)="transitionnerTache(t, 'termine')">
+                            @if (t.status !== 'done') {
+                              <button type="button" class="suite-btn suite-btn-ok" (click)="transitionnerTache(t, 'done')">
                                 {{ 'libelle.programme.projets.tache-terminer' | texte }}
                               </button>
                             }
-                            @if (t.status !== 'bloque' && t.status !== 'termine' && t.status !== 'annule') {
-                              <button type="button" class="suite-btn suite-btn-warn" (click)="transitionnerTache(t, 'bloque')">
-                                {{ 'libelle.programme.projets.tache-bloquer' | texte }}
+                            @if (t.status !== 'blocked' && t.status !== 'done') {
+                              <button type="button" class="suite-btn suite-btn-warn" (click)="transitionnerTache(t, 'blocked')">
+                                {{ 'libelle.programme.projets.tache-prioriser' | texte }}
                               </button>
                             }
-                            @if (t.status !== 'termine' && t.status !== 'annule') {
-                              <button type="button" class="suite-btn suite-btn-danger" (click)="annulerTache(t)">
-                                {{ 'libelle.programme.projets.tache-annuler' | texte }}
+                            @if (t.status !== 'done') {
+                              <button type="button" class="suite-btn suite-btn-danger" (click)="retirerTache(t)">
+                                {{ 'libelle.programme.projets.tache-retirer' | texte }}
                               </button>
                             }
                           </div>
@@ -229,6 +220,7 @@ type OngletFiche = 'taches' | 'livrables' | 'risques' | 'decisions' | 'budget';
           }
           @if (onglet() === 'budget' && budget()) {
             <rjs-suite-panel accent>
+              <rjs-suite-state panelActions [of]="etats.budget" [value]="det.budget?.state ?? 'unallocated'" />
               @if (enveloppe(); as chiffres) {
                 <rjs-suite-facts [items]="chiffres" />
               } @else {
@@ -297,6 +289,7 @@ export class ProgrammeProjetDetailPage implements OnInit {
     { value: 'cycle', key: 'libelle.programme.budget.source-cycle' },
     { value: 'patrimoine', key: 'libelle.bpm.posting-impact.axe-patrimoine' },
   ];
+  protected readonly nomProjet = nomProjet;
   protected readonly onglets: readonly SuiteTabItem<OngletFiche>[] = [
     { id: 'taches', key: 'libelle.programme.projets.onglet.taches' },
     { id: 'livrables', key: 'libelle.programme.projets.onglet.livrables' },
@@ -323,6 +316,7 @@ export class ProgrammeProjetDetailPage implements OnInit {
     return [
       { label: texteDuSite('libelle.programme.champ.vague'), value: det.stream ? `${det.stream.code} · ${det.stream.title}` : null },
       { label: texteDuSite('libelle.programme.projets.responsable'), value: det.project.ownerRole || null },
+      { label: texteDuSite('libelle.programme.projets.periode'), value: [det.project.startDate, det.project.dueDate].filter(Boolean).map((d) => suiteMoment(d)).join(' → ') || null },
       { label: texteDuSite('libelle.programme.champ.prompt-ref'), value: det.project.promptRef || null },
       { label: texteDuSite('libelle.programme.projets.dependances'), value: det.project.dependsOn.join(', ') || null },
     ];
@@ -334,20 +328,33 @@ export class ProgrammeProjetDetailPage implements OnInit {
     if (!figures) return null;
     return [
       { label: texteDuSite('libelle.programme.budget.plafond'), value: cents(figures.ceilingCents) },
+      { label: texteDuSite('libelle.projets.reglements.col-regle'), value: cents(figures.paidCents), hint: percentText(this.detail()?.budget?.consommePct) },
       { label: texteDuSite('libelle.calendrier.taches.engage'), value: cents(figures.engagedCents) },
       { label: texteDuSite('libelle.quotidien.apercu.disponible'), value: cents(figures.availableCents) },
-      { label: texteDuSite('libelle.programme.budget.statut'), value: figures.statusLabel, tone: 'ok' },
+      { label: texteDuSite('libelle.projets.reglements.col-reste'), value: cents(figures.remainingCents), tone: figures.remainingCents < 0 ? 'danger' : undefined },
+      { label: texteDuSite('libelle.programme.cockpit.a-accorder'), value: cents(this.detail()?.budget?.pendingCents) },
+      { label: texteDuSite('libelle.programme.budget.statut'), value: figures.statusLabel },
     ];
   });
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const cc = this.detail()?.cheminCritique;
+    const argent = this.detail()?.budget;
     if (!cc) return [];
     return [
       { id: 'taches', label: texteDuSite('libelle.programme.projets.onglet.taches'), value: `${cc.tachesTerminees}/${cc.tachesTotal}`, tone: 'info' },
       { id: 'jalons', label: texteDuSite('libelle.programme.projets.badge-jalon'), value: cc.jalonsTotal, tone: cc.jalonsEnRetard > 0 ? 'danger' : 'ok' },
       { id: 'livrables', label: texteDuSite('libelle.programme.projets.onglet.livrables'), value: cc.livrablesTotal, tone: 'accent' },
       { id: 'risques', label: texteDuSite('libelle.programme.projets.onglet.risques'), value: cc.risquesOuverts, tone: cc.risqueScoreMax >= 15 ? 'danger' : 'ok' },
+      {
+        id: 'budget',
+        label: texteDuSite('libelle.projets.reglements.col-regle'),
+        value: argent?.projetsDotes ? cents(argent.paidCents, 'carte') : '—',
+        hint: argent?.projetsDotes
+          ? `${texteDuSite('libelle.famille.projet.enveloppe')} ${cents(argent.ceilingCents, 'carte')}`
+          : texteDuSite('libelle.programme.etat.budget.aucun'),
+        tone: PROGRAMME_ETATS.budget[argent?.state ?? 'unallocated'].tone,
+      },
     ];
   });
 
@@ -388,19 +395,14 @@ export class ProgrammeProjetDetailPage implements OnInit {
     return niveauRisque(r.probability, r.impact);
   }
 
-  protected async changerStatutProjet(p: ProjectRow, status: ProjectRow['status']): Promise<void> {
-    const ok = await this.store.modifierProjet(p.id, p.revision, { status });
-    if (ok) await this.recharger(p.id);
-  }
-
   protected async transitionnerTache(t: ProjectTaskRow, status: ProjectTaskRow['status']): Promise<void> {
     const ok = await this.store.transitionnerTacheProjet(t.id, t.revision, status);
-    if (ok) await this.recharger(t.projectId);
+    if (ok && this.idOuvert) await this.recharger(this.idOuvert);
   }
 
-  protected async annulerTache(t: ProjectTaskRow): Promise<void> {
+  protected async retirerTache(t: ProjectTaskRow): Promise<void> {
     const ok = await this.store.supprimerTacheProjet(t.id, t.revision);
-    if (ok) await this.recharger(t.projectId);
+    if (ok && this.idOuvert) await this.recharger(this.idOuvert);
   }
 
   protected async cloreRisque(r: RiskRow): Promise<void> {
@@ -437,7 +439,7 @@ export class ProgrammeProjetDetailPage implements OnInit {
         dueDate: this.formDue() || null,
         weight: this.formWeight(),
         isMilestone: this.formMilestone(),
-        priority: 'P1',
+        priority: 'medium',
       });
       if (created) {
         this.drawerMode.set(null);

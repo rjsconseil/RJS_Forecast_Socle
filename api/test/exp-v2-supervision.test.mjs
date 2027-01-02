@@ -304,9 +304,9 @@ test('lireSloParc agrège les SLO SQL multi-instances, la politique Error Budget
   }
 });
 
-test('exploitation/textes-du-site.json embarque les textes V2 Supervision sans doublon avec le standard', () => {
+test('supervision/textes-du-site.json embarque les textes V2 Supervision sans doublon avec le standard', () => {
   const fork = JSON.parse(
-    readFileSync(resolve(RACINE, 'api/src/produit/textes/contenus/exploitation/textes-du-site.json'), 'utf8'),
+    readFileSync(resolve(RACINE, 'api/src/produit/textes/contenus/supervision/textes-du-site.json'), 'utf8'),
   );
   const nouveaux = fork.textes.filter((t) => t.cle.startsWith('libelle.exp.v2.sup.'));
   const standardRaw = JSON.parse(
@@ -319,7 +319,7 @@ test('exploitation/textes-du-site.json embarque les textes V2 Supervision sans d
   assert.ok(Array.isArray(nouveaux) && nouveaux.length >= 25);
   for (const item of nouveaux) {
     assert.match(item.cle, /^libelle\.exp\.v2\.sup\./);
-    assert.equal(item.famille, 'Textes des écrans : Suite Exploitation');
+    assert.equal(item.famille, 'Textes des écrans : Supervision');
     assert.ok(typeof item.texte === 'string' && item.texte.trim().length > 0);
     assert.equal(clesVues.has(item.cle), false, `Clé dupliquée : ${item.cle}`);
     clesVues.add(item.cle);

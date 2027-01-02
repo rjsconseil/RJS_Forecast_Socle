@@ -245,13 +245,13 @@ describe('Poupée 6 · montrer une valeur', () => {
     TestBed.configureTestingModule({ imports: [SuiteKpiStripComponent], providers: [provideRouter([])] });
     const el = rendered(TestBed.createComponent(SuiteKpiStripComponent), {
       items: [
-        { id: 'k1', label: 'Tickets', value: 8, tone: 'info', hint: 'ouverts', tool: 'programme-tickets' },
+        { id: 'k1', label: 'Tickets', value: 8, tone: 'info', hint: 'ouverts', tool: 'ticketing-file' },
         { id: 'k2', label: 'Nuits', value: '—' },
         { id: 'k3', label: 'Ailleurs', value: 1, tool: 'inconnu' },
       ],
     });
     expect(textsOf(el, '.suite-kpi-value')).toEqual(['8', '—', '1']);
-    expect([...el.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/programme/tickets']);
+    expect([...el.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/ticketing']);
   });
 
   it('les données courtes et les valeurs longues', () => {

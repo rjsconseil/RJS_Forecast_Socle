@@ -1,5 +1,10 @@
 /** Contrats typés stricts (Frontière #1) de l'application N3 « Pilotage Programme V2 & Exploitation ». */
 
+/** Un projet et une tâche de Programme sont ceux du noyau : mêmes états, mêmes priorités que partout ailleurs. */
+export type ProjectStatus = 'planned' | 'active' | 'done' | 'paused' | 'onHold' | 'toResume' | 'toFinish';
+export type ProjectTaskStatus = 'todo' | 'blocked' | 'doing' | 'done';
+export type ProjectPriority = 'high' | 'medium' | 'low';
+
 export interface ProgramSynthesis {
   id: string;
   code: string;
@@ -52,11 +57,11 @@ export interface WaveRow {
 export interface CriticalPathRow {
   id: string;
   programId: string;
-  streamId: string;
+  streamId: string | null;
   code: string;
   title: string;
-  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
-  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  status: ProjectStatus;
+  priority: ProjectPriority;
   tachesTotal: number;
   tachesTerminees: number;
   tachesEnCours: number;
@@ -71,38 +76,97 @@ export interface CriticalPathRow {
   santeProjet: 'sain' | 'vigilance' | 'critique';
 }
 
+/** L'argent d'un projet, ou du programme entier (`projectId` vide). Sans budget, les montants sont vides. */
+export interface ProjectMoneyRow {
+  id: string;
+  programId: string;
+  projectId: string | null;
+  projetsDotes: number;
+  projetsEnDepassement: number;
+  ceilingCents: number | null;
+  paidCents: number | null;
+  engagedCents: number | null;
+  remainingCents: number | null;
+  uncommittedCents: number | null;
+  /** Ce qui attend un accord : parts demandées par les tâches et dépassements. */
+  pendingCents: number | null;
+  consommePct: number | null;
+  state: 'unallocated' | 'ok' | 'at-risk' | 'deficit';
+  startDate: string | null;
+  dueDate: string | null;
+}
+
+/** Un point qui attend le responsable, classé par la base ; `etape` est le prochain jalon. */
+export interface AttentionRow {
+  id: string;
+  programId: string;
+  rang: number;
+  total: number;
+  nature: 'budget' | 'accord' | 'jalon' | 'tache' | 'risque' | 'decision' | 'livrable' | 'etape';
+  sourceId: string;
+  projectId: string | null;
+  code: string;
+  title: string;
+  projectTitle: string | null;
+  dueDate: string | null;
+  joursRetard: number | null;
+  amountCents: number | null;
+  score: number | null;
+}
+
+/** Un chiffre du cycle, calculé par le moteur ; `value` vide quand il n'est pas calculable. */
+export interface CycleFigure {
+  valueCents: number | null;
+  unavailableReason: string | null;
+}
+
+export interface CycleSummary {
+  /** Sans budget de vie ouvert, `budgets` est vide. */
+  context: { period: { label: string }; budgets: readonly unknown[] };
+  figures: Record<string, CycleFigure | undefined>;
+}
+
 export interface ProjectRow {
   id: string;
   programId: string;
-  streamId: string;
+  /** Sa vague ; null pour un projet ouvert ailleurs que dans Programme et pas encore rangé. */
+  streamId: string | null;
   code: string;
   title: string;
+  description?: string;
   level: string;
-  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  priority: ProjectPriority;
   ownerRole: string;
-  status: 'planifie' | 'en_cours' | 'bloque' | 'termine';
+  /** Il se déduit des tâches du projet : il ne se saisit pas. */
+  status: ProjectStatus;
   dependsOn: string[];
   promptRef: string;
+  startDate?: string | null;
+  dueDate?: string | null;
   envelopeId?: string | null;
+  envelopeAmountCents?: number | null;
   revision: number;
   cheminCritique?: CriticalPathRow | null;
+  budget?: ProjectMoneyRow | null;
 }
 
 export interface ProjectTaskRow {
   id: string;
   programId: string;
-  projectId: string;
+  projectId: string | null;
   dependsOnTaskId: string | null;
   code: string;
   title: string;
+  description: string;
   owner: string;
-  status: 'a_faire' | 'en_cours' | 'bloque' | 'termine' | 'annule';
-  priority: 'P1' | 'P2' | 'P3';
+  status: ProjectTaskStatus;
+  priority: ProjectPriority;
+  startDate?: string | null;
   dueDate: string | null;
+  plannedHours?: number | null;
+  spentHours?: number;
   weight: number;
   isMilestone: boolean;
-  notes: string;
-  completedAt: string | null;
   revision: number;
 }
 
@@ -147,6 +211,7 @@ export interface ProjectDetailData {
   project: ProjectRow;
   stream: WaveRow | null;
   cheminCritique: CriticalPathRow | null;
+  budget?: ProjectMoneyRow | null;
   tasks: ProjectTaskRow[];
   deliverables: DeliverableRow[];
   risks: RiskRow[];
@@ -428,6 +493,9 @@ export interface ProgramCockpitData {
   statsExploitation: ExploitationStats;
   derniersTickets: TicketRow[];
   decisionsEnAttente: DecisionRow[];
+  budget?: ProjectMoneyRow | null;
+  attention?: AttentionRow[];
+  prochaineEtape?: AttentionRow | null;
   derniereNuit: DerniereNuitInfo | null;
   processus: ProcessusLiveInfo;
 }

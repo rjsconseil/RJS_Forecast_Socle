@@ -9,7 +9,7 @@
       "reference": "OUT-MNT-01",
       "famille": "maintenance",
       "titre": "Installation, Déploiement & Configuration",
-      "routeApp": "/exploitation/installation",
+      "routeApp": "/maintenance/installation",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.INSTALL.*",
       "dossierOutil": "5_Exploitation",
@@ -18,16 +18,16 @@
       "source": "99_Sources/me-01-installation-deploiement/01-choisir-sa-methode.md",
       "pdf": "5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf",
       "version": "3.0",
-      "pages": 20,
+      "pages": 21,
       "empreinteSource": "687269513f3c2a5d6713505208a88e2919d0f7c95f110964ba10b6dcc03d76b3",
-      "empreintePdf": "83264aedfe0779fd1dedf32fc44cdb750ee84d02113896572a5f127ed431025f"
+      "empreintePdf": "516912ff358a9dca170e6ca1f6d5ee7ba1c959fb74f22c9914049e8a86792cac"
     },
     {
       "cle": "OUT-MNT-02",
       "reference": "OUT-MNT-02",
       "famille": "maintenance",
       "titre": "Catalogue & Distribution Applications N3",
-      "routeApp": "/exploitation/catalogue-n3",
+      "routeApp": "/maintenance/catalogue",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.DISTRIB.*",
       "dossierOutil": "5_Exploitation",
@@ -36,9 +36,9 @@
       "source": "99_Sources/me-01-installation-deploiement/09-automatiser.md",
       "pdf": "5_Exploitation/RJSF-ME-01_Installation-et-deploiement.pdf",
       "version": "3.0",
-      "pages": 20,
+      "pages": 21,
       "empreinteSource": "fa056d4ee39f9a847dc4e66efa30541dbeea9fd00704ca91054a269e85b0ac51",
-      "empreintePdf": "83264aedfe0779fd1dedf32fc44cdb750ee84d02113896572a5f127ed431025f"
+      "empreintePdf": "516912ff358a9dca170e6ca1f6d5ee7ba1c959fb74f22c9914049e8a86792cac"
     },
     {
       "cle": "OUT-MNT-03",
@@ -56,14 +56,14 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "eb91c43851b3213d221219061e8da2b258e39267fdc467997fafcc7cd0156728",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-MCO-01",
       "reference": "OUT-MCO-01",
       "famille": "mco",
       "titre": "Nuits, Sauvegardes, Rituels & Secrets",
-      "routeApp": "/exploitation/mco",
+      "routeApp": "/mco/sauvegarde",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.MCO.*",
       "dossierOutil": "5_Exploitation",
@@ -74,14 +74,14 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "b2ddb9d0f48207ebf084470ad0bc8bb14fd061451328308916a33ba862be144c",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-MCO-02",
       "reference": "OUT-MCO-02",
       "famille": "mco",
       "titre": "Incidents & 12 Runbooks I-01..I-12",
-      "routeApp": "/exploitation/incidents",
+      "routeApp": "/mco/incidents",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.INCIDENTS.*",
       "dossierOutil": "5_Exploitation",
@@ -92,7 +92,7 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "bd670545fbdf1079553da790224117255b15a38c054d83ad159dd3107db19580",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-MCO-03",
@@ -109,15 +109,15 @@
       "pdf": "5_Exploitation/RJSF-ME-02_Exploitation-et-supervision.pdf",
       "version": "3.0",
       "pages": 21,
-      "empreinteSource": "26930578aa123cbca38994920a3f9e6ff7f42964180d7c2e82705ec225fe88be",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreinteSource": "be3a1c3690b76fcf8b45ff0b525aeb77cde55293b476f50eaad8ce54c4f2f443",
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-SUP-01",
       "reference": "OUT-SUP-01",
       "famille": "supervision",
       "titre": "Supervision, Métriques & Alertes",
-      "routeApp": "/exploitation/supervision",
+      "routeApp": "/supervision/alertes",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.SUPERVISION.*",
       "dossierOutil": "5_Exploitation",
@@ -128,14 +128,14 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "1bccfec31ca4f138701dfb3ddbc8356bfa2f5608aa419931b8eef7ef6b52d40e",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-SUP-02",
       "reference": "OUT-SUP-02",
       "famille": "supervision",
       "titre": "Disponibilité, Sondes & SLO",
-      "routeApp": "/exploitation/disponibilite",
+      "routeApp": "/supervision/disponibilite",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.SUPERVISION.{SONDES,SLO}.*",
       "dossierOutil": "5_Exploitation",
@@ -146,14 +146,14 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "1bccfec31ca4f138701dfb3ddbc8356bfa2f5608aa419931b8eef7ef6b52d40e",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     },
     {
       "cle": "OUT-SUP-03",
       "reference": "OUT-SUP-03",
       "famille": "supervision",
       "titre": "Performances, Références & Capacité",
-      "routeApp": "/exploitation/performances",
+      "routeApp": "/supervision/performances",
       "schemaPg": "Operations",
       "chubPrefix": "CHUB.EXP.PERF.*",
       "dossierOutil": "5_Exploitation",
@@ -164,7 +164,7 @@
       "version": "3.0",
       "pages": 21,
       "empreinteSource": "8b39b364ec93de16af478ebd532dd29ca9386e53b1f2f3cbdc6daf0931ee720d",
-      "empreintePdf": "c6ce8c9229bfdbafdcb12409e11a3f7cfbdcdf0cda6b5b6f80834bd3911eb291"
+      "empreintePdf": "97ee74001369d204cf25284dd07ac76726b9379d2717fad4e921fcab1e5be299"
     }
   ]
 }

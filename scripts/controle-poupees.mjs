@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { arbreDuSite, ecrireArbre } from './generer-genealogie-suite.mjs';
 import { FAMILLES_OPS_EVENT } from '../shared/produit/protocole-ops-event.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,13 +39,17 @@ function cible(fichier, relatif) {
 
 /** La fiche d'une application, telle que le site la lit : ses types retirés, ses écrans non chargés. */
 function lireFiche(src) {
-  const corps = stripTypeScriptTypes(src).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const brut = stripTypeScriptTypes(src);
+  const corps = brut.replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  // Ce que la fiche importe ne sert qu'à en tirer la déclaration du site : ici, des fonctions vides.
+  const importes = [...brut.matchAll(/^import \{([^}]*)\} from/gm)].flatMap((m) => m[1].split(','))
+    .map((n) => n.trim().split(/\s+as\s+/).at(-1)).filter((n) => /^\w+$/.test(n));
   let fiche = null;
-  new Function('defineSuiteApplication', 'suiteDeclaration', corps)((f) => (fiche = f), () => ({}));
+  new Function(...importes, corps)(...importes.map((n) => (n === 'defineSuiteApplication' ? (f) => (fiche = f) : () => ({}))));
   return fiche;
 }
 
-/** Les applications de la suite : { dossier, fichier, fiche }. */
+/** Les applications de la suite : { dossier, fichier, fiche }. Un dossier peut en porter plusieurs, servies par le même module. */
 export const applications = (site) => [...site]
   .filter(([f, src]) => /^[^/]+\/[^/]+\.application\.ts$/.test(f) && src.includes('defineSuiteApplication('))
   .map(([fichier, src]) => ({ dossier: fichier.split('/')[0], fichier, fiche: lireFiche(src) }));
@@ -53,9 +58,9 @@ export const applications = (site) => [...site]
 function etage(fichier, apps) {
   const [dossier, sous] = fichier.split('/');
   if (dossier === SUITE) return fichier.split('/').length > 2 ? `suite:${sous}` : sous === 'index.ts' ? 'suite:index' : 'suite:numeros';
-  const app = apps.find((a) => a.dossier === dossier);
-  if (!app) return null;
-  if (fichier === app.fichier) return 'app:fiche';
+  const siennes = apps.filter((a) => a.dossier === dossier);
+  if (!siennes.length) return null;
+  if (siennes.some((a) => a.fichier === fichier)) return 'app:fiche';
   if (fichier.endsWith('.etats.ts')) return 'app:etats';
   return `app:${sous}`;
 }
@@ -70,16 +75,19 @@ const PERMIS = {
   'suite:styles': ['suite:styles'],
   // L'aide des essais : aucun écran ne la charge, seuls les essais (`*.spec.ts`, hors contrôle) l'importent.
   'suite:essais': ['suite:contrat'],
-  'app:fiche': ['suite:contrat', 'app:cadre', 'app:vues'],
+  'app:fiche': ['suite:contrat', 'app:cadre', 'app:vues', 'app:gestion'],
   'app:etats': ['suite:index', 'app:tampon'],
   'app:tampon': ['suite:index', 'app:tampon'],
   'app:vues': ['suite:index', 'app:etats', 'app:tampon'],
   'app:cadre': ['suite:index', 'app:fiche', 'app:etats', 'app:tampon', 'app:cadre'],
+  // Un bloc repris d'une autre application (« Un bloc repris » de la notice) : il ne tient que par la fiche, et s'enlève d'un
+  // coup. Ni les outils, ni le cadre, ni le tampon de l'application n'ont le droit de s'appuyer dessus, et lui non plus.
+  'app:gestion': ['suite:index', 'suite:contrat', 'app:gestion'],
 };
 const NOM = {
   'suite:contrat': 'le contrat', 'suite:blocs': 'un bloc', 'suite:tampon': 'le relais de la suite', 'suite:cadre': 'le cadre commun',
   'suite:numeros': 'les numéros 2IAM', 'suite:index': "l'entrée de la suite", 'suite:styles': 'les feuilles de la suite', 'suite:essais': "l'aide des essais", 'app:fiche': 'la fiche',
-  'app:etats': 'les états', 'app:tampon': 'le tampon', 'app:vues': 'un outil', 'app:cadre': "le cadre de l'application",
+  'app:etats': 'les états', 'app:tampon': 'le tampon', 'app:vues': 'un outil', 'app:cadre': "le cadre de l'application", 'app:gestion': 'un bloc repris',
 };
 
 function frontieres(site, apps, ecart) {
@@ -131,7 +139,7 @@ function ecrans(site, apps, connu, ecart) {
   const adresse = new RegExp(`['"\`]/(?:${bases})(?:[/?#][^'"\`]*)?['"\`]`, 'g');
   const communes = new Set([...site].filter(([f]) => f.startsWith(`${SUITE}/styles/`)).flatMap(([, src]) => [...src.matchAll(/\.(suite-[\w-]+)/g)].map((m) => m[1])));
   const toutes = [...site.values()].join('\n');
-  const jetons = new Set([...toutes.matchAll(/(--[a-zA-Z][\w-]*)\s*:/g), ...toutes.matchAll(/setProperty\('(--[\w-]+)'/g)].map((m) => m[1]));
+  const jetons = new Set([...toutes.matchAll(/(--[a-zA-Z][\w-]*)\s*:/g), ...toutes.matchAll(/setProperty\('(--[\w-]+)'/g), ...toutes.matchAll(/\[style\.(--[\w-]+)/g)].map((m) => m[1]));
   const engendres = [...toutes.matchAll(/(--[a-zA-Z][\w-]*)#\{/g)].map((m) => m[1]);
   for (const [fichier, brut] of site) {
     const ici = etage(fichier, apps);
@@ -168,6 +176,37 @@ function pictogrammes(site, ecart) {
   for (const nom of feuille) if (!liste.has(nom)) ecart(fichier, `l'icône « ${nom} » de la feuille du site manque à la liste`);
 }
 
+// L'arbre du site est celui de la base, et chaque outil officiel y est dans la famille que le manifeste lui donne.
+function genealogie(site, apps, manifeste, ecart) {
+  const fichier = `${SUITE}/contrat/suite-genealogie.gen.ts`, notes = 'base-de-donnees/installation/ops-genealogie/notes';
+  const arbre = arbreDuSite();
+  if (site.get(fichier) !== ecrireArbre(arbre)) ecart(fichier, "l'arbre ne suit plus les notes de version : lancer « npm run genealogie:suite »");
+  for (const doc of manifeste) {
+    const personne = arbre.find((p) => p.codeOutil === doc.cle);
+    if (!personne) ecart(notes, `${doc.cle} manque à la généalogie de la suite`);
+    else if (personne.mere !== doc.famille) ecart(notes, `${doc.cle} est enfant de « ${personne.mere} », le manifeste dit « ${doc.famille} »`);
+  }
+  for (const { fichier: fiche, fiche: { id, basePath, families } } of apps) famille(arbre, fiche, id, basePath, families, ecart);
+}
+
+/** L'application d'une personne de l'arbre : son accueil est l'écran que l'arbre lui donne, et tous ses enfants s'y montrent. */
+function famille(arbre, fichier, id, basePath, families, ecart) {
+  const personne = arbre.find((p) => p.id === id);
+  if (!personne) return;
+  const accueil = families[0].tools[0];
+  if (personne.ecran !== accueil.id) ecart(fichier, `l'accueil de « ${id} » est ${accueil.id}, l'arbre dit ${personne.ecran}`);
+  const outils = families.flatMap((f) => f.tools);
+  const montres = [...outils, ...families.flatMap((f) => f.linked ?? [])].map((o) => o.id);
+  const enfants = arbre.filter((p) => p.mere === id);
+  for (const enfant of enfants) {
+    if (!montres.includes(enfant.ecran)) ecart(fichier, `« ${enfant.prenom} », enfant de « ${id} », ne se montre pas dans sa famille`);
+    const outil = outils.find((o) => o.id === enfant.ecran);
+    if (outil && outil.path !== enfant.id) ecart(fichier, `« ${enfant.prenom} » s'ouvre à ${basePath}/${outil.path}, son prénom dans l'arbre donne ${basePath}/${enfant.id}`);
+  }
+  const ordre = enfants.map((e) => montres.indexOf(e.ecran)).filter((rang) => rang >= 0);
+  if (ordre.some((rang, i) => i && rang < ordre[i - 1])) ecart(fichier, `les enfants de « ${id} » ne suivent pas l'ordre des naissances`);
+}
+
 /** Tous les écarts, `fichier : ce qui ne va pas`. */
 export function controler(site = lireSite(), manifeste = lireManifeste()) {
   const ecarts = [];
@@ -178,6 +217,7 @@ export function controler(site = lireSite(), manifeste = lireManifeste()) {
   const connu = fiches(site, apps, manifeste, ecart);
   ecrans(site, apps, connu, ecart);
   pictogrammes(site, ecart);
+  genealogie(site, apps, manifeste, ecart);
   return [...new Set(ecarts)];
 }
 

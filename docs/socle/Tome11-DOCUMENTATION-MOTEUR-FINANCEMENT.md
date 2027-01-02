@@ -196,7 +196,7 @@ Les **`6` demandes autonomes exposées sur `:3440`** (`shared/moteurs-autonomes/
 
 Dans tous les modes, l'hôte peut aussi ajouter des colonnes propres via `F_EXT_C_schema` (Forecast ajoute ainsi les 6 champs de l'aperçu d'abandon de Budget sur `envelope.details.abandonment`), personnaliser ses messages/erreurs/formats (`F_EXT_T_*`), et raccorder ses cibles (`F_EXT_C_targets`).
 
-> **Détachement Jambe 2 & Duplication Multi-CHUB (`shared/exploitation/chubs.mjs`)** : en V3.0, le Moteur de Financement est totalement détaché de la Jambe 2 (`partage: false`, `symetrique: false`, `jambe2Detachee: true`, `prefixeJambe2: null` ; aucun module financement/budget/patrimoine dans `Program`). En topologie **Multi-CHUB** (PR `#360`), chaque CHUB supplémentaire déclaré dans `chubs[]` reçoit **sa propre copie dédiée `"Financement_<schema>"`** (ex. `"Financement_chub_retail"`) et, si `financing.servicePort` est renseigné, son propre service autonome `scripts/serveur-financement.mjs` — un CHUB sans `financing.servicePort` n'emprunte jamais le service autonome d'un autre CHUB.
+> **Une copie par jambe & Duplication Multi-CHUB (`shared/exploitation/chubs.mjs`)** : la Jambe 2 a sa propre copie du Moteur de Financement (`"Financement_Program"`, clé `financement.schemaJambe2`), installée avec elle, et ne lit jamais celle de la Jambe 1 (`jambe2Detachee: true`). En topologie **Multi-CHUB** (PR `#360`), chaque CHUB supplémentaire déclaré dans `chubs[]` reçoit **sa propre copie dédiée `"Financement_<schema>"`** (ex. `"Financement_chub_retail"`) et, si `financing.servicePort` est renseigné, son propre service autonome `scripts/serveur-financement.mjs` — un CHUB sans `financing.servicePort` n'emprunte jamais le service autonome d'un autre CHUB.
 
 ---
 

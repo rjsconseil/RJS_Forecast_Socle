@@ -27,7 +27,7 @@ export SOCLE_PG_URL_ESSAIS=postgres://$(whoami)@localhost:5432/socle_test
 npm run api:check && npm run contrat && npm run lint && npm run test:web
 
 # 4. Installer une base pour ouvrir le site (jamais celle d'un site en service)
-npm run base:installer          # les cinq schémas : site, jambe 2, Financement, 2IAM
+npm run base:installer          # les six schémas : site, jambe 2 et son Financement, Financement, 2IAM
 ```
 
 ## Démarrer le site en local pour développer

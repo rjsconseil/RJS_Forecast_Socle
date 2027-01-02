@@ -1,0 +1,180 @@
+@use 'functions' as *;
+@use 'contrat-ruptures' as *;
+
+/*
+ * Vision patrimoniale et pilotage de la période : des cartes aérées, une courbe
+ * nette, des objectifs lisibles d'un coup d'œil et des commandes au doigt.
+ */
+.bpm-vision {
+  display: grid;
+  gap: var(--ecart-24);
+}
+
+/* Le formulaire d'objectif */
+.bv-form {
+  display: grid;
+  gap: var(--ecart-16);
+  padding: var(--ecart-20);
+  border: var(--trait-1) solid var(--app-accent-line);
+  border-radius: var(--card-radius);
+  background: var(--app-accent-soft);
+}
+.bv-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--part-100), var(--dim-180)), var(--fr-1)));
+  gap: var(--ecart-8);
+}
+.bv-kind {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-10);
+  min-height: var(--dim-56);
+  padding: var(--ecart-8) var(--ecart-14);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--rayon-12);
+  color: var(--ink);
+  background: var(--raised-surface);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+.bv-kind input {
+  position: absolute;
+  opacity: var(--opacite-0);
+}
+.bv-kind span {
+  font-size: scaled(var(--fs-xl));
+}
+.bv-kind.is-selected {
+  border-color: var(--app-accent);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--app-accent);
+}
+.bv-kind:focus-within {
+  outline: var(--trait-3) solid var(--app-accent);
+  outline-offset: var(--decalage-2);
+}
+.bv-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--part-100), var(--dim-220)), var(--fr-1)));
+  gap: var(--ecart-12);
+}
+.bv-fields label {
+  display: grid;
+  gap: var(--ecart-6);
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+.bv-fields input {
+  min-height: var(--dim-48);
+}
+
+/* L'indice d'inflation */
+
+/* Le pilotage de la période */
+[data-sign='positive'] {
+  color: var(--status-success);
+}
+[data-sign='negative'] {
+  color: var(--status-danger);
+}
+
+/* Le profil de la période */
+
+/* La saisie d'un flux */
+.bp-toggle {
+  display: inline-flex;
+  justify-self: start;
+  gap: var(--ecart-4);
+  padding: var(--ecart-4);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--rayon-999);
+  background: var(--soft);
+}
+.bp-toggle label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dim-40);
+  padding: 0 var(--ecart-16);
+  border-radius: var(--rayon-999);
+  color: var(--muted);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.bp-toggle input {
+  position: absolute;
+  opacity: var(--opacite-0);
+}
+.bp-toggle label.is-selected {
+  color: var(--app-on-accent);
+  background: var(--app-accent);
+}
+.bp-toggle label:focus-within {
+  outline: var(--trait-3) solid var(--app-accent);
+  outline-offset: var(--decalage-2);
+}
+.bv-fields .bp-check {
+  display: flex;
+  align-items: center;
+  gap: var(--ecart-8);
+  align-self: end;
+  min-height: var(--dim-48);
+}
+.bp-check input {
+  width: var(--dim-20);
+  height: var(--dim-20);
+  accent-color: var(--app-accent);
+}
+
+/* Les échéances à pointer */
+
+/* Creuser une ligne : le libellé mène à sa page dédiée du parcours de l'argent. */
+
+/* L'apport retenu face au réel : une ligne courte, la comparaison dans sa fenêtre. */
+
+/* Piloter : l'état des lieux en trois temps, chacun annoncé par un intertitre repérable. */
+
+/* Les cartes ouvertes restent contenues ; les comparaisons larges défilent localement. */
+
+.bp-flow-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ecart-12);
+  color: var(--muted);
+}
+.bp-flow-mode .is-selected {
+  color: var(--ink);
+  font-weight: var(--fw-bold);
+}
+.bp-recurrence-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: var(--flex-0);
+  width: var(--dim-48);
+  min-height: var(--dim-28);
+  padding: var(--ecart-4);
+  border: var(--trait-1) solid var(--card-border);
+  border-radius: var(--rayon-999);
+  background: var(--soft);
+  cursor: pointer;
+}
+.bp-recurrence-switch::before {
+  content: '';
+  width: var(--dim-20);
+  height: var(--dim-20);
+  border-radius: var(--rayon-999);
+  background: var(--muted);
+}
+.bp-recurrence-switch[aria-checked='true'] { background: var(--app-accent); }
+.bp-recurrence-switch[aria-checked='true']::before {
+  margin-inline-start: auto;
+  background: var(--app-on-accent);
+}
+.bp-recurrence-switch:focus-visible {
+  outline: var(--trait-3) solid var(--app-accent);
+  outline-offset: var(--decalage-2);
+}
+
+/* Les résultats ouvrent la page, les réglages restent accessibles depuis leur cadre. */
+#hypotheses { scroll-margin-block-start: var(--dim-160); }

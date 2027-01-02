@@ -1,0 +1,122 @@
+<bpm-page rjs2iam="5" [title]="'libelle.patrimoine.objectifs.objectifs-dates' | texte" pageClass="bpm-objectives-workspace"
+  [lead]="'libelle.mpv.patrimoine.objectifs-dates.aide' | texte"
+  [context]="summary.data()?.context" [focus]="pageFocus()" [scope]="pageScope()" [result]="pageResult()" [toolsLabel]="'libelle.patrimoine.objectifs.preparer-mes-objectifs-et-mon-avenir' | texte">
+  <button primary class="btn btn-primary" type="button" rjs2iam="37" attribut="ACT_MPV_OBJECTIF_PRIMAIRE" rjs2iamKind="back_action" [disabled]="!profile.data() || removing()" (click)="runPrimary()">{{ primaryLabel() }}</button>
+  @if (primaryKind() !== 'create') {
+    <button actions class="btn btn-secondary" type="button" [disabled]="!profile.data()" (click)="editGoal(null)">{{ 'libelle.patrimoine.objectifs.creer-un-objectif-date' | texte }}</button>
+  }
+  <button actions class="btn btn-secondary" type="button" rjs2iam="38" attribut="ACT_MPV_OBJECTIFS_ACTUALISER" rjs2iamKind="back_action" (click)="refreshAll()" [disabled]="profile.loading() || goals.loading() || projection.loading() || removing()">{{ 'libelle.patrimoine.objectifs.actualiser' | texte }}</button>
+  <a actions class="bpm-link" routerLink="/programme/gestion/objectif">{{ 'libelle.patrimoine.situation.regler-mon-objectif' | texte }}</a>
+  <div tools class="objectives-toolbar">
+    <div class="page-toolbar-search objectives-filters" role="search" [attr.aria-label]="'libelle.patrimoine.objectifs.rechercher-et-filtrer-les-objectifs' | texte">
+        <label>{{ 'libelle.commun.rechercher' | texte }}<input type="search" rjs2iam="39" attribut="CHAMP_MPV_RECHERCHE_OBJECTIF" rjs2iamKind="ui_field" [placeholder]="'libelle.patrimoine.objectifs.nom-ou-type-dobjectif' | texte" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+        <label>{{ 'libelle.patrimoine.objectifs.type' | texte }}<select rjs2iam="40" attribut="CHAMP_MPV_FILTRE_TYPE_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)"><option value="all">{{ 'libelle.patrimoine.objectifs.tous-les-types' | texte }}</option>
+          @for (type of profile.data()?.goalTypes ?? []; track type.key) { <option [value]="type.key">{{ type.label }}</option> }
+        </select></label>
+        <label>{{ 'libelle.patrimoine.objectifs.situation' | texte }}<select rjs2iam="41" attribut="CHAMP_MPV_FILTRE_STATUT_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="all">{{ 'libelle.patrimoine.objectifs.toutes-les-situations' | texte }}</option><option value="funded">{{ 'libelle.patrimoine.objectifs.couverts-dans-le-scenario' | texte }}</option><option value="partial">{{ 'libelle.patrimoine.objectifs.partiellement-couverts' | texte }}</option>
+          <option value="unfunded">{{ 'libelle.patrimoine.objectifs.a-financer' | texte }}</option><option value="outOfHorizon">{{ 'libelle.patrimoine.objectifs.hors-horizon' | texte }}</option><option value="unknown">{{ 'libelle.patrimoine.objectifs.a-calculer' | texte }}</option><option value="overdue">{{ 'libelle.patrimoine.objectifs.date-depassee' | texte }}</option>
+        </select></label>
+        <label>{{ 'libelle.patrimoine.objectifs.trier' | texte }}<select rjs2iam="42" attribut="CHAMP_MPV_TRI_OBJECTIF" rjs2iamKind="ui_field" [ngModel]="sort()" (ngModelChange)="sort.set($event)"><option value="date">{{ 'libelle.patrimoine.objectifs.date-la-plus-proche' | texte }}</option><option value="amount">{{ 'libelle.patrimoine.objectifs.montant-decroissant' | texte }}</option><option value="gap">{{ 'libelle.patrimoine.objectifs.manque-estime-decroissant' | texte }}</option></select></label>
+        @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">{{ 'libelle.commun.effacer-les-filtres' | texte }}</button> }
+      </div>
+  </div>
+
+  <bpm-state [loading]="profile.loading() && !profile.data()" [error]="profile.error()" (retry)="profile.reload()" />
+  @if (profile.data()) {
+    <dl class="objectives-summary-band" [attr.aria-label]="'libelle.patrimoine.objectifs.synthese-des-objectifs-dates' | texte">
+      <div><dt>{{ 'libelle.patrimoine.objectifs.objectifs-dates' | texte }}</dt><dd>{{ goals.data() ? goalRows().length : '—' }}</dd><small>{{ 'libelle.patrimoine.objectifs.intentions-actives' | texte }}</small></div>
+      <div><dt>{{ 'champ.goalsTargetTodayCents' | chiffre }}</dt><dd [bpmAmount]="goalsTargetTodayCents()" bpmTone="info">{{ goalsTargetTodayCents() === null ? '—' : (goalsTargetTodayCents() | cents) }}</dd><small>{{ 'libelle.patrimoine.objectifs.montants-vises-non-reserves' | texte }}</small></div>
+      <div class="summary-covered"><dt>{{ 'libelle.patrimoine.objectifs.couverts-dans-le-scenario' | texte }}</dt><dd>{{ coverageAvailable() ? coveredCount() : '—' }}</dd><small>{{ 'libelle.patrimoine.objectifs.selon-les-hypotheses-enregistrees' | texte }}</small></div>
+      <div class="summary-attention"><dt>{{ 'libelle.patrimoine.objectifs.a-examiner' | texte }}</dt><dd>{{ goals.data() ? attentionCount() : '—' }}</dd><small>{{ 'libelle.patrimoine.objectifs.date-financement-ou-calcul-a-revoir' | texte }}</small></div>
+    </dl>
+
+    <section class="objectives-panel" id="life-dated-goals" aria-labelledby="dated-goals-title">
+      <header class="objectives-section-head"><div><p class="eyebrow">{{ 'libelle.patrimoine.objectifs.votre-feuille-de-route' | texte }}</p><h2 id="dated-goals-title">{{ 'libelle.patrimoine.objectifs.les-objectifs-que-vous-preparez' | texte }}</h2><p>{{ 'libelle.patrimoine.objectifs.la-couverture-est-une-estimation-du-scen' | texte }}</p></div>
+        <span class="objectives-count">{{ 'libelle.mpv.patrimoine.objectifs-affiches' | texte: { affiches: filteredGoals().length, total: goalRows().length } }}</span></header>
+      @if (nextGoal(); as next) { <div class="objectives-next"><span>{{ 'libelle.patrimoine.objectifs.prochaine-echeance' | texte }}</span><strong>{{ next.goal.label }}</strong><span>{{ next.goal.date | shortDate }}</span><button class="text-link" type="button" (click)="editGoal(next.goal)">{{ 'libelle.patrimoine.objectifs.fixer' | texte }}</button></div> }
+      <bpm-state [loading]="goals.loading() && !goals.data()" [error]="goals.error()" (retry)="goals.reload()" />
+      <bpm-state [error]="projection.error()" (retry)="projection.reload()" />
+      @if (projection.data()?.status !== 'estimate' && !projection.loading() && !projection.error()) {
+        <p class="objectives-callout" role="status"><strong>{{ 'libelle.patrimoine.objectifs.la-couverture-reste-a-calculer' | texte }}</strong> {{ projection.data()?.reason ?? 'Complétez les hypothèses de votre projection.' }}
+          <a routerLink="/programme/gestion/objectif">{{ 'libelle.patrimoine.objectifs.completer-la-projection' | texte }}</a></p>
+      }
+      <ul class="life-goal-list">
+        @for (g of filteredGoals(); track g.goal.id) {
+          <li class="objective-card" [attr.data-status]="g.status">
+            <div class="objective-identity"><span class="objective-type">{{ g.goal.typeLabel ?? g.goal.type }}</span><h3>{{ g.goal.label }}</h3>
+              <span class="objective-date" [class.is-overdue]="g.overdue">{{ g.goal.date | shortDate }} @if (g.overdue) { {{ 'libelle.patrimoine.objectifs.date-depassee-2' | texte }} }</span>
+              <span class="life-goal-status" [attr.data-status]="g.status">{{ projection.loading() ? 'Recalcul en cours…' : g.statusLabel }}</span>
+            </div>
+            <div class="objective-finances"><dl>
+              <div><dt>{{ 'libelle.patrimoine.objectifs.cible-aujourdhui' | texte }}</dt><dd [bpmAmount]="g.goal.targetTodayCents" bpmTone="info">{{ g.goal.targetTodayCents | cents }}</dd></div>
+              <div><dt>{{ 'libelle.patrimoine.objectifs.cible-a-lecheance' | texte }}</dt><dd [bpmAmount]="g.cov?.nominalTargetCents" bpmTone="info">{{ g.cov?.nominalTargetCents == null ? 'À calculer' : (g.cov!.nominalTargetCents | cents) }}</dd></div>
+              <div><dt>{{ 'libelle.patrimoine.objectifs.couvert-dans-le-scenario' | texte }}</dt><dd [bpmAmount]="g.cov?.coveredCents">{{ g.cov?.coveredCents == null ? 'À calculer' : (g.cov!.coveredCents | cents) }}</dd></div>
+              <div [class.is-gap]="(g.gapCents ?? 0) > 0"><dt>{{ 'libelle.patrimoine.objectifs.reste-a-couvrir-estime' | texte }}</dt><dd [bpmAmount]="g.gapCents" [bpmTone]="g.gapCents == null ? 'info' : g.gapCents > 0 ? 'warning' : 'success'">{{ g.gapCents === null ? 'À calculer' : (g.gapCents | cents) }}</dd></div>
+            </dl>
+              <div class="objective-progress-row"><span>{{ g.meter === null ? 'Couverture inconnue' : g.meter + ' % couverts' }}</span>
+                <div class="objective-progress" role="progressbar" [attr.aria-label]="'Couverture estimée de ' + g.goal.label" [attr.aria-valuenow]="g.meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuetext]="g.meter === null ? 'Non calculable' : (g.meter | pct)"><span [style.width.%]="g.meter ?? 0"></span></div></div>
+              <p class="objective-note">{{ goalEffect(g.goal) }}</p>
+              @if (g.overdue) { <p class="objective-warning">{{ 'libelle.patrimoine.objectifs.la-date-est-passee-ajustez-lecheance-ou' | texte }}</p> }
+              @if (g.status === 'outOfHorizon') { <p class="objective-warning">{{ 'libelle.patrimoine.objectifs.lannee-de-cet-objectif-est-en-dehors-de' | texte }}</p> }
+              @if (g.cov?.revised) { <p class="objective-warning">{{ 'libelle.patrimoine.objectifs.la-couverture-a-ete-reduite-par-un-defic' | texte }}</p> }
+            </div>
+            <div class="objective-actions">
+              <!-- Cockpit : le geste utile dépend de l’état de l’objectif. -->
+              @if (g.overdue) { <button class="btn btn-primary" type="button" [disabled]="removing() || postponing() === g.goal.id" [attr.aria-label]="'Reporter d’un an l’objectif ' + g.goal.label" (click)="postponeGoal(g.goal)">{{ 'libelle.patrimoine.objectifs.reporter-dun-an' | texte }}</button> }
+              @if ((g.gapCents ?? 0) > 0) { <a class="btn btn-secondary" routerLink="/programme/gestion/objectif" [attr.aria-label]="'Fixer la réserve visée pour couvrir ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.fixer-lepargne' | texte }}</a> }
+              @if (g.status === 'outOfHorizon' || g.cov?.coveredCents == null) { <a class="btn btn-secondary" routerLink="/programme/gestion/objectif">{{ 'libelle.patrimoine.objectifs.revoir-le-scenario' | texte }}</a> }
+              <a class="btn btn-secondary" routerLink="/programme/gestion/projets" [queryParams]="{ editProject: 'new' }" [attr.aria-label]="'Créer un projet pour ' + g.goal.label">{{ 'libelle.patrimoine.objectifs.en-faire-un-projet' | texte }}</a>
+              <button class="btn btn-secondary" type="button" [attr.aria-label]="'Modifier l’objectif ' + g.goal.label" (click)="editGoal(g.goal)">{{ 'libelle.commun.modifier' | texte }}</button>
+              <button class="text-link objective-remove" type="button" [attr.aria-label]="'Retirer l’objectif ' + g.goal.label" (click)="requestRemoval(g.goal)">{{ 'libelle.commun.retirer' | texte }}</button></div>
+          </li>
+        } @empty {
+          @if (goals.data() && !goals.error()) { <li class="objectives-empty"><h3>{{ hasFilters() ? 'Aucun objectif ne correspond' : 'Quel est votre prochain objectif ?' }}</h3>
+            <p>{{ hasFilters() ? 'Élargissez la recherche ou changez les filtres.' : 'Un achat, les études, la retraite ou une réserve de sécurité : donnez un montant et une date à ce que vous préparez.' }}</p>
+            @if (hasFilters()) { <button class="btn btn-secondary" type="button" (click)="resetFilters()">{{ 'libelle.patrimoine.objectifs.afficher-tous-les-objectifs' | texte }}</button> }
+            @else { <button class="btn btn-primary" type="button" (click)="editGoal(null)">{{ 'libelle.patrimoine.objectifs.creer-un-objectif-date' | texte }}</button> }</li> }
+        }
+      </ul>
+      <aside class="objectives-handoff"><div><strong>{{ 'libelle.patrimoine.objectifs.pret-a-passer-a-laction' | texte }}</strong><p>{{ 'libelle.patrimoine.objectifs.un-objectif-prepare-une-intention-creez' | texte }}</p></div><a class="btn btn-secondary" rjs2iam="43" attribut="NAV_MPV_OUVRIR_PROJETS" rjs2iamTarget="8" routerLink="/programme/gestion/projets">{{ 'libelle.patrimoine.objectifs.ouvrir-mes-projets' | texte }}</a></aside>
+    </section>
+  }
+        @if (editing(); as ed) {
+        <bpm-goal-editor
+          [goal]="ed.goal"
+          [types]="profile.data()?.goalTypes ?? []"
+          (closed)="closeGoal()"
+          (saved)="goalSaved($event)"
+        />
+      }
+      <bpm-modal
+        [open]="!!confirmGoal()"
+        [headed]="true"
+        [title]="'libelle.patrimoine.objectifs.retirer-cet-objectif' | texte"
+        [busy]="removing()"
+        (closed)="confirmGoal.set(null)"
+      >
+        <p>
+          {{ 'libelle.mpv.patrimoine.objectif-sera-retire' | texte: { nom: confirmGoal()?.label ?? '' } }}
+        </p>
+        @if (removeError()) {
+          <p class="bpm-error" role="alert">{{ removeError() }}</p>
+        }
+        <div class="bpm-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="removing()"
+            (click)="confirmGoal.set(null)"
+          >
+            {{ 'libelle.commun.annuler' | texte }}</button
+          ><button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="removing()"
+            (click)="removeGoal()"
+          >
+            {{ 'libelle.patrimoine.objectifs.retirer-lobjectif' | texte }}
+          </button>
+        </div>
+      </bpm-modal>
+</bpm-page>

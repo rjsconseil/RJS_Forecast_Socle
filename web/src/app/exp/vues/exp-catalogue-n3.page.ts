@@ -53,7 +53,7 @@ function categorieValide(val: unknown): ExpPackageCategory {
   return 'metier';
 }
 
-/** Outil « Catalogue N3 » : quelle application tourne sur quelle instance, ses versions, et comment l'installer ou la retirer. */
+/** Outil « Catalogue » : quelle application tourne sur quelle instance, ses versions, et comment l'installer ou la retirer. */
 @Component({
   selector: 'exp-catalogue-n3-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

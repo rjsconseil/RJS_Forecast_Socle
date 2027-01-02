@@ -26,7 +26,7 @@ export function champsRetires(avant, maintenant) {
 }
 
 /**
- * Trois demandes d'administration font l'inventaire de la base : le nom d'une table ou d'une nature y est une clé. Ces clés
+ * Des demandes d'administration font l'inventaire de la base : le nom d'une table ou d'une nature y est une clé. Ces clés
  * suivent la base ; seul le reste de leur réponse est un contrat.
  */
 const INVENTAIRES = Object.freeze({
@@ -36,13 +36,33 @@ const INVENTAIRES = Object.freeze({
   'CHUB.ADMIN.RUNTIME.LIRE': /^chub\.parActeur\./,
   'CHUB.ADMIN.REGLAGES.CARTE.LIRE': /^composantsHorsPages\[\]$/,
   'CHUB.CATALOGUE.LIRE': /^par(?:Exposition|Domaine)\./,
-  // Détachement volontaire du moteur Financement hors Jambe 2 (Option 3A : service autonome :3440).
-  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^(?:allocationDate|envelope|figures|project|replayed|envelopeId|projectId)(?:\.|$)/,
-  'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:envelope|figures|target|envelopeId)(?:\.|$)/,
+  // La Jambe 2 a retrouvé son moteur de Financement : l'ancien refus « moteur détaché » n'était pas une réponse à tenir.
+  'CHUB.PRG.PROJETS.ENVELOPPE.CREER': /^error(?:\.|$)/,
+  'CHUB.PRG.PROJETS.BUDGET.LIRE': /^(?:financementDetache|message)$/,
+  // Le nom d'une interface est une clé : Exploitation est devenue Maintenance, MCO et Supervision (1/1/2027), ses textes avec elle.
+  'CHUB.REGLAGES.BOOTSTRAP.LIRE': /^textes\.interfaces\.exploitation(?:\.|$)/,
+  'CHUB.REGLAGES.TEXTES.LIRE': /^interfaces\.exploitation(?:\.|$)/,
 });
 
 /** Jamais des champs publics : indicateurs internes des services, lus par erreur dans une demande jusqu'au 31/12/2026. */
 const INTERNES = new Set(['_viaOpsEvent', '_depuisPivotOutil']);
+
+/**
+ * Projets et tâches de Programme (1/1/2027, décision de Roosevelt : aucun doublon de champ, celui du noyau gagne). Ils sont
+ * désormais ceux du noyau ; les champs qui les répétaient sont partis, et leur équivalent est à droite. Seul Programme les lisait.
+ */
+const ALIGNES = Object.freeze({
+  demandes: /^CHUB\.(?:PRG\.(?:PROJETS|TACHES)|OPS\.GOUVERNANCE)\./,
+  champs: new Set([
+    'notes', // description
+    'budgetCents', 'envelopeId', // l'enveloppe du projet (PRG.PROJETS.ENVELOPPE.CREER, PRG.PROJETS.BUDGET.LIRE)
+    'plannedHours', 'spentHours', 'status', // ceux des tâches du projet
+    'completedAt', 'includeCancelled', 'deleted', // une tâche se termine ou sort de son projet (`detached`)
+    'effectivePlannedHours', 'projectPlannedHours', 'tasksPlannedHours', // plannedHours
+    'effectiveSpentHours', 'projectSpentHours', 'tasksSpentHours', // spentHours
+  ]),
+});
+const aligne = (demande, champ) => ALIGNES.demandes.test(demande) && ALIGNES.champs.has(champ.split('.').at(-1));
 
 /** Les champs des demandes CHUB présents avant et absents maintenant (`champs-chub.json`), demandes retirées comprises. */
 export function champsChubRetires(avant, maintenant) {
@@ -51,7 +71,7 @@ export function champsChubRetires(avant, maintenant) {
     const apres = maintenant?.[demande];
     if (!apres) { retires.push(`${demande} (demande retirée)`); continue; }
     for (const [sens, nom] of [['entree', 'envoyé'], ['sortie', 'reçu']]) {
-      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ)) retires.push(`${demande} [${nom}] : ${champ}`);
+      for (const champ of Object.keys(description[sens])) if (!Object.hasOwn(apres[sens], champ) && !(sens === 'entree' && INTERNES.has(champ)) && !INVENTAIRES[demande]?.test(champ) && !aligne(demande, champ)) retires.push(`${demande} [${nom}] : ${champ}`);
     }
   }
   return retires.sort();

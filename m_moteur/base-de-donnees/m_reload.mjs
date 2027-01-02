@@ -39,13 +39,19 @@ export function m_collectMigrationAllowances(migrations, tablesDuPlan) {
 
 const refSql = (table, schema = null) => (schema ? `${q(schema)}.${q(table)}` : q(table));
 
-/** Résout la table source dans l'ancienne base pour une table cible `cible`, en tenant compte des renommages. */
-async function resoudreSource(ancienne, cible, renommages = M_TABLE_RENAMES, schema = null) {
-  if (await existe(ancienne, cible, schema)) return cible;
+/**
+ * Résout la table source dans l'ancienne base pour une table cible `cible`, en tenant compte des renommages.
+ * Une table renommée se cherche aussi dans le schéma qu'elle a quitté (`ancienSchema`, `null` = schéma courant).
+ */
+async function resoudreSource(ancienne, cible, renommages = M_TABLE_RENAMES, schema = null, ancienSchema = schema) {
+  if (await existe(ancienne, cible, schema)) return { source: cible, schemaSource: schema };
   for (const [ancienNom, nouveauNom] of Object.entries(renommages ?? {})) {
-    if (nouveauNom === cible && (await existe(ancienne, ancienNom, schema))) return ancienNom;
+    if (nouveauNom !== cible) continue;
+    for (const s of new Set([schema, ancienSchema])) {
+      if (await existe(ancienne, ancienNom, s)) return { source: ancienNom, schemaSource: s };
+    }
   }
-  return null;
+  return {};
 }
 
 /**
@@ -57,6 +63,7 @@ async function resoudreSource(ancienne, cible, renommages = M_TABLE_RENAMES, sch
  * @param {Array<{ table: string }>} plan
  * @param {{
  *   renommages?: Record<string, string>,
+ *   anciensSchemas?: Record<string, string | null>,
  *   details?: Array<{ parent: string, table: string }>,
  *   migrations?: Array<{
  *     id?: string,
@@ -70,6 +77,7 @@ async function resoudreSource(ancienne, cible, renommages = M_TABLE_RENAMES, sch
  */
 export async function m_reloadFrom(ancienneUrl, neuve, plan, {
   renommages = M_TABLE_RENAMES,
+  anciensSchemas = {},
   details = [],
   migrations = [],
 } = {}) {
@@ -129,15 +137,15 @@ export async function m_reloadFrom(ancienneUrl, neuve, plan, {
         continue;
       }
       const sch = schemaParTable.get(table) ?? null;
-      const source = await resoudreSource(ancienne, table, renommages, sch);
+      const { source, schemaSource } = await resoudreSource(ancienne, table, renommages, sch, anciensSchemas[table]);
       if (!source) {
         releve.tables.push({ table, lignes: 0, absente: true });
         continue;
       }
-      const refSource = refSql(source, sch);
+      const refSource = refSql(source, schemaSource);
       const refCible = refSql(table, sch);
       if (source !== table) tablesRenommeesEffectives.set(source, table);
-      const avant = await colonnes(ancienne, source, sch);
+      const avant = await colonnes(ancienne, source, schemaSource);
       const avantTypes = new Map(avant.map((c) => [c.col, c.type]));
       const apres = new Map((await colonnes(neuve, table, sch)).map((c) => [c.col, c.type]));
       const communes = avant.map((c) => c.col).filter((c) => apres.has(c));
@@ -210,7 +218,7 @@ export async function m_reloadFrom(ancienneUrl, neuve, plan, {
       }
       // Vérification : mêmes lignes, mêmes valeurs (hors M_store et hors M_object_meta réécrit par renommage de tables).
       if (!estStore && !(estMeta && mapMeta?.size)) {
-        const [a, b] = [await empreinte(ancienne, source, communes, cle, apres, avantTypes, sch), await empreinte(neuve, table, communes, cle, apres, null, sch)];
+        const [a, b] = [await empreinte(ancienne, source, communes, cle, apres, avantTypes, schemaSource), await empreinte(neuve, table, communes, cle, apres, null, sch)];
         if (a.n !== b.n || a.md5 !== b.md5) throw new Error(`Rechargement arrêté : ${table} diffère après la copie (${a.n} → ${b.n} lignes).`);
       }
       releve.tables.push({ table, ...(source !== table ? { source } : {}), lignes });

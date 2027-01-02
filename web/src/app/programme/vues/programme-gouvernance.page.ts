@@ -30,7 +30,7 @@ import {
   type SuiteTimelineItem,
   type SuiteTone,
 } from '../../suite-cadre';
-import { PROGRAMME_ETATS } from '../programme.etats';
+import { nomProjet, PROGRAMME_ETATS } from '../programme.etats';
 import { niveauRisque } from '../tampon/niveau-risque';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type {
@@ -118,18 +118,21 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
               <table class="suite-table">
                 <thead>
                   <tr>
-                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
                     <th>{{ 'libelle.programme.col.titre' | texte }}</th>
                     <th>{{ 'libelle.programme.col.maturite' | texte }}</th>
                     <th>{{ 'libelle.programme.col.porte' | texte }}</th>
+                    <th>{{ 'libelle.programme.col.validation' | texte }}</th>
                     <th>{{ 'libelle.programme.col.statut' | texte }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (d of livrablesFiltres(); track d.id) {
                     <tr (suiteOpen)="ouvrirLivrable(d.id)">
-                      <td><span class="suite-code">{{ d.code }}</span></td>
-                      <td><strong>{{ d.title }}</strong></td>
+                      <td>
+                        <span class="suite-code">{{ d.code }}</span>
+                        <div><strong>{{ d.title }}</strong></div>
+                        <div class="suite-muted">{{ projetDe(d.projectId) }}</div>
+                      </td>
                       <td><rjs-suite-state [of]="etats.maturite" [value]="d.maturityStage" /></td>
                       <td>
                         <rjs-suite-badge
@@ -137,6 +140,7 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                           [tone]="d.score?.pretPromotion ? 'ok' : 'neutral'"
                         />
                       </td>
+                      <td><rjs-suite-state [of]="etats.validation" [value]="d.validationStatus" /></td>
                       <td><rjs-suite-state [of]="etats.synchro" [value]="d.syncStatus" /></td>
                     </tr>
                   } @empty {
@@ -164,7 +168,7 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                 <tbody>
                   @for (p of projetsFiltres(); track p.id) {
                     <tr>
-                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a></td>
+                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code || ('libelle.programme.projets.ouvrir-fiche' | texte) }}</a></td>
                       <td>
                         <strong>{{ p.title }}</strong>
                         <div class="suite-muted">{{ p.ownerRole }}</div>
@@ -176,16 +180,6 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                           <a class="suite-btn" [routerLink]="'programme-projets' | suiteLink: p.id">
                             {{ 'libelle.programme.projets.ouvrir-fiche' | texte }}
                           </a>
-                          @if (p.status !== 'en_cours') {
-                            <button type="button" class="suite-btn" (click)="changerStatutProjet(p, 'en_cours')">
-                              {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-                            </button>
-                          }
-                          @if (p.status !== 'termine') {
-                            <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatutProjet(p, 'termine')">
-                              {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-                            </button>
-                          }
                         </div>
                       </td>
                     </tr>
@@ -341,6 +335,9 @@ const PROFONDEURS = Object.keys(PROGRAMME_ETATS.profondeur) as DeliverableSectio
                     <span class="suite-code">{{ r.code }}</span>
                     <strong>{{ r.title }}</strong>
                     <div class="suite-muted">{{ r.category | suiteState: etats.categorieRisque }} · {{ r.owner || '—' }} · {{ r.mitigationPlan }}</div>
+                    @if (projetDe(r.projectId); as nom) {
+                      <a class="suite-muted" [routerLink]="'programme-projets' | suiteLink: r.projectId!">{{ nom }}</a>
+                    }
                   </div>
                   <div class="suite-actions">
                     <rjs-suite-state [of]="etats.niveauRisque" [value]="niveau(r)" [label]="r.probability + '×' + r.impact" />
@@ -569,7 +566,7 @@ export class ProgrammeGouvernancePage implements OnInit {
   protected readonly formSev = signal<GapRow['severity']>('majeur');
   protected readonly formNature = signal<keyof typeof PROGRAMME_ETATS.natureVague>('app_n3');
   protected readonly formStreamId = signal('');
-  protected readonly formPriorite = signal<ProjectRow['priority']>('P1');
+  protected readonly formPriorite = signal<ProjectRow['priority']>('medium');
   protected readonly formSource = signal('');
   protected readonly formPdf = signal('');
   protected readonly formRiskCat = signal<RiskRow['category']>('technique');
@@ -634,6 +631,13 @@ export class ProgrammeGouvernancePage implements OnInit {
       })),
     }));
   });
+
+  private readonly nomsProjets = computed(() => new Map(this.store.projets().map((p) => [p.id, nomProjet(p)])));
+
+  /** Le projet qui porte un livrable ou un risque ; vide quand il pèse sur tout le programme. */
+  protected projetDe(id: string | null): string {
+    return (id && this.nomsProjets().get(id)) || '';
+  }
 
   protected readonly livrablesFiltres = computed(() => {
     const q = this.recherche().trim().toLowerCase();
@@ -771,16 +775,12 @@ export class ProgrammeGouvernancePage implements OnInit {
     }
   }
 
-  protected changerStatutProjet(p: ProjectRow, status: ProjectRow['status']): void {
-    void this.store.modifierProjet(p.id, p.revision, { status });
-  }
-
   protected async escaladerRisque(r: RiskRow): Promise<void> {
     const res = await this.store.escaladerRisque(r.id);
     if (res) {
       this.store.notifier({
         text: texteDuSite('libelle.programme.risques.escalade-ok', { code: res.ticket.code }),
-        link: suiteAddress('programme-tickets'),
+        link: suiteAddress('ticketing-file'),
         linkLabel: texteDuSite('libelle.programme.toast.ouvrir'),
       });
     }
@@ -843,11 +843,9 @@ export class ProgrammeGouvernancePage implements OnInit {
         nature: this.formNature(),
       });
     } else if (mode === 'projet') {
-      const streamId = this.formStreamId();
-      if (!streamId) return;
       const created = await this.store.creerProjet({
         programId: pid,
-        streamId,
+        streamId: this.formStreamId() || null,
         code: this.formCode().trim() || 'PRJ-NEW',
         title: this.formTitre().trim(),
         priority: this.formPriorite(),

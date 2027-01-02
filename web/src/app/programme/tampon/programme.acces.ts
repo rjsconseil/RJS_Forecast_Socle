@@ -3,6 +3,7 @@ import { ChubClient } from '../../chub/chub-client.service';
 import type {
   AutoEvolutionData,
   CriticalPathRow,
+  CycleSummary,
   DecisionMarkdownExport,
   DecisionRow,
   DeliverableDetailData,
@@ -20,6 +21,7 @@ import type {
   ProgramItem,
   ProjectBudgetData,
   ProjectDetailData,
+  ProjectMoneyRow,
   ProjectRow,
   ProjectTaskRow,
   RealMcoExecution,
@@ -46,6 +48,11 @@ export class ProgrammeAcces {
     return this.chub.lireDonnees<ProgramCockpitData>('CHUB.PRG.COCKPIT.LIRE', programId ? { programId } : {});
   }
 
+  /** Les chiffres du cycle en cours, tels que le moteur les calcule pour toute la jambe. */
+  cycle(): Promise<CycleSummary> {
+    return this.chub.lireDonnees<CycleSummary>('CHUB.PILOTAGE.SYNTHESE.LIRE');
+  }
+
   initialiser(): Promise<{ programId: string; dejaInitialise: boolean }> {
     return this.chub.executerDonnees('CHUB.PRG.EXPLOITATION.INITIALISER', {});
   }
@@ -68,7 +75,7 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.CHANTIERS.CREER', { ...input });
   }
 
-  listerProjets(programId?: string | null): Promise<{ items: ProjectRow[] }> {
+  listerProjets(programId?: string | null): Promise<{ items: ProjectRow[]; total?: ProjectMoneyRow | null }> {
     return this.chub.lireDonnees('CHUB.PRG.PROJETS.LISTER', programId ? { programId } : {});
   }
 
@@ -82,7 +89,7 @@ export class ProgrammeAcces {
 
   creerProjet(input: {
     programId: string;
-    streamId: string;
+    streamId?: string | null;
     code: string;
     title: string;
     priority: ProjectRow['priority'];
@@ -94,7 +101,7 @@ export class ProgrammeAcces {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.CREER', { ...input });
   }
 
-  modifierProjet(id: string, expectedRevision: number, patch: Partial<ProjectRow>): Promise<{ project: ProjectRow }> {
+  modifierProjet(id: string, expectedRevision: number, patch: Partial<Omit<ProjectRow, 'id' | 'programId' | 'status' | 'revision' | 'cheminCritique'>>): Promise<{ project: ProjectRow }> {
     return this.chub.executerDonnees('CHUB.PRG.PROJETS.MODIFIER', { id, ...patch }, { expectedRevision });
   }
 
@@ -116,7 +123,7 @@ export class ProgrammeAcces {
     weight?: number;
     isMilestone?: boolean;
     dependsOnTaskId?: string | null;
-    notes?: string;
+    description?: string;
   }): Promise<{ taskId: string; task: ProjectTaskRow }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.CREER', { ...input });
   }
@@ -124,7 +131,7 @@ export class ProgrammeAcces {
   modifierTacheProjet(
     id: string,
     expectedRevision: number,
-    patch: Partial<Pick<ProjectTaskRow, 'title' | 'owner' | 'priority' | 'dueDate' | 'weight' | 'isMilestone' | 'notes' | 'status'>>,
+    patch: Partial<Pick<ProjectTaskRow, 'title' | 'owner' | 'priority' | 'dueDate' | 'weight' | 'isMilestone' | 'description' | 'status'>>,
   ): Promise<{ task: ProjectTaskRow }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.MODIFIER', { id, ...patch }, { expectedRevision });
   }
@@ -133,12 +140,13 @@ export class ProgrammeAcces {
     id: string,
     expectedRevision: number,
     status: ProjectTaskRow['status'],
-    notes?: string,
+    description?: string,
   ): Promise<{ task: ProjectTaskRow }> {
-    return this.chub.executerDonnees('CHUB.PRG.TACHES.TRANSITIONNER', { id, status, ...(notes !== undefined ? { notes } : {}) }, { expectedRevision });
+    return this.chub.executerDonnees('CHUB.PRG.TACHES.TRANSITIONNER', { id, status, ...(description !== undefined ? { description } : {}) }, { expectedRevision });
   }
 
-  supprimerTacheProjet(id: string, expectedRevision: number): Promise<{ task: ProjectTaskRow; deleted: boolean }> {
+  /** Sort la tâche du projet : elle reste au noyau, sans projet. */
+  supprimerTacheProjet(id: string, expectedRevision: number): Promise<{ task: ProjectTaskRow; detached: boolean }> {
     return this.chub.executerDonnees('CHUB.PRG.TACHES.SUPPRIMER', { id }, { expectedRevision });
   }
 

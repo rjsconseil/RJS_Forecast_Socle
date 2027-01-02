@@ -92,7 +92,7 @@ test('Configuration Nominale V3.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultan�
       silencieux: true,
     });
 
-    // Étanchéité stricte des deux instances CHUB : 0 doublon de Moteur #2 sur CHUB #1, 0 app Jambe 1 sur CHUB #2
+    // Étanchéité stricte des deux instances CHUB : 0 doublon de Moteur #2 sur CHUB #1, BPM et l’équipe repris sur CHUB #2
     const modsJ1 = j1.socle.registry.describe().map((m) => m.id);
     const modsJ2 = j2.socle.registry.describe().map((m) => m.id);
     assert.ok(modsJ1.includes('mon-projet-de-vie'), 'CHUB #1 en mode demo porte les apps Jambe 1');
@@ -100,7 +100,8 @@ test('Configuration Nominale V3.0 Bi-CHUB sur PG 17 : 2 instances CHUB simultan�
     assert.ok(!modsJ1.includes('ops-mco'), 'CHUB #1 ne monte jamais l’ordonnanceur MCO');
     assert.ok(modsJ2.includes('ops-etats-outils'), 'CHUB #2 monte le Pool N2 #1');
     assert.ok(modsJ2.includes('programme'), 'CHUB #2 monte Pilotage Programme');
-    assert.ok(!modsJ2.includes('mon-projet-de-vie'), 'CHUB #2 ne monte jamais les apps N3 Jambe 1');
+    assert.ok(modsJ2.includes('mon-projet-de-vie') && modsJ2.includes('budget'), 'CHUB #2 monte sa propre copie de BPM, reprise par Programme');
+    assert.ok(!modsJ2.includes('financer'), 'CHUB #2 ne monte pas les autres applications de la Jambe 1');
 
     // 2. Monter la Façade Bi-CHUB (`createSiteServer({ topologie })`) pointant sur les 2 instances CHUB
     const { ok, topologie } = validerTopologie({

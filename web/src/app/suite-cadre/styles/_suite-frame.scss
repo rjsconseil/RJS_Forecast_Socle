@@ -7,12 +7,43 @@
   display: contents;
 }
 
+// L'outil ouvert a ses propres commandes (un choix de période) : celles du cadre se réduisent à leur icône pour laisser la
+// place au titre. Leur nom reste lu par les lecteurs d'écran et au survol.
+#{$main} .suite-commandes-serrees {
+  .suite-search,
+  .suite-ops-trigger {
+    gap: 0;
+    padding-inline: var(--ecart-10);
+    font-size: 0;
+
+    [data-astra-icon] {
+      font-size: 14px;
+    }
+  }
+
+  .suite-reload {
+    display: none;
+  }
+}
+
 #{$frame} {
   @each $key in $part-keys {
     .suite-families [data-teinte='#{$key}'],
+    .suite-apps [data-teinte='#{$key}'],
     .suite-mobile-quickbar [data-teinte='#{$key}'] {
       --suite-hue: var(--teinte-#{$key});
     }
+  }
+
+  // Les unions, après la fratrie : un point à la teinte de leur famille.
+  .suite-apps [data-teinte]::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: var(--ecart-6);
+    border-radius: var(--radius-pill);
+    background: var(--suite-hue);
   }
 
   // Le bandeau : toutes les familles portent leur nom et leur teinte ; celle qui est ouverte est pleine.
@@ -91,6 +122,35 @@
   // L'écran commence en haut : la sortie du routeur est un repère sans boîte, elle ne prend pas sa part de la hauteur.
   .suite-screen > router-outlet {
     display: none;
+  }
+
+  // Airs de famille tirés de la généalogie (1re union Maintenance, 2e union MCO, 3e union Supervision).
+  // 1re union · Maintenance : la colonne verte à gauche.
+  &[data-air-famille='colonne'] .suite-screen {
+    border-inline-start: 4px solid var(--teinte-quotidien);
+    padding-inline-start: var(--ecart-14);
+  }
+
+  // 2e union · MCO : le chapelet d'étapes framboise dans la barre d'onglets.
+  &[data-air-famille='chapelet'] .astra-tabs .suite-nav-link::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: var(--ecart-6);
+    border-radius: var(--radius-pill);
+    border: var(--trait-1) solid var(--teinte-cycles);
+    background: var(--bpm-surface);
+  }
+
+  &[data-air-famille='chapelet'] .astra-tabs .suite-nav-link.is-current::before {
+    background: var(--teinte-cycles);
+  }
+
+  // 3e union · Supervision : le bandeau de mesures ambre.
+  &[data-air-famille='bandeau'] .astra-tabs {
+    border-top: 3px solid var(--teinte-patrimoine);
+    background: var(--astra-wash);
   }
 
   @media (max-width: 900px) {

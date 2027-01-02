@@ -68,7 +68,7 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
           pgVersion: '17.2',
           schemas: [
             { nom: 'public', tablesCount: 2 }, { nom: 'Financement', tablesCount: 1 },
-            { nom: 'Program', tablesCount: 0 }, { nom: 'Operations', tablesCount: 3 },
+            { nom: 'Program', tablesCount: 0 }, { nom: 'Operations', tablesCount: 3 }, { nom: 'Ticketing', tablesCount: 2 },
           ],
         }),
       },
@@ -84,7 +84,7 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
     assert.equal(topo.sbomPresent, true);
     assert.equal(topo.sbomPath, '.livraison/sbom-cyclonedx-1.5.json');
 
-    assert.equal(topo.schemas.length, 5);
+    assert.equal(topo.schemas.length, 7);
     assert.deepEqual(
       topo.schemas.map((s) => [s.nom, s.tablesCount, s.status]),
       [
@@ -92,6 +92,8 @@ test('ep_ins_creerServiceMaintenanceV2.lireTopologie compte les tables SQL par s
         ['Financement', 1, 'ok'],
         ['Program', 0, 'warning'],
         ['Operations', 3, 'ok'],
+        ['Ticketing', 2, 'ok'],
+        ['Knowledge', 0, 'missing'],
         ['2IAM', 0, 'missing'],
       ],
     );

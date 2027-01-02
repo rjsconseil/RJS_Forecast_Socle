@@ -22,7 +22,7 @@ const PORTES = ['/api/chub/demande', '/api/chub/flux', '/api/chub/telecharger'];
 export async function checkProgramme(site, chrome) {
   const chub = createChubClient({ base: site, catalogue: CHUB_CATALOGUE });
   const rUser = await chub.demande('CHUB.PROFILS.CREER', {
-    entree: { label: 'Opérateur E2E', userType: 'individuel', openingStock: 0, requestKey: `e2e-prg-usr-${Date.now()}` },
+    entree: { label: 'Opérateur E2E', userType: 'individuel', openingStock: 0, anchorDay: 1, requestKey: `e2e-prg-usr-${Date.now()}` },
   });
   assert.ok(rUser.status < 400, `Création profil E2E échouée : ${JSON.stringify(rUser.body)}`);
   const userId = rUser.donnees.userId;
@@ -91,8 +91,8 @@ export async function checkProgramme(site, chrome) {
     await page.getByRole('tab', { name: 'Risques 5×5' }).click();
     await page.locator('.matrice').waitFor({ state: 'visible' });
 
-    // 5. Vue 2.2 : Tickets & Incidents → création + résolution + capitalisation KB.
-    await ouvrirOutil(page, 'Opérations', '/programme/tickets');
+    // 5. Passage vers l'application sœur Ticketing Forecast depuis l'onglet lié d'Opérations → création + résolution + capitalisation KB.
+    await ouvrirOutil(page, 'Opérations', '/ticketing');
     await page.getByRole('button', { name: 'Ouvrir un ticket' }).click();
     await page.locator('#new-tck-title').fill('Incident E2E Moteur 2');
     await page.locator('#new-tck-desc').fill('Vérification complète workflow ticket -> KB');
@@ -105,9 +105,12 @@ export async function checkProgramme(site, chrome) {
     await page.getByText('Déjà capitalisé dans la Base de Connaissance').waitFor({ state: 'visible' });
     await page.locator('dialog[open] .suite-drawer-close').click();
 
-    // 6. Vue 2.3 : Base de Connaissance → vérifier l'article issu du ticket TCK-001.
-    await ouvrirOutil(page, 'Opérations', '/programme/connaissance');
+    // 6. Vers Connaissance Forecast (articles) → vérifier l'article issu du ticket TCK-001, puis retour Programme.
+    await page.locator('.suite-nav-link[href="/connaissance/articles"]').click();
+    await page.waitForURL('**/connaissance/articles');
     await page.getByText('Incident E2E Moteur 2').first().waitFor({ state: 'visible' });
+    await page.locator('.suite-apps a[href="/programme"]').click();
+    await page.waitForURL('**/programme');
 
     // 7. Vue 2.4 : Supervision & Ordonnanceur MCO → capture sonde + échec simulé ouvrant ticket P1 auto.
     await ouvrirOutil(page, 'Opérations', '/programme/exploitation');
@@ -121,6 +124,32 @@ export async function checkProgramme(site, chrome) {
     await ouvrirOutil(page, 'Pilotage', '/programme/portail');
     await page.getByText('OUT-MNT-01').first().waitFor({ state: 'visible' });
     await page.getByText('Maintenance', { exact: true }).first().waitFor({ state: 'visible' });
+
+    // 7 bis. Le bloc repris de Mon projet de vie, après Opérations : ses trois familles, sa période et une création sans quitter la page.
+    for (const [famille, adresse] of [['Finances', '/programme/gestion'], ['Projets financés', '/programme/gestion/projets'], ['Cycles', '/programme/gestion/cloture']]) {
+      await page.locator('.suite-families a').getByText(famille, { exact: true }).click();
+      await page.waitForURL(`**${adresse}`);
+      await page.locator('.astra-screen').last().waitFor({ state: 'visible' });
+    }
+    await ouvrirOutil(page, 'Finances', '/programme/gestion/mouvements');
+    await page.locator('.astra-period').waitFor({ state: 'visible' });
+    await page.keyboard.press('+');
+    await page.keyboard.press('t');
+    await page.locator('dialog[open]').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    assert.match(page.url(), /\/programme\/gestion\/mouvements/);
+
+    // 7 ter. Réglages : l'équipe s'ouvre, un membre est invité par code, et les règles se lisent.
+    await ouvrirOutil(page, 'Réglages', '/programme/equipe');
+    await page.getByLabel('Nom de l’équipe').fill('Équipe plateforme');
+    await page.getByLabel('Ton nom dans l’équipe').fill('Pilote');
+    await page.getByRole('button', { name: 'Ouvrir une équipe' }).click();
+    await page.getByRole('button', { name: 'Inviter un membre' }).click();
+    await page.locator('rjs-suite-field[name=membre-nom] input').fill('Camille');
+    await page.locator('dialog[open]').getByRole('button', { name: /enregistrer/i }).click();
+    await page.locator('.suite-code').first().waitFor({ state: 'visible' });
+    await ouvrirOutil(page, 'Réglages', '/programme/regles');
+    await page.locator('rjs-reglage-guide').first().waitFor({ state: 'visible' });
 
     // 8. Responsive mobile 390 px : sans erreur ni débordement de la page.
     await page.setViewportSize({ width: 390, height: 844 });

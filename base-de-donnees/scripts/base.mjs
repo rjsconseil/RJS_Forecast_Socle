@@ -4,7 +4,9 @@
 //   mettre-a-jour  sauvegarde la base, en installe une neuve avec les scripts à jour, y recharge les données, vérifie,
 //                  puis échange les deux bases : la neuve prend le nom de l'ancienne, l'ancienne est gardée sous le nom
 //                  « <nom>_avant_<AAAAMMJJ_HHMM> ». Le site doit être arrêté (aucune autre connexion). --sans-bascule :
-//                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve ») ;
+//                  tout sauf l'échange (la base neuve reste sous le nom « <nom>_neuve »). --jambe2 : SUR PLACE, seuls les schémas de
+//                  la jambe 2 sont réinstallés et rechargés, le reste de la base (plusieurs Go) ne bouge pas ; refusé si autre chose
+//                  que la jambe 2 a changé ; avec --sans-bascule, la base n'est pas touchée et le compte rendu dit ce qui bloquerait ;
 //   renommer-moteur  mise à niveau SUR PLACE d'une base aux anciens noms français du moteur : sauvegarde, puis renomme les objets
 //                  en une transaction, sans recopier de données (base de plusieurs Go), et compare à une base modèle avant de
 //                  valider. Au premier écart, rien n'est changé. Le site doit être arrêté ;
@@ -31,12 +33,13 @@ import { nettoyerCache, preparer } from '../../m_moteur/base-de-donnees/m_prepar
 import { rechargerDepuis } from '../installation/recharger.mjs';
 import { installerMoteurExploitation, schemasExploitationDe, verifierMoteurExploitation } from '../installation/programme-exploitation.mjs';
 import { installerMoteur2iam, schemaMoteur2iamDe, verifierMoteur2iam } from '../installation/moteur-2iam.mjs';
-import { detacherHoteSecondaireFinancement, installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
+import { installerFinancementAutonome, verifierIntegriteFinancement } from '../installation/financement.mjs';
 import { CLE_VERSION, versionInstallation } from '../../m_moteur/base-de-donnees/m_version.mjs';
 import { avecBase, avecClient, copierHorsDuPoste, eprouver, horodatage, nomDeBase, reglageDeSauvegarde, sauvegarder, sauvegardesCoupees } from './sauvegarde.mjs';
 import { chargerTopologie } from '../../shared/exploitation/topologie-plateforme.mjs';
 import { chubStores, installChub, reloadChubs } from './chubs.mjs';
 import { renameEngine, schemasToRename, structure } from '../installation/rename-engine.mjs';
+import { updateLeg2 } from './update-leg2.mjs';
 import { verifier } from './verifier.mjs';
 
 const [commande, ...args] = process.argv.slice(2);
@@ -181,6 +184,19 @@ async function mettreAJour(url) {
     });
   }
   return { base: nom, neuve: gardee ? nom : neuve, ancienneGardeeSous: gardee, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne, ...compteRendu, controle };
+}
+
+/** Jambe 2 seule, sur place : le reste de la base n'est ni copié ni réécrit. */
+async function mettreAJourJambe2(url) {
+  await exigerSiteArrete(url);
+  const sauvegarde = option('sans-bascule') ? { fichier: null, copieExterne: null } : await sauvegarderEtCopier(url, 'avant-mise-a-jour-jambe2');
+  const bilan = await updateLeg2(url, {
+    stores: chubStores(chargerTopologie(), { principalUrl: adresse() }),
+    dryRun: Boolean(option('sans-bascule')),
+    leave: (option('laisser') || '').split(',').filter(Boolean),
+  });
+  if (bilan.gaps.length) process.exitCode = 1;
+  return { ...bilan, sauvegarde: sauvegarde.fichier, copieExterne: sauvegarde.copieExterne };
 }
 
 async function entretenirSchemaMoteur(c, schema, { retentionRuns, retentionRecus, retentionJournal, lot, dryRun }) {
@@ -401,12 +417,6 @@ if (estMain) {
         return inst;
       });
     }
-    else if (commande === 'detacher-financement-jambe2') {
-      resultat = await avecClient(url, async (c) => {
-        const detache = await detacherHoteSecondaireFinancement(c, { primarySchema: 'public', secondarySchema: 'Program' });
-        return detache;
-      });
-    }
     else if (commande === 'verifier-jambe2') {
       resultat = await avecClient(url, async (c) => {
         const m2 = await verifierMoteurExploitation(c, 'public');
@@ -414,13 +424,13 @@ if (estMain) {
         return {
           ...m2,
           financementJambe1: { schema: fin.schema, anomalies: fin.anomalies },
-          aJour: Boolean(m2.installe && m2.anomalies === 0 && m2.financementDetache && fin.anomalies === 0),
+          aJour: Boolean(m2.installe && m2.anomalies === 0 && fin.anomalies === 0),
         };
       });
       if (!resultat.aJour) process.exitCode = 1;
     }
     else if (commande === 'renommer-moteur') resultat = await renommerMoteur(url);
-    else if (commande === 'mettre-a-jour') resultat = await mettreAJour(url);
+    else if (commande === 'mettre-a-jour') resultat = option('jambe2') ? await mettreAJourJambe2(url) : await mettreAJour(url);
     else if (commande === 'sauvegarder') { exigerSauvegardes(url); resultat = await sauvegarderEtCopier(url); }
     else if (commande === 'copier') {
       const dossier = option('dossier');
@@ -445,7 +455,7 @@ if (estMain) {
         dryRun: parseBoolOption('dry-run'),
       });
     } else {
-      console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30] | entretenir [--retention-runs=7] [--retention-recus=7] [--retention-journal=0] [--retention-2iam=30] [--lot=50000] [--dry-run]  (option --url <adresse>)');
+      console.error('Commandes : installer | installer-chub [--chub <id>] | mettre-a-jour [--jambe2] [--sans-bascule] | renommer-moteur [--sans-sauvegarde] | sauvegarder | copier [--dossier <chemin>] | eprouver | verifier | preparer [--jour AAAA-MM-JJ] [--profil id] | nettoyer [--retention-jours 30] | entretenir [--retention-runs=7] [--retention-recus=7] [--retention-journal=0] [--retention-2iam=30] [--lot=50000] [--dry-run]  (option --url <adresse>)');
       process.exit(2);
     }
     console.log(`Base : ${masquer(url)}`);

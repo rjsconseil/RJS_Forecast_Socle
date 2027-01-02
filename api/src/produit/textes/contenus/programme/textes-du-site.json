@@ -3,7 +3,9 @@
   "interface": "programme",
   "label": "Pilotage Programme",
   "familles": [
-    "Textes des écrans : Pilotage Programme"
+    "Textes des écrans : Pilotage Programme",
+    "Noms des chiffres : Pilotage Programme",
+    "Textes des écrans : Mon projet de vie"
   ],
   "textes": [
     {
@@ -272,26 +274,6 @@
       "texte": "Articles KB publiés"
     },
     {
-      "cle": "libelle.programme.kpi.capitalisation",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisation KB"
-    },
-    {
-      "cle": "libelle.programme.kpi.capitalisation-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{taux} des tickets résolus capitalisés"
-    },
-    {
-      "cle": "libelle.programme.kpi.kb-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{total} au total"
-    },
-    {
-      "cle": "libelle.programme.kpi.capitalises-hint",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{nombre} ticket(s) devenus des articles"
-    },
-    {
       "cle": "libelle.programme.kpi.mco-taux",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Réussite MCO"
@@ -407,9 +389,114 @@
       "texte": "Aucun ticket enregistré pour le moment."
     },
     {
-      "cle": "libelle.programme.cockpit.aucune-decision",
+      "cle": "libelle.programme.etat.budget.aucun",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Tous les arbitrages sont tranchés."
+      "texte": "Sans budget"
+    },
+    {
+      "cle": "libelle.programme.etat.budget.tenu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Budget tenu"
+    },
+    {
+      "cle": "libelle.programme.etat.budget.risque",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Engagé au-delà du plafond"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.budget",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Budget dépassé"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.accord",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Accord demandé"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.jalon",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Jalon en retard"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.tache",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tâche en retard"
+    },
+    {
+      "cle": "libelle.programme.kpi.risque-critique",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Risque critique"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.decision",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Décision à prendre"
+    },
+    {
+      "cle": "libelle.programme.etat.attention.livrable",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Livrable à valider"
+    },
+    {
+      "cle": "libelle.programme.cockpit.prochaine-etape",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Prochain jalon"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-traiter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "À traiter en priorité"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-traiter-compte",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{affiches} points sur {total}"
+    },
+    {
+      "cle": "libelle.programme.cockpit.rien-a-traiter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Rien n’attend : budgets tenus, aucun retard, aucune décision en suspens."
+    },
+    {
+      "cle": "libelle.programme.cockpit.argent",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Argent des projets"
+    },
+    {
+      "cle": "libelle.programme.cockpit.argent-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{dotes} projets dotés sur {total}"
+    },
+    {
+      "cle": "libelle.programme.cockpit.cycle-absent",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cycle à configurer"
+    },
+    {
+      "cle": "libelle.programme.cockpit.retard",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{jours} j de retard"
+    },
+    {
+      "cle": "libelle.programme.cockpit.score",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Exposition {score}/25"
+    },
+    {
+      "cle": "libelle.programme.cockpit.a-accorder",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "En attente d’accord"
+    },
+    {
+      "cle": "libelle.programme.projets.total",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Total du programme"
+    },
+    {
+      "cle": "libelle.programme.projets.periode",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Période"
     },
     {
       "cle": "libelle.programme.vague.compte",
@@ -450,11 +537,6 @@
       "cle": "libelle.programme.unite.secondes",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "{valeur} s"
-    },
-    {
-      "cle": "libelle.programme.unite.minutes",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{valeur} min"
     },
     {
       "cle": "libelle.programme.projets.vue.liste",
@@ -542,14 +624,14 @@
       "texte": "Terminer"
     },
     {
-      "cle": "libelle.programme.projets.tache-bloquer",
+      "cle": "libelle.programme.projets.tache-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquer"
+      "texte": "Remettre à prioriser"
     },
     {
-      "cle": "libelle.programme.projets.tache-annuler",
+      "cle": "libelle.programme.projets.tache-retirer",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annuler la tâche"
+      "texte": "Retirer du projet"
     },
     {
       "cle": "libelle.programme.projets.col-planifie",
@@ -632,9 +714,9 @@
       "texte": "En cours"
     },
     {
-      "cle": "libelle.programme.etat.tache.bloque",
+      "cle": "libelle.programme.etat.tache.a-prioriser",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Bloquée"
+      "texte": "À prioriser"
     },
     {
       "cle": "libelle.programme.etat.tache.termine",
@@ -642,9 +724,9 @@
       "texte": "Terminée"
     },
     {
-      "cle": "libelle.programme.etat.tache.annule",
+      "cle": "libelle.programme.etat.projet.a-finir",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Annulée"
+      "texte": "À finir"
     },
     {
       "cle": "libelle.programme.etat.categorie-risque.technique",
@@ -1367,14 +1449,9 @@
       "texte": "Nouvel arbitrage"
     },
     {
-      "cle": "libelle.programme.gouv.demarrer-projet",
+      "cle": "libelle.programme.projets.sans-vague",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer en cours"
-    },
-    {
-      "cle": "libelle.programme.gouv.terminer-projet",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Marquer terminé"
+      "texte": "Sans vague"
     },
     {
       "cle": "libelle.programme.gouv.valider-decision",
@@ -1442,104 +1519,9 @@
       "texte": "Ouvrir un ticket"
     },
     {
-      "cle": "libelle.programme.tickets.badge-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitalisé KB"
-    },
-    {
-      "cle": "libelle.programme.tickets.cause-racine",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Cause racine identifiée"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolution",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolution validée"
-    },
-    {
-      "cle": "libelle.programme.tickets.passer-a",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passer à « {etat} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.passage",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Passage de « {de} » à « {vers} »"
-    },
-    {
-      "cle": "libelle.programme.tickets.ouvert-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ouvert le"
-    },
-    {
-      "cle": "libelle.programme.tickets.resolu-le",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Résolu le"
-    },
-    {
-      "cle": "libelle.programme.tickets.capitaliser",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Capitaliser en Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.deja-capitalise",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Déjà capitalisé dans la Base de Connaissance"
-    },
-    {
-      "cle": "libelle.programme.tickets.chronologie",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Journal chronologique du ticket"
-    },
-    {
-      "cle": "libelle.programme.tickets.commenter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Ajouter au journal"
-    },
-    {
-      "cle": "libelle.programme.tickets.mttr",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Temps moyen (MTTR)"
-    },
-    {
-      "cle": "libelle.programme.kb.recherche",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher un article, un code ou un mot-clé…"
-    },
-    {
-      "cle": "libelle.programme.kb.exporter",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Exporter la KB (JSON)"
-    },
-    {
       "cle": "libelle.programme.kb.creer",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Nouvel article KB"
-    },
-    {
-      "cle": "libelle.programme.kb.editer",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Modifier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.source-ref",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Issu du ticket {code}"
-    },
-    {
-      "cle": "libelle.programme.kb.aucun",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Aucun article de connaissance ne correspond au filtre."
-    },
-    {
-      "cle": "libelle.programme.kb.publier",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Publier l’article"
-    },
-    {
-      "cle": "libelle.programme.kb.archiver",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Archiver l’article"
     },
     {
       "cle": "libelle.programme.exp.capturer-sonde",
@@ -1767,11 +1749,6 @@
       "texte": "Famille"
     },
     {
-      "cle": "libelle.programme.col.composant",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Composant"
-    },
-    {
       "cle": "libelle.programme.col.cadence",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Rythme MCO"
@@ -1787,9 +1764,9 @@
       "texte": "Avancement SQL"
     },
     {
-      "cle": "libelle.programme.col.sante",
+      "cle": "libelle.programme.col.validation",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Santé"
+      "texte": "Validation"
     },
     {
       "cle": "libelle.programme.champ.code",
@@ -1817,11 +1794,6 @@
       "texte": "Contenu structuré (Markdown)"
     },
     {
-      "cle": "libelle.programme.champ.tags",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Mots-clés (séparés par virgule)"
-    },
-    {
       "cle": "libelle.programme.champ.composant",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Composant impacté"
@@ -1840,11 +1812,6 @@
       "cle": "libelle.programme.champ.route",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "Route Angular (/...)"
-    },
-    {
-      "cle": "libelle.programme.champ.commentaire",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Nouvelle entrée au journal"
     },
     {
       "cle": "libelle.programme.champ.source-path",
@@ -1880,11 +1847,6 @@
       "cle": "libelle.programme.risques.axe-p",
       "famille": "Textes des écrans : Pilotage Programme",
       "texte": "P{n}"
-    },
-    {
-      "cle": "libelle.programme.ops.suggestions-kb",
-      "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Articles KB suggérés (SQL ts_rank)"
     },
     {
       "cle": "libelle.programme.projets.vue.gantt",
@@ -1967,29 +1929,1214 @@
       "texte": "Exporter ADR (.md)"
     },
     {
-      "cle": "libelle.programme.tickets.sla-conformite",
+      "cle": "libelle.programme.famille.reglages",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Conformité SLA"
+      "texte": "Réglages"
     },
     {
-      "cle": "libelle.programme.tickets.sla-hors",
+      "cle": "libelle.programme.famille.reglages-aide",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{n} hors SLA"
+      "texte": "L’équipe qui partage cet espace, et les règles qui le gouvernent."
     },
     {
-      "cle": "libelle.programme.tickets.ops-events",
+      "cle": "libelle.programme.nav.equipe",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Événements OPS"
+      "texte": "Équipe"
     },
     {
-      "cle": "libelle.programme.tickets.ops-hint",
+      "cle": "libelle.programme.aide.equipe",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "{ia} IA · {outil} outil · {humain} humain"
+      "texte": "Qui travaille dans cet espace, avec quel rôle, et les invitations."
     },
     {
-      "cle": "libelle.programme.kb.chercher-sql",
+      "cle": "libelle.programme.nav.regles",
       "famille": "Textes des écrans : Pilotage Programme",
-      "texte": "Rechercher (SQL)"
+      "texte": "Règles"
+    },
+    {
+      "cle": "libelle.programme.aide.regles",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Comment l’argent, les cycles, les tickets et les contrôles se comportent ici."
+    },
+    {
+      "cle": "libelle.programme.regles.argent",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Argent et enveloppes"
+    },
+    {
+      "cle": "libelle.programme.regles.cycles",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cycles et échéances"
+    },
+    {
+      "cle": "libelle.programme.regles.capital",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Capital"
+    },
+    {
+      "cle": "libelle.programme.regles.gouvernance",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Projets et gouvernance"
+    },
+    {
+      "cle": "libelle.programme.regles.tickets",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tickets"
+    },
+    {
+      "cle": "libelle.programme.regles.mco",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ordonnanceur et nuit"
+    },
+    {
+      "cle": "libelle.programme.regles.outils",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "États des outils"
+    },
+    {
+      "cle": "libelle.programme.regles.savoir",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Connaissance et recherche"
+    },
+    {
+      "cle": "libelle.programme.regles.total",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Règles"
+    },
+    {
+      "cle": "libelle.programme.regles.chercher",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Chercher une règle…"
+    },
+    {
+      "cle": "libelle.programme.regles.lecture-seule",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Lecture seule : un administrateur du site modifie ces règles."
+    },
+    {
+      "cle": "libelle.programme.regles.fermees",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ces règles se lisent avec un droit sur les Paramètres du site."
+    },
+    {
+      "cle": "libelle.programme.regles.enregistree",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Règle enregistrée : {regle}."
+    },
+    {
+      "cle": "libelle.programme.equipe.inviter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Inviter un membre"
+    },
+    {
+      "cle": "libelle.programme.equipe.inviter-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Un code apparaît dans la liste. Transmets-le à la personne : elle le saisit sur cette page, avec son propre compte."
+    },
+    {
+      "cle": "libelle.programme.equipe.toi",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Toi"
+    },
+    {
+      "cle": "libelle.programme.equipe.reinviter",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Réinviter"
+    },
+    {
+      "cle": "libelle.programme.equipe.roles",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ce que chaque rôle peut faire"
+    },
+    {
+      "cle": "libelle.programme.equipe.modifier",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Modifier un membre"
+    },
+    {
+      "cle": "libelle.programme.equipe.retirer",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Retirer de l’équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.ouvrir",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ouvrir une équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.ouvrir-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tes projets, budgets, cycles et tickets actuels deviennent l’espace de l’équipe. Tu en es le pilote et tu invites qui tu veux."
+    },
+    {
+      "cle": "libelle.programme.equipe.nom",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nom de l’équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.ton-nom",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Ton nom dans l’équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.rejoindre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Rejoindre une équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.rejoindre-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Saisis le code reçu d’un pilote. Tu travailleras dans l’espace de l’équipe ; le tien reste de côté, intact."
+    },
+    {
+      "cle": "libelle.programme.equipe.membres",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Membres"
+    },
+    {
+      "cle": "libelle.programme.equipe.invitations",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Invitations en attente"
+    },
+    {
+      "cle": "libelle.programme.equipe.mon-role",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Mon rôle"
+    },
+    {
+      "cle": "libelle.programme.equipe.ouverte",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "L’équipe est ouverte."
+    },
+    {
+      "cle": "libelle.programme.equipe.rejointe",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tu as rejoint l’équipe."
+    },
+    {
+      "cle": "libelle.programme.equipe.modifie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Membre modifié."
+    },
+    {
+      "cle": "libelle.programme.equipe.invitation-prete",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Invitation prête : transmets le code."
+    },
+    {
+      "cle": "libelle.programme.equipe.retire",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Membre retiré de l’équipe."
+    },
+    {
+      "cle": "libelle.programme.equipe.role.pilote",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Pilote"
+    },
+    {
+      "cle": "libelle.programme.equipe.role.co-pilote",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Co-pilote"
+    },
+    {
+      "cle": "libelle.programme.equipe.role.contributeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Contributeur"
+    },
+    {
+      "cle": "libelle.programme.equipe.role.observateur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Observateur"
+    },
+    {
+      "cle": "libelle.programme.equipe.role.pilote-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Décide de tout : budgets, clôtures, règles et membres."
+    },
+    {
+      "cle": "libelle.programme.equipe.role.co-pilote-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Décide des budgets et des clôtures, sans gérer les membres."
+    },
+    {
+      "cle": "libelle.programme.equipe.role.contributeur-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tient les tâches, mouvements, tickets et livrables. Les décisions reviennent aux pilotes."
+    },
+    {
+      "cle": "libelle.programme.equipe.role.observateur-aide",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Lit tout, ne modifie rien."
+    },
+    {
+      "cle": "libelle.programme.equipe.presence.actif",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Dans l’équipe"
+    },
+    {
+      "cle": "libelle.programme.equipe.presence.invite",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Invitation envoyée"
+    },
+    {
+      "cle": "libelle.programme.equipe.presence.retire",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "A quitté l’équipe"
+    },
+    {
+      "cle": "libelle.mpv.marque.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Mon {terme:TS_ProjetDeVie} : revenir à la situation du cycle"
+    },
+    {
+      "cle": "libelle.mpv.menu.quotidien",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Finances"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Développer {terme:TS_Patrimoine|le}"
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectif.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Votre {terme:TS_Cap} de réserve par {terme:TS_Cycle}. Ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.objectifs-dates.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Une date et un montant pour chaque objectif. La projection dit s’il sera couvert à temps."
+    },
+    {
+      "cle": "libelle.mpv.patrimoine.role",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "La finalité : se fixer un point d’arrivée et développer son {terme:TS_Patrimoine}, {terme:TS_Cycle} après {terme:TS_Cycle}."
+    },
+    {
+      "cle": "libelle.mpv.previsions.directives",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Directives de réserve"
+    },
+    {
+      "cle": "libelle.mpv.quotidien",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Situation du cycle"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.accueil",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Situation du cycle"
+    },
+    {
+      "cle": "libelle.mpv.vivre.mouvements.aide",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Le fonctionnement et les projets, ligne par ligne. Les recettes, les {terme:TS_Depense|pluriel} du fonctionnement et les règlements des projets sont rangés sous les mêmes {terme:TS_Poste|pluriel}. Ouvrez une ligne pour la régler ou la corriger."
+    },
+    {
+      "cle": "libelle.mpv.zone.mission",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Tout {terme:TS_ProjetDeVie|le} en un seul parcours, autour de la situation du cycle : préparer {terme:TS_Cycle|le}, le suivre, mener ses projets, le clôturer et développer son {terme:TS_Patrimoine}."
+    },
+    {
+      "cle": "libelle.bpm.act-budget-type.epargne-naturelle-moyenne",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Réserve naturelle moyenne"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.01-le-budget-de-votre-projet",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "01 · Le budget de votre programme"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.02-tous-les-projets-de-la",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "02 · Tous les projets"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.budget-du-quotidien",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Budget de fonctionnement"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.chaque-bilan-distingue-le-resultat-du",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Chaque bilan distingue le résultat du cycle, les projets et les prélèvements directs sur le capital."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.controlez-les-imputations-des-projets-avant",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Contrôlez les imputations des projets avant de transférer le résultat au capital."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.evenements-du-projet-de-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Événements du programme"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.le-disponible-tient-compte-des-provisions",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Le disponible tient compte des provisions et de la réserve visée pour le cycle."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.le-patrimoine-cumule-les-resultats-clos",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Le capital cumule les résultats clos et les mouvements qui lui sont directement imputés."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.lenveloppe-et-les-parts-ne-debitent",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "L’enveloppe et les parts ne débitent rien. Chaque achat de tâche est imputé au cycle choisi ou au capital."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.les-3-sections-de-votre-projet",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Les 3 sections de votre programme"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.les-clotures-et-les-mouvements-imputes",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Les clôtures et les mouvements imputés au capital font évoluer le stock."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.les-depenses-du-quotidien-et-les",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Les dépenses de fonctionnement et les flux de projets partagent le même cycle."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.les-memes-postes-servent-aux-depenses",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Les mêmes postes servent aux dépenses de fonctionnement et aux achats des tâches."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.les-plafonds-guident-vos-arbitrages-les",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Les plafonds guident vos arbitrages. Les prélèvements directs sur le capital restent séparés."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.objectifs-depargne-aucun-mouvement",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Objectifs de réserve · aucun mouvement"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.postes-du-budget-de-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Postes du budget du programme"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.projet-de-la-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Projet"
+    },
+    {
+      "cle": "libelle.bpm.compass-model.securisez-les-depenses-indispensables-arbitrez-le",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Sécurisez les dépenses indispensables, arbitrez le fonctionnement et anticipez les achats des projets."
+    },
+    {
+      "cle": "libelle.bpm.compass-model.suivre-le-patrimoine",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Suivre le capital"
+    },
+    {
+      "cle": "libelle.bpm.funding-dialogs.enveloppe-financee-par-le-budget",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Enveloppe de « {libelle} » : {montant}, financée par le budget de fonctionnement."
+    },
+    {
+      "cle": "libelle.bpm.funding-dialogs.enveloppe-financee-par-le-patrimoine",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Enveloppe de « {libelle} » : {montant}, financée par le capital."
+    },
+    {
+      "cle": "libelle.bpm.life-cycle-summary.capitalise-dans-le-patrimoine",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Versé au capital"
+    },
+    {
+      "cle": "libelle.bpm.life-project-cockpit.tache-s-rattachee-s-directement-au-proje",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{nombre} {accord:nombre|tâche rattachée directement au programme. Vous pouvez la rattacher à un projet depuis le tableau des tâches.|tâches rattachées directement au programme. Vous pouvez les rattacher à un projet depuis le tableau des tâches.}"
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-patrimoine-cloture",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Aucun prélèvement direct · le résultat entrera au capital à la clôture du cycle."
+    },
+    {
+      "cle": "libelle.bpm.posting-impact.axe-patrimoine-direct",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Imputation directe sur le stock de capital."
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.par-le-projet-de-vie-le",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Par le programme, le {date}"
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.reglements-valides-non-comptes-dans-le",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Règlements validés, non comptés dans le programme"
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.ressources-du-budget-du-projet-de",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Ressources du budget du programme · {libelle}"
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.ressources-du-budget-du-projet-de-2",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Ressources du budget du programme"
+    },
+    {
+      "cle": "libelle.bpm.project-budget-tiles.sans-enveloppe-ses-depenses-restent-hors",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Sans enveloppe, ses dépenses restent hors budget du programme"
+    },
+    {
+      "cle": "libelle.bpm.project-charge-list.projet-sans-enveloppe-ce-reglement-reste",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Projet sans {terme:TS_Enveloppe} : ce règlement reste dans son historique, hors budget du programme."
+    },
+    {
+      "cle": "libelle.bpm.project-editors.vous-pourrez-ajouter-des-moyens-au-fil-d",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Vous pourrez ajouter des moyens au fil {terme:TS_Cycle|des}. Les montants sont imputés au budget de fonctionnement ou {terme:TS_Patrimoine|au} lorsque {terme:TS_Depense|les} et les gains {terme:TS_Tache|des} sont réglés."
+    },
+    {
+      "cle": "libelle.bpm.project-funding.moyens-supplementaires-autorises-seule-la-validation",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Moyens supplémentaires autorisés. Seule la validation des dépenses ou gains des tâches produit un effet sur le cycle ou le capital."
+    },
+    {
+      "cle": "libelle.bpm.project-funding.regle-hors-budget-de-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Réglé hors budget du programme"
+    },
+    {
+      "cle": "libelle.bpm.project-labels.entree-recue-patrimoine",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Entrée reçue · capital"
+    },
+    {
+      "cle": "libelle.bpm.project-labels.reglee-hors-budget-de-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Réglée · hors budget du programme"
+    },
+    {
+      "cle": "libelle.bpm.project-task-funding.retour-enregistre-dans-le-budget-du",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Retour enregistré dans le budget du programme : « {titre} » est déjà terminée."
+    },
+    {
+      "cle": "libelle.bpm.project-task-funding.retour-prevu-il-sera-enregistre-dans",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Retour prévu : il sera enregistré dans le budget du programme quand « {titre} » sera terminée."
+    },
+    {
+      "cle": "libelle.budget.mouvements.quotidien-et-projets-de-la-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Fonctionnement et {terme:TS_ProjetDeLaVie|pluriel}"
+    },
+    {
+      "cle": "libelle.budget.mouvements.quotidien-et-projets-de-la-vie-2",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Fonctionnement et projets"
+    },
+    {
+      "cle": "libelle.budget.operation.ce-gain-est-pris-en-compte",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Ce gain est pris en compte à sa date d’imputation dans le cycle ou le capital."
+    },
+    {
+      "cle": "libelle.budget.operation.ce-reglement-precede-lattribution-il-reste",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Ce règlement précède l’attribution : il reste dans l’historique du projet, hors enveloppe et hors Dépensé du programme."
+    },
+    {
+      "cle": "libelle.budget.operation.cette-depense-est-prevue-dans-le",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Cette dépense est prévue dans le projet. Elle sera imputée au cycle ou au capital lors de sa validation. L’enveloppe et les parts des tâches ne créent aucune dépense."
+    },
+    {
+      "cle": "libelle.budget.operation.date-dimputation-anterieure-a-lattribution-de",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Date d’imputation antérieure à l’attribution de l’enveloppe ({date}). Ce règlement restera dans l’historique du projet, hors enveloppe et hors budget du programme."
+    },
+    {
+      "cle": "libelle.budget.operation.libelle-na-pas-encore-denveloppe-ce",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "« {libelle} » n’a pas encore d’enveloppe : ce règlement restera dans l’historique du projet, hors budget du programme."
+    },
+    {
+      "cle": "libelle.budget.poste.gestion-du-projet-de-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Gestion du programme"
+    },
+    {
+      "cle": "libelle.budget.poste.v2.budget-du-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Budget du programme"
+    },
+    {
+      "cle": "libelle.calendrier.taches.toutes-les-taches-de-la-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Toutes les tâches ({nombre})"
+    },
+    {
+      "cle": "libelle.calendrier.taches.vision-taches-toutes-les-taches-de-votre",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Vision {terme:TS_Tache|pluriel} : toutes {terme:TS_Tache|les}, tous projets confondus. Notez une idée sans choisir de projet, priorisez entre projets en déplaçant les cartes, rattachez plus tard."
+    },
+    {
+      "cle": "libelle.commun.le-budget-du-quotidien-cycle-en-cours",
+      "famille": "Textes des écrans : communs",
+      "texte": "Le budget de fonctionnement ({terme:TS_Cycle} en cours)"
+    },
+    {
+      "cle": "libelle.cycles.bilans.v2.projets-sans-depense",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Les {nombre} projets n’ont encore réglé aucune {terme:TS_Depense}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.libelle-est-cloture-montant-capitalises-dans",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{libelle} est clôturé : {montant} versés au capital. {libelleB} est lancé.{reports}"
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, {resultat} à ce jour, est versé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan-a-connaitre",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {terme:TS_Cycle|du}, encore à connaître, est versé une seule fois dans {terme:TS_Patrimoine|le}."
+    },
+    {
+      "cle": "libelle.cycles.cloture.v2.effet-bilan-date",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Bilan|le} est figé et {terme:TS_Resultat|le} {resultat} est versé une seule fois dans {terme:TS_Patrimoine|le}, au {date|date}."
+    },
+    {
+      "cle": "libelle.cycles.synthese.verse-au-patrimoine",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Versé au capital"
+    },
+    {
+      "cle": "libelle.mpv.ponts.epargne-du-cycle",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Réserve du {terme:TS_Cycle}"
+    },
+    {
+      "cle": "libelle.mpv.ponts.objectif-a-fixer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Objectif de réserve à fixer"
+    },
+    {
+      "cle": "libelle.mpv.previsions.quotidien-a-payer",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fonctionnement à payer"
+    },
+    {
+      "cle": "libelle.mpv.previsions.quotidien-a-recevoir",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Fonctionnement à recevoir"
+    },
+    {
+      "cle": "libelle.patrimoine.objectifs.completez-le-scenario-pour-comparer-vos",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Complétez le scénario pour comparer vos objectifs au capital projeté."
+    },
+    {
+      "cle": "libelle.patrimoine.objectifs.fixer-lepargne",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Fixer la réserve"
+    },
+    {
+      "cle": "libelle.patrimoine.projection.en-euros-daujourdhui-il-dit-quand-votre",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "En euros d’aujourd’hui. Il dit quand votre réserve vous y mène."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.le-solde-prevu-ne-couvre-pas",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "Le solde prévu ne couvre pas la réserve visée."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.une-etude-un-achat-la-retraite-datez-un",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Un équipement, une licence, un renouvellement : datez un objectif pour savoir si votre réserve le couvrira à temps."
+    },
+    {
+      "cle": "libelle.patrimoine.projection.votre-cap-depargne-et-ce-quil-construit",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Votre {terme:TS_Cap} de réserve et ce qu’il construit, à partir de votre {terme:TS_Patrimoine} d’aujourd’hui."
+    },
+    {
+      "cle": "libelle.patrimoine.situation.objectif-depargne-tenu",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Objectif de réserve tenu"
+    },
+    {
+      "cle": "libelle.patrimoine.situation.part-du-patrimoine-vise",
+      "famille": "Libellés : Astra et Réglages",
+      "texte": "{part} du capital visé"
+    },
+    {
+      "cle": "libelle.projets.commun.echeances-a-regler",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "{Terme:TS_Echeance|pluriel} à régler dans le programme →"
+    },
+    {
+      "cle": "libelle.projets.commun.financement-par-le-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Financement par le programme →"
+    },
+    {
+      "cle": "libelle.projets.commun.ouvrir-le-projet-de-vie",
+      "famille": "Libellés : budget, projets et clôture",
+      "texte": "Ouvrir le programme"
+    },
+    {
+      "cle": "libelle.projets.fiche.deja-regles-restent-dans-lhistorique-du",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "déjà réglés restent dans l’historique du projet et du budget du programme. Chaque {terme:TS_Part} {terme:TS_Tache|de} est ramenée à ce qu’elle a payé."
+    },
+    {
+      "cle": "libelle.projets.fiche.ex-demenagement-projet-reporte",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Ex. priorité changée, projet reporté"
+    },
+    {
+      "cle": "libelle.projets.fiche.le-projet-na-pas-denveloppe-rien-a-rendr",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Le projet n’a pas {terme:TS_Enveloppe|de} : rien à rendre au budget du programme."
+    },
+    {
+      "cle": "libelle.projets.fiche.nombre-ce-projet-na-pas-denveloppe",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{nombre} Ce projet n’a pas d’enveloppe : le règlement reste hors budget du programme."
+    },
+    {
+      "cle": "libelle.projets.fiche.nombre-il-est-remonte-au-budget",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{nombre} Il est remonté au budget du programme à sa date réelle, le {date}."
+    },
+    {
+      "cle": "libelle.projets.fiche.nombre-sa-date-reelle-precede-lattribution",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "{nombre} Sa date réelle précède l’attribution de l’enveloppe : il reste dans l’historique du projet, hors budget du programme."
+    },
+    {
+      "cle": "libelle.projets.fiche.projet-abandonne-montant-reviennent-au-budget",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Projet abandonné : {montant} reviennent au budget du programme."
+    },
+    {
+      "cle": "libelle.projets.fiche.reviennent-au-budget-de-vie-lenveloppe-p",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "reviennent au budget du programme : {terme:TS_Enveloppe|le} passe de"
+    },
+    {
+      "cle": "libelle.projets.fiche.section-projet-de-vie-et-financement",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Section · programme et financement de tous ses projets"
+    },
+    {
+      "cle": "libelle.projets.liste.attribuez-un-budget-avant-de-faire",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Attribuez un budget avant de faire remonter leurs règlements au programme."
+    },
+    {
+      "cle": "libelle.projets.liste.preparez-votre-premier-projet-de-la",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Préparez votre premier projet"
+    },
+    {
+      "cle": "libelle.projets.liste.section-tous-les-projets-de-la",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Section · tous les projets · Vue : {nombre} / {nombreB} {accord:nombre|projet|projets}"
+    },
+    {
+      "cle": "libelle.projets.liste.titre-est-maintenant-rattache-au-budget",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "« {titre} » est maintenant rattaché au budget du programme. Attribuez-lui une enveloppe depuis sa fiche."
+    },
+    {
+      "cle": "libelle.projets.liste.tous-les-projets-de-la-vie",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Tous les projets"
+    },
+    {
+      "cle": "libelle.projets.priorite.attribuez-un-budget-avant-daccorder-les",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Attribuez un budget avant d’accorder les demandes des tâches. Les règlements sans enveloppe restent hors budget du programme."
+    },
+    {
+      "cle": "libelle.projets.priorite.gerez-les-ressources-les-echeances-et",
+      "famille": "Textes des écrans : budget, projets et clôture",
+      "texte": "Gérez les ressources, les échéances et le financement des projets dans la vision du programme."
+    },
+    {
+      "cle": "libelle.projets.reglements.note",
+      "famille": "Textes des écrans : Astra et Réglages",
+      "texte": "Colonnes des {terme:TS_Cycle|pluriel} : le {terme:TS_Cycle} en cours est surligné ; le {terme:TS_Cycle} prévu montre les {terme:TS_Echeance|pluriel} déjà planifiées (en italique). Les {terme:TS_Poste|pluriel} du fonctionnement ne figurent pas ici : ils sont toujours portés par le budget du {terme:TS_Cycle}."
+    },
+    {
+      "cle": "nom.patrimoine.retenuParLeCycle",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Part des projets"
+    },
+    {
+      "cle": "nom.patrimoine.stockApres",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après la clôture"
+    },
+    {
+      "cle": "nom.patrimoine.progression",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Part du capital visé"
+    },
+    {
+      "cle": "nom.patrimoine.verseDesCyclesClos",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Versé au capital"
+    },
+    {
+      "cle": "nom.patrimoine.retenuParLesProjets",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Retenu et prélevé sur le capital"
+    },
+    {
+      "cle": "nom.patrimoine.apresAnnonces",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après les mouvements annoncés"
+    },
+    {
+      "cle": "nom.financement.regleHorsCycle",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Pris sur le capital"
+    },
+    {
+      "cle": "nom.financement.epargneAffectee",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve affectée à l’enveloppe"
+    },
+    {
+      "cle": "nom.cycle.patrimoineDeDepart",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital de départ des perspectives"
+    },
+    {
+      "cle": "nom.cycle.patrimoineApresCycle",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après le cycle"
+    },
+    {
+      "cle": "nom.partage.variation",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Variation du capital"
+    },
+    {
+      "cle": "nom.partage.epargneLibre",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve non placée"
+    },
+    {
+      "cle": "nom.famille.epargneLibre",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve libre"
+    },
+    {
+      "cle": "nom.famille.epargneApresCloture",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve après la clôture"
+    },
+    {
+      "cle": "nom.champ.projectsPaidCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Projets · réglé validé"
+    },
+    {
+      "cle": "nom.champ.projectsCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Part des projets"
+    },
+    {
+      "cle": "nom.champ.projectsRetainedCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Retenu et prélevé sur le capital"
+    },
+    {
+      "cle": "nom.champ.stockCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital"
+    },
+    {
+      "cle": "nom.champ.stockAfterCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après la clôture"
+    },
+    {
+      "cle": "nom.champ.stockBeforeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital avant la clôture"
+    },
+    {
+      "cle": "nom.champ.patrimoineCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital à date"
+    },
+    {
+      "cle": "nom.champ.patrimoineTotalCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital total"
+    },
+    {
+      "cle": "nom.champ.capitalizedCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Versé au capital"
+    },
+    {
+      "cle": "nom.champ.wealthIncomeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Entrées versées au capital"
+    },
+    {
+      "cle": "nom.champ.lifeChargeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Dépenses du programme"
+    },
+    {
+      "cle": "nom.champ.lifeIncomeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Entrées du programme"
+    },
+    {
+      "cle": "nom.champ.savingsTargetCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve visée"
+    },
+    {
+      "cle": "nom.champ.savingsRatePct",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Taux de réserve"
+    },
+    {
+      "cle": "nom.champ.savingsPct",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve en %"
+    },
+    {
+      "cle": "nom.champ.epargneCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve"
+    },
+    {
+      "cle": "nom.champ.constitueCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital constitué"
+    },
+    {
+      "cle": "nom.champ.tauxEpargnePct",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Taux de réserve"
+    },
+    {
+      "cle": "nom.champ.tauxVise",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Taux de réserve visé"
+    },
+    {
+      "cle": "nom.champ.lastStock",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Dernier capital"
+    },
+    {
+      "cle": "nom.champ.stockAfter",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après"
+    },
+    {
+      "cle": "nom.champ.reglePatrimoineCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réglé par le capital"
+    },
+    {
+      "cle": "nom.champ.restePatrimoineCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Reste à prendre sur le capital"
+    },
+    {
+      "cle": "nom.champ.variationCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Variation du capital"
+    },
+    {
+      "cle": "nom.champ.enveloppePatrimoineCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Part de l’enveloppe sur le capital"
+    },
+    {
+      "cle": "nom.champ.apresClotureCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve après la clôture"
+    },
+    {
+      "cle": "nom.champ.rythmeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Rythme de réserve"
+    },
+    {
+      "cle": "nom.champ.epargneAffecteeCents",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Réserve affectée par étalement"
+    },
+    {
+      "cle": "nom.bpm.tauxEpargne",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Taux de réserve"
+    },
+    {
+      "cle": "nom.bpm.patrimoineDisponible",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital à date"
+    },
+    {
+      "cle": "nom.bpm.patrimoineFinPeriode",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Capital après la clôture"
+    },
+    {
+      "cle": "nom.bpm.progressionObjectif",
+      "famille": "Noms des chiffres : Pilotage Programme",
+      "texte": "Part du capital visé"
+    },
+    {
+      "cle": "libelle.mpv.previsions",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Prévisions"
+    },
+    {
+      "cle": "libelle.mpv.quotidien.ou-j-en-suis",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "État du cycle"
+    },
+    {
+      "cle": "libelle.mpv.vivre",
+      "famille": "Textes des écrans : Mon projet de vie",
+      "texte": "Suivre {terme:TS_Cycle|le}"
+    },
+    {
+      "cle": "libelle.programme.portail.famille-fratrie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-hint",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "{tables} tables · {relations} liens"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Fratrie Forecast · cadre commun"
+    },
+    {
+      "cle": "libelle.programme.portail.fratrie-desc",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Issue de {mere} ({tableMere}), chaque application partage le même cadre commun avant de spécialiser ses vues."
+    },
+    {
+      "cle": "libelle.programme.portail.autonome",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autonome"
+    },
+    {
+      "cle": "libelle.programme.portail.liens-bouton",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.genealogie-titre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Généalogie & liens de parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.table-personne",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Table personne"
+    },
+    {
+      "cle": "libelle.programme.portail.nom-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nom de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.air-famille",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Air de famille"
+    },
+    {
+      "cle": "libelle.programme.portail.parente",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Parenté"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.grand-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.grand-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Grand-père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.petit-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Petit-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.aieul",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Aïeul"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.descendant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Descendant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere-aine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère aîné"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.soeur-ainee",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur aînée"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.demi-frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demi-frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.demi-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Demi-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.oncle",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Oncle"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.tante",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Tante"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.neveu",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Neveu"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.niece",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Nièce"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousin",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousin"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.cousine",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Cousine"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epoux",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Époux"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.epouse",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Épouse"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.autre-union",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Autre union"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-mere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-mère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-pere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-père"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.gendre",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Gendre"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bru",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-fille"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.bel-enfant",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Bel-enfant"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.beau-frere",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Beau-frère"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.belle-soeur",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Belle-sœur"
+    },
+    {
+      "cle": "libelle.programme.portail.rel.allie",
+      "famille": "Textes des écrans : Pilotage Programme",
+      "texte": "Par alliance"
     }
   ]
 }

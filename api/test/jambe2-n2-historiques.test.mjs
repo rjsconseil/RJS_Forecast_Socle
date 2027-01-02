@@ -1,14 +1,9 @@
-// Preuve PG 17 bout-en-bout de la Jambe 2 (Moteur #2 : "Program" + "Operations") après détachement du Moteur de Financement :
-//   1. Topologie stricte : le Moteur de Financement `F_` ("Financement") est dédié exclusivement à la Jambe 1 (`public`),
-//      0 table `M_envelopes` ni trigger `TRIG_AFT_FN_miroir_%` dans `"Program"`, 0 ligne `j2::` dans `"Financement"`,
-//      0 anomalie dans `F_VIEW_integrity` et `verifierMoteurExploitation` (`financementBranche: false`, `financementDetache: true`).
-//   2. Aucune application N3 de la Jambe 1 (`mon-projet-de-vie`, `famille`, `financer`) ni aucun module financier
-//      (`financement`, `budget`, `patrimoine`) sur le Moteur #2 ; présence complète des 8 modules N0–N2 non-financiers
-//      (`users`, `administration`, `object-management`, `core`, `cycle`, `calendar`, `navigation`, `applications`) + N3 Jambe 2.
-//   3. Le Moteur de Financement `F_` reste 100 % opérationnel et exclusif sur la Jambe 1 (`socle1`).
-//   4. Fonctionnement réel sur le Moteur #2 des modules N1/N2 non-financiers (`core`, `cycle`, `calendar`, `navigation`,
-//      `applications`), de leurs lectures SQL nommées (`projects`, `tasks`, `calendrier`) et d'une app N3 de maintenance signée.
-//   5. Réinstallation propre du Moteur #2 + idempotence de `detacherHoteSecondaireFinancement`.
+// Preuve PG 17 bout-en-bout de la Jambe 2 (Moteur #2 : "Program" + "Operations") à côté de la Jambe 1 :
+//   1. Chaque jambe a sa copie du moteur de Financement `F_`, hermétique et sans anomalie : aucune ligne ne passe de l'une à l'autre.
+//   2. Le Moteur #2 porte tous les modules N0–N2, BPM et l'équipe ; la vitrine Financement reste en Jambe 1.
+//   3. Fonctionnement réel des modules N1/N2 (`core`, `cycle`, `calendar`, `navigation`, `applications`), de leurs lectures SQL
+//      nommées et d'une app N3 de maintenance signée.
+//   4. Réinstallation propre du Moteur #2.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -20,13 +15,10 @@ import {
   schemasExploitationDe,
   verifierMoteurExploitation,
 } from '../../base-de-donnees/installation/programme-exploitation.mjs';
-import {
-  detacherHoteSecondaireFinancement,
-  schemaFinancementDe,
-} from '../../base-de-donnees/installation/financement.mjs';
+import { schemaFinancementDe } from '../../base-de-donnees/installation/financement.mjs';
 import { ouvrirBaseEssai } from '../../m_moteur/base-de-donnees/m_test_database.mjs';
 
-test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Financement F_ détaché et dédié à la Jambe 1', async () => {
+test('Jambe 2 (Moteur #2) : tous les modules N0–N2, BPM et une copie du moteur de Financement propre à cette jambe', async () => {
   const base = await ouvrirBaseEssai();
   const { program: schemaProgram } = schemasExploitationDe(base.schema);
   const schemaFinancement = schemaFinancementDe(base.schema);
@@ -42,14 +34,12 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
   });
 
   try {
-    // 1. Vérifier la liste exacte des modules montés sur Moteur #2 (N0–N2 non-financiers + N3 Jambe 2, 0 module financier/J1).
+    // 1. Vérifier la liste exacte des modules montés sur Moteur #2 (N0–N2, applications reprises et N3 Jambe 2).
     const idsM2 = [...socle2.registry.modules.keys()];
-    for (const attendu of ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'applications', 'programme', 'exp', 'forge']) {
+    for (const attendu of ['users', 'administration', 'object-management', 'core', 'cycle', 'calendar', 'navigation', 'applications', 'financement', 'budget', 'patrimoine', 'famille', 'mon-projet-de-vie', 'programme', 'exp', 'forge', 'ticketing']) {
       assert.ok(idsM2.includes(attendu), `Module ${attendu} manquant sur le Moteur #2 (${idsM2.join(', ')})`);
     }
-    for (const interdit of ['mon-projet-de-vie', 'famille', 'financer', 'financement', 'budget', 'patrimoine']) {
-      assert.ok(!idsM2.includes(interdit), `Module ${interdit} ne doit pas tourner sur le Moteur #2`);
-    }
+    assert.ok(!idsM2.includes('financer'), 'La vitrine Financement ne tourne pas sur le Moteur #2');
 
     const c = new pg.Client({ connectionString: racine.href });
     await c.connect();
@@ -59,33 +49,23 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
         [`%${base.schema}%`],
       );
       const nomsFin = schemasFin.map((r) => r.nspname).filter((n) => n.startsWith('Financement'));
-      assert.deepEqual(nomsFin, [schemaFinancement], `Attendu un UNIQUE schéma Financement dédié Jambe 1, trouvé : ${nomsFin.join(', ')}`);
+      assert.deepEqual(nomsFin.sort(), [schemaFinancement, schemaFinancementDe(schemaProgram)].sort(), 'Une copie du moteur de Financement par jambe');
 
       const verifM2 = await verifierMoteurExploitation(c, base.schema);
       assert.equal(verifM2.installe, true);
-      assert.equal(verifM2.financementBranche, false);
-      assert.equal(verifM2.financementDetache, true);
+      assert.equal(verifM2.financement.installe, true);
       assert.equal(verifM2.anomalies, 0);
       assert.ok(verifM2.tables >= 75, `Attendu >= 75 tables dans M_tables du Moteur #2 (reçu ${verifM2.tables})`);
       assert.ok(verifM2.lectures >= 20, `Attendu >= 20 lectures nommées dans M_readings du Moteur #2 (reçu ${verifM2.lectures})`);
 
       const { rows: [fInt] } = await c.query(`SELECT count(*)::int AS n FROM "${schemaFinancement}"."F_VIEW_integrity"`);
-      assert.equal(fInt.n, 0, 'F_VIEW_integrity doit remonter 0 anomalie sur le schéma Financement dédié Jambe 1');
+      assert.equal(fInt.n, 0, 'F_VIEW_integrity doit remonter 0 anomalie sur la copie de la Jambe 1');
 
-      const { rows: [mEnv] } = await c.query(`SELECT to_regclass($1) IS NOT NULL AS ok`, [`"${schemaProgram}"."M_envelopes"`]);
-      assert.equal(mEnv.ok, false, 'M_envelopes ne doit plus exister dans Program');
-
-      const { rows: trigs } = await c.query(
-        `SELECT tg.tgname FROM pg_trigger tg JOIN pg_class cl ON cl.oid = tg.tgrelid JOIN pg_namespace n ON n.oid = cl.relnamespace
-         WHERE n.nspname = $1 AND tg.tgname LIKE 'TRIG_AFT_FN_miroir_%'`,
-        [schemaProgram],
-      );
-      assert.equal(trigs.length, 0, 'Aucun trigger miroir F_ ne doit rester dans Program');
     } finally {
       await c.end();
     }
 
-    // 2. Même identité SSO sur Jambe 1 et Jambe 2 ; Financement F_ reste 100 % fonctionnel sur Jambe 1 seule.
+    // 2. Même identité SSO sur Jambe 1 et Jambe 2 ; une enveloppe créée en Jambe 1 n'existe que dans sa copie.
     const u1 = await socle1.modules.users.createUser({ label: 'Roosevelt DSI', userType: 'individuel', openingStock: 0, anchorDay: 1, requestKey: 'j2-user-create-1' });
     const userId = u1.userId;
     const ctx = { userId };
@@ -96,7 +76,7 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
     const ssoRes2 = await socle2.modules.users.assurerProfilSso({ id: userId, label: 'Roosevelt DSI', userType: 'individuel' });
     assert.equal(ssoRes2.created, false, 'assurerProfilSso doit être strictement idempotent');
 
-    // Enveloppe sur Jambe 1 (1 000 €) stockée dans l'unique schéma Financement sans préfixe j2::.
+    // Enveloppe sur Jambe 1 (1 000 €) stockée dans le schéma Financement de la Jambe 1.
     const envJ1 = await socle1.modules.financement.createEnvelope(ctx, {
       targetType: 'coreProject',
       funderType: 'budget',
@@ -122,13 +102,13 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
       assert.equal(fRows.length, 1);
       assert.equal(fRows[0].user_id, userId);
       assert.equal(Number(fRows[0].amt), 100_000);
-      const { rows: [j2Count] } = await c2.query(`SELECT count(*)::int AS n FROM "${schemaFinancement}"."F_envelopes" WHERE id LIKE 'j2::%'`);
-      assert.equal(j2Count.n, 0, 'Aucune ligne j2:: ne doit exister dans Financement');
+      const { rows: [enJ2] } = await c2.query(`SELECT count(*)::int AS n FROM "${schemaFinancementDe(schemaProgram)}"."F_envelopes"`);
+      assert.equal(enJ2.n, 0, 'L’enveloppe de la Jambe 1 n’apparaît pas dans la copie de la Jambe 2');
     } finally {
       await c2.end();
     }
 
-    // 3. Chaîne des modules N1/N2 non-financiers sur le Moteur #2 (core, cycle, calendar, navigation, applications).
+    // 3. Chaîne des modules N1/N2 sur le Moteur #2 (core, cycle, calendar, navigation, applications).
     const prjOps = await socle2.modules.core.createCoreProject(ctx, {
       title: 'Migration PostgreSQL 17 HA',
       priority: 'high',
@@ -145,10 +125,10 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
     const tskOpsId = tskOps.task?.id ?? tskOps.taskId;
     await socle2.modules.core.setTaskTime(ctx, tskOpsId, { plannedHours: 8, spentHours: 3, expectedRevision: 1 });
 
-    // Vérifier les lectures SQL `projects` et `tasks` de `core` sur Moteur #2 (02-lectures-noyau-j2.sql).
+    // Vérifier les lectures SQL `projects` et `tasks` de `core` sur Moteur #2.
     const coreProjList = await socle2.store.within(userId, () => socle2.modules.core.listProjects(ctx));
     const prjOpsView = coreProjList.find((p) => (p.id ?? p.project?.id) === prjOpsId);
-    assert.ok(prjOpsView, 'core.listProjects fonctionne sur Moteur #2 sans Financement');
+    assert.ok(prjOpsView, 'core.listProjects fonctionne sur Moteur #2');
     assert.equal(prjOpsView.view?.time?.taskCount ?? prjOpsView.taskCount, 1);
 
     // Cycle, Calendar, Navigation, Applications (AA_*) sur Moteur #2.
@@ -166,7 +146,7 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
     const refCheckJ2 = checksJ2.find((ck) => ck.rule === 'OM-REF-01');
     assert.equal(refCheckJ2?.result, 'passed', `OM-REF-01 Jambe 2 doit passer : ${JSON.stringify(refCheckJ2)}`);
 
-    // 4. Consommation libre des modules N1/N2 non-financiers par un module N3 de maintenance signé sur Moteur #2.
+    // 4. Consommation libre des modules N1/N2 par un module N3 de maintenance signé sur Moteur #2.
     const maintenanceTestN3 = {
       id: 'maintenance-test-n3',
       label: 'Maintenance Test N3',
@@ -197,19 +177,12 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
       await socle2AvecN3.close();
     }
 
-    // 5. Intégrité finale SQL + idempotence de `detacherHoteSecondaireFinancement`.
+    // 5. Intégrité finale SQL.
     const c3 = new pg.Client({ connectionString: racine.href });
     await c3.connect();
     try {
-      const det = await detacherHoteSecondaireFinancement(c3, { primarySchema: base.schema, secondarySchema: schemaProgram });
-      assert.equal(det.anomaliesFinancement, 0);
-      assert.equal(det.primarySchema, base.schema);
-      assert.equal(det.secondarySchemaDetache, schemaProgram);
-
       const verifFin = await verifierMoteurExploitation(c3, base.schema);
       assert.equal(verifFin.anomalies, 0);
-      assert.equal(verifFin.financementBranche, false);
-      assert.equal(verifFin.financementDetache, true);
       const { rows: [fIntFin] } = await c3.query(`SELECT count(*)::int AS n FROM "${schemaFinancement}"."F_VIEW_integrity"`);
       assert.equal(fIntFin.n, 0);
     } finally {
@@ -222,11 +195,11 @@ test('Jambe 2 (Moteur #2) : modules N0–N2 non-financiers actifs & Moteur de Fi
   }
 });
 
-test('Jambe 2 (Moteur #2) : réinstallation propre sans Financement sur seconde base d’essai', async () => {
+test('Jambe 2 (Moteur #2) : réinstallation propre sur seconde base d’essai', async () => {
   const baseA = await ouvrirBaseEssai();
   const baseB = await ouvrirBaseEssai();
   const { program: progA } = schemasExploitationDe(baseA.schema);
-  const { program: progB, operations: opsB } = schemasExploitationDe(baseB.schema);
+  const { program: progB, ...appsB } = schemasExploitationDe(baseB.schema);
   const racine = new URL(baseA.url);
   racine.searchParams.delete('options');
   const modulesJambe2 = filtrerModulesJambe2(MOTEURS_SECONDAIRES_MODULES.exploitation);
@@ -248,15 +221,15 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sans Financement sur seconde 
     const cDrop = new pg.Client({ connectionString: racine.href });
     await cDrop.connect();
     try {
-      await cDrop.query(`DROP SCHEMA IF EXISTS "${opsB}" CASCADE`);
+      await cDrop.query(`DROP SCHEMA IF EXISTS "${schemaFinancementDe(progB)}" CASCADE`);
+      for (const s of Object.values(appsB)) await cDrop.query(`DROP SCHEMA IF EXISTS "${s}" CASCADE`);
       await cDrop.query(`DROP SCHEMA IF EXISTS "${progB}" CASCADE`);
     } finally {
       await cDrop.end();
     }
 
     const resInst = await installerMoteurExploitation(baseB.url, { hostSchema: baseB.schema });
-    assert.equal(resInst.financement, null);
-    assert.equal(resInst.financementDetache, true);
+    assert.equal(resInst.financement.schema, schemaFinancementDe(progB));
     assert.equal(resInst.garantiesNonValidees, 0);
 
     socle2B = await createSocle({
@@ -269,8 +242,7 @@ test('Jambe 2 (Moteur #2) : réinstallation propre sans Financement sur seconde 
     try {
       const verifB = await verifierMoteurExploitation(cCheck, baseB.schema);
       assert.equal(verifB.anomalies, 0);
-      assert.equal(verifB.financementBranche, false);
-      assert.equal(verifB.financementDetache, true);
+      assert.equal(verifB.financement.installe, true);
     } finally {
       await cCheck.end();
     }

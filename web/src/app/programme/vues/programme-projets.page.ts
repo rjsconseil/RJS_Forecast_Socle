@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PercentPipe, percentText } from '../../core/format';
+import { CentsPipe, PercentPipe, cents, percentText } from '../../core/format';
 import { TextePipe, texteDuSite } from '../../core/textes';
 import {
   SuiteDrawerComponent,
@@ -10,6 +10,7 @@ import {
   SuiteKpiStripComponent,
   SuiteLinkPipe,
   SuiteLinks,
+  SuiteMomentPipe,
   SuiteOpenDirective,
   SuitePanelComponent,
   SuitePhaseComponent,
@@ -28,6 +29,14 @@ import type { CriticalPathRow, ProjectRow, WaveRow } from '../tampon/programme.t
 
 type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
 
+/** Les quatre colonnes du noyau, chacune avec les états de projet qu'elle réunit ; le premier la nomme. */
+const COLONNES: readonly (readonly ProjectRow['status'][])[] = [
+  ['planned', 'onHold'],
+  ['paused', 'toResume'],
+  ['active', 'toFinish'],
+  ['done'],
+];
+
 /** Outil « Projets » : le portefeuille en liste, en colonnes, par vague ou dans le temps. Chaque projet a sa fiche. */
 @Component({
   selector: 'programme-projets-page',
@@ -36,12 +45,14 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
     RouterLink,
     TextePipe,
     PercentPipe,
+    CentsPipe,
     SuiteDrawerComponent,
     SuiteFieldComponent,
     SuiteFilterComponent,
     SuiteGanttViewComponent,
     SuiteKpiStripComponent,
     SuiteLinkPipe,
+    SuiteMomentPipe,
     SuiteOpenDirective,
     SuitePanelComponent,
     SuitePhaseComponent,
@@ -83,11 +94,12 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
               <table class="suite-table">
                 <thead>
                   <tr>
-                    <th>{{ 'libelle.programme.col.code' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.titre' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.severite' | texte }}</th>
+                    <th>{{ 'libelle.commun.projet' | texte }}</th>
                     <th>{{ 'libelle.programme.col.avancement' | texte }}</th>
-                    <th>{{ 'libelle.programme.col.sante' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.famille.projet.enveloppe' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.projets.reglements.col-regle' | texte }}</th>
+                    <th class="suite-num">{{ 'libelle.calendrier.taches.engage' | texte }}</th>
+                    <th>{{ 'libelle.site.mini-calendar.fin' | texte }}</th>
                     <th>{{ 'libelle.programme.col.statut' | texte }}</th>
                   </tr>
                 </thead>
@@ -95,20 +107,54 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
                   @for (p of projetsFiltres(); track p.id) {
                     @let cc = cheminDe(p.id);
                     <tr (suiteOpen)="ouvrirFiche(p.id)">
-                      <td><a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a></td>
                       <td>
-                        <strong>{{ p.title }}</strong>
-                        <div class="suite-muted">{{ p.ownerRole }} · {{ vagueCode(p.streamId) }}</div>
+                        <a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code || ('libelle.programme.projets.ouvrir-fiche' | texte) }}</a>
+                        <div><strong>{{ p.title }}</strong></div>
+                        <div class="suite-actions">
+                          <rjs-suite-state [of]="etats.priorite" [value]="p.priority" />
+                          @if (p.budget && (p.budget.state === 'at-risk' || p.budget.state === 'deficit')) {
+                            <rjs-suite-state [of]="etats.budget" [value]="p.budget.state" />
+                          }
+                          <span class="suite-muted">{{ situation(p) }}</span>
+                        </div>
                       </td>
-                      <td><rjs-suite-state [of]="etats.priorite" [value]="p.priority" /></td>
                       <td>{{ (cc?.avancementPonderePct ?? 0) | pct }}</td>
-                      <td><rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" /></td>
-                      <td><rjs-suite-state [of]="etats.projet" [value]="p.status" /></td>
+                      @if (p.budget && p.budget.projetsDotes) {
+                        <td class="suite-num">{{ p.budget.ceilingCents | cents }}</td>
+                        <td class="suite-num">{{ p.budget.paidCents | cents }}</td>
+                        <td class="suite-num">{{ p.budget.engagedCents | cents }}</td>
+                      } @else {
+                        <td colspan="3" class="suite-num suite-muted">{{ 'libelle.programme.etat.budget.aucun' | texte }}</td>
+                      }
+                      <td>{{ p.dueDate | suiteMoment }}</td>
+                      <td>
+                        <div class="suite-actions">
+                          <rjs-suite-state [of]="etats.projet" [value]="p.status" />
+                          <rjs-suite-state [of]="etats.sante" [value]="cc?.santeProjet ?? 'sain'" />
+                        </div>
+                      </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
+                    <tr><td colspan="7" class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</td></tr>
                   }
                 </tbody>
+                @if (store.budgetTotal(); as total) {
+                  <tfoot>
+                    <tr>
+                      <th scope="row">{{ 'libelle.programme.projets.total' | texte }}</th>
+                      <td>{{ (store.cockpit()?.syntheseProgramme?.avancementProgrammePct ?? 0) | pct }}</td>
+                      @if (total.projetsDotes) {
+                        <td class="suite-num">{{ total.ceilingCents | cents }}</td>
+                        <td class="suite-num">{{ total.paidCents | cents }}</td>
+                        <td class="suite-num">{{ total.engagedCents | cents }}</td>
+                      } @else {
+                        <td colspan="3" class="suite-num"></td>
+                      }
+                      <td>{{ total.dueDate | suiteMoment }}</td>
+                      <td><rjs-suite-state [of]="etats.budget" [value]="total.state" /></td>
+                    </tr>
+                  </tfoot>
+                }
               </table>
             </div>
           </rjs-suite-panel>
@@ -130,22 +176,13 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
                       <rjs-suite-state [of]="etats.priorite" [value]="p.priority" />
                     </div>
                     <strong>{{ p.title }}</strong>
-                    <div class="suite-muted">{{ vagueCode(p.streamId) }} · {{ p.ownerRole }}</div>
+                    <div class="suite-muted">{{ situation(p) }}</div>
                     <div class="suite-progress" aria-hidden="true">
                       <span [style.width.%]="cc?.avancementPonderePct ?? 0"></span>
                     </div>
-                    <div class="suite-actions">
-                      @if (p.status !== 'en_cours') {
-                        <button type="button" class="suite-btn" (click)="changerStatut(p, 'en_cours')">
-                          {{ 'libelle.programme.gouv.demarrer-projet' | texte }}
-                        </button>
-                      }
-                      @if (p.status !== 'termine') {
-                        <button type="button" class="suite-btn suite-btn-ok" (click)="changerStatut(p, 'termine')">
-                          {{ 'libelle.programme.gouv.terminer-projet' | texte }}
-                        </button>
-                      }
-                    </div>
+                    @if (p.status !== col.statut) {
+                      <rjs-suite-state [of]="etats.projet" [value]="p.status" />
+                    }
                   </article>
                 } @empty {
                   <p class="suite-muted">{{ 'libelle.programme.cadre.aucune-donnee' | texte }}</p>
@@ -156,14 +193,16 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
         }
 
         @if (modeVue() === 'frise') {
-          @for (vague of friseVagues(); track vague.id) {
-            <rjs-suite-panel [title]="nomVague(vague)" accent>
-              <rjs-suite-state panelActions [of]="etats.projet" [value]="vague.status" [label]="vague.avancementPct | pct" />
-              @for (p of vague.projets; track p.id) {
+          @for (groupe of friseVagues(); track groupe.id) {
+            <rjs-suite-panel [title]="groupe.titre" accent>
+              @if (groupe.vague; as vague) {
+                <rjs-suite-state panelActions [of]="etats.vague" [value]="vague.status" [label]="vague.avancementPct | pct" />
+              }
+              @for (p of groupe.projets; track p.id) {
                 @let cc = cheminDe(p.id);
                 <div class="frise-row">
                   <div>
-                    <a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code }}</a>
+                    <a class="suite-code" [routerLink]="'programme-projets' | suiteLink: p.id">{{ p.code || ('libelle.programme.projets.ouvrir-fiche' | texte) }}</a>
                     <div><strong>{{ p.title }}</strong></div>
                     @if (p.dependsOn.length) {
                       <div class="suite-muted">{{ 'libelle.programme.projets.dependances' | texte }} : {{ p.dependsOn.join(', ') }}</div>
@@ -222,6 +261,8 @@ type ModeVueProjets = 'liste' | 'kanban' | 'frise' | 'gantt';
     </div>
   `,
   styles: `
+    .suite-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tfoot th, tfoot td { border-top: var(--trait-1) solid var(--bpm-line); font-weight: var(--fw-semibold); }
     .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; gap: var(--a-gap); }
     .kanban-col {
       display: flex; flex-direction: column; gap: var(--ecart-10); padding: var(--ecart-10);
@@ -263,7 +304,7 @@ export class ProgrammeProjetsPage implements OnInit {
   protected readonly formStreamId = signal('');
   protected readonly formCode = signal('');
   protected readonly formTitre = signal('');
-  protected readonly formPrio = signal<ProjectRow['priority']>('P1');
+  protected readonly formPrio = signal<ProjectRow['priority']>('medium');
   protected readonly formNature = signal<keyof typeof PROGRAMME_ETATS.natureVague>('app_n3');
 
   protected readonly vagues = computed(() => this.store.cockpit()?.feuilleRoute ?? []);
@@ -277,6 +318,7 @@ export class ProgrammeProjetsPage implements OnInit {
 
   protected readonly kpis = computed<SuiteKpi[]>(() => {
     const syn = this.store.cockpit()?.syntheseProgramme;
+    const budget = this.store.budgetTotal();
     const rsk = this.store.cockpit()?.risquesMatrice ?? this.store.risquesMatrice()?.synthese;
     return [
       {
@@ -288,6 +330,15 @@ export class ProgrammeProjetsPage implements OnInit {
           total: syn?.projetsTotal ?? 0,
         }),
         tone: 'info',
+      },
+      {
+        id: 'budget',
+        label: texteDuSite('libelle.projets.reglements.col-regle'),
+        value: budget?.projetsDotes ? cents(budget.paidCents, 'carte') : '—',
+        hint: budget?.projetsDotes
+          ? `${texteDuSite('libelle.famille.projet.enveloppe')} ${cents(budget.ceilingCents, 'carte')}`
+          : texteDuSite('libelle.programme.etat.budget.aucun'),
+        tone: PROGRAMME_ETATS.budget[budget?.state ?? 'unallocated'].tone,
       },
       {
         id: 'vagues',
@@ -330,15 +381,17 @@ export class ProgrammeProjetsPage implements OnInit {
 
   protected readonly kanbanColonnes = computed(() => {
     const list = this.projetsFiltres();
-    return this.statutsProjet.map(({ value: statut }) => ({ statut, items: list.filter((p) => p.status === statut) }));
+    return COLONNES.map((statuts) => ({ statut: statuts[0], items: list.filter((p) => statuts.includes(p.status)) }));
   });
 
   protected readonly friseVagues = computed(() => {
     const list = this.projetsFiltres();
-    return this.vagues().map((v) => ({
-      ...v,
-      projets: list.filter((p) => p.streamId === v.id),
+    const groupes: { id: string; titre: string; vague: WaveRow | null; projets: ProjectRow[] }[] = this.vagues().map((vague) => ({
+      id: vague.id, titre: this.nomVague(vague), vague, projets: list.filter((p) => p.streamId === vague.id),
     }));
+    const sansVague = list.filter((p) => !p.streamId);
+    if (sansVague.length) groupes.push({ id: '', titre: texteDuSite('libelle.programme.projets.sans-vague'), vague: null, projets: sansVague });
+    return groupes;
   });
 
   ngOnInit(): void {
@@ -361,16 +414,13 @@ export class ProgrammeProjetsPage implements OnInit {
     return this.cheminMap().get(id) ?? null;
   }
 
-  protected vagueCode(streamId: string): string {
-    return this.vagues().find((v) => v.id === streamId)?.code ?? '';
+  /** Qui le tient et dans quelle vague il est rangé ; vide pour un projet qui n'a encore ni l'un ni l'autre. */
+  protected situation(p: ProjectRow): string {
+    return [p.ownerRole, this.vagues().find((v) => v.id === p.streamId)?.code].filter(Boolean).join(' · ');
   }
 
   protected ouvrirFiche(id: string): void {
     void this.liens.openItem('programme-projets', id);
-  }
-
-  protected changerStatut(p: ProjectRow, status: ProjectRow['status']): void {
-    void this.store.modifierProjet(p.id, p.revision, { status });
   }
 
   protected ouvrirCreationProjet(): void {
@@ -399,11 +449,9 @@ export class ProgrammeProjetsPage implements OnInit {
       if (ok) this.drawerMode.set(null);
       return;
     }
-    const streamId = this.formStreamId() || this.vagues()[0]?.id;
-    if (!streamId) return;
     const created = await this.store.creerProjet({
       programId: pid,
-      streamId,
+      streamId: this.formStreamId() || null,
       code: this.formCode().trim() || 'PRJ-NEW',
       title: this.formTitre().trim(),
       priority: this.formPrio(),

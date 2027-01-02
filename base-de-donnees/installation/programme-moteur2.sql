@@ -5,6 +5,75 @@
 -- avec invalidation O(1) multi-schémas.
 -- ===================================================================================================================
 
+-- 0. Projets et tâches : une seule table pour toute la jambe ("MP_core_projects", "MP_tasks"). Programme n'ajoute que ce
+--    qui lui est propre (vague, code, responsable, poids, jalon) dans "PRG_projects" et "PRG_project_tasks".
+
+-- État d'un projet, déduit de ses tâches : même règle que `deriveProjectStatus` du noyau (un essai compare les deux).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_etat_projet"(en_cours integer, a_prioriser integer, terminees integer, total integer)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+  SELECT CASE
+    WHEN en_cours > 0 THEN CASE WHEN total > 1 AND terminees > 0 THEN 'toFinish' ELSE 'active' END
+    WHEN total > 0 AND terminees = total THEN 'done'
+    WHEN a_prioriser > 0 THEN CASE WHEN total > 1 AND terminees > 0 THEN 'toResume' ELSE 'paused' END
+    ELSE CASE WHEN total > 1 AND terminees > 0 THEN 'onHold' ELSE 'planned' END
+  END $$;
+
+-- Tous les projets de l'espace, avec leur avancement. Un projet ouvert ailleurs que dans Programme y figure aussi : sans
+-- vague ni code, rangé dans le programme actif. La racine du budget de vie n'est pas un projet : elle n'y est pas.
+CREATE OR REPLACE FUNCTION "FUNC_PRG_projets_communs"(profil text)
+RETURNS TABLE (
+  id text, "programId" text, "streamId" text, code text, title text, status text, priority text, "ownerRole" text,
+  "dependsOn" text[], "startDate" date, "dueDate" date, "envelopeId" text, "budgetCents" bigint, revision integer,
+  "plannedHours" numeric, "spentHours" numeric, t_tot integer, t_ok integer, t_run integer, t_blq integer
+) LANGUAGE sql STABLE AS $$
+  WITH programme_actif AS (
+    SELECT g.id FROM "PRG_programs" g WHERE g.user_id = profil ORDER BY (g.status = 'actif') DESC, g.code LIMIT 1
+  ),
+  avancement AS (
+    SELECT
+      t."projectId",
+      sum(coalesce(t."plannedHours", 0))::numeric AS planned,
+      sum(coalesce(t."spentHours", 0))::numeric AS spent,
+      count(t.id)::integer AS tot,
+      count(t.id) FILTER (WHERE "FUNC_MP_tache_terminee"(t.status))::integer AS ok,
+      count(t.id) FILTER (WHERE t.status = 'doing')::integer AS run,
+      count(t.id) FILTER (WHERE t.status = 'blocked')::integer AS blq
+    FROM "MP_tasks" t
+    WHERE t.user_id = profil AND t."projectId" IS NOT NULL
+    GROUP BY t."projectId"
+  )
+  SELECT
+    c.id, coalesce(x."programId", a.id), x."streamId", coalesce(x.code, ''), c.title,
+    "FUNC_PRG_etat_projet"(coalesce(v.run, 0), coalesce(v.blq, 0), coalesce(v.ok, 0), coalesce(v.tot, 0)),
+    coalesce(c.priority, 'medium'), coalesce(x."ownerRole", ''), coalesce(x."dependsOn", ARRAY[]::text[]),
+    c."startDate", c."dueDate", c."envelopeId", c."envelopeAmountCents", coalesce(c.revision, 1)::integer,
+    coalesce(v.planned, 0), coalesce(v.spent, 0), coalesce(v.tot, 0), coalesce(v.ok, 0), coalesce(v.run, 0), coalesce(v.blq, 0)
+  FROM "MP_core_projects" c
+  LEFT JOIN "PRG_projects" x ON x.user_id = profil AND x."coreProjectId" = c.id
+  LEFT JOIN avancement v ON v."projectId" = c.id
+  LEFT JOIN programme_actif a ON true
+  WHERE c.user_id = profil
+    AND NOT EXISTS (
+      SELECT 1 FROM "MB_budgets" b
+      WHERE b.user_id = profil AND b."coreProjectId" = c.id AND NOT "FUNC_MB_budget_de_projet"(b.role)
+    )
+$$;
+
+-- Toutes les tâches de projet, avec ce que Programme en dit quand il en dit quelque chose (poids 1, priorité moyenne sinon).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_taches_communes"(profil text)
+RETURNS TABLE (
+  id text, "projectId" text, code text, title text, description text, owner text, status text, priority text, weight integer,
+  "isMilestone" boolean, "dependsOnTaskId" text, "startDate" date, "dueDate" date, revision integer
+) LANGUAGE sql STABLE AS $$
+  SELECT
+    t.id, t."projectId", coalesce(x.code, ''), t.title, coalesce(t.description, ''), coalesce(x.owner, ''), t.status,
+    coalesce(x.priority, 'medium'), greatest(coalesce(x.weight, 1), 1)::integer, coalesce(x."isMilestone", false),
+    x."dependsOnTaskId", t."startDate", t."dueDate", coalesce(t.revision, 1)::integer
+  FROM "MP_tasks" t
+  LEFT JOIN "PRG_project_tasks" x ON x.user_id = profil AND x."taskId" = t.id
+  WHERE t.user_id = profil AND t."projectId" IS NOT NULL
+$$;
+
 -- 1. Note de maturité /10 et synthèse détaillée de chaque livrable (PRG_deliverables).
 CREATE OR REPLACE FUNCTION "FUNC_PRG_livrables_scores"(profil text, jour date)
 RETURNS TABLE (
@@ -112,20 +181,20 @@ RETURNS TABLE (
     coalesce(s."waveOrder", 0)::integer AS "waveOrder",
     s.status,
     count(DISTINCT p.id)::integer AS "projetsTotal",
-    count(DISTINCT p.id) FILTER (WHERE p.status = 'termine')::integer AS "projetsTermines",
-    count(DISTINCT p.id) FILTER (WHERE p.status = 'en_cours')::integer AS "projetsEnCours",
-    count(DISTINCT p.id) FILTER (WHERE p.status = 'bloque')::integer AS "projetsBloques",
+    count(DISTINCT p.id) FILTER (WHERE p.status = 'done')::integer AS "projetsTermines",
+    count(DISTINCT p.id) FILTER (WHERE p.status IN ('active', 'toFinish'))::integer AS "projetsEnCours",
+    count(DISTINCT p.id) FILTER (WHERE p.status IN ('paused', 'toResume'))::integer AS "projetsBloques",
     count(DISTINCT d.id)::integer AS "livrablesTotal",
     CASE
       WHEN count(DISTINCT p.id) = 0 THEN 0
       ELSE round((
-        (count(DISTINCT p.id) FILTER (WHERE p.status = 'termine')::numeric
-         + 0.5 * count(DISTINCT p.id) FILTER (WHERE p.status = 'en_cours')::numeric)
+        (count(DISTINCT p.id) FILTER (WHERE p.status = 'done')::numeric
+         + 0.5 * count(DISTINCT p.id) FILTER (WHERE p.status IN ('active', 'toFinish'))::numeric)
         / count(DISTINCT p.id)::numeric
       ) * 100)::integer
     END AS "avancementPct"
   FROM "PRG_streams" s
-  LEFT JOIN "PRG_projects" p ON p.user_id = profil AND p."streamId" = s.id
+  LEFT JOIN "FUNC_PRG_projets_communs"(profil) p ON p."streamId" = s.id
   LEFT JOIN "PRG_deliverables" d ON d.user_id = profil AND d."projectId" = p.id
   WHERE s.user_id = profil
   GROUP BY s.id, s."programId", s.code, s.title, s.nature, s."waveOrder", s.status
@@ -170,14 +239,14 @@ RETURNS TABLE (
       count(*) FILTER (WHERE status = 'clos')::integer AS clos,
       count(*) FILTER (WHERE "kbArticleId" IS NOT NULL)::integer AS cap_kb,
       coalesce(round(avg(EXTRACT(EPOCH FROM ("resolvedAt" - "openedAt")) / 60.0) FILTER (WHERE "resolvedAt" IS NOT NULL AND "openedAt" IS NOT NULL))::integer, 0) AS mttr_min
-    FROM "Operations"."EP_TCK_tickets"
+    FROM "Ticketing"."TCK_tickets"
     WHERE user_id = profil
   ),
   kb AS (
     SELECT
       count(*)::integer AS total,
       count(*) FILTER (WHERE status = 'publie')::integer AS publies
-    FROM "PRG_kb_articles"
+    FROM "Knowledge"."KB_articles"
     WHERE user_id = profil
   ),
   mco_t AS (
@@ -259,7 +328,10 @@ RETURNS TABLE (
   "decisionsValidees" integer,
   "avancementProgrammePct" integer
 ) LANGUAGE sql STABLE AS $$
-  WITH scores AS (
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p.status, p."plannedHours", p."spentHours" FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  scores AS (
     SELECT * FROM "FUNC_PRG_livrables_scores"(profil, jour)
   )
   SELECT
@@ -268,8 +340,8 @@ RETURNS TABLE (
     p.title,
     p.status,
     coalesce((SELECT count(*)::integer FROM "PRG_streams" s WHERE s.user_id = profil AND s."programId" = p.id), 0) AS "vaguesTotal",
-    coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id), 0) AS "projetsTotal",
-    coalesce((SELECT count(*)::integer FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id AND pr.status = 'termine'), 0) AS "projetsTermines",
+    coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id), 0) AS "projetsTotal",
+    coalesce((SELECT count(*)::integer FROM projets pr WHERE pr."programId" = p.id AND pr.status = 'done'), 0) AS "projetsTermines",
     coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id), 0) AS "livrablesTotal",
     coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id AND sc."syncStatus" IN ('synchronise', 'promu')), 0) AS "livrablesSynchronises",
     coalesce((SELECT count(*)::integer FROM scores sc WHERE sc."programId" = p.id AND sc."pretPromotion"), 0) AS "livrablesPretsPromotion",
@@ -282,9 +354,9 @@ RETURNS TABLE (
     coalesce((SELECT count(*)::integer FROM "PRG_decisions" dec WHERE dec.user_id = profil AND dec."programId" = p.id AND dec."decisionStatus" = 'valide'), 0) AS "decisionsValidees",
     coalesce((
       SELECT CASE WHEN count(*) = 0 THEN 0
-        ELSE round(((count(*) FILTER (WHERE pr.status = 'termine')::numeric + 0.5 * count(*) FILTER (WHERE pr.status = 'en_cours')::numeric) / count(*)::numeric) * 100)::integer
+        ELSE round(((count(*) FILTER (WHERE pr.status = 'done')::numeric + 0.5 * count(*) FILTER (WHERE pr.status IN ('active', 'toFinish'))::numeric) / count(*)::numeric) * 100)::integer
       END
-      FROM "PRG_projects" pr WHERE pr.user_id = profil AND pr."programId" = p.id
+      FROM projets pr WHERE pr."programId" = p.id
     ), 0) AS "avancementProgrammePct"
   FROM "PRG_programs" p
   WHERE p.user_id = profil
@@ -352,7 +424,21 @@ RETURNS TABLE (
   "livrablesTotal" integer,
   "santeProjet" text
 ) LANGUAGE sql STABLE AS $$
-  WITH base AS (
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p."streamId", p.code, p.title, p.status, p.priority, p."dependsOn", p.t_tot, p.t_ok, p.t_run, p.t_blq
+    FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  poids AS (
+    SELECT
+      t."projectId",
+      count(*) FILTER (WHERE t."isMilestone")::integer AS m_tot,
+      count(*) FILTER (WHERE t."isMilestone" AND t.status <> 'done' AND "FUNC_MB_echeance_depassee"(t."dueDate", jour))::integer AS m_ret,
+      sum(t.weight)::numeric AS w_tot,
+      sum(CASE WHEN t.status = 'done' THEN t.weight::numeric WHEN t.status = 'doing' THEN t.weight::numeric * 0.5 ELSE 0 END) AS w_done
+    FROM "FUNC_PRG_taches_communes"(profil) t
+    GROUP BY t."projectId"
+  ),
+  base AS (
     SELECT
       p.id,
       p."programId",
@@ -361,28 +447,24 @@ RETURNS TABLE (
       p.title,
       p.status,
       p.priority,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS t_tot,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'termine'), 0) AS t_ok,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'en_cours'), 0) AS t_run,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status = 'bloque'), 0) AS t_blq,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND coalesce(t."isMilestone", false) AND t.status <> 'annule'), 0) AS m_tot,
-      coalesce((SELECT count(*)::integer FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND coalesce(t."isMilestone", false) AND t.status NOT IN ('termine', 'annule') AND t."dueDate" IS NOT NULL AND t."dueDate" < jour), 0) AS m_ret,
-      coalesce((SELECT sum(coalesce(t.weight, 1))::numeric FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS w_tot,
-      coalesce((SELECT sum(CASE WHEN t.status = 'termine' THEN coalesce(t.weight, 1)::numeric WHEN t.status = 'en_cours' THEN coalesce(t.weight, 1)::numeric * 0.5 ELSE 0 END) FROM "PRG_project_tasks" t WHERE t.user_id = profil AND t."projectId" = p.id AND t.status <> 'annule'), 0) AS w_done,
+      p.t_tot, p.t_ok, p.t_run, p.t_blq,
+      coalesce(k.m_tot, 0) AS m_tot,
+      coalesce(k.m_ret, 0) AS m_ret,
+      coalesce(k.w_tot, 0) AS w_tot,
+      coalesce(k.w_done, 0) AS w_done,
       coalesce((SELECT count(*)::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."projectId" = p.id AND r.status <> 'clos'), 0) AS r_ouv,
       coalesce((SELECT max(coalesce(r.probability, 1) * coalesce(r.impact, 1))::integer FROM "PRG_risks" r WHERE r.user_id = profil AND r."projectId" = p.id AND r.status <> 'clos'), 0) AS r_max,
       coalesce((
         SELECT count(*)::integer
         FROM unnest(coalesce(p."dependsOn", ARRAY[]::text[])) dep_code
-        JOIN "PRG_projects" up
-          ON up.user_id = profil
-         AND up."programId" = p."programId"
+        JOIN projets up
+          ON up."programId" = p."programId"
          AND up.code = dep_code
-        WHERE up.status <> 'termine'
+        WHERE up.status <> 'done'
       ), 0) AS dep_blq,
       coalesce((SELECT count(*)::integer FROM "PRG_deliverables" d WHERE d.user_id = profil AND d."projectId" = p.id), 0) AS dlv_tot
-    FROM "PRG_projects" p
-    WHERE p.user_id = profil
+    FROM projets p
+    LEFT JOIN poids k ON k."projectId" = p.id
   )
   SELECT
     b.id,
@@ -400,8 +482,8 @@ RETURNS TABLE (
     b.m_ret AS "jalonsEnRetard",
     CASE
       WHEN b.w_tot > 0 THEN round((b.w_done / b.w_tot) * 100)::integer
-      WHEN b.status = 'termine' THEN 100
-      WHEN b.status = 'en_cours' THEN 50
+      WHEN b.status = 'done' THEN 100
+      WHEN b.status IN ('active', 'toFinish') THEN 50
       ELSE 0
     END AS "avancementPonderePct",
     b.r_ouv AS "risquesOuverts",
@@ -409,7 +491,7 @@ RETURNS TABLE (
     b.dep_blq AS "dependancesBloquantes",
     b.dlv_tot AS "livrablesTotal",
     CASE
-      WHEN b.status = 'bloque' OR b.t_blq > 0 OR b.m_ret > 0 OR b.r_max >= 15 THEN 'critique'
+      WHEN b.status IN ('paused', 'toResume') OR b.t_blq > 0 OR b.m_ret > 0 OR b.r_max >= 15 THEN 'critique'
       WHEN b.dep_blq > 0 OR b.r_max >= 8 THEN 'vigilance'
       ELSE 'sain'
     END AS "santeProjet"
@@ -462,3 +544,160 @@ RETURNS TABLE (
   ORDER BY p.id
 $$;
 CALL "M_PROC_declare_procedure"('PRG', 'risques_matrice', 7, 'programme-moteur2.sql', 'prgRisquesMatrice');
+
+-- 12. Argent des projets : une ligne par projet (son enveloppe, lue dans le moteur de Financement), et une ligne
+--     « total|<programme> » qui en fait la somme. Un projet sans budget a des montants vides, jamais zéro.
+CREATE OR REPLACE FUNCTION "FUNC_PRG_budgets"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  "projectId" text,
+  "projetsDotes" integer,
+  "projetsEnDepassement" integer,
+  "ceilingCents" bigint,
+  "paidCents" bigint,
+  "engagedCents" bigint,
+  "remainingCents" bigint,
+  "uncommittedCents" bigint,
+  "pendingCents" bigint,
+  "consommePct" integer,
+  state text,
+  "startDate" date,
+  "dueDate" date
+) LANGUAGE sql STABLE AS $$
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p."envelopeId", p."budgetCents", p."startDate", p."dueDate"
+    FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  enveloppes AS MATERIALIZED (
+    SELECT
+      e.id, e."ceilingCents", e."paidCents", e."engagedCents", e."remainingCents", e."uncommittedCents",
+      coalesce(e."pendingRequestsCents", 0) + coalesce(e."pendingOverrunCents", 0) AS attente, e.state
+    FROM "FUNC_FN_enveloppes"(profil, jour) e
+  ),
+  lignes AS (
+    SELECT
+      p.id, p."programId", p."startDate", p."dueDate", (e.id IS NOT NULL) AS dote,
+      e."ceilingCents", e."paidCents", e."engagedCents", e."remainingCents", e."uncommittedCents", e.attente, e.state
+    FROM projets p
+    -- Un projet sans montant reste dans la liste, sans chiffres.
+    LEFT JOIN enveloppes e ON e.id = p."envelopeId" AND p."budgetCents" IS NOT NULL
+  )
+  SELECT
+    l.id, l."programId", l.id, l.dote::integer, (coalesce(l.state, '') = 'deficit')::integer,
+    l."ceilingCents", l."paidCents", l."engagedCents", l."remainingCents", l."uncommittedCents", l.attente,
+    CASE WHEN l."ceilingCents" > 0 THEN round(l."paidCents"::numeric * 100 / l."ceilingCents")::integer END,
+    coalesce(l.state, 'unallocated'), l."startDate", l."dueDate"
+  FROM lignes l
+  UNION ALL
+  SELECT
+    'total|' || l."programId", l."programId", NULL, count(*) FILTER (WHERE l.dote)::integer,
+    count(*) FILTER (WHERE l.state = 'deficit')::integer,
+    sum(l."ceilingCents")::bigint, sum(l."paidCents")::bigint, sum(l."engagedCents")::bigint,
+    sum(l."remainingCents")::bigint, sum(l."uncommittedCents")::bigint, sum(l.attente)::bigint,
+    CASE WHEN sum(l."ceilingCents") > 0 THEN round(sum(l."paidCents") * 100 / sum(l."ceilingCents"))::integer END,
+    CASE
+      WHEN count(*) FILTER (WHERE l.dote) = 0 THEN 'unallocated'
+      WHEN count(*) FILTER (WHERE l.state = 'deficit') > 0 THEN 'deficit'
+      WHEN count(*) FILTER (WHERE l.state = 'at-risk') > 0 THEN 'at-risk'
+      ELSE 'ok'
+    END,
+    min(l."startDate"), max(l."dueDate")
+  FROM lignes l
+  WHERE l."programId" IS NOT NULL
+  GROUP BY l."programId"
+$$;
+CALL "M_PROC_declare_procedure"('PRG', 'budgets', 12, 'programme-moteur2.sql', 'prgBudgets');
+
+-- 13. Ce qui attend le responsable du programme, du plus pressant au moins pressant : budgets dépassés, accords demandés,
+--     jalons et tâches en retard, risques critiques, décisions et livrables à valider. Vingt lignes au plus par programme ;
+--     « total » dit combien il y en a en tout. La ligne « etape » est le prochain jalon (ou la prochaine échéance).
+CREATE OR REPLACE FUNCTION "FUNC_PRG_attention"(profil text, jour date)
+RETURNS TABLE (
+  id text,
+  "programId" text,
+  rang integer,
+  total integer,
+  nature text,
+  "sourceId" text,
+  "projectId" text,
+  code text,
+  title text,
+  "projectTitle" text,
+  "dueDate" date,
+  "joursRetard" integer,
+  "amountCents" bigint,
+  score integer
+) LANGUAGE sql STABLE AS $$
+  WITH projets AS MATERIALIZED (
+    SELECT p.id, p."programId", p.code, p.title FROM "FUNC_PRG_projets_communs"(profil) p
+  ),
+  budgets AS (
+    SELECT b."projectId", b."remainingCents", b."pendingCents", b.state
+    FROM "FUNC_PRG_budgets"(profil, jour) b
+    WHERE b."projectId" IS NOT NULL
+  ),
+  taches AS MATERIALIZED (
+    SELECT t.id, t."projectId", t.code, t.title, t."isMilestone", t."dueDate"
+    FROM "FUNC_PRG_taches_communes"(profil) t
+    WHERE t."dueDate" IS NOT NULL AND NOT "FUNC_MP_tache_terminee"(t.status)
+  ),
+  points AS (
+    SELECT p."programId", 1 AS poids, 'budget'::text AS nature, p.id AS source, p.id AS projet, p.code, p.title, p.title AS titre_projet,
+           NULL::date AS echeance, NULL::integer AS retard, -b."remainingCents" AS montant, NULL::integer AS score
+    FROM budgets b JOIN projets p ON p.id = b."projectId"
+    WHERE b.state = 'deficit'
+    UNION ALL
+    SELECT p."programId", 2, 'accord', p.id, p.id, p.code, p.title, p.title, NULL, NULL, b."pendingCents", NULL
+    FROM budgets b JOIN projets p ON p.id = b."projectId"
+    WHERE b."pendingCents" > 0
+    UNION ALL
+    SELECT p."programId", CASE WHEN t."isMilestone" THEN 3 ELSE 5 END, CASE WHEN t."isMilestone" THEN 'jalon' ELSE 'tache' END,
+           t.id, p.id, t.code, t.title, p.title, t."dueDate", (jour - t."dueDate")::integer, NULL, NULL
+    FROM taches t JOIN projets p ON p.id = t."projectId"
+    WHERE "FUNC_MB_echeance_depassee"(t."dueDate", jour)
+    UNION ALL
+    SELECT r."programId", 4, 'risque', r.id, r."projectId", r.code, r.title, p.title, NULL, NULL, NULL,
+           (coalesce(r.probability, 1) * coalesce(r.impact, 1))::integer
+    FROM "PRG_risks" r
+    -- Un risque peut peser sur tout le programme, sans projet.
+    LEFT JOIN projets p ON p.id = r."projectId"
+    WHERE r.user_id = profil AND r.status <> 'clos'
+      AND (r.status = 'materialise' OR coalesce(r.probability, 1) * coalesce(r.impact, 1) >= 15)
+    UNION ALL
+    SELECT d."programId", 6, 'decision', d.id, NULL, d.code, d.title, NULL, NULL, NULL, NULL, NULL
+    FROM "PRG_decisions" d
+    WHERE d.user_id = profil AND d."decisionStatus" = 'en_attente'
+    UNION ALL
+    SELECT d."programId", 7, 'livrable', d.id, d."projectId", d.code, d.title, p.title, NULL, NULL, NULL, NULL
+    FROM "PRG_deliverables" d
+    -- Le projet d'un livrable peut avoir été retiré : le livrable attend quand même sa validation.
+    LEFT JOIN projets p ON p.id = d."projectId"
+    WHERE d.user_id = profil AND d."validationStatus" = 'soumis_validation'
+  ),
+  classes AS (
+    SELECT
+      x."programId", x.nature, x.source, x.projet, x.code, x.title, x.titre_projet, x.echeance, x.retard, x.montant, x.score,
+      row_number() OVER (PARTITION BY x."programId" ORDER BY x.poids, x.retard DESC NULLS LAST, x.score DESC NULLS LAST, x.montant DESC NULLS LAST, x.code, x.source)::integer AS rang,
+      count(*) OVER (PARTITION BY x."programId")::integer AS total
+    FROM points x
+    WHERE x."programId" IS NOT NULL
+  ),
+  etapes AS (
+    SELECT DISTINCT ON (p."programId")
+      p."programId", t.id AS source, p.id AS projet, t.code, t.title, p.title AS titre_projet, t."dueDate" AS echeance
+    FROM taches t JOIN projets p ON p.id = t."projectId"
+    WHERE t."dueDate" >= jour AND p."programId" IS NOT NULL
+    ORDER BY p."programId", t."isMilestone" DESC, t."dueDate", t.code, t.id
+  )
+  SELECT c.nature || '|' || c.source, c."programId", c.rang, c.total, c.nature, c.source, c.projet, c.code, c.title, c.titre_projet,
+         c.echeance, c.retard, c.montant, c.score
+  FROM classes c
+  WHERE c.rang <= 20
+  UNION ALL
+  SELECT 'etape|' || e."programId", e."programId", 0, 0, 'etape', e.source, e.projet, e.code, e.title, e.titre_projet,
+         e.echeance, NULL, NULL, NULL
+  FROM etapes e
+  ORDER BY 2, 3
+$$;
+CALL "M_PROC_declare_procedure"('PRG', 'attention', 13, 'programme-moteur2.sql', 'prgAttention');

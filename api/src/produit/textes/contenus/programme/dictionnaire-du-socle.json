@@ -1,5 +1,23 @@
 {
   "$commentaire": "Fork du dictionnaire de l’application « Pilotage Programme » (contenus/standard/dictionnaire-du-socle.json : le dictionnaire standard). Ce fichier ne garde que les termes standard (TS_…) que l’application écrit autrement : { cle, mot, pluriel?, genre? }. Tout autre terme suit le standard en vigueur.",
   "interface": "programme",
-  "mots": []
+  "mots": [
+    {
+      "cle": "TS_ProjetDeVie",
+      "mot": "Programme"
+    },
+    {
+      "cle": "TS_ProjetDeLaVie",
+      "mot": "Projet"
+    },
+    {
+      "cle": "TS_Patrimoine",
+      "mot": "Capital",
+      "pluriel": "Capitaux"
+    },
+    {
+      "cle": "TS_EpargneVisee",
+      "mot": "Réserve visée"
+    }
+  ]
 }

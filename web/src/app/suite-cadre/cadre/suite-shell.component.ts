@@ -10,18 +10,20 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, type Params } from '@angular/router';
 import { TextePipe } from '../../core/textes';
 import { ForecastStylesHost } from '../../presentation/forecast-styles';
 import { PAGE_TOOLBAR_SLOT, type PageToolbarSlot } from '../../shared/page-toolbar.component';
 import { SuiteBadgeComponent } from '../blocs/suite-badge.component';
 import { SuiteStateComponent } from '../blocs/suite-state.component';
 import type {
+  SuiteAirDeFamille,
   SuiteAppItem,
   SuiteBannerAlert,
   SuiteBridgeItem,
   SuiteCreateItem,
   SuiteEngineStatus,
+  SuiteLineageInfo,
   SuiteNavItem,
   SuitePartTone,
   SuiteRailFocus,
@@ -48,6 +50,7 @@ import { SuiteStylesHost } from './suite-styles';
     'data-interface-frame': '',
     'data-titled': 'true',
     '[attr.data-part]': 'part()',
+    '[attr.data-air-famille]': 'familyAir()',
     '(document:click)': 'onDocumentClick($event)',
   },
   styleUrls: ['./suite-shell.component.scss'],
@@ -60,13 +63,16 @@ import { SuiteStylesHost } from './suite-styles';
       <nav class="suite-apps" [attr.aria-label]="'libelle.suite.cadre.applications' | texte">
         @for (app of apps(); track app.id) {
           @if (app.active) {
-            <a class="astra-part-id" [routerLink]="app.link" aria-current="true">
+            <a class="astra-part-id" [routerLink]="app.link" [attr.title]="app.lineage || null" aria-current="true">
               <span class="astra-part-mark" [attr.data-astra-icon]="brandIcon()" aria-hidden="true"></span>
               <span><b>{{ app.label }}</b></span>
             </a>
           } @else {
-            <a class="suite-app-link" [routerLink]="app.link">{{ app.label }}</a>
+            <a class="suite-app-link" [attr.data-teinte]="app.teinte ?? null" [routerLink]="app.link" [attr.title]="app.lineage || null">{{ app.label }}</a>
           }
+        }
+        @if (lineage(); as info) {
+          <span class="suite-lineage" [attr.title]="info.relation + ' · ' + info.airLabel">{{ info.familyName }}</span>
         }
       </nav>
 
@@ -93,7 +99,7 @@ import { SuiteStylesHost } from './suite-styles';
       <div class="astra-titlebar-head">
         <div class="astra-titlebar-title">
           @if (up(); as parent) {
-            <a class="suite-up" [routerLink]="parent.link">
+            <a class="suite-up" [routerLink]="parent.link" [queryParams]="carry()">
               <span data-astra-icon="precedent" aria-hidden="true"></span>{{ parent.label }}
             </a>
           }
@@ -175,7 +181,7 @@ import { SuiteStylesHost } from './suite-styles';
 
       <nav class="astra-tabs" [attr.aria-label]="'libelle.suite.cadre.outils-de-la-famille' | texte: { famille: family() }">
         @if (prevTab(); as prev) {
-          <a class="astra-tab-step" [routerLink]="prev.link" [attr.aria-label]="prev.label" [attr.title]="prev.label">
+          <a class="astra-tab-step" [routerLink]="prev.link" [queryParams]="carry()" [attr.aria-label]="prev.label" [attr.title]="prev.label">
             <span data-astra-icon="precedent" aria-hidden="true"></span>
           </a>
         }
@@ -185,6 +191,7 @@ import { SuiteStylesHost } from './suite-styles';
             class="suite-nav-link"
             [class.is-current]="item.active"
             [routerLink]="item.link"
+            [queryParams]="carry()"
             [attr.aria-current]="item.active ? 'page' : null"
             [attr.title]="item.help || null"
           >
@@ -199,7 +206,7 @@ import { SuiteStylesHost } from './suite-styles';
         }
 
         @if (nextTab(); as next) {
-          <a class="astra-tab-step" [routerLink]="next.link" [attr.aria-label]="next.label" [attr.title]="next.label">
+          <a class="astra-tab-step" [routerLink]="next.link" [queryParams]="carry()" [attr.aria-label]="next.label" [attr.title]="next.label">
             <span data-astra-icon="suivant" aria-hidden="true"></span>
           </a>
         }
@@ -295,6 +302,7 @@ import { SuiteStylesHost } from './suite-styles';
                 <a
                   class="astra-bridge"
                   [routerLink]="b.link"
+                  [queryParams]="carry()"
                   [attr.data-to]="b.teinte"
                   [attr.data-state]="b.state ?? 'ok'"
                 >
@@ -387,10 +395,12 @@ export class SuiteShellComponent {
   /** Poupée 3 : les applications de la suite, et l'icône de celle qui est ouverte. */
   readonly apps = input<readonly SuiteAppItem[]>([]);
   readonly brandIcon = input('pilotage');
-  /** Poupée 4 : les familles de l'application, le nom et la teinte de celle qui est ouverte. */
+  /** Poupée 4 : les familles de l'application, le nom, la teinte et l'air de famille de celle qui est ouverte. */
   readonly steps = input<readonly SuiteStepItem[]>([]);
   readonly family = input('');
   readonly part = input<SuitePartTone>('quotidien');
+  readonly familyAir = input<SuiteAirDeFamille>('cadre');
+  readonly lineage = input<SuiteLineageInfo | null>(null);
   /** Poupée 5 : l'outil ouvert. `up` : l'outil dont dépend la fiche ouverte. */
   readonly title = input.required<string>();
   readonly code = input('');
@@ -400,6 +410,8 @@ export class SuiteShellComponent {
   readonly prevTab = input<{ readonly label: string; readonly link: string } | null>(null);
   readonly nextTab = input<{ readonly label: string; readonly link: string } | null>(null);
   readonly tabsNote = input('');
+  /** La lecture en cours que les liens de l'outil ouvert emportent (sa période). */
+  readonly carry = input<Params | null>(null);
   /** La boîte à outils et les messages. */
   readonly createItems = input<readonly SuiteCreateItem[]>([]);
   readonly bridges = input<readonly SuiteBridgeItem[]>([]);

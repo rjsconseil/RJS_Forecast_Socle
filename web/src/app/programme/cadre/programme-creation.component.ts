@@ -6,10 +6,12 @@ import {
   SuiteFieldComponent,
   SuiteLinks,
   SuiteSubmitComponent,
+  suiteStateOptions,
   type SuiteCreation,
   type SuiteIcon,
   type SuiteText,
 } from '../../suite-cadre';
+import { nomProjet, PROGRAMME_ETATS } from '../programme.etats';
 import { ProgrammeStore } from '../tampon/programme.store';
 import type { ProjectRow } from '../tampon/programme.types';
 
@@ -26,8 +28,8 @@ const GENRES = {
   project: { key: 'P', tool: 'programme-projets', icon: 'projets', menu: 'libelle.programme.creer.projet', titre: 'libelle.programme.gouv.creer-projet' },
   task: { key: 'J', tool: 'programme-projets', icon: 'taches', menu: 'libelle.programme.creer.tache', titre: 'libelle.programme.projets.tache-creer' },
   risk: { key: 'R', tool: 'programme-gouvernance', icon: 'meteo', menu: 'libelle.programme.creer.risque', titre: 'libelle.programme.risques.creer' },
-  ticket: { key: 'T', tool: 'programme-tickets', icon: 'echeance', menu: 'libelle.programme.creer.ticket', titre: 'libelle.programme.tickets.creer' },
-  kb: { key: 'K', tool: 'programme-kb', icon: 'historique', menu: 'libelle.programme.creer.kb', titre: 'libelle.programme.kb.creer' },
+  ticket: { key: 'T', tool: 'ticketing-file', icon: 'echeance', menu: 'libelle.programme.creer.ticket', titre: 'libelle.programme.tickets.creer' },
+  kb: { key: 'K', tool: 'connaissance-articles', icon: 'historique', menu: 'libelle.programme.creer.kb', titre: 'libelle.programme.kb.creer' },
   mco: { key: 'M', tool: 'programme-exploitation', icon: 'cycle', menu: 'libelle.programme.creer.mco', titre: 'libelle.programme.exp.creer-mco' },
 } as const satisfies Record<string, Genre>;
 type GenreId = keyof typeof GENRES;
@@ -97,7 +99,7 @@ export const programmeCreations = (): SuiteCreation[] =>
 export class ProgrammeCreationComponent {
   protected readonly store = inject(ProgrammeStore);
   private readonly liens = inject(SuiteLinks);
-  protected readonly priorites = ['P0', 'P1', 'P2', 'P3'] as const;
+  protected readonly priorites = suiteStateOptions(PROGRAMME_ETATS.priorite);
 
   protected readonly genre = signal<GenreId | null>(null);
   protected readonly titre = signal('');
@@ -106,7 +108,7 @@ export class ProgrammeCreationComponent {
   protected readonly resume = signal('');
   protected readonly vagueId = signal('');
   protected readonly projetId = signal('');
-  protected readonly priorite = signal<ProjectRow['priority']>('P1');
+  protected readonly priorite = signal<ProjectRow['priority']>('medium');
   protected readonly responsable = signal('');
   protected readonly echeance = signal('');
   protected readonly jalon = signal(false);
@@ -118,14 +120,14 @@ export class ProgrammeCreationComponent {
     return genre ? texteDuSite(GENRES[genre].titre) : '';
   });
   protected readonly vagues = computed(() => (this.store.cockpit()?.feuilleRoute ?? []).map((w) => ({ value: w.id, label: `${w.code} · ${w.title}` })));
-  protected readonly projets = computed(() => this.store.projets().map((p) => ({ value: p.id, label: `${p.code} · ${p.title}` })));
+  protected readonly projets = computed(() => this.store.projets().map((p) => ({ value: p.id, label: nomProjet(p) })));
 
   ouvrir(genre: string): void {
     if (!(genre in GENRES)) return;
     for (const champ of [this.titre, this.code, this.texte, this.resume, this.responsable, this.echeance]) champ.set('');
     this.vagueId.set(this.vagues()[0]?.value ?? '');
     this.projetId.set(this.projets()[0]?.value ?? '');
-    this.priorite.set('P1');
+    this.priorite.set('medium');
     this.jalon.set(false);
     this.probabilite.set(3);
     this.impact.set(3);
@@ -154,15 +156,15 @@ export class ProgrammeCreationComponent {
     const outil = this.liens.link(GENRES[genre].tool);
     switch (genre) {
       case 'project': {
-        if (!programId || !this.vagueId()) return null;
-        const projet = await this.store.creerProjet({ programId, streamId: this.vagueId(), code: code || 'PRJ-NEW', title, priority: this.priorite() });
+        if (!programId) return null;
+        const projet = await this.store.creerProjet({ programId, streamId: this.vagueId() || null, code: code || 'PRJ-NEW', title, priority: this.priorite() });
         return projet && this.liens.link('programme-projets', projet.id);
       }
       case 'task': {
         const projectId = this.projetId();
         if (!projectId) return null;
         const tache = await this.store.creerTacheProjet({
-          projectId, title, owner: this.responsable().trim(), dueDate: this.echeance() || null, isMilestone: this.jalon(), priority: 'P1',
+          projectId, title, owner: this.responsable().trim(), dueDate: this.echeance() || null, isMilestone: this.jalon(), priority: 'medium',
         });
         return tache && this.liens.link('programme-projets', projectId);
       }

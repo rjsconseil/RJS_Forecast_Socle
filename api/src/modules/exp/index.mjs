@@ -1,4 +1,4 @@
-// Application N3 autonome « Suite Exploitation » (`exp`, Lots B & C / EXP-P1 + EXP-P2 — Moteur 2 : schéma "Operations").
+// Application N3 autonome « Maintenance, MCO et Supervision » (`exp`, Lots B & C / EXP-P1 + EXP-P2 — Moteur 2 : schéma "Operations").
 //
 // Architecture modulaire extensible prête pour P3 (Distribution N3) :
 //   - `core/`        (EP_EP_*)   : Inventaire instances, synthèse santé SQL, manifestes forecast-instance.yaml
@@ -49,7 +49,7 @@ const ROLES_AUTORISES = new Set([ETATS.roleCompte.admin, 'exploitant', 'operator
 
 export default {
   id: 'exp',
-  label: 'Suite Exploitation',
+  label: 'Maintenance, MCO et Supervision',
   level: 3,
   // Consommation directe du Pool N2 #1 (zéro dépendance N3 → N3 sur `programme`).
   ...declarerDependancesPoolN2(),
@@ -75,7 +75,7 @@ export default {
             code: inst.code,
             title: inst.label,
             subtitle: `${inst.environment} · ${inst.installMode}`,
-            route: `/exploitation?instance=${inst.id}`,
+            route: `/maintenance?instance=${inst.id}`,
             status: inst.status,
             rank: inst.code.toLowerCase().includes(q) ? 1.95 : 1.05,
           });
@@ -89,7 +89,7 @@ export default {
             code: inc.code,
             title: inc.title,
             subtitle: `${inc.severity} · ${inc.runbookCode || 'incident'}`,
-            route: `/exploitation/incidents?runbook=${inc.runbookCode || ''}`,
+            route: `/mco/incidents?runbook=${inc.runbookCode || ''}`,
             status: inc.status,
             rank: inc.code.toLowerCase().includes(q) ? 2.05 : 1.1,
           });
@@ -101,7 +101,7 @@ export default {
   parameters: [
     {
       key: 'exp.delaiAlerteNuitHeures',
-      group: 'Suite Exploitation',
+      group: 'Maintenance, MCO et Supervision',
       type: 'integer',
       min: 12,
       max: 168,
@@ -115,7 +115,7 @@ export default {
     const { om, stateOf, lecture, observabilite } = socle;
 
     const exige = (ctx) => {
-      if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Un utilisateur actif est requis pour la Suite Exploitation.');
+      if (!ctx?.userId) fail('CONTEXT_REQUIRED', 'Un utilisateur actif est requis pour les outils d’exploitation.');
       if (ctx.identity?.role && !ROLES_AUTORISES.has(ctx.identity.role)) {
         fail('FORBIDDEN', 'Accès réservé aux rôles administrateur ou exploitant.');
       }

@@ -186,7 +186,7 @@ test('E2E PG 17 · 2IAM nativement multi-CHUB : 2 CHUB simultanés, 401 cross-CH
     `chub_${retailId}`,
     `Financement_chub_${retailId}`,
     leg2.program,
-    leg2.operations,
+    leg2.operations, leg2.ticketing, leg2.knowledge,
     schema2iam,
   ];
   t.after(async () => {
@@ -662,7 +662,7 @@ test('E2E PG 17 · 2IAM nativement multi-CHUB : 2 CHUB simultanés, 401 cross-CH
   const chubsBody = await chubsRes.json();
   const chubIds = chubsBody.donnees.chubs.map((c) => c.id);
   assert.ok(chubIds.includes('principal') && chubIds.includes(retailId) && chubIds.includes(inactiveId));
-  assert.doesNotMatch(JSON.stringify(chubsBody.donnees), /SOCLE_PG_URL|sessionSecretEnv|127\.0\.0\.1|3510|3520/);
+  assert.doesNotMatch(JSON.stringify(chubsBody.donnees), /SOCLE_PG_URL|sessionSecretEnv|127\.0\.0\.1|(?<![0-9a-f])35[12]0(?![0-9a-f])/);
 
   const manP = await (await bPrincipal.ask('CHUB.2IAM.MANUELS.LISTER', {})).json();
   assert.ok(manP.donnees.items.some((m) => m.appCode === 'forge'));

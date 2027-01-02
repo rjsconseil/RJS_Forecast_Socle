@@ -1,4 +1,6 @@
+import { texteDuSite } from '../core/textes';
 import { TestBed } from '@angular/core/testing';
+import { PROGRAMME_SUITE } from './programme.application';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import type { Type } from '@angular/core';
@@ -12,11 +14,9 @@ import type { ProgramCockpitData } from './tampon/programme.types';
 import { ProgrammeCockpitPage } from './vues/programme-cockpit.page';
 import { ProgrammeExploitationPage } from './vues/programme-exploitation.page';
 import { ProgrammeGouvernancePage } from './vues/programme-gouvernance.page';
-import { ProgrammeKbPage } from './vues/programme-kb.page';
 import { ProgrammePortailPage } from './vues/programme-portail.page';
 import { ProgrammeProjetDetailPage } from './vues/programme-projet-detail.page';
 import { ProgrammeProjetsPage } from './vues/programme-projets.page';
-import { ProgrammeTicketsPage } from './vues/programme-tickets.page';
 
 const COCKPIT_MOCK: ProgramCockpitData = {
   initialise: true,
@@ -35,13 +35,13 @@ const COCKPIT_MOCK: ProgramCockpitData = {
   ],
   cheminCritique: [
     {
-      id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', priority: 'P0', status: 'en_cours',
+      id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', priority: 'high', status: 'active',
       tachesTotal: 3, tachesTerminees: 2, tachesEnCours: 1, tachesBloquees: 0, jalonsTotal: 2, jalonsEnRetard: 0,
       avancementPonderePct: 80, livrablesTotal: 2, dependancesBloquantes: 0,
       risquesOuverts: 1, risqueScoreMax: 16, santeProjet: 'vigilance',
     },
     {
-      id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', priority: 'P1', status: 'bloque',
+      id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', priority: 'medium', status: 'paused',
       tachesTotal: 1, tachesTerminees: 0, tachesEnCours: 0, tachesBloquees: 1, jalonsTotal: 1, jalonsEnRetard: 1,
       avancementPonderePct: 0, livrablesTotal: 1, dependancesBloquantes: 1,
       risquesOuverts: 0, risqueScoreMax: 0, santeProjet: 'critique',
@@ -64,6 +64,15 @@ const COCKPIT_MOCK: ProgramCockpitData = {
   decisionsEnAttente: [
     { id: 'dec_1', programId: 'prg_1', code: 'V6', title: 'Cible hébergement', proposal: 'Mac + Docker', decisionStatus: 'en_attente', decidedAt: null, rationale: '', revision: 1 },
   ],
+  budget: {
+    id: 'total|prg_1', programId: 'prg_1', projectId: null, projetsDotes: 1, projetsEnDepassement: 0, ceilingCents: 500_000, paidCents: 120_000,
+    engagedCents: 200_000, remainingCents: 380_000, uncommittedCents: 300_000, pendingCents: 0, consommePct: 24, state: 'ok', startDate: null, dueDate: '2027-03-31',
+  },
+  attention: [
+    { id: 'jalon|ptk_1', programId: 'prg_1', rang: 1, total: 2, nature: 'jalon', sourceId: 'ptk_1', projectId: 'pjt_2', code: 'PTK-001', title: 'Mise en service', projectTitle: 'Install', dueDate: '2026-12-20', joursRetard: 12, amountCents: null, score: null },
+    { id: 'decision|dec_1', programId: 'prg_1', rang: 2, total: 2, nature: 'decision', sourceId: 'dec_1', projectId: null, code: 'V6', title: 'Cible hébergement', projectTitle: null, dueDate: null, joursRetard: null, amountCents: null, score: null },
+  ],
+  prochaineEtape: { id: 'etape|prg_1', programId: 'prg_1', rang: 0, total: 0, nature: 'etape', sourceId: 'ptk_2', projectId: 'pjt_1', code: 'PTK-002', title: 'Recette', projectTitle: 'Pilotage', dueDate: '2027-01-15', joursRetard: null, amountCents: null, score: null },
   derniereNuit: { le: '2026-12-27', etat: 'ok', dureeMs: 1200, anomalies: 0, sauvegarde: 'dump', restaurationReussie: true },
   processus: { rssMb: 128, heapUsedMb: 64, uptimeSeconds: 3600, nodeVersion: 'v26.13.1' },
 };
@@ -71,23 +80,29 @@ const COCKPIT_MOCK: ProgramCockpitData = {
 function makeMockAcces() {
   return {
     cockpit: vi.fn().mockResolvedValue(COCKPIT_MOCK),
+    cycle: vi.fn().mockResolvedValue({
+      context: { period: { label: 'Janvier 2027' }, budgets: [{}] },
+      figures: { 'bpm.soldeAttendu': { valueCents: 45_000, unavailableReason: null }, 'bpm.patrimoineDisponible': { valueCents: null, unavailableReason: 'Aucun capital de départ' } },
+    }),
     initialiser: vi.fn().mockResolvedValue({ programId: 'prg_1', dejaInitialise: false }),
     synchroniserCorpus: vi.fn().mockResolvedValue({ verifies: 18 }),
     creerProgramme: vi.fn().mockResolvedValue({ programId: 'prg_2', program: { id: 'prg_2' } }),
     creerChantier: vi.fn().mockResolvedValue({ streamId: 'str_6', stream: {} }),
     listerProjets: vi.fn().mockResolvedValue({
       items: [
-        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
-        { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'P1', ownerRole: 'Ops', status: 'bloque', dependsOn: [], promptRef: 'PR #350', revision: 1 },
+        { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'high', ownerRole: 'Resp', status: 'active', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1, budget: { ...COCKPIT_MOCK.budget!, id: 'pjt_1', projectId: 'pjt_1', state: 'deficit' } },
+        { id: 'pjt_2', programId: 'prg_1', streamId: 'str_1', code: 'INST-01', title: 'Install', level: 'N3', priority: 'medium', ownerRole: 'Ops', status: 'paused', dependsOn: [], promptRef: 'PR #350', revision: 1 },
+        { id: 'prj_3', programId: 'prg_1', streamId: null, code: '', title: 'Ouvert ailleurs', level: '', priority: 'low', ownerRole: '', status: 'planned', dependsOn: [], promptRef: '', revision: 1 },
       ],
+      total: COCKPIT_MOCK.budget,
     }),
     cheminCritique: vi.fn().mockResolvedValue({ items: COCKPIT_MOCK.cheminCritique }),
     detailProjet: vi.fn().mockResolvedValue({
-      project: { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'P0', ownerRole: 'Resp', status: 'en_cours', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
+      project: { id: 'pjt_1', programId: 'prg_1', streamId: 'str_0', code: 'PRG-00', title: 'Pilotage', level: 'N3', priority: 'high', ownerRole: 'Resp', status: 'active', dependsOn: ['MOTEUR-02'], promptRef: 'PR #346', revision: 1 },
       stream: COCKPIT_MOCK.feuilleRoute[0],
       cheminCritique: COCKPIT_MOCK.cheminCritique![0],
       tasks: [
-        { id: 'ptk_1', programId: 'prg_1', projectId: 'pjt_1', dependsOnTaskId: null, code: 'PTK-001', title: 'Refonte MPV', owner: 'UI', status: 'a_faire', priority: 'P1', dueDate: '2026-12-28', weight: 3, isMilestone: true, notes: '', completedAt: null, revision: 1 },
+        { id: 'ptk_1', programId: 'prg_1', projectId: 'pjt_1', dependsOnTaskId: null, code: 'PTK-001', title: 'Refonte MPV', owner: 'UI', status: 'todo', priority: 'medium', dueDate: '2026-12-28', weight: 3, isMilestone: true, description: '', revision: 1 },
       ],
       deliverables: [
         { id: 'dlv_1', programId: 'prg_1', projectId: 'pjt_1', code: 'RJSF-ME-01', title: 'Installation', deliverableType: 'document_pdf', maturityStage: 'ebauche_pdf', validationStatus: 'brouillon', sourcePath: 'src.md', pdfPath: 'doc.pdf', sha256Source: '', sha256Pdf: '', pagesCount: 10, syncStatus: 'synchronise', lastSyncedAt: null, revision: 1, score: { id: 'dlv_1', sectionsTotal: 1, sectionsDetaillees: 1, evidencesPass: 1, gapsOuverts: 0, gapsBloquants: 0, criteresTotal: 8, criteresValides: 8, pretPromotion: true, scoreDixieme: 85 } },
@@ -102,8 +117,8 @@ function makeMockAcces() {
     listerTachesProjet: vi.fn().mockResolvedValue({ items: [] }),
     creerTacheProjet: vi.fn().mockResolvedValue({ taskId: 'ptk_2', task: { id: 'ptk_2' } }),
     modifierTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1' } }),
-    transitionnerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'en_cours' } }),
-    supprimerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'annule' }, deleted: true }),
+    transitionnerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'doing' } }),
+    supprimerTacheProjet: vi.fn().mockResolvedValue({ task: { id: 'ptk_1', status: 'todo', projectId: null }, detached: true }),
     listerRisques: vi.fn().mockResolvedValue({ items: [] }),
     matriceRisques: vi.fn().mockResolvedValue({
       programId: 'prg_1',
@@ -175,7 +190,7 @@ function makeMockAcces() {
     supervisionCapturer: vi.fn().mockResolvedValue({ checkId: 'sup_2' }),
     listerOutils: vi.fn().mockResolvedValue({
       items: [
-        { id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 },
+        { id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/maintenance/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 },
         { id: 'tol_2', code: 'EXP-P0', title: 'Pilotage Programme', categorie: 'programme', familyCode: 'programme', moteur: 'exploitation', schemaName: 'Program', routePath: '/programme', version: '2.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Poste', capabilities: ['CHUB.PRG.*'], revision: 1 },
       ],
     }),
@@ -190,7 +205,7 @@ function makeMockAcces() {
       familles: [
         {
           id: 'maintenance', ordre: 1, dossier: '1_Maintenance', libelle: 'Maintenance & Déploiement', description: '3 outils',
-          outils: [{ id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/exploitation/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 }],
+          outils: [{ id: 'tol_1', code: 'OUT-MNT-01', title: 'Installation & Configuration', categorie: 'exploitation', familyCode: 'maintenance', moteur: 'exploitation', schemaName: 'Operations', routePath: '/maintenance/installation', version: '1.0.0', protocolVersion: 'CHUB-1.0', status: 'operationnel', description: 'Install', capabilities: ['CHUB.EXP.INSTALL.*'], chubPrefix: 'CHUB.EXP.INSTALL.*', specFolder: '1_Maintenance/OUT-MNT-01', specPdfPath: 'docs/a.pdf', specSourcePath: 'docs/a.md', specVersion: '1.0', specShaStatus: 'synchronise', specPages: 6, revision: 1 }],
         },
         {
           id: 'metier', ordre: 4, dossier: 'Applications_Metier', libelle: 'Applications Métier', description: 'Apps',
@@ -238,10 +253,10 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
   it('montre ses familles, ses pastilles, ses moteurs et l’alerte du moment', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCadrePage);
     expect(acces.cockpit).toHaveBeenCalled();
-    expect(ecran.tous('.suite-families li')).toHaveLength(2);
+    expect(ecran.tous('.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
     expect(ecran.tous('.suite-nav-link')).toHaveLength(4);
     expect(ecran.tous('.suite-engines li')).toHaveLength(1);
-    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/programme/tickets');
+    expect(ecran.un('.astra-closing-banner a').getAttribute('href')).toBe('/ticketing');
     await ecran.appuyer('libelle.programme.synchroniser-corpus');
     expect(acces.synchroniserCorpus).toHaveBeenCalled();
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -256,7 +271,7 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
       await ecran.remplir('qc-title', `Rapide ${lettre}`);
       await ecran.enregistrer();
       expect(ecran.tiroir).toBeNull();
-      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/programme\//);
+      expect(ecran.un('.astra-toast a').getAttribute('href')).toMatch(/^\/(?:programme\/|ticketing|connaissance)/);
     }
     for (const creation of [acces.creerProjet, acces.creerTacheProjet, acces.creerRisque, acces.creerTicket, acces.creerKb, acces.creerTacheMco]) {
       expect(creation).toHaveBeenCalledTimes(1);
@@ -290,11 +305,26 @@ describe('Pilotage Programme · le cadre rempli par sa fiche', () => {
 });
 
 describe('Pilotage Programme · la famille Pilotage', () => {
+  it('sans cycle ouvert ni budget, le cockpit le dit au lieu d’inventer un chiffre', async () => {
+    const acces = makeMockAcces();
+    acces.cycle.mockRejectedValue(new Error('NOT_FOUND'));
+    acces.cockpit.mockResolvedValue({ ...COCKPIT_MOCK, budget: null, attention: [], prochaineEtape: null });
+    const { ecran } = await ouvrir(ProgrammeCockpitPage, acces);
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.cycle-absent'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.rien-a-traiter'));
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.etat.budget.aucun'));
+    expect(ecran.tous('[role="alert"]')).toHaveLength(0);
+  });
+
   it('le cockpit mène à l’outil de chaque chiffre, montre le chemin critique et crée un programme', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeCockpitPage);
     expect(ecran.tous('.suite-kpi-card')).toHaveLength(6);
-    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/programme/tickets');
+    expect(ecran.tous<HTMLAnchorElement>('.suite-kpi-link').map((lien) => lien.getAttribute('href'))).toContain('/ticketing');
     expect(ecran.texte).toContain('PRG-00');
+    expect(ecran.texte).toContain('Janvier 2027');
+    expect(ecran.texte).toContain('Aucun capital de départ');
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.cockpit.retard', { jours: 12 }));
+    expect(ecran.texte).toContain('Recette');
     await ecran.appuyer('libelle.programme.cockpit.creer-programme');
     expect(ecran.geste('libelle.commun.enregistrer').disabled).toBe(true);
     await ecran.remplir('new-prg-code', 'PRG-02');
@@ -312,15 +342,14 @@ describe('Pilotage Programme · la famille Pilotage', () => {
 
     await ecran.onglet(1);
     expect(ecran.tous('.kanban-col')).toHaveLength(4);
-    await ecran.appuyer('libelle.programme.gouv.terminer-projet');
-    expect(acces.modifierProjet).toHaveBeenCalledWith(expect.any(String), 1, expect.objectContaining({ status: 'termine' }));
-    // Le geste d'une carte ne l'ouvre pas.
-    expect(naviguer).toHaveBeenCalledTimes(1);
+    // Un projet sans code ni vague, ouvert depuis Mon Projet de Vie, a sa place dans sa colonne.
+    expect(ecran.tous('.kanban-col')[0].textContent).toContain('Ouvert ailleurs');
 
     await ecran.onglet(2);
-    expect(ecran.tous('.frise-row')).toHaveLength(2);
+    expect(ecran.tous('.frise-row')).toHaveLength(3);
+    expect(ecran.texte).toContain(texteDuSite('libelle.programme.projets.sans-vague'));
     await ecran.filtrer(0, 'str_0');
-    await ecran.filtrer(1, 'en_cours');
+    await ecran.filtrer(1, 'active');
     expect(ecran.tous('.frise-row')).toHaveLength(1);
 
     await ecran.onglet(3);
@@ -340,17 +369,15 @@ describe('Pilotage Programme · la famille Pilotage', () => {
     expect(acces.creerProjet).toHaveBeenCalled();
   });
 
-  it('la fiche d’un projet fait avancer ses tâches et se termine', async () => {
+  it('la fiche d’un projet fait avancer ses tâches ; son état s’en déduit', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeProjetDetailPage, makeMockAcces(), { id: 'pjt_1' });
     expect(acces.detailProjet).toHaveBeenCalledWith('pjt_1');
     expect(ecran.texte).toContain('PTK-001');
     await ecran.appuyer('libelle.programme.projets.tache-demarrer');
-    expect(acces.transitionnerTacheProjet).toHaveBeenCalledWith('ptk_1', 1, 'en_cours', undefined);
-    await ecran.appuyer('libelle.programme.projets.tache-bloquer');
-    await ecran.appuyer('libelle.programme.projets.tache-annuler');
+    expect(acces.transitionnerTacheProjet).toHaveBeenCalledWith('ptk_1', 1, 'doing', undefined);
+    await ecran.appuyer('libelle.programme.projets.tache-prioriser');
+    await ecran.appuyer('libelle.programme.projets.tache-retirer');
     expect(acces.supprimerTacheProjet).toHaveBeenCalledWith('ptk_1', 1);
-    await ecran.appuyer('libelle.programme.gouv.terminer-projet');
-    expect(acces.modifierProjet).toHaveBeenCalled();
 
     await ecran.appuyer('libelle.programme.projets.tache-creer');
     await ecran.remplir('pd-title', 'Nouveau jalon');
@@ -447,13 +474,39 @@ describe('Pilotage Programme · la famille Pilotage', () => {
     for (const creation of [acces.creerRisque, acces.creerDecision, acces.creerChantier, acces.creerLacune]) expect(creation).toHaveBeenCalledTimes(1);
   });
 
-  it('le portail range les outils par famille, ouvre leur fiche et en enregistre un', async () => {
+  it('la gouvernance ouvre aussi un projet et une évolution, et chaque registre se filtre', async () => {
+    const { ecran } = await ouvrir(ProgrammeGouvernancePage);
+    await ecran.onglet(1);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('prj-title', 'Essai');
+    expect(ecran.tiroir).not.toBeNull();
+    await ecran.fermer();
+    await ecran.onglet(4);
+    await ecran.ouvrir('.suite-phase-actions button', 0);
+    await ecran.remplir('gap-title', 'Essai');
+    await ecran.fermer();
+    await ecran.chercher('introuvable');
+    for (const onglet of [0, 1, 2, 3, 4, 5]) {
+      await ecran.onglet(onglet);
+      expect(ecran.tous('tbody .suite-code, .suite-card .suite-code, .suite-row .suite-code')).toHaveLength(0);
+    }
+  });
+
+  it('le portail range la fratrie et les outils par famille, ouvre leur fiche généalogique et en enregistre un', async () => {
     const { acces, ecran } = await ouvrir(ProgrammePortailPage);
+    expect(ecran.texte).toContain('GEN_2_frere_aine_programme');
+    expect(ecran.texte).toContain('GEN_2_soeur_ticketing');
+    expect(ecran.texte).toContain('GEN_2_soeur_connaissance');
+    expect(ecran.texte).toContain('GEN_2_soeur_forge');
     expect(ecran.texte).toContain('OUT-MNT-01');
+    await ecran.appuyer('libelle.programme.portail.liens-bouton');
+    expect(ecran.tiroir?.textContent).toContain('GEN_1_mere_interface');
+    await ecran.fermer();
     await ecran.filtrer(0, 'maintenance');
     expect(ecran.tous('.suite-card')).toHaveLength(1);
     await ecran.appuyer('libelle.programme.portail.spec-bouton');
     expect(ecran.tiroir?.textContent).toContain('docs/a.pdf');
+    expect(ecran.tiroir?.textContent).toContain('GEN_3_enfant_installation');
     await ecran.fermer();
     await ecran.appuyer('libelle.programme.portail.synchroniser');
     expect(acces.synchroniserManifesteOutils).toHaveBeenCalled();
@@ -467,60 +520,6 @@ describe('Pilotage Programme · la famille Pilotage', () => {
 });
 
 describe('Pilotage Programme · la famille Opérations', () => {
-  it('un ticket s’ouvre, se commente, se range dans la base de connaissance et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeTicketsPage);
-    await ecran.ouvrir('tbody tr');
-    await ecran.remplir('tck-comment', 'Diagnostic confirmé');
-    await ecran.appuyer('libelle.programme.tickets.commenter');
-    expect(acces.commenterTicket).toHaveBeenCalled();
-    await ecran.appuyer('libelle.programme.tickets.capitaliser');
-    expect(acces.capitaliserTicketEnKb).toHaveBeenCalledWith('tck_1');
-    if (ecran.tiroir) await ecran.fermer();
-    await ecran.appuyer('libelle.programme.tickets.creer');
-    await ecran.remplir('new-tck-title', 'Incident disque');
-    await ecran.enregistrer();
-    expect(acces.creerTicket).toHaveBeenCalled();
-  });
-
-  it('un article se lit mis en forme, se corrige, s’archive et se crée', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    await ecran.ouvrir('.suite-row-click');
-    expect(ecran.tous('rjs-suite-markdown-view')).toHaveLength(1);
-    await ecran.appuyer('libelle.programme.kb.editer');
-    await ecran.remplir('kb-title', 'Runbook intégrité v2');
-    await ecran.enregistrer();
-    expect(acces.modifierKb).toHaveBeenCalledWith('kba_1', 1, expect.objectContaining({ title: 'Runbook intégrité v2' }));
-    if (!ecran.tiroir) await ecran.ouvrir('.suite-row-click');
-    await ecran.appuyer('libelle.programme.kb.archiver');
-    expect(acces.modifierKb).toHaveBeenLastCalledWith('kba_1', 1, { status: 'archive' });
-    if (ecran.tiroir) await ecran.fermer();
-
-    await ecran.appuyer('libelle.programme.kb.creer');
-    expect(ecran.un<HTMLInputElement>('#kb-title').value).toBe('');
-    await ecran.remplir('kb-title', 'Nouvelle procédure');
-    await ecran.remplir('kb-sum', 'Synthèse');
-    await ecran.remplir('kb-body', '## Étapes');
-    await ecran.enregistrer();
-    expect(acces.creerKb).toHaveBeenCalled();
-  });
-
-  it('la base de connaissance se cherche dans le texte des articles et s’exporte', async () => {
-    const { acces, ecran } = await ouvrir(ProgrammeKbPage);
-    const { createObjectURL, revokeObjectURL } = URL;
-    URL.createObjectURL = vi.fn().mockReturnValue('blob:kb');
-    URL.revokeObjectURL = vi.fn();
-    try {
-      await ecran.chercher('sauvegardes');
-      await ecran.appuyer('libelle.programme.kb.chercher-sql');
-      await ecran.appuyer('libelle.programme.kb.exporter');
-      expect(acces.rechercherKbSql).toHaveBeenCalled();
-      expect(acces.exporterKb).toHaveBeenCalled();
-      expect(URL.createObjectURL).toHaveBeenCalled();
-    } finally {
-      Object.assign(URL, { createObjectURL, revokeObjectURL });
-    }
-  });
-
   it('une tâche planifiée se note, se met en pause, et ne lance une vraie commande qu’après confirmation', async () => {
     const { acces, ecran } = await ouvrir(ProgrammeExploitationPage);
     const commande = { commande: 'npm run base:verifier' };

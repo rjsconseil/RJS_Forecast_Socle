@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '../../platform/interfaces.gen';
 import { texteDuSite } from '../../core/textes';
 import { PROGRAMME_SUITE } from '../../programme/programme.application';
+import { suiteApplications, suiteTools } from '../contrat/suite-application';
 import type { SuiteBadges, SuiteBridge, SuiteCreation } from '../contrat/suite-application';
 import { SuiteRelais, type SuiteOpsReceipt } from '../tampon/suite-relais';
 import { SuiteApplicationComponent } from './suite-application.component';
@@ -141,7 +142,7 @@ describe('Poupée 2 · la recherche de la suite', () => {
     const fixture = TestBed.createComponent(SuiteCommandPaletteComponent);
     fixture.componentRef.setInput('tools', [
       { id: 'tickets', label: 'Tickets', help: 'Suivre les demandes', code: '', place: 'Programme › Opérations', link: '/programme/tickets', icon: 'meteo', teinte: 'cycles' },
-      { id: 'mco', label: 'Maintien', help: 'Sauvegardes', code: 'OUT-MCO-01', place: 'Exploitation › MCO', link: '/exploitation/mco', icon: 'cycle', teinte: 'cycles' },
+      { id: 'mco', label: 'Maintien', help: 'Sauvegardes', code: 'OUT-MCO-01', place: 'Exploitation › MCO', link: '/mco/sauvegarde', icon: 'cycle', teinte: 'cycles' },
     ]);
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -201,7 +202,7 @@ describe('Poupée 2 · la recherche de la suite', () => {
     key('ArrowDown');
     key('ArrowDown');
     key('Enter');
-    expect(picked).toHaveBeenLastCalledWith('/exploitation/mco');
+    expect(picked).toHaveBeenLastCalledWith('/mco/sauvegarde');
     all<HTMLButtonElement>(el, '.suite-cmdk-item')[2].click();
     expect(picked).toHaveBeenLastCalledWith('/programme/connaissance?article=k1');
   });
@@ -247,11 +248,11 @@ describe('Poupée 2 · les liens par nom', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    expect(links.link('exp-incidents')).toBe('/exploitation/incidents');
+    expect(links.link('exp-incidents')).toBe('/mco/incidents');
     expect(links.link('admin')).toMatch(/^\/admin/);
     expect(links.link('inconnu')).toBe('/modules');
     await links.open('exp-incidents', { runbook: 'I-04' });
-    expect(navigate).toHaveBeenCalledWith(['/exploitation/incidents'], { queryParams: { runbook: 'I-04' } });
+    expect(navigate).toHaveBeenCalledWith(['/mco/incidents'], { queryParams: { runbook: 'I-04' } });
     await links.openItem('programme-projets', 'pjt_1');
     expect(navigateByUrl).toHaveBeenCalledWith('/programme/projets/pjt_1');
   });
@@ -272,7 +273,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     template: `
       <rjs-suite-application
         [application]="fiche" [badges]="badges" [creations]="creations" [bridges]="bridges" [toast]="toast()" [error]="error()"
-        [alert]="{ tool: 'programme-tickets', title: 'Alerte', text: 'P1', action: 'Voir' }"
+        [alert]="{ tool: 'ticketing-file', title: 'Alerte', text: 'P1', action: 'Voir' }"
         [emptyState]="{ title: 'Vide', text: 'Rien', action: 'Remplir' }"
         [reportContext]="{ programId: 'prg_1', contexte: { instance: 'i1' } }"
         (create)="seen('create', $event)" (reload)="seen('reload')" (initialize)="seen('initialize')" (reported)="seen('reported')" (toastDismiss)="seen('dismiss')"
@@ -280,11 +281,11 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   })
   class Hote {
     readonly fiche = PROGRAMME_SUITE;
-    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-tickets': { value: 4, tone: 'warn' }, 'programme-kb': { value: null } };
-    readonly creations: SuiteCreation[] = [{ kind: 'ticket', label: 'Ticket', key: 'T', tool: 'programme-tickets' }];
+    readonly badges: SuiteBadges<typeof PROGRAMME_SUITE> = { 'programme-exploitation': { value: 4, tone: 'warn' } };
+    readonly creations: SuiteCreation[] = [{ kind: 'ticket', label: 'Ticket', key: 'T', tool: 'ticketing-file' }];
     readonly bridges: SuiteBridge[] = [
       { tool: 'exp-mco', label: 'Sauvegardes', value: 2 },
-      { tool: 'programme-tickets', label: 'Ouverts', value: 4 },
+      { tool: 'programme-exploitation', label: 'Ordonnanceur', value: 4 },
     ];
     readonly toast = signal<{ text: string } | null>(null);
     readonly error = signal<string | null>(null);
@@ -303,15 +304,20 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
   };
 
   it('tire de la fiche les applications, les familles, les onglets de la famille ouverte, le titre et les voisins', async () => {
-    const { el } = await open('/programme/tickets');
-    expect(all(el, '.suite-apps a')).toHaveLength(3);
+    const { el } = await open('/programme/exploitation');
+    expect(all(el, '.suite-apps a')).toHaveLength(7);
     expect(all(el, '.suite-families li')).toHaveLength(PROGRAMME_SUITE.families.length);
-    expect(texts(el, '.suite-tab-label')).toEqual(PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)));
-    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.tickets'));
+    expect(texts(el, '.suite-tab-label')).toEqual([
+      ...PROGRAMME_SUITE.families[1].tools.map((tool) => texteDuSite(tool.label)),
+      ...(PROGRAMME_SUITE.families[1].linked ?? []).map((tool) => texteDuSite(tool.label)),
+    ]);
+    expect(el.querySelector('h1')?.textContent).toBe(texteDuSite('libelle.programme.nav.exploitation'));
+    expect(el.querySelector('.suite-lineage')?.textContent?.trim()).toBe('Forecast-MCO');
+    expect(el.querySelector('rjs-suite-shell')?.getAttribute('data-air-famille')).toBe('chapelet');
     expect(all(el, '.suite-nav-link rjs-suite-badge')).toHaveLength(1);
-    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/exploitation', '/programme/connaissance']);
+    expect(all(el, '.astra-tab-step').map((link) => link.getAttribute('href'))).toEqual(['/programme/portail', '/programme/gestion']);
     // L'outil ouvert ne se propose pas lui-même.
-    expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/exploitation/mco']);
+    expect(all(el, '.astra-bridge').map((link) => link.getAttribute('href'))).toEqual(['/mco/sauvegarde']);
   });
 
   it('une fiche ouverte garde l’onglet de son outil et propose d’y revenir', async () => {
@@ -338,12 +344,12 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     el.querySelector<HTMLButtonElement>('.suite-search')?.click();
     fixture.detectChanges();
     expect(relais.rechercher).toHaveBeenCalledWith('');
-    expect(all(el, '.suite-cmdk-item').length).toBe(20);
+    expect(all(el, '.suite-cmdk-item').length).toBe(suiteApplications().flatMap(suiteTools).length);
     write(el, '.suite-cmdk-input', 'OUT-SUP-01');
     fixture.detectChanges();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     el.querySelector<HTMLButtonElement>('.suite-cmdk-item')?.click();
-    expect(navigate).toHaveBeenCalledWith('/exploitation/supervision');
+    expect(navigate).toHaveBeenCalledWith('/supervision/alertes');
   });
 
   it('un signalement part avec l’outil, sa famille et l’adresse ; le tiroir ne se ferme que s’il est reçu', async () => {
@@ -366,7 +372,7 @@ describe('Poupée 2 · le cadre rempli par une fiche', () => {
     await settle();
     expect(el.querySelector('#ops-ev-title')).toBeNull();
     expect(el.querySelector('.astra-toast')?.textContent).toContain('TCK-9');
-    expect(el.querySelector('.astra-toast a')?.getAttribute('href')).toBe('/programme/tickets');
+    expect(el.querySelector('.astra-toast a')?.getAttribute('href')).toBe('/ticketing');
     expect(host.seen).toHaveBeenCalledWith('reported');
     el.querySelector<HTMLButtonElement>('.astra-toast button')?.click();
     fixture.detectChanges();
